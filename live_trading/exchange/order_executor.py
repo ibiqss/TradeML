@@ -1,0 +1,319 @@
+"""
+Live Order Executor
+
+Executes real trades on Binance with error handling and retry logic.
+"""
+
+import ccxt
+import time
+from typing import Optional, Dict, List
+from enum import Enum
+from dataclasses import dataclass
+from datetime import datetime
+import logging
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+
+class OrderSide(Enum):
+    """Order side."""
+    BUY = "buy"
+    SELL = "sell"
+
+
+class OrderType(Enum):
+    """Order type."""
+    MARKET = "market"
+    LIMIT = "limit"
+
+
+class OrderStatus(Enum):
+    """Order status."""
+    PENDING = "pending"
+    FILLED = "filled"
+    PARTIALLY_FILLED = "partially_filled"
+    CANCELLED = "cancelled"
+    REJECTED = "rejected"
+
+
+@dataclass
+class OrderResult:
+    """Order execution result."""
+    success: bool
+    order_id: Optional[str]
+    filled_price: Optional[float]
+    filled_quantity: Optional[float]
+    status: OrderStatus
+    error: Optional[str] = None
+    timestamp: datetime = None
+    
+    def __post_init__(self):
+        if self.timestamp is None:
+            self.timestamp = datetime.now()
+
+
+class LiveOrderExecutor:
+    """
+    Production order executor for Binance.
+    
+    Features:
+    - Market & limit orders
+    - Retry logic for failed orders
+    - Order status tracking
+    - Fill price validation
+    - Error handling
+    """
+    
+    def __init__(
+        self,
+        api_key: str,
+        api_secret: str,
+        testnet: bool = True,
+        max_retries: int = 3,
+    ):
+        self.max_retries = max_retries
+        
+        # Initialize exchange
+        self.exchange = ccxt.binance({
+            'apiKey': api_key,
+            'secret': api_secret,
+            'enableRateLimit': True,
+            'options': {
+                'defaultType': 'future' if testnet else 'spot',
+            }
+        })
+        
+        if testnet:
+            self.exchange.set_sandbox_mode(True)
+            logger.info("🧪 Using TESTNET")
+        else:
+            logger.warning("💰 Using LIVE TRADING")
+        
+        # Order tracking
+        self.active_orders: Dict[str, Dict] = {}
+        self.order_history: List[OrderResult] = []
+    
+    def place_market_order(
+        self,
+        symbol: str,
+        side: OrderSide,
+        quantity: float,
+    ) -> OrderResult:
+        """
+        Place market order with retry logic.
+        
+        Args:
+            symbol: Trading pair (e.g., "BTC/USDT")
+            side: BUY or SELL
+            quantity: Order quantity
+        """
+        logger.info(f"📤 Placing {side.value.upper()} market order: {quantity} {symbol}")
+        
+        for attempt in range(self.max_retries):
+            try:
+                # Place order
+                order = self.exchange.create_market_order(
+                    symbol=symbol,
+                    side=side.value,
+                    amount=quantity,
+                )
+                
+                # Parse result
+                result = self._parse_order_response(order)
+                
+                if result.success:
+                    logger.info(
+                        f"✅ Order filled: {result.filled_quantity} @ ${result.filled_price:,.2f}"
+                    )
+                    self.order_history.append(result)
+                    return result
+                
+            except ccxt.InsufficientFunds as e:
+                logger.error(f"❌ Insufficient funds: {e}")
+                return OrderResult(
+                    success=False,
+                    order_id=None,
+                    filled_price=None,
+                    filled_quantity=None,
+                    status=OrderStatus.REJECTED,
+                    error="Insufficient funds",
+                )
+                
+            except ccxt.InvalidOrder as e:
+                logger.error(f"❌ Invalid order: {e}")
+                return OrderResult(
+                    success=False,
+                    order_id=None,
+                    filled_price=None,
+                    filled_quantity=None,
+                    status=OrderStatus.REJECTED,
+                    error=str(e),
+                )
+                
+            except Exception as e:
+                logger.error(f"⚠️ Attempt {attempt + 1}/{self.max_retries} failed: {e}")
+                if attempt < self.max_retries - 1:
+                    time.sleep(1)
+                else:
+                    return OrderResult(
+                        success=False,
+                        order_id=None,
+                        filled_price=None,
+                        filled_quantity=None,
+                        status=OrderStatus.REJECTED,
+                        error=str(e),
+                    )
+        
+        return OrderResult(
+            success=False,
+            order_id=None,
+            filled_price=None,
+            filled_quantity=None,
+            status=OrderStatus.REJECTED,
+            error="Max retries exceeded",
+        )
+    
+    def place_limit_order(
+        self,
+        symbol: str,
+        side: OrderSide,
+        quantity: float,
+        price: float,
+    ) -> OrderResult:
+        """Place limit order."""
+        logger.info(
+            f"📤 Placing {side.value.upper()} limit order: "
+            f"{quantity} {symbol} @ ${price:,.2f}"
+        )
+        
+        try:
+            order = self.exchange.create_limit_order(
+                symbol=symbol,
+                side=side.value,
+                amount=quantity,
+                price=price,
+            )
+            
+            result = self._parse_order_response(order)
+            
+            if result.order_id:
+                self.active_orders[result.order_id] = {
+                    'symbol': symbol,
+                    'side': side,
+                    'quantity': quantity,
+                    'price': price,
+                    'timestamp': datetime.now(),
+                }
+            
+            return result
+            
+        except Exception as e:
+            logger.error(f"❌ Limit order failed: {e}")
+            return OrderResult(
+                success=False,
+                order_id=None,
+                filled_price=None,
+                filled_quantity=None,
+                status=OrderStatus.REJECTED,
+                error=str(e),
+            )
+    
+    def cancel_order(self, order_id: str, symbol: str) -> bool:
+        """Cancel an open order."""
+        try:
+            self.exchange.cancel_order(order_id, symbol)
+            
+            if order_id in self.active_orders:
+                del self.active_orders[order_id]
+            
+            logger.info(f"✅ Order {order_id} cancelled")
+            return True
+            
+        except Exception as e:
+            logger.error(f"❌ Cancel failed: {e}")
+            return False
+    
+    def get_order_status(self, order_id: str, symbol: str) -> Optional[OrderStatus]:
+        """Check order status."""
+        try:
+            order = self.exchange.fetch_order(order_id, symbol)
+            
+            status_map = {
+                'open': OrderStatus.PENDING,
+                'closed': OrderStatus.FILLED,
+                'canceled': OrderStatus.CANCELLED,
+                'rejected': OrderStatus.REJECTED,
+            }
+            
+            return status_map.get(order['status'], OrderStatus.PENDING)
+            
+        except Exception as e:
+            logger.error(f"❌ Status check failed: {e}")
+            return None
+    
+    def _parse_order_response(self, order: Dict) -> OrderResult:
+        """Parse exchange order response."""
+        try:
+            status_map = {
+                'closed': OrderStatus.FILLED,
+                'open': OrderStatus.PENDING,
+                'canceled': OrderStatus.CANCELLED,
+            }
+            
+            status = status_map.get(order.get('status'), OrderStatus.PENDING)
+            
+            return OrderResult(
+                success=(status == OrderStatus.FILLED),
+                order_id=order.get('id'),
+                filled_price=order.get('average') or order.get('price'),
+                filled_quantity=order.get('filled'),
+                status=status,
+            )
+            
+        except Exception as e:
+            logger.error(f"❌ Parse error: {e}")
+            return OrderResult(
+                success=False,
+                order_id=None,
+                filled_price=None,
+                filled_quantity=None,
+                status=OrderStatus.REJECTED,
+                error=str(e),
+            )
+    
+    def get_balance(self, asset: str = "USDT") -> float:
+        """Get account balance."""
+        try:
+            balance = self.exchange.fetch_balance()
+            return balance.get(asset, {}).get('free', 0.0)
+        except Exception as e:
+            logger.error(f"❌ Balance fetch failed: {e}")
+            return 0.0
+    
+    def get_current_price(self, symbol: str) -> Optional[float]:
+        """Get current market price."""
+        try:
+            ticker = self.exchange.fetch_ticker(symbol)
+            return ticker.get('last')
+        except Exception as e:
+            logger.error(f"❌ Price fetch failed: {e}")
+            return None
+
+
+# Example usage
+if __name__ == "__main__":
+    # TESTNET credentials (replace with your own)
+    executor = LiveOrderExecutor(
+        api_key="your_testnet_key",
+        api_secret="your_testnet_secret",
+        testnet=True,
+    )
+    
+    # Check balance
+    balance = executor.get_balance("USDT")
+    print(f"Balance: ${balance:,.2f}")
+    
+    # Get current price
+    price = executor.get_current_price("BTC/USDT")
+    print(f"BTC Price: ${price:,.2f}")

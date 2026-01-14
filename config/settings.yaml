@@ -1,0 +1,35 @@
+# General Trading Settings
+
+trading:
+  initial_capital: 10000.0
+  base_currency: "USDT"
+  default_timeframe: 5m
+  
+# Data Settings
+data:
+  historical_path: "data/historical"
+  cache_enabled: true
+  cache_path: "data/cache"
+
+# Logging Settings
+logging:
+  level: "INFO"
+  file_path: "logs/trading.log"
+  console_output: true
+
+# Strategy Defaults
+strategies:
+  ma_crossover:
+    fast_period: 10
+    slow_period: 30
+  rsi_strategy:
+    period: 14
+    overbought: 70
+    oversold: 30
+  breakout:
+    lookback_period: 20
+    
+# Dashboard Settings
+dashboard:
+  enabled: true
+  auto_refresh: 5  # seconds

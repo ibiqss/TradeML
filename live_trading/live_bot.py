@@ -1,0 +1,469 @@
+"""
+Live Trading Bot - Production Grade
+
+Full integration of all trading modules:
+- Position lifecycle management
+- Market regime detection
+- Execution safety checks
+- Trade quality scoring
+- Risk guards
+"""
+
+import asyncio
+import sys
+from pathlib import Path
+
+# Add parent directory to path
+sys.path.append(str(Path(__file__).parent.parent))
+
+# Core components
+from live_trading.exchange.websocket_feed import BinanceWebSocket
+from live_trading.exchange.order_executor import LiveOrderExecutor, OrderSide
+
+# Position management
+from live_trading.positions.trade_lifecycle import (
+    PositionLifecycleManager, ManagedPosition, TradeState, ExitReason
+)
+
+# Regime detection
+from live_trading.regime.regime_detector import (
+    RegimeDetector, MarketRegime, RegimeAnalysis
+)
+
+# Execution safety
+from live_trading.execution.safety_checks import ExecutionSafetyChecker
+
+# Quality scoring
+from live_trading.scoring.quality_scorer import QualityScorer, TradeMetadata
+
+# Risk guards
+from live_trading.risk.risk_guards import RiskGuards, RiskAction
+
+# Monitoring
+from live_trading.monitoring.telegram_alerts import TelegramAlert
+from live_trading.monitoring.trade_logger import TradeLogger
+
+# Strategy
+from core_strategy.core_system import SqueezeBreakoutCore, TradeSignal
+
+import pandas as pd
+from datetime import datetime
+import logging
+
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s | %(levelname)s | %(message)s'
+)
+logger = logging.getLogger(__name__)
+
+
+class ProductionTradingBot:
+    """
+    Production-grade trading bot.
+    
+    Features:
+    - Trade lifecycle: partial TP, break-even, trailing
+    - Regime awareness: trend/range/volatility detection
+    - Execution safety: candle quality, liquidity
+    - Quality scoring: minimum 60 score to trade
+    - Risk guards: daily limits, kill-switch
+    """
+    
+    def __init__(
+        self,
+        api_key: str,
+        api_secret: str,
+        telegram_token: str,
+        telegram_chat_id: str,
+        symbols: list,
+        testnet: bool = True,
+    ):
+        self.symbols = symbols
+        self.testnet = testnet
+        
+        # Core components
+        self.executor = LiveOrderExecutor(api_key, api_secret, testnet=testnet)
+        self.telegram = TelegramAlert(telegram_token, telegram_chat_id)
+        self.strategy = SqueezeBreakoutCore()
+        self.trade_logger = TradeLogger()
+        
+        # Production modules
+        self.position_manager = PositionLifecycleManager(max_positions=3)
+        self.regime_detector = RegimeDetector()
+        self.safety_checker = ExecutionSafetyChecker()
+        self.quality_scorer = QualityScorer(min_score=60)
+        self.risk_guards = RiskGuards()
+        
+        # WebSocket
+        self.ws = BinanceWebSocket(
+            symbols=symbols,
+            interval="5m",
+            on_kline=self.on_new_kline,
+        )
+        
+        # State
+        self.running = False
+        self.kline_history = {symbol: [] for symbol in symbols}
+        self.htf_history = {symbol: [] for symbol in symbols}  # 1H data
+        self.trade_ids = {}
+        
+    async def on_new_kline(self, kline: dict):
+        """Handle new kline from WebSocket."""
+        if not kline['is_closed']:
+            return
+        
+        symbol = kline['symbol']
+        
+        # Store kline history
+        self.kline_history[symbol].append(kline)
+        if len(self.kline_history[symbol]) > 200:
+            self.kline_history[symbol] = self.kline_history[symbol][-200:]
+        
+        # Convert to DataFrame
+        df = pd.DataFrame(self.kline_history[symbol])
+        if len(df) < 100:
+            return  # Need enough data
+        
+        # Update equity for risk tracking
+        balance = self.executor.get_balance("USDT")
+        self.risk_guards.update_equity(balance)
+        
+        # Update existing positions
+        await self._update_positions(df)
+        
+        # Check for new signals
+        await self._check_entry_signal(symbol, df, balance)
+    
+    async def _check_entry_signal(self, symbol: str, df: pd.DataFrame, balance: float):
+        """Check for entry signal with all filters applied."""
+        try:
+            # 1. RISK CHECK
+            risk_result = self.risk_guards.check_can_trade(
+                capital=balance,
+                current_atr=self._get_atr(df),
+                normal_atr=self.regime_detector.normal_atr or self._get_atr(df),
+            )
+            
+            if risk_result.action == RiskAction.KILL_SWITCH:
+                logger.error(f"🚨 KILL SWITCH: {risk_result.reason}")
+                self.telegram.kill_switch_alert("Risk Guard", risk_result.reason)
+                self.running = False
+                return
+            
+            if risk_result.action == RiskAction.BLOCK:
+                logger.warning(f"⚠️ Trade blocked: {risk_result.reason}")
+                return
+            
+            size_multiplier = risk_result.size_multiplier
+            
+            # 2. REGIME CHECK
+            regime_analysis = self.regime_detector.analyze(df)
+            
+            if not regime_analysis.can_trade:
+                logger.info(f"📊 Regime blocks trade: {regime_analysis.block_reason}")
+                return
+            
+            size_multiplier *= regime_analysis.size_multiplier
+            
+            # 3. CHECK POSITION CAPACITY
+            if len(self.position_manager.positions) >= 3:
+                return
+            
+            if symbol in self.position_manager.positions:
+                return
+            
+            # 4. GENERATE SIGNAL
+            setup = self.strategy.generate_signal(df, balance)
+            
+            if not setup:
+                return
+            
+            # 5. EXECUTION SAFETY
+            direction = "long" if setup.signal == TradeSignal.LONG else "short"
+            safety_result = self.safety_checker.check_entry_safety(
+                df=df,
+                side=direction,
+                entry_price=setup.entry_price,
+            )
+            
+            if not safety_result.is_safe:
+                logger.warning(f"⚠️ Execution unsafe: {safety_result.block_reason}")
+                return
+            
+            # 6. QUALITY SCORE
+            atr = self._get_atr(df)
+            volume_ratio = self._get_volume_ratio(df)
+            squeeze_bars = getattr(setup, 'squeeze_bars', 5)
+            
+            quality = self.quality_scorer.calculate_score(
+                squeeze_bars=squeeze_bars,
+                volume_ratio=volume_ratio,
+                adx=regime_analysis.adx,
+                htf_aligned=True,  # Assume aligned for now
+                entry_hour_utc=datetime.utcnow().hour,
+            )
+            
+            if not quality.is_tradeable:
+                logger.info(f"📊 Quality too low: {quality.total_score}/100")
+                return
+            
+            # 7. EXECUTE TRADE
+            adjusted_quantity = setup.position_size * size_multiplier
+            
+            side = OrderSide.BUY if setup.signal == TradeSignal.LONG else OrderSide.SELL
+            
+            result = self.executor.place_market_order(
+                symbol=symbol.replace("USDT", "/USDT"),
+                side=side,
+                quantity=adjusted_quantity,
+            )
+            
+            if not result.success:
+                logger.error(f"❌ Order failed: {result.error}")
+                self.risk_guards.record_api_error(result.error)
+                self.telegram.error_alert("Order Execution", result.error)
+                return
+            
+            self.risk_guards.reset_api_errors()
+            
+            # 8. OPEN MANAGED POSITION
+            pos_side = "long" if setup.signal == TradeSignal.LONG else "short"
+            
+            position = self.position_manager.open_position(
+                symbol=symbol,
+                side=pos_side,
+                entry_price=result.filled_price,
+                quantity=result.filled_quantity,
+                stop_loss=setup.stop_loss,
+                take_profit=setup.take_profit,
+                atr=atr,
+            )
+            
+            if position:
+                # Log to database
+                trade_id = self.trade_logger.log_entry(
+                    symbol=symbol,
+                    side=pos_side,
+                    entry_price=result.filled_price,
+                    quantity=result.filled_quantity,
+                    stop_loss=setup.stop_loss,
+                    take_profit=setup.take_profit,
+                )
+                self.trade_ids[symbol] = trade_id
+                
+                # Send alert
+                self.telegram.trade_entry_alert(
+                    symbol=symbol,
+                    side=pos_side,
+                    entry_price=result.filled_price,
+                    quantity=result.filled_quantity,
+                    stop_loss=setup.stop_loss,
+                    take_profit=setup.take_profit,
+                )
+                
+                logger.info(
+                    f"✅ TRADE OPENED: {pos_side.upper()} {symbol} @ ${result.filled_price:,.2f} | "
+                    f"Quality: {quality.total_score} | Regime: {regime_analysis.regime.value}"
+                )
+            
+        except Exception as e:
+            logger.error(f"❌ Entry signal error: {e}")
+            self.telegram.error_alert("Entry Signal", str(e))
+    
+    async def _update_positions(self, df: pd.DataFrame):
+        """Update all positions with lifecycle management."""
+        try:
+            # Get current prices
+            prices = {}
+            for symbol in self.symbols:
+                price = self.executor.get_current_price(symbol.replace("USDT", "/USDT"))
+                if price:
+                    prices[symbol] = price
+            
+            # Update positions and get actions
+            actions = self.position_manager.update_all(prices)
+            
+            for action in actions:
+                symbol = action['symbol']
+                
+                if action['action'] == 'close':
+                    await self._execute_close(symbol, action)
+                
+                elif action['action'] == 'partial_close':
+                    await self._execute_partial_close(symbol, action)
+                    
+        except Exception as e:
+            logger.error(f"❌ Position update error: {e}")
+    
+    async def _execute_close(self, symbol: str, action: dict):
+        """Execute position close."""
+        position = self.position_manager.positions.get(symbol)
+        if not position:
+            return
+        
+        side = OrderSide.SELL if position.side == "long" else OrderSide.BUY
+        
+        result = self.executor.place_market_order(
+            symbol=symbol.replace("USDT", "/USDT"),
+            side=side,
+            quantity=action['quantity'],
+        )
+        
+        if result.success:
+            pnl = position.get_unrealized_pnl(result.filled_price)
+            pnl_pct = (result.filled_price / position.entry_price - 1) * 100
+            if position.side == "short":
+                pnl_pct = -pnl_pct
+            
+            # Record for risk tracking
+            balance = self.executor.get_balance("USDT")
+            self.risk_guards.record_trade_result(pnl, balance)
+            
+            # Log to database
+            if symbol in self.trade_ids:
+                self.trade_logger.log_exit(
+                    trade_id=self.trade_ids[symbol],
+                    exit_price=result.filled_price,
+                    pnl=pnl,
+                    pnl_pct=pnl_pct,
+                    reason=action['reason'],
+                )
+                del self.trade_ids[symbol]
+            
+            # Send alert
+            self.telegram.trade_exit_alert(
+                symbol=symbol,
+                exit_price=result.filled_price,
+                pnl=pnl,
+                pnl_pct=pnl_pct,
+                reason=action['reason'],
+            )
+            
+            logger.info(
+                f"✅ TRADE CLOSED: {symbol} @ ${result.filled_price:,.2f} | "
+                f"PnL: ${pnl:+,.2f} ({pnl_pct:+.1f}%) | Reason: {action['reason']}"
+            )
+    
+    async def _execute_partial_close(self, symbol: str, action: dict):
+        """Execute partial position close."""
+        position = self.position_manager.positions.get(symbol)
+        if not position:
+            return
+        
+        side = OrderSide.SELL if position.side == "long" else OrderSide.BUY
+        
+        result = self.executor.place_market_order(
+            symbol=symbol.replace("USDT", "/USDT"),
+            side=side,
+            quantity=action['quantity'],
+        )
+        
+        if result.success:
+            pnl = (result.filled_price - position.entry_price) * action['quantity']
+            if position.side == "short":
+                pnl = -pnl
+            
+            logger.info(f"💰 PARTIAL TP: {symbol} closed {action['quantity']:.4f} @ ${result.filled_price:,.2f}")
+            self.telegram.send_message(
+                f"💰 PARTIAL TP: {symbol}\n"
+                f"Closed: {action['quantity']:.4f}\n"
+                f"Remaining: {action.get('remaining', 0):.4f}\n"
+                f"PnL: ${pnl:+,.2f}"
+            )
+    
+    def _get_atr(self, df: pd.DataFrame, period: int = 14) -> float:
+        """Calculate ATR."""
+        high = df['high']
+        low = df['low']
+        close = df['close']
+        
+        tr = pd.concat([
+            high - low,
+            abs(high - close.shift(1)),
+            abs(low - close.shift(1))
+        ], axis=1).max(axis=1)
+        
+        return tr.rolling(period).mean().iloc[-1]
+    
+    def _get_volume_ratio(self, df: pd.DataFrame, period: int = 20) -> float:
+        """Get volume ratio vs average."""
+        if 'volume' not in df.columns:
+            return 1.0
+        
+        current = df['volume'].iloc[-1]
+        avg = df['volume'].rolling(period).mean().iloc[-1]
+        
+        return current / avg if avg > 0 else 1.0
+    
+    async def start(self):
+        """Start the bot."""
+        logger.info("=" * 60)
+        logger.info("🤖 PRODUCTION TRADING BOT STARTING")
+        logger.info("=" * 60)
+        logger.info(f"Mode: {'TESTNET' if self.testnet else '🔴 LIVE'}")
+        logger.info(f"Symbols: {self.symbols}")
+        logger.info(f"Modules: Lifecycle, Regime, Safety, Quality, Risk")
+        logger.info("=" * 60)
+        
+        self.running = True
+        self.telegram.system_start_alert()
+        
+        try:
+            await self.ws.start()
+        except KeyboardInterrupt:
+            logger.info("\n🛑 Stopping bot...")
+            self.stop()
+        except Exception as e:
+            logger.error(f"❌ Fatal error: {e}")
+            self.telegram.error_alert("System Error", str(e))
+            self.stop()
+    
+    def stop(self):
+        """Stop the bot."""
+        self.running = False
+        self.ws.stop()
+        
+        # Send daily summary
+        stats = self.trade_logger.get_today_stats()
+        if stats['trades'] > 0:
+            self.telegram.daily_summary(
+                trades_count=stats['trades'],
+                wins=stats['wins'],
+                losses=stats['losses'],
+                daily_pnl=stats['total_pnl'],
+                total_pnl=self.risk_guards.state.daily_pnl,
+            )
+        
+        self.telegram.system_stop_alert()
+        logger.info("✅ Bot stopped")
+
+
+async def main():
+    """Main entry point."""
+    from dotenv import load_dotenv
+    import os
+    
+    load_dotenv()
+    
+    CONFIG = {
+        'api_key': os.getenv('BINANCE_API_KEY'),
+        'api_secret': os.getenv('BINANCE_API_SECRET'),
+        'telegram_token': os.getenv('TELEGRAM_BOT_TOKEN'),
+        'telegram_chat_id': os.getenv('TELEGRAM_CHAT_ID'),
+        'symbols': ['BTCUSDT', 'ETHUSDT'],
+        'testnet': os.getenv('TESTNET', 'True').lower() == 'true',
+    }
+    
+    required = ['api_key', 'api_secret', 'telegram_token', 'telegram_chat_id']
+    missing = [k for k in required if not CONFIG[k]]
+    
+    if missing:
+        print(f"❌ Missing config: {', '.join(missing)}")
+        return
+    
+    bot = ProductionTradingBot(**CONFIG)
+    await bot.start()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

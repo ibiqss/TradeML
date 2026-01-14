@@ -1,0 +1,31 @@
+# Risk Management Configuration
+
+position_limits:
+  max_position_size: 0.1        # Max 10% of portfolio per position
+  max_positions: 5              # Maximum concurrent positions
+  max_portfolio_risk: 0.02      # Max 2% portfolio risk per trade
+
+stop_loss:
+  enabled: true
+  default_pct: 0.02             # 2% stop loss
+  trailing_enabled: false
+  trailing_pct: 0.01
+
+take_profit:
+  enabled: true
+  default_pct: 0.04             # 4% take profit (2:1 R:R)
+
+drawdown:
+  max_daily_drawdown: 0.05      # 5% max daily drawdown
+  max_total_drawdown: 0.15      # 15% max total drawdown
+  pause_on_breach: true
+
+position_sizing:
+  method: "fixed_risk"          # fixed, fixed_risk, kelly
+  fixed_size: 100               # For 'fixed' method
+  risk_per_trade: 0.01          # For 'fixed_risk' method
+
+exposure:
+  max_long_exposure: 1.0        # 100% max long
+  max_short_exposure: 0.5       # 50% max short
+  max_total_exposure: 1.5       # 150% total

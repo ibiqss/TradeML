@@ -1,0 +1,11 @@
+# Exchange Configuration
+# API keys are loaded from .env file
+
+binance:
+  enabled: true
+  testnet: false  # Set to true for testnet
+  # Keys loaded from environment variables
+  api_key: "${BINANCE_API_KEY}"
+  api_secret: "${BINANCE_API_SECRET}"
+  base_url: "https://api.binance.com"
+  ws_url: "wss://stream.binance.com:9443/ws"
