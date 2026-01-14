@@ -48,6 +48,7 @@ from core_strategy.core_system import SqueezeBreakoutCore, TradeSignal
 
 # ML
 from ml.ml_regime_classifier import MLRegimeClassifier
+from ml.signal_confidence_scorer import SignalConfidenceScorer
 
 import pandas as pd
 from datetime import datetime
@@ -100,6 +101,10 @@ class ProductionTradingBot:
         # ML Regime Classifier
         self.ml_regime = MLRegimeClassifier()
         self.ml_regime.load_model('models/regime_classifier.pkl')
+        
+        # ML Signal Confidence Scorer
+        self.signal_scorer = SignalConfidenceScorer()
+        self.signal_scorer.load_model('models/signal_scorer.pkl')
         
         # WebSocket
         self.ws = BinanceWebSocket(
@@ -229,6 +234,19 @@ class ProductionTradingBot:
             if not quality.is_tradeable:
                 logger.info(f"📊 Quality too low: {quality.total_score}/100")
                 return
+            
+            # 6.5 ML SIGNAL CONFIDENCE
+            signal_features = SignalConfidenceScorer.extract_features(df, squeeze_bars)
+            signal_pred = self.signal_scorer.predict(signal_features)
+            
+            if signal_pred:
+                if signal_pred.expected_r < 0.3:
+                    logger.info(f"🤖 Signal scorer blocks: Expected R={signal_pred.expected_r:.2f}")
+                    return
+                
+                if signal_pred.expected_r > 1.0:
+                    size_multiplier *= 1.15  # Boost for high-R setups
+                    logger.info(f"🤖 Signal boost: Expected R={signal_pred.expected_r:.2f}")
             
             # 7. EXECUTE TRADE
             adjusted_quantity = setup.position_size * size_multiplier
