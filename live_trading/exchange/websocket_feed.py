@@ -27,17 +27,22 @@ class BinanceWebSocket:
     - Callback-based data handling
     """
     
-    BASE_URL = "wss://stream.binance.com:9443/ws"
+    MAINNET_URL = "wss://stream.binance.com:9443/ws"
+    TESTNET_URL = "wss://testnet.binance.vision/ws"
     
     def __init__(
         self,
         symbols: List[str],
         interval: str = "5m",
         on_kline: Optional[Callable] = None,
+        testnet: bool = False,
     ):
         self.symbols = [s.lower() for s in symbols]
         self.interval = interval
         self.on_kline = on_kline
+        self.testnet = testnet
+        
+        self.base_url = self.TESTNET_URL if testnet else self.MAINNET_URL
         
         self.ws = None
         self.running = False
@@ -52,7 +57,7 @@ class BinanceWebSocket:
         """Build WebSocket URL for multiple symbols."""
         streams = [f"{symbol}@kline_{self.interval}" for symbol in self.symbols]
         stream_names = "/".join(streams)
-        return f"{self.BASE_URL}/{stream_names}"
+        return f"{self.base_url}/{stream_names}"
     
     async def connect(self):
         """Connect to Binance WebSocket."""
@@ -60,12 +65,14 @@ class BinanceWebSocket:
         logger.info(f"Connecting to {url}")
         
         try:
-            self.ws = await websockets.connect(url)
+            self.ws = await websockets.connect(url, ping_interval=20, ping_timeout=10)
             self.running = True
             logger.info("✅ WebSocket connected")
             return True
         except Exception as e:
             logger.error(f"❌ Connection failed: {e}")
+            import traceback
+            traceback.print_exc()
             return False
     
     async def _handle_message(self, message: str):
@@ -107,14 +114,18 @@ class BinanceWebSocket:
     
     async def listen(self):
         """Main listening loop with auto-reconnect."""
+        logger.info("🔄 Entering listen loop...")
         while self.running:
             try:
                 if not self.ws:
+                    logger.info("🔌 No connection, attempting to connect...")
                     connected = await self.connect()
                     if not connected:
+                        logger.warning("Connection failed, retrying in 5s...")
                         await asyncio.sleep(5)
                         continue
                 
+                logger.info("📡 Starting message receive loop...")
                 # Listen for messages
                 async for message in self.ws:
                     await self._handle_message(message)
@@ -126,12 +137,18 @@ class BinanceWebSocket:
                 
             except Exception as e:
                 logger.error(f"❌ Error in listen loop: {e}")
+                import traceback
+                traceback.print_exc()
                 await asyncio.sleep(5)
+        
+        logger.info("🛑 Listen loop ended (running=False)")
     
     async def start(self):
         """Start WebSocket listener."""
         logger.info(f"Starting WebSocket for {self.symbols}")
+        self.running = True
         await self.listen()
+        logger.info("WebSocket start() completed")
     
     def stop(self):
         """Stop WebSocket."""

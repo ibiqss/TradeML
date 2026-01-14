@@ -106,11 +106,12 @@ class ProductionTradingBot:
         self.signal_scorer = SignalConfidenceScorer()
         self.signal_scorer.load_model('models/signal_scorer.pkl')
         
-        # WebSocket
+        # WebSocket (always use mainnet for data - testnet WS is unreliable)
         self.ws = BinanceWebSocket(
             symbols=symbols,
             interval="5m",
             on_kline=self.on_new_kline,
+            testnet=False,  # Use mainnet WebSocket for data
         )
         
         # State
