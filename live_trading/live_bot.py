@@ -46,6 +46,9 @@ from live_trading.monitoring.trade_logger import TradeLogger
 # Strategy
 from core_strategy.core_system import SqueezeBreakoutCore, TradeSignal
 
+# ML
+from ml.ml_regime_classifier import MLRegimeClassifier
+
 import pandas as pd
 from datetime import datetime
 import logging
@@ -93,6 +96,10 @@ class ProductionTradingBot:
         self.safety_checker = ExecutionSafetyChecker()
         self.quality_scorer = QualityScorer(min_score=60)
         self.risk_guards = RiskGuards()
+        
+        # ML Regime Classifier
+        self.ml_regime = MLRegimeClassifier()
+        self.ml_regime.load_model('models/regime_classifier.pkl')
         
         # WebSocket
         self.ws = BinanceWebSocket(
@@ -164,6 +171,22 @@ class ProductionTradingBot:
                 return
             
             size_multiplier *= regime_analysis.size_multiplier
+            
+            # 2.5 ML REGIME CHECK
+            ml_prediction = self.ml_regime.predict(df)
+            if ml_prediction:
+                if ml_prediction.prediction == "RANGE" and ml_prediction.confidence > 0.7:
+                    logger.info(f"🤖 ML blocks: RANGE ({ml_prediction.confidence:.0%})")
+                    return
+                
+                if ml_prediction.prediction == "UNCERTAIN" and ml_prediction.confidence > 0.8:
+                    logger.info(f"🤖 ML blocks: UNCERTAIN ({ml_prediction.confidence:.0%})")
+                    return
+                
+                # Boost size for high confidence TREND
+                if ml_prediction.prediction == "TREND" and ml_prediction.confidence > 0.8:
+                    size_multiplier *= 1.1
+                    logger.info(f"🤖 ML boost: TREND ({ml_prediction.confidence:.0%})")
             
             # 3. CHECK POSITION CAPACITY
             if len(self.position_manager.positions) >= 3:
