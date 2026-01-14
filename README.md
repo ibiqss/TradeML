@@ -1,98 +1,78 @@
-# TradeML - Elite Algorithmic Trading System
+# TradeML - Production Trading System
 
-A professional-grade, hedge fund style algorithmic trading platform with ML-driven strategy selection, structural alpha generation, and production-ready risk management.
+A rule-based algorithmic trading bot for cryptocurrency markets.
 
-## 🏛️ System Architecture
+## 🎯 Core Edge
+**Volatility Squeeze → Breakout** with strict risk management.
+
+## 📁 Project Structure
 
 ```
 TradeML/
-├── ml/                          # ML & Professional Components
-│   ├── alpha/                   # Structural Edge Sources
-│   │   ├── order_flow.py        # Volume delta, absorption patterns
-│   │   ├── volatility_squeeze.py # BB/KC squeeze detection
-│   │   └── session_edge.py      # London/NY killzone timing
-│   ├── meta_learner.py          # Strategy selector (XGBoost)
-│   ├── regime_classifier.py     # Market regime detection
-│   ├── drift_detector.py        # Concept drift monitoring
-│   ├── stress_testing.py        # Adversarial scenarios
-│   ├── portfolio_optimizer.py   # Volatility parity allocation
-│   ├── rl_agent.py              # PPO trading agent
-│   ├── academic_report.py       # CV/thesis generator
-│   ├── data_quality.py          # Data validation & bias check
-│   ├── execution_layer.py       # Order simulation
-│   └── model_governance.py      # Kill-switch & versioning
-├── strategies/                  # Trading Strategies
-├── portfolio/                   # Position Management  
-├── risk/                        # Risk Controls
-└── tests/                       # Unit Tests
+├── live_trading/          # 🔥 Production System
+│   ├── exchange/          # Binance API (WebSocket + Orders)
+│   ├── positions/         # Trade lifecycle + trailing stop
+│   ├── regime/            # Market regime detection
+│   ├── execution/         # Safety checks
+│   ├── scoring/           # Trade quality scoring
+│   ├── risk/              # Risk guards + kill-switch
+│   ├── monitoring/        # Telegram alerts + SQLite logger
+│   └── live_bot.py        # Main production bot
+│
+├── core_strategy/         # Squeeze breakout strategy
+├── ml/                    # ML components (regime, features, backtest)
+├── analysis/              # NO-TRADE decision analysis
+├── optimization/          # Parameter optimization
+├── paper_trading/         # Paper trading tests
+├── config/                # YAML configurations
+├── archive/               # Old academic code (reference)
+│
+├── start_bot.py           # Entry point
+└── requirements.txt       # Dependencies
 ```
-
-## ✨ Key Features
-
-### 1️⃣ Structural Alpha
-- Order flow proxy (volume delta, absorption)
-- Volatility squeeze → expansion patterns
-- Session-based edge (killzones)
-
-### 2️⃣ ML Components
-- XGBoost market regime classifier
-- Meta-learning strategy selector
-- Concept drift detection with KS test
-
-### 3️⃣ Risk Management
-- Kelly criterion position sizing
-- Volatility parity portfolio allocation
-- Automatic kill-switch
-
-### 4️⃣ Production Ready
-- Walk-forward validation
-- Monte Carlo stress testing
-- Order execution simulation
-- Model versioning & governance
 
 ## 🚀 Quick Start
 
-```python
-# Import ML components
-from ml import (
-    RegimeClassifier,
-    MetaLearner,
-    AdvancedPositionSizer,
-    RealisticBacktest,
-)
+```bash
+# 1. Install dependencies
+pip install -r requirements.txt
 
-# Initialize
-classifier = RegimeClassifier()
-meta_learner = MetaLearner()
-sizer = AdvancedPositionSizer()
+# 2. Configure .env
+cp .env.example .env
+# Edit with your API keys
 
-# Train on data
-classifier.train(df)
-meta_learner.train(df)
-
-# Predict
-regime = classifier.predict(df)
-strategy = meta_learner.predict(df)
-position = sizer.optimal_size(capital, price, atr)
+# 3. Run bot
+python start_bot.py
 ```
 
-## 📊 Performance Metrics
+## ⚙️ Features
 
-Target benchmarks:
-- Sharpe Ratio: > 1.5
-- Max Drawdown: < 15%
-- Win Rate: > 55%
+### Trade Lifecycle
+- Partial take profit (50% at 1R)
+- Break-even (SL to entry at 0.5R)
+- Trailing stop (ATR-based at 1.5R)
+- Time-based exit (max 20 bars)
 
-## ⚠️ Constraints
+### Regime Detection
+- ADX > 30 → Strong trend → Full size
+- ADX 20-30 → Weak trend → Half size
+- ADX < 20 → Range → No trade
 
-- **No HFT**: Minimum 60s holding period
-- **No News Trading**: Price-based signals only
-- **Liquidity Filter**: Min $1M daily volume
+### Risk Guards
+- Daily loss limit: 2%
+- Max drawdown: 10% → Kill switch
+- Consecutive losses: 3 → Half size
+- Volatility spike → Block trades
 
-## 📜 License
+### Quality Scoring
+- Score 0-100 based on setup quality
+- Minimum 60 required to trade
 
-MIT License
+## 📱 Telegram Alerts
+- Trade entries/exits
+- Daily summaries
+- Error notifications
+- Kill-switch alerts
 
----
-
-*Built for academic research and professional trading development.*
+## ⚠️ Disclaimer
+This bot is for educational purposes. Trade at your own risk.
