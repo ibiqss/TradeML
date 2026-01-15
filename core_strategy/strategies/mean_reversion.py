@@ -92,14 +92,22 @@ class MeanReversionStrategy(StrategyBase):
         
         # Calculate SL/TP
         atr_sl = atr * self.params["atr_multiplier"]
+        atr_tp = atr_sl * self.params["risk_reward"]
         
         if signal == TradeSignal.LONG:
-            # Target: middle band (SMA)
             stop_loss = current_price - atr_sl
-            take_profit = sma  # Mean reversion target
-        else:
+            # Target: SMA (mean) if above entry, else ATR-based
+            if sma > current_price:
+                take_profit = sma
+            else:
+                take_profit = current_price + atr_tp
+        else:  # SHORT
             stop_loss = current_price + atr_sl
-            take_profit = sma
+            # Target: SMA (mean) if below entry, else ATR-based
+            if sma < current_price:
+                take_profit = sma
+            else:
+                take_profit = current_price - atr_tp
         
         # Position size
         position_size = self.calculate_position_size(
