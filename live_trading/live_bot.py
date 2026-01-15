@@ -130,7 +130,7 @@ class ProductionTradingBot:
         self.trade_ids = {}
         
         # Sync risk guards with actual balance (prevents phantom drawdown on restart)
-        self.risk_guards.sync_with_balance(self.executor.get_balance("USDT"))
+        self.risk_guards.sync_with_balance(self.executor.calculate_total_equity())
         
         logger.info(f"🚀 Multi-TF Bot initialized: {symbols} × {self.intervals}")
         
@@ -146,9 +146,9 @@ class ProductionTradingBot:
         
         logger.info(f"🔔 CANDLE CLOSED: {symbol} {interval} | ${kline.get('close', 0):,.2f}")
         
-        # Update equity for risk tracking
-        balance = self.executor.get_balance("USDT")
-        self.risk_guards.update_equity(balance)
+        # Update equity for risk tracking (includes unrealized PnL)
+        total_equity = self.executor.calculate_total_equity()
+        self.risk_guards.update_equity(total_equity)
         
         # Get all TF data from manager
         dfs = self.ws.manager.get_all_intervals(symbol)

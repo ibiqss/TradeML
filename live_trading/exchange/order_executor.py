@@ -79,7 +79,8 @@ class LiveOrderExecutor:
         self.demo_trading = demo_trading and testnet
         self.paper_trading = testnet and not demo_trading
         self.paper_balance = 10000.0
-        self.paper_positions = {}
+        self.paper_positions = {}  # symbol -> quantity
+        self.paper_position_details = {}  # symbol -> {'entry_price': float, 'quantity': float, 'side': str}
         
         # Initialize exchange
         exchange_config = {
@@ -240,7 +241,7 @@ class LiveOrderExecutor:
             self._order_counter += 1
             order_id = f"PAPER_{self._order_counter}"
             
-            # Track position
+            # Track position quantity
             if symbol not in self.paper_positions:
                 self.paper_positions[symbol] = 0
             
@@ -248,6 +249,31 @@ class LiveOrderExecutor:
                 self.paper_positions[symbol] += quantity
             else:
                 self.paper_positions[symbol] -= quantity
+            
+            # Track position details for equity calculation
+            if symbol not in self.paper_position_details:
+                self.paper_position_details[symbol] = {
+                    'entry_price': price,
+                    'quantity': quantity,
+                    'side': 'long' if side == OrderSide.BUY else 'short'
+                }
+            else:
+                # Update existing position (average in)
+                existing = self.paper_position_details[symbol]
+                if (side == OrderSide.BUY and existing['side'] == 'long') or \
+                   (side == OrderSide.SELL and existing['side'] == 'short'):
+                    # Adding to position - average entry
+                    total_qty = existing['quantity'] + quantity
+                    existing['entry_price'] = (
+                        (existing['entry_price'] * existing['quantity']) + 
+                        (price * quantity)
+                    ) / total_qty
+                    existing['quantity'] = total_qty
+                else:
+                    # Closing/reducing position
+                    existing['quantity'] -= quantity
+                    if existing['quantity'] <= 0:
+                        del self.paper_position_details[symbol]
             
             result = OrderResult(
                 success=True,
@@ -386,7 +412,7 @@ class LiveOrderExecutor:
             )
     
     def get_balance(self, asset: str = "USDT") -> float:
-        """Get account balance."""
+        """Get account balance (cash only, not including unrealized PnL)."""
         # Paper trading mode - return simulated balance
         if self.paper_trading:
             return self.paper_balance
@@ -397,7 +423,54 @@ class LiveOrderExecutor:
         except Exception as e:
             logger.error(f"❌ Balance fetch failed: {e}")
             return 0.0
-            return 0.0
+    
+    def calculate_total_equity(self) -> float:
+        """
+        Calculate total equity = cash + unrealized PnL.
+        
+        This is the TRUE account value and should be used for:
+        - Drawdown calculations
+        - Risk management
+        - Performance tracking
+        """
+        if not self.paper_trading:
+            # For live trading, fetch actual equity from exchange
+            try:
+                balance = self.exchange.fetch_balance()
+                # Futures accounts have 'total' which includes unrealized PnL
+                return balance.get('USDT', {}).get('total', 0.0)
+            except Exception as e:
+                logger.error(f"❌ Equity fetch failed: {e}")
+                return self.paper_balance
+        
+        # Paper trading: calculate manually
+        cash_balance = self.paper_balance
+        unrealized_pnl = 0.0
+        
+        for symbol, details in self.paper_position_details.items():
+            current_price = self.get_current_price(symbol)
+            if current_price is None:
+                continue
+            
+            entry_price = details['entry_price']
+            quantity = details['quantity']
+            side = details['side']
+            
+            if side == 'long':
+                pnl = (current_price - entry_price) * quantity
+            else:  # short
+                pnl = (entry_price - current_price) * quantity
+            
+            unrealized_pnl += pnl
+        
+        total_equity = cash_balance + unrealized_pnl
+        
+        logger.debug(
+            f"📊 Equity: ${total_equity:,.2f} "
+            f"(Cash: ${cash_balance:,.2f} + Unrealized: ${unrealized_pnl:+,.2f})"
+        )
+        
+        return total_equity
     
     def get_current_price(self, symbol: str) -> Optional[float]:
         """Get current market price."""
