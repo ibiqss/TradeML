@@ -84,7 +84,7 @@ class StrategyBase(ABC):
         entry: float,
         stop_loss: float,
         risk_percent: float = 0.01,
-        max_position_pct: float = 0.5  # Max 50% of balance per position
+        max_position_pct: float = 0.3  # Max 30% of balance per position (risk-parity)
     ) -> float:
         """Calculate position size based on risk, capped by balance."""
         risk_amount = balance * risk_percent

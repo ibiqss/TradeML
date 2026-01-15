@@ -193,6 +193,16 @@ class ProductionTradingBot:
             
             size_multiplier = risk_result.size_multiplier
             
+            # 1.5 VOLATILITY FILTER - Only trade when there's sufficient movement
+            current_price = df['close'].iloc[-1]
+            current_atr = self._get_atr(df)
+            volatility_pct = (current_atr / current_price) * 100
+            
+            MIN_VOLATILITY_PCT = 0.3  # Minimum 0.3% ATR required
+            if volatility_pct < MIN_VOLATILITY_PCT:
+                logger.info(f"📉 Low volatility filter: ATR={volatility_pct:.3f}% (need >= {MIN_VOLATILITY_PCT}%)")
+                return
+            
             # 2. REGIME CHECK
             regime_analysis = self.regime_detector.analyze(df)
             

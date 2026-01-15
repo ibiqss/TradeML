@@ -141,6 +141,94 @@ def render_header():
         st.metric("Last Update", datetime.now().strftime("%H:%M:%S"))
 
 
+def render_portfolio_summary(df: pd.DataFrame, metrics: dict):
+    """Render portfolio summary card with key financial metrics."""
+    st.subheader("💼 Portfolio Summary")
+    
+    # Calculate values
+    initial_balance = 10000.0
+    total_pnl = metrics['total_pnl']
+    current_equity = initial_balance + total_pnl
+    
+    # Calculate drawdown
+    if not df.empty and 'pnl' in df.columns:
+        cumulative = df['pnl'].cumsum()
+        peak = cumulative.cummax()
+        drawdown = (peak - cumulative).max() if len(cumulative) > 0 else 0
+        drawdown_pct = (drawdown / initial_balance) * 100 if initial_balance > 0 else 0
+    else:
+        drawdown = 0
+        drawdown_pct = 0
+    
+    # Used margin (simplified - count open positions * avg position value)
+    open_count = len(df[df['status'] == 'open']) if not df.empty and 'status' in df.columns else 0
+    used_margin = open_count * 1000  # Simplified estimate
+    free_margin = current_equity - used_margin
+    
+    col1, col2, col3, col4 = st.columns(4)
+    
+    with col1:
+        st.metric("Total Equity", f"${current_equity:,.2f}", delta=f"{total_pnl:+,.2f}")
+    
+    with col2:
+        st.metric("Used Margin", f"${used_margin:,.2f}")
+    
+    with col3:
+        st.metric("Free Margin", f"${free_margin:,.2f}")
+    
+    with col4:
+        dd_color = "inverse" if drawdown_pct > 5 else "normal"
+        st.metric("Max Drawdown", f"{drawdown_pct:.1f}%", delta_color=dd_color)
+
+
+def render_risk_alerts(df: pd.DataFrame, metrics: dict):
+    """Render risk alerts panel."""
+    st.subheader("⚠️ Risk Alerts")
+    
+    initial_balance = 10000.0
+    current_equity = initial_balance + metrics['total_pnl']
+    
+    alerts = []
+    
+    # Check drawdown
+    if not df.empty and 'pnl' in df.columns:
+        cumulative = df['pnl'].cumsum()
+        peak = cumulative.cummax()
+        current_dd = (peak.iloc[-1] - cumulative.iloc[-1]) if len(cumulative) > 0 else 0
+        dd_pct = (current_dd / initial_balance) * 100
+        
+        if dd_pct > 8:
+            alerts.append(("🔴", f"High Drawdown: {dd_pct:.1f}% (Kill switch at 10%)"))
+        elif dd_pct > 5:
+            alerts.append(("🟡", f"Moderate Drawdown: {dd_pct:.1f}%"))
+    
+    # Check win rate
+    if metrics['win_rate'] < 40:
+        alerts.append(("🟡", f"Low Win Rate: {metrics['win_rate']:.1f}%"))
+    
+    # Check profit factor
+    if metrics['profit_factor'] < 1.0:
+        alerts.append(("🟡", f"Profit Factor < 1: {metrics['profit_factor']:.2f}"))
+    
+    # Check losing streak - count consecutive losses from end
+    if not df.empty and 'pnl' in df.columns:
+        recent_pnl = df['pnl'].tail(10).tolist()
+        losing_streak = 0
+        for pnl in reversed(recent_pnl):
+            if pnl < 0:
+                losing_streak += 1
+            else:
+                break
+        if losing_streak >= 3:
+            alerts.append(("🟡", f"Losing Streak: {losing_streak} consecutive losses"))
+    
+    if alerts:
+        for icon, message in alerts:
+            st.warning(f"{icon} {message}")
+    else:
+        st.success("✅ No active risk alerts")
+
+
 def render_metrics(metrics: dict):
     """Render key performance metrics."""
     col1, col2, col3, col4, col5 = st.columns(5)
@@ -459,6 +547,17 @@ def main():
     
     # Metrics row
     render_metrics(metrics)
+    
+    st.divider()
+    
+    # Portfolio summary and risk alerts in columns
+    col1, col2 = st.columns([2, 1])
+    
+    with col1:
+        render_portfolio_summary(df, metrics)
+    
+    with col2:
+        render_risk_alerts(df, metrics)
     
     st.divider()
     
