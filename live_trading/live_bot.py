@@ -339,7 +339,12 @@ class ProductionTradingBot:
                 return
             
             # Use 5m for regime/risk checks (most stable)
-            primary_df = dfs.get('5m') or dfs.get('3m') or list(dfs.values())[0]
+            # Fix: Check for None explicitly to avoid DataFrame boolean ambiguity
+            primary_df = None
+            for tf in ['5m', '3m', '1m']:
+                if tf in dfs and dfs[tf] is not None and len(dfs[tf]) > 0:
+                    primary_df = dfs[tf]
+                    break
             
             if primary_df is None or len(primary_df) < 30:
                 return
