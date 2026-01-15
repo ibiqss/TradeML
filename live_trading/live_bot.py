@@ -183,7 +183,7 @@ class ProductionTradingBot:
             
             if risk_result.action == RiskAction.KILL_SWITCH:
                 logger.error(f"🚨 KILL SWITCH: {risk_result.reason}")
-                self.telegram.kill_switch_alert("Risk Guard", risk_result.reason)
+                # self.telegram.kill_switch_alert("Risk Guard", risk_result.reason)  # Disabled per user request
                 self.running = False
                 return
             
@@ -372,7 +372,7 @@ class ProductionTradingBot:
             
             if risk_result.action == RiskAction.KILL_SWITCH:
                 logger.error(f"🚨 KILL SWITCH: {risk_result.reason}")
-                self.telegram.kill_switch_alert("Risk Guard", risk_result.reason)
+                # self.telegram.kill_switch_alert("Risk Guard", risk_result.reason)  # Disabled per user request
                 self.running = False
                 return
             
