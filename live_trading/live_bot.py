@@ -129,6 +129,9 @@ class ProductionTradingBot:
         self.running = False
         self.trade_ids = {}
         
+        # Sync risk guards with actual balance (prevents phantom drawdown on restart)
+        self.risk_guards.sync_with_balance(self.executor.get_balance("USDT"))
+        
         logger.info(f"🚀 Multi-TF Bot initialized: {symbols} × {self.intervals}")
         
     async def on_new_kline(self, kline: dict):

@@ -75,9 +75,17 @@ class RiskGuards:
         self.api_cooldown = timedelta(minutes=api_cooldown_minutes)
         
         # Initialize state with proper equity values
+        # Note: peak_equity starts at initial_balance but will sync with actual balance
+        # via update_equity() calls during runtime
         self.state = RiskState()
         self.state.peak_equity = initial_balance
         self.state.current_equity = initial_balance
+    
+    def sync_with_balance(self, current_balance: float):
+        """Sync peak equity with current balance (call on startup)."""
+        self.state.current_equity = current_balance
+        self.state.peak_equity = current_balance  # Reset peak to current
+        logger.info(f"📊 RiskGuards synced: peak={current_balance:,.2f}")
     
     def check_can_trade(
         self,
