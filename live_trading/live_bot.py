@@ -14,7 +14,7 @@ Full integration of all trading modules:
 import asyncio
 import sys
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
 
 # Add parent directory to path
 sys.path.append(str(Path(__file__).parent.parent))
@@ -42,6 +42,7 @@ from live_trading.scoring.quality_scorer import QualityScorer, TradeMetadata
 
 # Risk guards
 from live_trading.risk.risk_guards import RiskGuards, RiskAction
+from live_trading.risk.correlation_manager import CorrelationManager, CorrelationConfig
 
 # Monitoring
 from live_trading.monitoring.telegram_alerts import TelegramAlert
@@ -133,6 +134,31 @@ class ProductionTradingBot:
         self.paused = False  # Pause new trades, keep monitoring
         self.trade_ids = {}
         
+        # === EXECUTION SAFETY ENHANCEMENTS ===
+        # Cooldown tracking: symbol -> last_exit_bar_index
+        self.trade_cooldowns = {}
+        self.COOLDOWN_BARS = 10  # Wait 10 bars after exit before re-entry
+        
+        # Correlation manager
+        self.correlation_manager = CorrelationManager(
+            CorrelationConfig(
+                max_correlated_positions=2,
+                correlation_threshold=0.7,
+                lookback_hours=24
+            )
+        )
+        
+        # Market hours filter (avoid low liquidity periods)
+        self.LOW_LIQUIDITY_HOURS = list(range(22, 24)) + list(range(0, 3))  # 22:00-02:59 UTC
+        
+        # Daily trade limit
+        self.MAX_DAILY_TRADES = 10
+        self.daily_trade_count = 0
+        self.last_trade_date = datetime.utcnow().date()
+        
+        # Bar counter for cooldown tracking
+        self.bar_counters = {sym: 0 for sym in symbols}
+        
         # Telegram command handler for remote control
         from live_trading.monitoring.telegram_commands import TelegramCommandHandler
         self.telegram_commands = TelegramCommandHandler(
@@ -157,6 +183,10 @@ class ProductionTradingBot:
             return
         
         logger.info(f"🔔 CANDLE CLOSED: {symbol} {interval} | ${kline.get('close', 0):,.2f}")
+        
+        # Increment bar counter for cooldown tracking
+        if symbol in self.bar_counters:
+            self.bar_counters[symbol] += 1
         
         # Update equity for risk tracking (includes unrealized PnL)
         total_equity = self.executor.calculate_total_equity()
@@ -422,6 +452,54 @@ class ProductionTradingBot:
             if symbol in self.position_manager.positions:
                 return
             
+            # === EXECUTION SAFETY FILTERS ===
+            
+            # 4.1 COOLDOWN CHECK - Wait N bars after last exit
+            current_bar = self.bar_counters.get(symbol, 0)
+            if symbol in self.trade_cooldowns:
+                last_exit_bar = self.trade_cooldowns[symbol]
+                bars_since_exit = current_bar - last_exit_bar
+                if bars_since_exit < self.COOLDOWN_BARS:
+                    logger.info(f"⏳ Cooldown active: {symbol} ({bars_since_exit}/{self.COOLDOWN_BARS} bars)")
+                    return
+            
+            # 4.2 MARKET HOURS FILTER - Avoid low liquidity periods
+            current_hour = datetime.utcnow().hour
+            if current_hour in self.LOW_LIQUIDITY_HOURS:
+                logger.info(f"🌙 Low liquidity hours: {current_hour}:00 UTC - skipping")
+                return
+            
+            # 4.3 DAILY TRADE LIMIT
+            today = datetime.utcnow().date()
+            if today != self.last_trade_date:
+                self.daily_trade_count = 0
+                self.last_trade_date = today
+            
+            if self.daily_trade_count >= self.MAX_DAILY_TRADES:
+                logger.info(f"📊 Daily trade limit reached: {self.daily_trade_count}/{self.MAX_DAILY_TRADES}")
+                return
+            
+            # 4.4 CORRELATION FILTER
+            open_positions = list(self.position_manager.positions.keys())
+            if open_positions:
+                # Update correlation manager with current prices
+                for sym in self.symbols:
+                    try:
+                        price = self.executor.get_current_price(sym.replace("USDT", "/USDT"))
+                        if price:
+                            self.correlation_manager.update_prices(sym, price)
+                    except:
+                        pass
+                
+                # Check correlation limit
+                corr_result = self.correlation_manager.check_correlation_limit(symbol, open_positions)
+                if not corr_result.can_open_position:
+                    logger.info(f"🔗 Correlation filter: {corr_result.reason}")
+                    return
+                
+                # Adjust size for correlation
+                size_multiplier *= corr_result.size_multiplier
+            
             # 5. MULTI-TF SIGNAL GENERATION
             logger.info(f"🔍 Checking signals for {symbol} | Regime: {regime}")
             
@@ -621,6 +699,11 @@ class ProductionTradingBot:
                 f"✅ TRADE CLOSED: {symbol} @ ${result.filled_price:,.2f} | "
                 f"PnL: ${pnl:+,.2f} ({pnl_pct:+.1f}%) | Reason: {action['reason']}"
             )
+            
+            # Record cooldown for re-entry prevention
+            self.trade_cooldowns[symbol] = self.bar_counters.get(symbol, 0)
+            self.daily_trade_count += 1
+            logger.info(f"⏳ Cooldown set for {symbol}: next entry after {self.COOLDOWN_BARS} bars")
     
     async def _execute_partial_close(self, symbol: str, action: dict):
         """Execute partial position close."""
