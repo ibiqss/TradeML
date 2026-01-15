@@ -166,7 +166,7 @@ class ProductionTradingBot:
             await self._update_positions(dfs['5m'])
         
         # Generate signals using multi-TF consensus
-        await self._check_entry_signal_multi_tf(symbol, dfs, balance)
+        await self._check_entry_signal_multi_tf(symbol, dfs, total_equity)
     
     async def _check_entry_signal(self, symbol: str, df: pd.DataFrame, balance: float):
         """Check for entry signal with all filters applied."""
