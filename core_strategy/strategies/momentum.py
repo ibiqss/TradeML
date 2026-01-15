@@ -23,9 +23,9 @@ class MomentumStrategy(StrategyBase):
     DEFAULT_PARAMS = {
         "fast_period": 9,
         "slow_period": 21,
-        "atr_multiplier": 1.5,
-        "risk_reward": 2.0,
-        "min_trend_strength": 0.0001,  # 0.01% minimum EMA separation (very relaxed)
+        "atr_multiplier": 2.0,  # Widened for better SL
+        "risk_reward": 1.5,     # 1.5:1 R/R ratio
+        "min_trend_strength": 0.001,  # 0.1% minimum EMA separation (10x stricter)
     }
     
     def __init__(self, params: Dict[str, Any] = None):
@@ -75,18 +75,7 @@ class MomentumStrategy(StrategyBase):
             if separation >= self.params["min_trend_strength"]:
                 signal = TradeSignal.SHORT
         
-        # FALLBACK: Even if separation is tiny, emit a low-confidence signal
-        # This ensures we always have candidates for consensus
-        if signal is None and separation > 0:
-            if fast_curr > slow_curr:
-                signal = TradeSignal.LONG
-            else:
-                signal = TradeSignal.SHORT
-            # Mark as fallback with very low confidence
-            is_fallback = True
-        else:
-            is_fallback = False
-        
+        # No fallback - only take quality signals
         if signal is None:
             return None
         
@@ -106,12 +95,9 @@ class MomentumStrategy(StrategyBase):
             balance, current_price, stop_loss
         )
         
-        # Confidence based on trend strength (lower for fallback)
+        # Confidence based on trend strength
         trend_strength = abs(fast_curr - slow_curr) / current_price
-        if is_fallback:
-            confidence = 0.35  # Low confidence for fallback signals
-        else:
-            confidence = min(0.9, 0.5 + trend_strength * 100)
+        confidence = min(0.9, 0.5 + trend_strength * 50)  # Stricter confidence scaling
         
         return TradeSetup(
             signal=signal,
@@ -126,17 +112,16 @@ class MomentumStrategy(StrategyBase):
                 "slow_ema": slow_curr,
                 "atr": atr,
                 "trend_strength": trend_strength,
-                "fallback": is_fallback,
                 "separation_pct": separation * 100,
             }
         )
 
 
-# TF-specific parameter presets (with relaxed thresholds)
+# TF-specific parameter presets (10x stricter thresholds)
 TF_PARAMS = {
-    "1m": {"fast_period": 5, "slow_period": 13, "atr_multiplier": 1.2, "min_trend_strength": 0.00005},
-    "3m": {"fast_period": 7, "slow_period": 17, "atr_multiplier": 1.3, "min_trend_strength": 0.00008},
-    "5m": {"fast_period": 9, "slow_period": 21, "atr_multiplier": 1.5, "min_trend_strength": 0.0001},
+    "1m": {"fast_period": 5, "slow_period": 13, "atr_multiplier": 2.0, "min_trend_strength": 0.0008},
+    "3m": {"fast_period": 7, "slow_period": 17, "atr_multiplier": 2.0, "min_trend_strength": 0.001},
+    "5m": {"fast_period": 9, "slow_period": 21, "atr_multiplier": 2.0, "min_trend_strength": 0.0012},
 }
 
 

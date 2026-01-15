@@ -23,9 +23,9 @@ class MeanReversionStrategy(StrategyBase):
     DEFAULT_PARAMS = {
         "bb_period": 20,
         "bb_std": 2.0,
-        "oversold_threshold": 0.2,    # Relaxed from 0.1 (more signals)
-        "overbought_threshold": 0.8,  # Relaxed from 0.9 (more signals)
-        "atr_multiplier": 1.0,
+        "oversold_threshold": 0.1,    # Stricter - only extreme oversold
+        "overbought_threshold": 0.9,  # Stricter - only extreme overbought
+        "atr_multiplier": 2.0,        # Widened for safer stops
         "risk_reward": 1.5,
     }
     
@@ -139,11 +139,11 @@ class MeanReversionStrategy(StrategyBase):
         )
 
 
-# TF-specific parameter presets (relaxed thresholds)
+# TF-specific parameter presets (stricter thresholds)
 TF_PARAMS = {
-    "1m": {"bb_period": 15, "bb_std": 1.8, "atr_multiplier": 0.8, "oversold_threshold": 0.25, "overbought_threshold": 0.75},
-    "3m": {"bb_period": 18, "bb_std": 2.0, "atr_multiplier": 0.9, "oversold_threshold": 0.2, "overbought_threshold": 0.8},
-    "5m": {"bb_period": 20, "bb_std": 2.0, "atr_multiplier": 1.0, "oversold_threshold": 0.2, "overbought_threshold": 0.8},
+    "1m": {"bb_period": 15, "bb_std": 2.0, "atr_multiplier": 2.0, "oversold_threshold": 0.1, "overbought_threshold": 0.9},
+    "3m": {"bb_period": 18, "bb_std": 2.0, "atr_multiplier": 2.0, "oversold_threshold": 0.1, "overbought_threshold": 0.9},
+    "5m": {"bb_period": 20, "bb_std": 2.0, "atr_multiplier": 2.0, "oversold_threshold": 0.1, "overbought_threshold": 0.9},
 }
 
 

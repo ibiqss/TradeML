@@ -25,10 +25,10 @@ class BreakoutStrategy(StrategyBase):
         "bb_period": 20,
         "bb_std": 2.0,
         "keltner_period": 20,
-        "keltner_atr_mult": 1.2,  # Relaxed from 1.5 (easier squeeze detection)
-        "min_squeeze_bars": 1,    # Relaxed from 3 (faster signals)
+        "keltner_atr_mult": 1.5,  # Stricter squeeze detection
+        "min_squeeze_bars": 3,    # Require proper squeeze buildup
         "atr_multiplier": 2.0,
-        "risk_reward": 2.5,
+        "risk_reward": 1.5,       # 1.5:1 R/R ratio
     }
     
     def __init__(self, params: Dict[str, Any] = None):
@@ -156,11 +156,11 @@ class BreakoutStrategy(StrategyBase):
         )
 
 
-# TF-specific parameter presets (relaxed for more signals)
+# TF-specific parameter presets (stricter for quality breakouts)
 TF_PARAMS = {
-    "1m": {"min_squeeze_bars": 1, "atr_multiplier": 1.5, "risk_reward": 2.0, "keltner_atr_mult": 1.0},
-    "3m": {"min_squeeze_bars": 1, "atr_multiplier": 1.8, "risk_reward": 2.2, "keltner_atr_mult": 1.1},
-    "5m": {"min_squeeze_bars": 2, "atr_multiplier": 2.0, "risk_reward": 2.5, "keltner_atr_mult": 1.2},
+    "1m": {"min_squeeze_bars": 2, "atr_multiplier": 2.0, "risk_reward": 1.5, "keltner_atr_mult": 1.3},
+    "3m": {"min_squeeze_bars": 3, "atr_multiplier": 2.0, "risk_reward": 1.5, "keltner_atr_mult": 1.4},
+    "5m": {"min_squeeze_bars": 4, "atr_multiplier": 2.0, "risk_reward": 1.5, "keltner_atr_mult": 1.5},
 }
 
 

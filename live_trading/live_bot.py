@@ -202,16 +202,16 @@ class ProductionTradingBot:
             
             size_multiplier *= regime_analysis.size_multiplier
             
-            # 2.5 ML REGIME CHECK (Relaxed thresholds)
+            # 2.5 ML REGIME CHECK (Stricter thresholds)
             ml_prediction = self.ml_regime.predict(df)
             if ml_prediction:
-                # Relaxed: 70% -> 55%
-                if ml_prediction.prediction == "RANGE" and ml_prediction.confidence > 0.55:
+                # Stricter: block ranging markets with high confidence
+                if ml_prediction.prediction == "RANGE" and ml_prediction.confidence > 0.70:
                     logger.info(f"🤖 ML blocks: RANGE ({ml_prediction.confidence:.0%})")
                     return
                 
-                # Relaxed: 80% -> 65%
-                if ml_prediction.prediction == "UNCERTAIN" and ml_prediction.confidence > 0.65:
+                # Stricter: block uncertain markets
+                if ml_prediction.prediction == "UNCERTAIN" and ml_prediction.confidence > 0.80:
                     logger.info(f"🤖 ML blocks: UNCERTAIN ({ml_prediction.confidence:.0%})")
                     return
                 
@@ -267,9 +267,9 @@ class ProductionTradingBot:
             signal_pred = self.signal_scorer.predict(signal_features)
             
             if signal_pred:
-                # Relaxed: 0.3 -> 0.2
-                if signal_pred.expected_r < 0.2:
-                    logger.info(f"🤖 Signal scorer blocks: Expected R={signal_pred.expected_r:.2f}")
+                # Stricter: only take signals with good expected R (0.5+)
+                if signal_pred.expected_r < 0.5:
+                    logger.info(f"🤖 Signal scorer blocks: Expected R={signal_pred.expected_r:.2f} (need >= 0.5)")
                     return
                 
                 # Increased boost multiplier
