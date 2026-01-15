@@ -63,6 +63,7 @@ class LiveOrderExecutor:
     - Order status tracking
     - Fill price validation
     - Error handling
+    - Paper trading mode (simulated orders with real prices)
     """
     
     def __init__(
@@ -73,26 +74,30 @@ class LiveOrderExecutor:
         max_retries: int = 3,
     ):
         self.max_retries = max_retries
+        self.paper_trading = testnet  # Use paper trading instead of deprecated testnet
+        self.paper_balance = 10000.0  # Starting paper balance
+        self.paper_positions = {}  # Track paper positions
         
-        # Initialize exchange
+        # Initialize exchange (always use mainnet for price data)
         self.exchange = ccxt.binance({
             'apiKey': api_key,
             'secret': api_secret,
             'enableRateLimit': True,
             'options': {
-                'defaultType': 'future' if testnet else 'spot',
+                'defaultType': 'spot',  # Use spot for price data
             }
         })
         
-        if testnet:
-            self.exchange.set_sandbox_mode(True)
-            logger.info("🧪 Using TESTNET")
+        if self.paper_trading:
+            logger.info("📝 PAPER TRADING MODE (simulated orders, real prices)")
+            logger.info(f"   Starting balance: ${self.paper_balance:,.2f}")
         else:
             logger.warning("💰 Using LIVE TRADING")
         
         # Order tracking
         self.active_orders: Dict[str, Dict] = {}
         self.order_history: List[OrderResult] = []
+        self._order_counter = 0
     
     def place_market_order(
         self,
@@ -102,6 +107,7 @@ class LiveOrderExecutor:
     ) -> OrderResult:
         """
         Place market order with retry logic.
+        In paper trading mode, simulates the order using real prices.
         
         Args:
             symbol: Trading pair (e.g., "BTC/USDT")
@@ -109,6 +115,10 @@ class LiveOrderExecutor:
             quantity: Order quantity
         """
         logger.info(f"📤 Placing {side.value.upper()} market order: {quantity} {symbol}")
+        
+        # Paper trading mode - simulate order
+        if self.paper_trading:
+            return self._simulate_market_order(symbol, side, quantity)
         
         for attempt in range(self.max_retries):
             try:
@@ -173,6 +183,85 @@ class LiveOrderExecutor:
             status=OrderStatus.REJECTED,
             error="Max retries exceeded",
         )
+    
+    def _simulate_market_order(
+        self,
+        symbol: str,
+        side: OrderSide,
+        quantity: float,
+    ) -> OrderResult:
+        """Simulate market order for paper trading."""
+        try:
+            # Get real current price
+            price = self.get_current_price(symbol)
+            if not price:
+                return OrderResult(
+                    success=False,
+                    order_id=None,
+                    filled_price=None,
+                    filled_quantity=None,
+                    status=OrderStatus.REJECTED,
+                    error="Could not fetch price",
+                )
+            
+            # Calculate trade value
+            trade_value = quantity * price
+            
+            # Check paper balance for buys
+            if side == OrderSide.BUY:
+                if trade_value > self.paper_balance:
+                    return OrderResult(
+                        success=False,
+                        order_id=None,
+                        filled_price=None,
+                        filled_quantity=None,
+                        status=OrderStatus.REJECTED,
+                        error=f"Insufficient paper balance: ${self.paper_balance:.2f}",
+                    )
+                self.paper_balance -= trade_value
+            else:
+                self.paper_balance += trade_value
+            
+            # Generate order ID
+            self._order_counter += 1
+            order_id = f"PAPER_{self._order_counter}"
+            
+            # Track position
+            if symbol not in self.paper_positions:
+                self.paper_positions[symbol] = 0
+            
+            if side == OrderSide.BUY:
+                self.paper_positions[symbol] += quantity
+            else:
+                self.paper_positions[symbol] -= quantity
+            
+            result = OrderResult(
+                success=True,
+                order_id=order_id,
+                filled_price=price,
+                filled_quantity=quantity,
+                status=OrderStatus.FILLED,
+            )
+            
+            self.order_history.append(result)
+            
+            logger.info(
+                f"📝 PAPER ORDER: {side.value.upper()} {quantity:.6f} {symbol} @ ${price:,.2f}"
+            )
+            logger.info(f"   Paper Balance: ${self.paper_balance:,.2f}")
+            
+            return result
+            
+        except Exception as e:
+            logger.error(f"❌ Paper order failed: {e}")
+            return OrderResult(
+                success=False,
+                order_id=None,
+                filled_price=None,
+                filled_quantity=None,
+                status=OrderStatus.REJECTED,
+                error=str(e),
+            )
     
     def place_limit_order(
         self,
@@ -284,11 +373,16 @@ class LiveOrderExecutor:
     
     def get_balance(self, asset: str = "USDT") -> float:
         """Get account balance."""
+        # Paper trading mode - return simulated balance
+        if self.paper_trading:
+            return self.paper_balance
+        
         try:
             balance = self.exchange.fetch_balance()
             return balance.get(asset, {}).get('free', 0.0)
         except Exception as e:
             logger.error(f"❌ Balance fetch failed: {e}")
+            return 0.0
             return 0.0
     
     def get_current_price(self, symbol: str) -> Optional[float]:
