@@ -36,13 +36,22 @@ python -m streamlit run dashboard/app.py --server.port 8502
 ### ML-Powered Signal Filtering
 - **Regime Classifier**: Detects market conditions (trend/range/volatile)
 - **Signal Scorer**: Filters signals by expected return (R ≥ 0.5)
-- **Ensemble Model**: XGBoost + LSTM + Meta-learner (optional)
+- **Ensemble Model**: XGBoost + LSTM + Meta-learner
+- **Model Monitoring**: KS-test based drift detection with Telegram alerts
 
-### Risk Management
-- Max position: 30% of portfolio
-- Daily loss limit: 2%
-- Kill switch at 10% drawdown
-- ATR-based stop loss (2.0x) and take profit (3.0x)
+### Risk Management (Enhanced)
+| Feature | Setting |
+|---------|---------|
+| Max Position | 30% of portfolio |
+| Daily Loss Limit | 2% |
+| Kill Switch | 10% drawdown |
+| ATR-based SL/TP | 2.0x / 3.0x |
+| **Volatility-Adjusted Sizing** | >2x ATR → 50% size |
+| **Drawdown Scaling** | >6% DD → 50% size |
+| **Revenge Prevention** | 30 min cooldown after 2+ losses |
+| **Correlation Filter** | Max 2 correlated positions |
+| **Cooldown Period** | 10 bars after trade exit |
+| **Daily Trade Limit** | Max 10 trades/day |
 
 ### Telegram Remote Control 📱
 ```
@@ -54,6 +63,27 @@ python -m streamlit run dashboard/app.py --server.port 8502
 /help    - List commands
 ```
 
+## 📊 Production Enhancements
+
+### Realistic Backtesting (`analysis/realistic_backtester.py`)
+- **Transaction Costs**: 0.04% maker / 0.06% taker fees
+- **Slippage Model**: Adaptive 0.02-0.1% based on volatility
+- **Latency Simulation**: 100-300ms execution delay
+- **Funding Rates**: 0.01% per 8-hour funding period
+- **Metrics**: Sharpe, Sortino, Calmar, Max DD, R-multiples
+
+### Monte Carlo Simulation (`analysis/monte_carlo.py`)
+- 1000+ random trade reordering simulations
+- 95%/99% confidence intervals
+- VaR/CVaR risk metrics
+- Stress testing (losing streaks, adverse conditions)
+
+### Enhanced Exit Strategies
+- **Multi-tier Scaling**: 30% @ 1R, 30% @ 2R, 40% @ 3R
+- **Time-based Exit**: 48 bars or 24 hours max hold
+- **Trailing Stop**: 1 ATR trail distance
+- **Break-even**: Activates at 0.5R profit
+
 ## 📁 Project Structure
 
 ```
@@ -64,40 +94,61 @@ TradeBOTU/
 │   ├── positions/            # Trade lifecycle management
 │   ├── regime/               # Regime detection
 │   ├── monitoring/           # Telegram alerts & commands
-│   └── risk/                 # Risk guards
+│   └── risk/                 # Risk guards + Correlation Manager
 │
 ├── core_strategy/
 │   └── strategies/           # Momentum, Breakout, Mean Reversion
 │
 ├── ml/
 │   ├── ensemble_scorer.py    # XGBoost + LSTM ensemble
-│   ├── training/             # Model training scripts
-│   └── regime_classifier.py  # Market regime ML
+│   ├── model_monitor.py      # Production model monitoring
+│   └── training/             # Model training scripts
 │
 ├── analysis/
-│   └── enhanced_backtester.py # Backtesting with grid search
+│   ├── realistic_backtester.py  # Production-grade backtesting
+│   ├── monte_carlo.py           # Monte Carlo simulation
+│   └── trade_analytics.py       # Trade analysis
 │
 ├── dashboard/
-│   └── app.py                # Streamlit dashboard
+│   ├── app.py                   # Main dashboard
+│   └── pages/
+│       ├── analytics.py         # Trade analytics
+│       ├── ml_monitor.py        # ML model monitoring
+│       ├── monte_carlo.py       # Monte Carlo visualization
+│       └── monthly_reports.py   # Signal heatmap & reports
 │
 ├── data/
 │   ├── historical/           # OHLCV data (BTC, ETH)
-│   ├── trades.db             # Trade history
-│   └── update_historical.py  # Data download script
+│   └── trades.db             # Trade history
 │
 ├── models/                   # Trained ML models
-├── start_bot.py              # Entry point
-└── requirements.txt
+└── start_bot.py              # Entry point
 ```
 
-## � Dashboard
+## 📈 Dashboard
 
 Real-time monitoring at `http://localhost:8502`:
-- Live equity curve
-- Open positions
-- Trade history
-- Performance metrics (Win Rate, Profit Factor, Sharpe)
-- Risk alerts
+
+| Page | Features |
+|------|----------|
+| **Main** | Equity curve, positions, risk alerts |
+| **Analytics** | Strategy/symbol breakdown, time analysis |
+| **ML Monitor** | Drift detection, feature importance |
+| **Monte Carlo** | Simulation results, stress tests |
+| **Monthly Reports** | Signal heatmap, calendar view |
+
+## 📈 Backtesting
+
+```bash
+# Update historical data
+python data/update_historical.py
+
+# Run realistic backtest
+python -m analysis.realistic_backtester --data data/historical/BTCUSDT_5m.csv
+
+# Run Monte Carlo simulation
+python -m analysis.monte_carlo --trades 100 --runs 1000
+```
 
 ## 🔧 Configuration
 
@@ -109,31 +160,14 @@ TELEGRAM_BOT_TOKEN=your_bot_token
 TELEGRAM_CHAT_ID=your_chat_id
 ```
 
-### Strategy Parameters
-Edit `core_strategy/strategies/*.py` to adjust:
-- `min_trend_strength`: Minimum EMA separation (default: 0.001)
-- `atr_multiplier`: Stop loss distance (default: 2.0)
-- `risk_reward`: Take profit ratio (default: 1.5)
-
-## 📈 Backtesting
-
-```bash
-# Update historical data
-python data/update_historical.py
-
-# Train ML models
-python -m ml.training.train_ensemble --data data/historical/BTCUSDT_1m.csv
-
-# Run backtest
-python -m analysis.enhanced_backtester --data data/historical/BTCUSDT_5m.csv --strategy momentum
-```
-
 ## 🛡️ Safety Features
 
 - **Paper Trading Mode**: Default mode, simulates trades with real prices
 - **Quality Score Filter**: Minimum 55/100 score required
 - **Regime Filter**: No trades in ranging markets (ADX < 20)
-- **Volatility Filter**: Requires ATR > 0.3% for entries
+- **Market Hours Filter**: Skip 22:00-02:59 UTC (low liquidity)
+- **Cooldown Period**: 10 bars wait after each trade exit
+- **Correlation Limit**: Max 2 highly correlated positions
 - **Max Positions**: Limited to 3 concurrent positions
 
 ## ⚠️ Disclaimer
