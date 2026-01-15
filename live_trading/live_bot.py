@@ -63,6 +63,9 @@ from ml.online_learning import OnlineLearner, TradeFeatures
 # Data Validation
 from data.update_historical import DataValidator
 
+# Market Microstructure
+from analysis.market_microstructure import MarketMicrostructure
+
 import pandas as pd
 from datetime import datetime
 import logging
@@ -180,6 +183,9 @@ class ProductionTradingBot:
         
         # Data validator for freshness checks
         self.data_validator = DataValidator(max_stale_minutes=5)
+        
+        # Market microstructure analyzer (S/R, Order Flow)
+        self.microstructure = MarketMicrostructure()
         
         logger.info(f"🚀 Multi-TF Bot initialized: {symbols} × {self.intervals}")
         logger.info(f"📊 Online Learning: {self.online_learner.get_stats()}")
