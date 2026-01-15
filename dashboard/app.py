@@ -48,7 +48,7 @@ def load_trades():
         conn = sqlite3.connect(DB_PATH)
         df = pd.read_sql_query("""
             SELECT * FROM trades 
-            ORDER BY timestamp DESC 
+            ORDER BY entry_time DESC 
             LIMIT 100
         """, conn)
         conn.close()
@@ -177,7 +177,7 @@ def render_pnl_chart(df: pd.DataFrame):
         st.info("No trade data available yet.")
         return
     
-    closed = df[df['status'] == 'closed'].sort_values('timestamp')
+    closed = df[df['status'] == 'closed'].sort_values('entry_time')
     
     if closed.empty:
         st.info("No closed trades yet.")
@@ -188,7 +188,7 @@ def render_pnl_chart(df: pd.DataFrame):
     fig = go.Figure()
     
     fig.add_trace(go.Scatter(
-        x=closed['timestamp'],
+        x=closed['entry_time'],
         y=closed['cumulative_pnl'],
         mode='lines+markers',
         name='Cumulative PnL',
@@ -218,7 +218,7 @@ def render_trades_table(df: pd.DataFrame):
         return
     
     # Select and format columns
-    display_cols = ['timestamp', 'symbol', 'side', 'entry_price', 'quantity', 'strategy', 'status']
+    display_cols = ['entry_time', 'symbol', 'side', 'entry_price', 'quantity', 'status']
     available_cols = [c for c in display_cols if c in df.columns]
     
     if not available_cols:
