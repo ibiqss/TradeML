@@ -1,7 +1,9 @@
 """
-Live Trading Bot - Production Grade
+Live Trading Bot - Production Grade (Multi-TF Edition)
 
 Full integration of all trading modules:
+- Multi-timeframe analysis (1m, 3m, 5m)
+- Multiple strategies (Momentum, Mean-Reversion, Breakout)
 - Position lifecycle management
 - Market regime detection
 - Execution safety checks
@@ -19,6 +21,7 @@ sys.path.append(str(Path(__file__).parent.parent))
 # Core components
 from live_trading.exchange.websocket_feed import BinanceWebSocket
 from live_trading.exchange.order_executor import LiveOrderExecutor, OrderSide
+from live_trading.multi_tf_manager import MultiTimeframeWebSocket, MultiTimeframeManager
 
 # Position management
 from live_trading.positions.trade_lifecycle import (
@@ -43,8 +46,12 @@ from live_trading.risk.risk_guards import RiskGuards, RiskAction
 from live_trading.monitoring.telegram_alerts import TelegramAlert
 from live_trading.monitoring.trade_logger import TradeLogger
 
-# Strategy
-from core_strategy.core_system import SqueezeBreakoutCore, TradeSignal
+# Strategy - Multi-TF
+from core_strategy.strategy_selector import StrategySelector, create_strategy_selector
+from core_strategy.strategies import TradeSignal, TradeSetup
+
+# Legacy single-TF strategy (fallback)
+from core_strategy.core_system import SqueezeBreakoutCore
 
 # ML
 from ml.ml_regime_classifier import MLRegimeClassifier
@@ -84,18 +91,22 @@ class ProductionTradingBot:
     ):
         self.symbols = symbols
         self.testnet = testnet
+        self.intervals = ["1m", "3m", "5m"]  # Multi-TF support
         
         # Core components
         self.executor = LiveOrderExecutor(api_key, api_secret, testnet=testnet)
         self.telegram = TelegramAlert(telegram_token, telegram_chat_id)
-        self.strategy = SqueezeBreakoutCore()
         self.trade_logger = TradeLogger()
+        
+        # Multi-TF Strategy Selector
+        self.strategy_selector = create_strategy_selector(self.intervals)
+        self.legacy_strategy = SqueezeBreakoutCore()  # Fallback
         
         # Production modules
         self.position_manager = PositionLifecycleManager(max_positions=3)
         self.regime_detector = RegimeDetector()
         self.safety_checker = ExecutionSafetyChecker()
-        self.quality_scorer = QualityScorer(min_score=60)
+        self.quality_scorer = QualityScorer(min_score=55)  # Lowered for more signals
         self.risk_guards = RiskGuards()
         
         # ML Regime Classifier
@@ -106,46 +117,45 @@ class ProductionTradingBot:
         self.signal_scorer = SignalConfidenceScorer()
         self.signal_scorer.load_model('models/signal_scorer.pkl')
         
-        # WebSocket (always use mainnet for data - testnet WS is unreliable)
-        self.ws = BinanceWebSocket(
+        # Multi-TF WebSocket (1m, 3m, 5m)
+        self.ws = MultiTimeframeWebSocket(
             symbols=symbols,
-            interval="5m",
+            intervals=self.intervals,
             on_kline=self.on_new_kline,
-            testnet=False,  # Use mainnet WebSocket for data
         )
         
         # State
         self.running = False
-        self.kline_history = {symbol: [] for symbol in symbols}
-        self.htf_history = {symbol: [] for symbol in symbols}  # 1H data
         self.trade_ids = {}
         
+        logger.info(f"🚀 Multi-TF Bot initialized: {symbols} × {self.intervals}")
+        
     async def on_new_kline(self, kline: dict):
-        """Handle new kline from WebSocket."""
-        if not kline['is_closed']:
+        """Handle new kline from MultiTF WebSocket."""
+        if not kline.get('is_closed', False):
             return
         
         symbol = kline['symbol']
+        interval = kline.get('interval', '5m')
         
-        # Store kline history
-        self.kline_history[symbol].append(kline)
-        if len(self.kline_history[symbol]) > 200:
-            self.kline_history[symbol] = self.kline_history[symbol][-200:]
-        
-        # Convert to DataFrame
-        df = pd.DataFrame(self.kline_history[symbol])
-        if len(df) < 100:
-            return  # Need enough data
+        logger.debug(f"📊 {symbol} {interval} | Close: ${kline['close']:,.2f}")
         
         # Update equity for risk tracking
         balance = self.executor.get_balance("USDT")
         self.risk_guards.update_equity(balance)
         
-        # Update existing positions
-        await self._update_positions(df)
+        # Get all TF data from manager
+        dfs = self.ws.manager.get_all_intervals(symbol)
         
-        # Check for new signals
-        await self._check_entry_signal(symbol, df, balance)
+        if not dfs:
+            return  # No data yet
+        
+        # Use 5m for position updates (most reliable)
+        if '5m' in dfs and len(dfs['5m']) >= 50:
+            await self._update_positions(dfs['5m'])
+        
+        # Generate signals using multi-TF consensus
+        await self._check_entry_signal_multi_tf(symbol, dfs, balance)
     
     async def _check_entry_signal(self, symbol: str, df: pd.DataFrame, balance: float):
         """Check for entry signal with all filters applied."""
@@ -318,6 +328,175 @@ class ProductionTradingBot:
         except Exception as e:
             logger.error(f"❌ Entry signal error: {e}")
             self.telegram.error_alert("Entry Signal", str(e))
+    
+    async def _check_entry_signal_multi_tf(
+        self, symbol: str, dfs: dict, balance: float
+    ):
+        """Check for entry signal using multi-TF consensus."""
+        try:
+            # Need at least one TF with data
+            if not dfs:
+                return
+            
+            # Use 5m for regime/risk checks (most stable)
+            primary_df = dfs.get('5m') or dfs.get('3m') or list(dfs.values())[0]
+            
+            if primary_df is None or len(primary_df) < 30:
+                return
+            
+            # 1. RISK CHECK
+            risk_result = self.risk_guards.check_can_trade(
+                capital=balance,
+                current_atr=self._get_atr(primary_df),
+                normal_atr=self.regime_detector.normal_atr or self._get_atr(primary_df),
+            )
+            
+            if risk_result.action == RiskAction.KILL_SWITCH:
+                logger.error(f"🚨 KILL SWITCH: {risk_result.reason}")
+                self.telegram.kill_switch_alert("Risk Guard", risk_result.reason)
+                self.running = False
+                return
+            
+            if risk_result.action == RiskAction.BLOCK:
+                return
+            
+            size_multiplier = risk_result.size_multiplier
+            
+            # 2. REGIME CHECK
+            regime_analysis = self.regime_detector.analyze(primary_df)
+            regime = regime_analysis.regime.value if regime_analysis.regime else "UNCERTAIN"
+            
+            # 3. ML REGIME (relaxed)
+            ml_pred = self.ml_regime.predict(primary_df)
+            if ml_pred:
+                if ml_pred.prediction == "RANGE" and ml_pred.confidence > 0.55:
+                    logger.debug(f"🤖 ML says RANGE ({ml_pred.confidence:.0%})")
+                    regime = "RANGE"
+            
+            # 4. CHECK POSITION CAPACITY
+            if len(self.position_manager.positions) >= 3:
+                return
+            if symbol in self.position_manager.positions:
+                return
+            
+            # 5. MULTI-TF SIGNAL GENERATION
+            signals = self.strategy_selector.generate_signals_all(
+                dfs=dfs,
+                balance=balance,
+                regime=regime,
+                symbol=symbol,
+            )
+            
+            if not signals:
+                return
+            
+            # 6. CONSENSUS CHECK (min 2 TFs agree)
+            setup = self.strategy_selector.consensus_signal(signals, min_agreement=2)
+            
+            # If no consensus, use best single signal from 5m or 3m
+            if not setup:
+                for interval in ['5m', '3m', '1m']:
+                    for sig_interval, sig_setup in signals:
+                        if sig_interval == interval:
+                            setup = sig_setup
+                            setup.metadata['single_tf'] = True
+                            logger.info(f"📊 Using single-TF signal: {interval}")
+                            break
+                    if setup:
+                        break
+            
+            if not setup:
+                return
+            
+            # 7. SAFETY CHECK
+            direction = "long" if setup.signal == TradeSignal.LONG else "short"
+            safety_result = self.safety_checker.check_entry_safety(
+                df=primary_df,
+                side=direction,
+                entry_price=setup.entry_price,
+            )
+            
+            if not safety_result.is_safe:
+                logger.warning(f"⚠️ Execution unsafe: {safety_result.block_reason}")
+                return
+            
+            # 8. QUALITY SCORE (using metadata confidence)
+            if setup.confidence < 0.4:
+                logger.info(f"📊 Low confidence: {setup.confidence:.0%}")
+                return
+            
+            # Boost for high confidence or consensus
+            if setup.metadata.get('consensus_count', 1) >= 2:
+                size_multiplier *= 1.2
+                logger.info(f"🎯 Consensus boost: {setup.metadata['consensus_count']} TFs")
+            
+            if setup.confidence > 0.75:
+                size_multiplier *= 1.15
+            
+            # 9. EXECUTE TRADE
+            adjusted_quantity = setup.position_size * size_multiplier
+            side = OrderSide.BUY if setup.signal == TradeSignal.LONG else OrderSide.SELL
+            
+            result = self.executor.place_market_order(
+                symbol=symbol.replace("USDT", "/USDT"),
+                side=side,
+                quantity=adjusted_quantity,
+            )
+            
+            if not result.success:
+                logger.error(f"❌ Order failed: {result.error}")
+                self.risk_guards.record_api_error(result.error)
+                return
+            
+            self.risk_guards.reset_api_errors()
+            
+            # 10. OPEN MANAGED POSITION
+            pos_side = "long" if setup.signal == TradeSignal.LONG else "short"
+            
+            managed_pos = ManagedPosition(
+                symbol=symbol,
+                side=pos_side,
+                entry_price=result.filled_price,
+                quantity=result.filled_quantity,
+                initial_stop=setup.stop_loss,
+                initial_target=setup.take_profit,
+            )
+            
+            self.position_manager.add_position(managed_pos)
+            
+            # Log trade
+            trade_id = self.trade_logger.log_entry(
+                symbol=symbol,
+                side=pos_side,
+                entry_price=result.filled_price,
+                quantity=result.filled_quantity,
+                stop_loss=setup.stop_loss,
+                take_profit=setup.take_profit,
+            )
+            self.trade_ids[symbol] = trade_id
+            
+            # Telegram alert
+            strategy_name = setup.metadata.get('strategy', 'multi_tf')
+            intervals = setup.metadata.get('consensus_intervals', [setup.metadata.get('interval', '?')])
+            
+            self.telegram.trade_entry_alert(
+                symbol=symbol,
+                side=pos_side,
+                entry_price=result.filled_price,
+                quantity=result.filled_quantity,
+                stop_loss=setup.stop_loss,
+                take_profit=setup.take_profit,
+            )
+            
+            logger.info(
+                f"✅ MULTI-TF TRADE: {pos_side.upper()} {symbol} @ ${result.filled_price:,.2f} | "
+                f"Strategy: {strategy_name} | TFs: {intervals} | Conf: {setup.confidence:.0%}"
+            )
+            
+        except Exception as e:
+            logger.error(f"❌ Multi-TF entry error: {e}")
+            import traceback
+            traceback.print_exc()
     
     async def _update_positions(self, df: pd.DataFrame):
         """Update all positions with lifecycle management."""
