@@ -21,6 +21,8 @@ requests>=2.31.0
 # Dashboard
 fastapi>=0.109.0
 uvicorn>=0.27.0
+streamlit>=1.50.0
+plotly>=5.18.0
 
 # Data handling
 pyarrow>=14.0.0
