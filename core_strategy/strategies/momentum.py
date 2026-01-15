@@ -59,24 +59,20 @@ class MomentumStrategy(StrategyBase):
         current_price = df['close'].iloc[-1]
         atr = self.get_atr(df)
         
-        # Check for momentum alignment (relaxed from strict crossover)
+        # Check for momentum alignment (EMA-based, no crossover required)
         signal = None
         
         # Bullish: fast EMA above slow EMA with sufficient separation
         if fast_curr > slow_curr:
             separation = (fast_curr - slow_curr) / current_price
             if separation >= self.params["min_trend_strength"]:
-                # Confirm momentum with recent price action
-                if df['close'].iloc[-1] > df['close'].iloc[-3]:  # 3-candle uptrend
-                    signal = TradeSignal.LONG
+                signal = TradeSignal.LONG
         
-        # Bearish: fast EMA below slow EMA with sufficient separation
+        # Bearish: fast EMA below slow EMA with sufficient separation  
         elif fast_curr < slow_curr:
             separation = (slow_curr - fast_curr) / current_price
             if separation >= self.params["min_trend_strength"]:
-                # Confirm momentum with recent price action
-                if df['close'].iloc[-1] < df['close'].iloc[-3]:  # 3-candle downtrend
-                    signal = TradeSignal.SHORT
+                signal = TradeSignal.SHORT
         
         if signal is None:
             return None
