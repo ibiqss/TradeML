@@ -90,6 +90,8 @@ Time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
     def trade_exit_alert(
         self,
         symbol: str,
+        side: str,
+        entry_price: float,
         exit_price: float,
         pnl: float,
         pnl_pct: float,
@@ -97,11 +99,13 @@ Time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
     ):
         """Alert for trade exit."""
         emoji = "✅" if pnl > 0 else "❌"
+        side_emoji = "🟢" if side.lower() == "long" else "🔴"
         
         message = f"""
 {emoji} *TRADE EXIT*
 
-Symbol: `{symbol}`
+{side_emoji} {side.upper()} `{symbol}`
+Entry: `${entry_price:,.2f}`
 Exit: `${exit_price:,.2f}`
 P&L: `${pnl:+,.2f}` ({pnl_pct:+.2f}%)
 Reason: {reason}

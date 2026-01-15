@@ -319,8 +319,9 @@ class PositionLifecycleManager:
                     'reason': exit_reason.value,
                     'quantity': position.current_quantity,
                     'price': prices[symbol],
+                    'position': position,  # Include position object for caller
                 })
-                self._close_position(symbol)
+                # Don't close here - let caller handle after order execution
             
             elif action and action.get('partial_close'):
                 actions.append({
@@ -328,6 +329,16 @@ class PositionLifecycleManager:
                     'action': 'partial_close',
                     'quantity': action['quantity'],
                     'price': prices[symbol],
+                    'position': position,
+                })
+            
+            elif action and action.get('sl_moved'):
+                actions.append({
+                    'symbol': symbol,
+                    'action': 'sl_moved',
+                    'new_sl': action.get('new_sl', position.current_stop_loss),
+                    'reason': action.get('reason', 'trailing'),
+                    'position': position,
                 })
         
         return actions

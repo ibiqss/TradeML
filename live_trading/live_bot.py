@@ -585,6 +585,8 @@ class ProductionTradingBot:
             # Send alert
             self.telegram.trade_exit_alert(
                 symbol=symbol,
+                side=position.side,
+                entry_price=position.entry_price,
                 exit_price=result.filled_price,
                 pnl=pnl,
                 pnl_pct=pnl_pct,
