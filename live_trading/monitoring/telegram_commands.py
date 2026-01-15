@@ -203,8 +203,13 @@ class TelegramCommandHandler:
         if pos > 0:
             self._send(f"⚠️ {pos} açık pozisyon var. Tekrar /stop gönderin.", chat_id)
         else:
+            self._send("🛑 *Bot Durduruluyor...*", chat_id)
             self.bot.stop_trading()
-            self._send("🛑 *Bot Durduruldu*", chat_id)
+            # Actually terminate the process
+            import os
+            import time
+            time.sleep(1)  # Give message time to send
+            os._exit(0)
     
     def _cmd_start(self, chat_id: str):
         if self.bot.running and not self.bot.paused:
