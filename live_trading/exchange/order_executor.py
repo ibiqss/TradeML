@@ -93,27 +93,16 @@ class LiveOrderExecutor:
             }
         }
         
-        # Binance Futures Testnet (testnet.binancefuture.com)
-        if testnet and not demo_trading:
-            exchange_config['urls'] = {
-                'api': {
-                    'public': 'https://testnet.binancefuture.com/fapi/v1',
-                    'private': 'https://testnet.binancefuture.com/fapi/v1',
-                }
-            }
-            logger.info("🧪 TESTNET MODE (Binance Futures Testnet)")
-        # Binance Demo Trading mode (uses real API with demo header)
-        elif self.demo_trading:
-            exchange_config['options']['test'] = True  # Enable demo/test mode
-            exchange_config['headers'] = {
-                'X-MBX-APIM-ID': 'demo',  # Demo trading header
-            }
-            logger.info("🎮 DEMO TRADING MODE (Binance virtual balance)")
+        # Binance Demo Trading mode (uses live API with demo API keys)
+        # Get demo API keys from: Binance.com -> Demo Trading -> API Management
+        if testnet or demo_trading:
+            logger.info("🎮 DEMO TRADING MODE (Binance Demo - Virtual Balance)")
+            logger.info("   Using Binance Demo Trading API keys from live account")
         elif self.paper_trading:
             logger.info("📝 PAPER TRADING MODE (simulated orders, real prices)")
             logger.info(f"   Starting balance: ${self.paper_balance:,.2f}")
         else:
-            logger.warning("💰 Using LIVE TRADING")
+            logger.warning("💰 LIVE TRADING - REAL MONEY AT RISK")
         
         self.exchange = ccxt.binance(exchange_config)
         
