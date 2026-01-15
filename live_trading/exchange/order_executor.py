@@ -450,7 +450,7 @@ class LiveOrderExecutor:
         
         # Use position_manager if available (preferred), else use local tracking
         if self.position_manager is not None:
-            for pos in self.position_manager.get_open_positions():
+            for pos in self.position_manager.positions.values():
                 current_price = self.get_current_price(pos.symbol)
                 if current_price is None:
                     continue
