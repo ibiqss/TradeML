@@ -130,7 +130,16 @@ class ProductionTradingBot:
         
         # State
         self.running = False
+        self.paused = False  # Pause new trades, keep monitoring
         self.trade_ids = {}
+        
+        # Telegram command handler for remote control
+        from live_trading.monitoring.telegram_commands import TelegramCommandHandler
+        self.telegram_commands = TelegramCommandHandler(
+            bot_controller=self,
+            telegram_token=telegram_token,
+            authorized_chat_id=telegram_chat_id
+        )
         
         # Sync risk guards with actual balance (prevents phantom drawdown on restart)
         self.risk_guards.sync_with_balance(self.executor.calculate_total_equity())
@@ -174,6 +183,11 @@ class ProductionTradingBot:
     async def _check_entry_signal(self, symbol: str, df: pd.DataFrame, balance: float):
         """Check for entry signal with all filters applied."""
         try:
+            # 0. PAUSE CHECK - Skip if paused
+            if self.paused:
+                logger.info("⏸️ Bot paused - skipping entry signals")
+                return
+            
             # 1. RISK CHECK
             risk_result = self.risk_guards.check_can_trade(
                 capital=balance,
@@ -744,6 +758,33 @@ class ProductionTradingBot:
         
         self.telegram.system_stop_alert()
         logger.info("✅ Bot stopped")
+    
+    # ==================== REMOTE CONTROL METHODS ====================
+    
+    def start_trading(self):
+        """Start the bot (called by Telegram /start command)."""
+        if not self.running:
+            self.running = True
+            self.paused = False
+            logger.info("🟢 Bot started via Telegram command")
+    
+    def stop_trading(self):
+        """Stop the bot gracefully (called by Telegram /stop command)."""
+        if self.running:
+            self.running = False
+            logger.info("🛑 Bot stopped via Telegram command")
+    
+    def pause_trading(self):
+        """Pause new trades, keep monitoring (called by Telegram /pause command)."""
+        if not self.paused:
+            self.paused = True
+            logger.info("⏸️ Trading paused via Telegram command")
+    
+    def resume_trading(self):
+        """Resume taking trades (called by Telegram /resume command)."""
+        if self.paused:
+            self.paused = False
+            logger.info("▶️ Trading resumed via Telegram command")
 
 
 async def main():
