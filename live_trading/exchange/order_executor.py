@@ -95,16 +95,10 @@ class LiveOrderExecutor:
         
         # Binance Demo Trading mode (uses demo-fapi.binance.com endpoint)
         # Get demo API keys from: demo.binance.com -> API Management
-        if testnet or demo_trading:
-            # Demo Trading uses demo-fapi.binance.com for futures
-            # Must set all futures-related endpoints
-            exchange_config['options']['sandboxMode'] = True
-            exchange_config['options']['urls'] = {
-                'fapiPublic': 'https://demo-fapi.binance.com/fapi/v1',
-                'fapiPrivate': 'https://demo-fapi.binance.com/fapi/v1',
-                'fapiPublicV2': 'https://demo-fapi.binance.com/fapi/v2',
-                'fapiPrivateV2': 'https://demo-fapi.binance.com/fapi/v2',
-            }
+        # Note: CCXT set_sandbox_mode() is NOT supported for futures
+        is_demo = testnet or demo_trading
+        
+        if is_demo:
             logger.info("🎮 DEMO TRADING MODE (demo-fapi.binance.com)")
             logger.info("   Using Binance Demo Trading API keys")
         elif self.paper_trading:
@@ -115,9 +109,20 @@ class LiveOrderExecutor:
         
         self.exchange = ccxt.binance(exchange_config)
         
-        # Set sandbox mode after initialization for demo trading
-        if testnet or demo_trading:
-            self.exchange.set_sandbox_mode(True)
+        # Override URLs for demo trading after initialization
+        if is_demo:
+            demo_base = 'https://demo-fapi.binance.com'
+            self.exchange.urls['api']['fapiPublic'] = demo_base
+            self.exchange.urls['api']['fapiPrivate'] = demo_base
+            self.exchange.urls['api']['fapiPublicV2'] = demo_base
+            self.exchange.urls['api']['fapiPrivateV2'] = demo_base
+        
+        # Create public exchange for price data (no API key needed)
+        # Demo API keys can cause issues on public endpoints
+        self.public_exchange = ccxt.binance({
+            'enableRateLimit': True,
+            'options': {'defaultType': 'future'}
+        })
         
         # Order tracking
         self.active_orders: Dict[str, Dict] = {}
@@ -507,9 +512,9 @@ class LiveOrderExecutor:
         logger.info("📊 Position manager linked for equity tracking")
     
     def get_current_price(self, symbol: str) -> Optional[float]:
-        """Get current market price."""
+        """Get current market price using public API (no auth needed)."""
         try:
-            ticker = self.exchange.fetch_ticker(symbol)
+            ticker = self.public_exchange.fetch_ticker(symbol)
             return ticker.get('last')
         except Exception as e:
             logger.error(f"❌ Price fetch failed: {e}")
