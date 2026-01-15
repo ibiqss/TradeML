@@ -81,6 +81,7 @@ class LiveOrderExecutor:
         self.paper_balance = 10000.0
         self.paper_positions = {}  # symbol -> quantity
         self.paper_position_details = {}  # symbol -> {'entry_price': float, 'quantity': float, 'side': str}
+        self.position_manager = None  # Set via set_position_manager for equity calculation
         
         # Initialize exchange
         exchange_config = {
@@ -447,21 +448,30 @@ class LiveOrderExecutor:
         cash_balance = self.paper_balance
         unrealized_pnl = 0.0
         
-        for symbol, details in self.paper_position_details.items():
-            current_price = self.get_current_price(symbol)
-            if current_price is None:
-                continue
-            
-            entry_price = details['entry_price']
-            quantity = details['quantity']
-            side = details['side']
-            
-            if side == 'long':
-                pnl = (current_price - entry_price) * quantity
-            else:  # short
-                pnl = (entry_price - current_price) * quantity
-            
-            unrealized_pnl += pnl
+        # Use position_manager if available (preferred), else use local tracking
+        if self.position_manager is not None:
+            for pos in self.position_manager.get_open_positions():
+                current_price = self.get_current_price(pos.symbol)
+                if current_price is None:
+                    continue
+                unrealized_pnl += pos.get_unrealized_pnl(current_price)
+        else:
+            # Fallback to paper_position_details
+            for symbol, details in self.paper_position_details.items():
+                current_price = self.get_current_price(symbol)
+                if current_price is None:
+                    continue
+                
+                entry_price = details['entry_price']
+                quantity = details['quantity']
+                side = details['side']
+                
+                if side == 'long':
+                    pnl = (current_price - entry_price) * quantity
+                else:  # short
+                    pnl = (entry_price - current_price) * quantity
+                
+                unrealized_pnl += pnl
         
         total_equity = cash_balance + unrealized_pnl
         
@@ -471,6 +481,11 @@ class LiveOrderExecutor:
         )
         
         return total_equity
+    
+    def set_position_manager(self, position_manager):
+        """Set position manager for equity calculations."""
+        self.position_manager = position_manager
+        logger.info("📊 Position manager linked for equity tracking")
     
     def get_current_price(self, symbol: str) -> Optional[float]:
         """Get current market price."""

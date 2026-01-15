@@ -110,6 +110,9 @@ class ProductionTradingBot:
         self.quality_scorer = QualityScorer(min_score=55)  # Lowered for more signals
         self.risk_guards = RiskGuards(initial_balance=self.executor.get_balance("USDT"))
         
+        # Link position manager to executor for equity calculations
+        self.executor.set_position_manager(self.position_manager)
+        
         # ML Regime Classifier
         self.ml_regime = MLRegimeClassifier()
         self.ml_regime.load_model('models/regime_classifier.pkl')
