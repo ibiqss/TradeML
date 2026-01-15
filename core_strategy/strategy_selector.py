@@ -37,9 +37,17 @@ class StrategySelector:
     
     # Regime -> Strategy priority mapping
     REGIME_STRATEGY_MAP = {
+        # Standard regimes
         "TREND": ["momentum", "breakout"],
         "RANGE": ["mean_reversion", "breakout"],
-        "UNCERTAIN": ["breakout"],  # Only breakout in uncertain
+        "UNCERTAIN": ["breakout", "momentum"],
+        # Additional regimes from RegimeDetector
+        "dead": ["mean_reversion", "breakout"],  # Low activity = range-like
+        "DEAD": ["mean_reversion", "breakout"],
+        "trend": ["momentum", "breakout"],
+        "range": ["mean_reversion", "breakout"],
+        "volatile": ["breakout", "momentum"],
+        "VOLATILE": ["breakout", "momentum"],
     }
     
     def __init__(self, intervals: List[str] = ["1m", "3m", "5m"]):

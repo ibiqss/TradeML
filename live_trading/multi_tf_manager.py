@@ -203,6 +203,7 @@ class MultiTimeframeWebSocket:
                 k = kline_data['k']
                 symbol = k['s']
                 interval = k['i']
+                is_closed = k['x']
                 
                 kline = {
                     'symbol': symbol,
@@ -213,18 +214,24 @@ class MultiTimeframeWebSocket:
                     'low': float(k['l']),
                     'close': float(k['c']),
                     'volume': float(k['v']),
-                    'is_closed': k['x'],
+                    'is_closed': is_closed,
                 }
                 
-                # Store in manager
+                # Store in manager (every tick)
                 self.manager.add_kline(symbol, interval, kline)
                 
-                # Callback only on closed candles
-                if kline['is_closed'] and self.on_kline:
+                # Only log closed candles
+                if is_closed:
+                    logger.info(f"� CLOSED: {symbol} {interval} | ${kline['close']:,.2f}")
+                
+                # Callback on ALL klines
+                if self.on_kline:
                     await self.on_kline(kline)
                     
         except Exception as e:
             logger.error(f"Error handling message: {e}")
+            import traceback
+            traceback.print_exc()
     
     async def listen(self):
         """Main listening loop."""

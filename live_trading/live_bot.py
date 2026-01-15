@@ -132,13 +132,15 @@ class ProductionTradingBot:
         
     async def on_new_kline(self, kline: dict):
         """Handle new kline from MultiTF WebSocket."""
-        if not kline.get('is_closed', False):
+        symbol = kline.get('symbol', '?')
+        interval = kline.get('interval', '?')
+        is_closed = kline.get('is_closed', False)
+        
+        # Skip non-closed candles
+        if not is_closed:
             return
         
-        symbol = kline['symbol']
-        interval = kline.get('interval', '5m')
-        
-        logger.debug(f"📊 {symbol} {interval} | Close: ${kline['close']:,.2f}")
+        logger.info(f"🔔 CANDLE CLOSED: {symbol} {interval} | ${kline.get('close', 0):,.2f}")
         
         # Update equity for risk tracking
         balance = self.executor.get_balance("USDT")
@@ -148,7 +150,12 @@ class ProductionTradingBot:
         dfs = self.ws.manager.get_all_intervals(symbol)
         
         if not dfs:
-            return  # No data yet
+            logger.info(f"⏳ Waiting for data: {symbol}")
+            return
+        
+        # Log data availability
+        data_info = {tf: len(df) for tf, df in dfs.items()}
+        logger.info(f"📈 Data: {data_info}")
         
         # Use 5m for position updates (most reliable)
         if '5m' in dfs and len(dfs['5m']) >= 50:
@@ -385,6 +392,8 @@ class ProductionTradingBot:
                 return
             
             # 5. MULTI-TF SIGNAL GENERATION
+            logger.info(f"🔍 Checking signals for {symbol} | Regime: {regime}")
+            
             signals = self.strategy_selector.generate_signals_all(
                 dfs=dfs,
                 balance=balance,
@@ -392,7 +401,10 @@ class ProductionTradingBot:
                 symbol=symbol,
             )
             
+            logger.info(f"🎯 Signals generated: {len(signals) if signals else 0}")
+            
             if not signals:
+                logger.info(f"❌ No signals for {symbol}")
                 return
             
             # 6. CONSENSUS CHECK (min 2 TFs agree)
@@ -628,6 +640,47 @@ class ProductionTradingBot:
         
         return current / avg if avg > 0 else 1.0
     
+    async def _load_historical_data(self):
+        """Load historical klines via REST API to fill buffers."""
+        import ccxt
+        
+        logger.info("📥 Loading historical data...")
+        
+        exchange = ccxt.binance({
+            'enableRateLimit': True,
+        })
+        
+        for symbol in self.symbols:
+            for interval in self.intervals:
+                try:
+                    # Fetch 500 candles via REST API (max is 1000)
+                    ohlcv = exchange.fetch_ohlcv(
+                        symbol.replace("USDT", "/USDT"),
+                        timeframe=interval,
+                        limit=500
+                    )
+                    
+                    for candle in ohlcv:
+                        kline = {
+                            'symbol': symbol,
+                            'interval': interval,
+                            'timestamp': candle[0],
+                            'open': candle[1],
+                            'high': candle[2],
+                            'low': candle[3],
+                            'close': candle[4],
+                            'volume': candle[5],
+                            'is_closed': True,
+                        }
+                        self.ws.manager.add_kline(symbol, interval, kline)
+                    
+                    logger.info(f"   ✅ {symbol} {interval}: {len(ohlcv)} candles")
+                    
+                except Exception as e:
+                    logger.error(f"   ❌ {symbol} {interval}: {e}")
+        
+        logger.info("📥 Historical data loaded!")
+    
     async def start(self):
         """Start the bot."""
         logger.info("=" * 60)
@@ -640,6 +693,9 @@ class ProductionTradingBot:
         
         self.running = True
         self.telegram.system_start_alert()
+        
+        # Load historical data first
+        await self._load_historical_data()
         
         try:
             await self.ws.start()

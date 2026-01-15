@@ -25,7 +25,7 @@ class MomentumStrategy(StrategyBase):
         "slow_period": 21,
         "atr_multiplier": 1.5,
         "risk_reward": 2.0,
-        "min_trend_strength": 0.001,  # Minimum EMA separation
+        "min_trend_strength": 0.0003,  # 0.03% minimum EMA separation (relaxed)
     }
     
     def __init__(self, params: Dict[str, Any] = None):
@@ -59,21 +59,24 @@ class MomentumStrategy(StrategyBase):
         current_price = df['close'].iloc[-1]
         atr = self.get_atr(df)
         
-        # Check for crossover
+        # Check for momentum alignment (relaxed from strict crossover)
         signal = None
         
-        # Bullish crossover (fast crosses above slow)
-        if fast_prev <= slow_prev and fast_curr > slow_curr:
-            # Trend strength check
+        # Bullish: fast EMA above slow EMA with sufficient separation
+        if fast_curr > slow_curr:
             separation = (fast_curr - slow_curr) / current_price
             if separation >= self.params["min_trend_strength"]:
-                signal = TradeSignal.LONG
+                # Confirm momentum with recent price action
+                if df['close'].iloc[-1] > df['close'].iloc[-3]:  # 3-candle uptrend
+                    signal = TradeSignal.LONG
         
-        # Bearish crossover (fast crosses below slow)
-        elif fast_prev >= slow_prev and fast_curr < slow_curr:
+        # Bearish: fast EMA below slow EMA with sufficient separation
+        elif fast_curr < slow_curr:
             separation = (slow_curr - fast_curr) / current_price
             if separation >= self.params["min_trend_strength"]:
-                signal = TradeSignal.SHORT
+                # Confirm momentum with recent price action
+                if df['close'].iloc[-1] < df['close'].iloc[-3]:  # 3-candle downtrend
+                    signal = TradeSignal.SHORT
         
         if signal is None:
             return None
