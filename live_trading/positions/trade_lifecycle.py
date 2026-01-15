@@ -8,7 +8,7 @@ States: ENTRY → ACTIVE → PARTIAL_TP → BREAK_EVEN → TRAILING → EXIT
 from enum import Enum
 from dataclasses import dataclass, field
 from typing import Optional, Tuple, List
-from datetime import datetime
+from datetime import datetime, timedelta
 import logging
 
 logger = logging.getLogger(__name__)
@@ -80,7 +80,19 @@ class ManagedPosition:
     break_even_r: float = 0.5        # Move SL to entry at 0.5R
     trailing_activation_r: float = 1.5  # Start trailing at 1.5R
     trailing_distance_atr: float = 1.0  # Trail by 1 ATR
-    max_bars: int = 20               # Time-based exit
+    max_bars: int = 48               # Time-based exit (increased for better trades)
+    max_hold_hours: int = 24         # Max hold time in hours
+    
+    # Dynamic TP/SL settings
+    use_dynamic_targets: bool = True
+    volatility_expand_factor: float = 1.5  # Expand targets in high vol
+    volatility_contract_factor: float = 0.7  # Contract in low vol
+    
+    # Multi-tier scaling out (R multiples)
+    scale_out_levels: List[Tuple[float, float]] = field(
+        default_factory=lambda: [(1.0, 0.3), (2.0, 0.3), (3.0, 0.4)]  # (R, % to close)
+    )
+    current_scale_level: int = 0
     
     def __post_init__(self):
         self.current_stop_loss = self.initial_stop_loss
@@ -127,10 +139,16 @@ class ManagedPosition:
         
         current_r = self.get_unrealized_r(current_price)
         
-        # Check time-based exit
+        # Check time-based exit (bars)
         if self.bars_in_trade >= self.max_bars:
             self.state = TradeState.EXIT
-            return ExitReason.TIME_EXIT, {'close_all': True}
+            return ExitReason.TIME_EXIT, {'close_all': True, 'reason': 'max_bars'}
+        
+        # Check time-based exit (hours)
+        hours_held = (datetime.now() - self.entry_time).total_seconds() / 3600
+        if hours_held >= self.max_hold_hours:
+            self.state = TradeState.EXIT
+            return ExitReason.TIME_EXIT, {'close_all': True, 'reason': 'max_hours'}
         
         # Check stop loss
         if self._is_stop_hit(current_price):
