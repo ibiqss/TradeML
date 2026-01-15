@@ -178,20 +178,22 @@ class ProductionTradingBot:
             
             size_multiplier *= regime_analysis.size_multiplier
             
-            # 2.5 ML REGIME CHECK
+            # 2.5 ML REGIME CHECK (Relaxed thresholds)
             ml_prediction = self.ml_regime.predict(df)
             if ml_prediction:
-                if ml_prediction.prediction == "RANGE" and ml_prediction.confidence > 0.7:
+                # Relaxed: 70% -> 55%
+                if ml_prediction.prediction == "RANGE" and ml_prediction.confidence > 0.55:
                     logger.info(f"🤖 ML blocks: RANGE ({ml_prediction.confidence:.0%})")
                     return
                 
-                if ml_prediction.prediction == "UNCERTAIN" and ml_prediction.confidence > 0.8:
+                # Relaxed: 80% -> 65%
+                if ml_prediction.prediction == "UNCERTAIN" and ml_prediction.confidence > 0.65:
                     logger.info(f"🤖 ML blocks: UNCERTAIN ({ml_prediction.confidence:.0%})")
                     return
                 
-                # Boost size for high confidence TREND
-                if ml_prediction.prediction == "TREND" and ml_prediction.confidence > 0.8:
-                    size_multiplier *= 1.1
+                # Boost size for high confidence TREND (increased multiplier)
+                if ml_prediction.prediction == "TREND" and ml_prediction.confidence > 0.75:
+                    size_multiplier *= 1.25  # Increased from 1.1
                     logger.info(f"🤖 ML boost: TREND ({ml_prediction.confidence:.0%})")
             
             # 3. CHECK POSITION CAPACITY
@@ -236,18 +238,23 @@ class ProductionTradingBot:
                 logger.info(f"📊 Quality too low: {quality.total_score}/100")
                 return
             
-            # 6.5 ML SIGNAL CONFIDENCE
+            # 6.5 ML SIGNAL CONFIDENCE (Relaxed thresholds)
             signal_features = SignalConfidenceScorer.extract_features(df, squeeze_bars)
             signal_pred = self.signal_scorer.predict(signal_features)
             
             if signal_pred:
-                if signal_pred.expected_r < 0.3:
+                # Relaxed: 0.3 -> 0.2
+                if signal_pred.expected_r < 0.2:
                     logger.info(f"🤖 Signal scorer blocks: Expected R={signal_pred.expected_r:.2f}")
                     return
                 
+                # Increased boost multiplier
                 if signal_pred.expected_r > 1.0:
-                    size_multiplier *= 1.15  # Boost for high-R setups
+                    size_multiplier *= 1.3  # Increased from 1.15
                     logger.info(f"🤖 Signal boost: Expected R={signal_pred.expected_r:.2f}")
+                elif signal_pred.expected_r > 0.7:
+                    size_multiplier *= 1.15  # New tier for moderate signals
+                    logger.info(f"🤖 Signal boost (moderate): Expected R={signal_pred.expected_r:.2f}")
             
             # 7. EXECUTE TRADE
             adjusted_quantity = setup.position_size * size_multiplier
