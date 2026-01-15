@@ -59,12 +59,13 @@ class RiskGuards:
     
     def __init__(
         self,
-        daily_loss_pct: float = 0.02,        # 2% daily max loss
-        max_consecutive_losses: int = 3,      # 3 losses → reduce
-        max_drawdown_pct: float = 0.10,       # 10% kill-switch
-        volatility_spike_mult: float = 3.0,   # 3x ATR = extreme
-        max_api_errors: int = 3,              # 3 errors → pause
-        api_cooldown_minutes: int = 5,        # 5 min cooldown
+        initial_balance: float = 10000.0,         # Starting balance for equity tracking
+        daily_loss_pct: float = 0.02,             # 2% daily max loss
+        max_consecutive_losses: int = 3,          # 3 losses → reduce
+        max_drawdown_pct: float = 0.10,           # 10% kill-switch
+        volatility_spike_mult: float = 3.0,       # 3x ATR = extreme
+        max_api_errors: int = 3,                  # 3 errors → pause
+        api_cooldown_minutes: int = 5,            # 5 min cooldown
     ):
         self.daily_loss_pct = daily_loss_pct
         self.max_consecutive_losses = max_consecutive_losses
@@ -73,7 +74,10 @@ class RiskGuards:
         self.max_api_errors = max_api_errors
         self.api_cooldown = timedelta(minutes=api_cooldown_minutes)
         
+        # Initialize state with proper equity values
         self.state = RiskState()
+        self.state.peak_equity = initial_balance
+        self.state.current_equity = initial_balance
     
     def check_can_trade(
         self,
