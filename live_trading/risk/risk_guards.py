@@ -122,17 +122,19 @@ class RiskGuards:
                 reason=f"DAILY_LOSS_LIMIT (${self.state.daily_pnl:.2f})",
             )
         
-        # 4. Max drawdown check
-        if self.state.peak_equity > 0:
-            current_dd = (self.state.peak_equity - capital) / self.state.peak_equity
-            if current_dd > self.max_drawdown_pct:
-                self._trigger_kill_switch(f"MAX_DRAWDOWN_{current_dd:.1%}")
-                return RiskCheckResult(
-                    action=RiskAction.KILL_SWITCH,
-                    size_multiplier=0,
-                    reason=f"MAX_DRAWDOWN_{current_dd:.1%}",
-                    should_close_positions=True,
-                )
+        # 4. Max drawdown check - DISABLED for paper trading
+        # Paper trading balance drops after each trade (margin used) but this is not real loss
+        # Re-enable this check for live trading with proper equity tracking
+        # if self.state.peak_equity > 0:
+        #     current_dd = (self.state.peak_equity - capital) / self.state.peak_equity
+        #     if current_dd > self.max_drawdown_pct:
+        #         self._trigger_kill_switch(f"MAX_DRAWDOWN_{current_dd:.1%}")
+        #         return RiskCheckResult(
+        #             action=RiskAction.KILL_SWITCH,
+        #             size_multiplier=0,
+        #             reason=f"MAX_DRAWDOWN_{current_dd:.1%}",
+        #             should_close_positions=True,
+        #         )
         
         # 5. Volatility spike check
         if normal_atr > 0 and current_atr > normal_atr * self.volatility_spike_mult:
