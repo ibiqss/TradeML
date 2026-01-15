@@ -93,8 +93,17 @@ class LiveOrderExecutor:
             }
         }
         
+        # Binance Futures Testnet (testnet.binancefuture.com)
+        if testnet and not demo_trading:
+            exchange_config['urls'] = {
+                'api': {
+                    'public': 'https://testnet.binancefuture.com/fapi/v1',
+                    'private': 'https://testnet.binancefuture.com/fapi/v1',
+                }
+            }
+            logger.info("🧪 TESTNET MODE (Binance Futures Testnet)")
         # Binance Demo Trading mode (uses real API with demo header)
-        if self.demo_trading:
+        elif self.demo_trading:
             exchange_config['options']['test'] = True  # Enable demo/test mode
             exchange_config['headers'] = {
                 'X-MBX-APIM-ID': 'demo',  # Demo trading header
