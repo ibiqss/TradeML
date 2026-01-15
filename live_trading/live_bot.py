@@ -727,6 +727,10 @@ class ProductionTradingBot:
         self.running = True
         self.telegram.system_start_alert()
         
+        # Start Telegram command listener for remote control
+        self.telegram_commands.start_listening()
+        logger.info("📱 Telegram command listener started")
+        
         # Load historical data first
         await self._load_historical_data()
         
