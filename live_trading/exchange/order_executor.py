@@ -93,17 +93,17 @@ class LiveOrderExecutor:
             }
         }
         
-        # Binance Demo Trading mode (uses demo.binance.com endpoint)
+        # Binance Demo Trading mode (uses demo-fapi.binance.com endpoint)
         # Get demo API keys from: demo.binance.com -> API Management
         if testnet or demo_trading:
-            # Demo Trading uses demo.binance.com domain
+            # Demo Trading uses demo-fapi.binance.com for futures
             exchange_config['urls'] = {
                 'api': {
-                    'public': 'https://demo.binance.com/fapi/v1',
-                    'private': 'https://demo.binance.com/fapi/v1',
+                    'public': 'https://demo-fapi.binance.com/fapi/v1',
+                    'private': 'https://demo-fapi.binance.com/fapi/v1',
                 }
             }
-            logger.info("🎮 DEMO TRADING MODE (demo.binance.com)")
+            logger.info("🎮 DEMO TRADING MODE (demo-fapi.binance.com)")
             logger.info("   Using Binance Demo Trading API keys")
         elif self.paper_trading:
             logger.info("📝 PAPER TRADING MODE (simulated orders, real prices)")
