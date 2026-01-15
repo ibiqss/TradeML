@@ -97,11 +97,13 @@ class LiveOrderExecutor:
         # Get demo API keys from: demo.binance.com -> API Management
         if testnet or demo_trading:
             # Demo Trading uses demo-fapi.binance.com for futures
-            exchange_config['urls'] = {
-                'api': {
-                    'public': 'https://demo-fapi.binance.com/fapi/v1',
-                    'private': 'https://demo-fapi.binance.com/fapi/v1',
-                }
+            # Must set all futures-related endpoints
+            exchange_config['options']['sandboxMode'] = True
+            exchange_config['options']['urls'] = {
+                'fapiPublic': 'https://demo-fapi.binance.com/fapi/v1',
+                'fapiPrivate': 'https://demo-fapi.binance.com/fapi/v1',
+                'fapiPublicV2': 'https://demo-fapi.binance.com/fapi/v2',
+                'fapiPrivateV2': 'https://demo-fapi.binance.com/fapi/v2',
             }
             logger.info("🎮 DEMO TRADING MODE (demo-fapi.binance.com)")
             logger.info("   Using Binance Demo Trading API keys")
@@ -112,6 +114,10 @@ class LiveOrderExecutor:
             logger.warning("💰 LIVE TRADING - REAL MONEY AT RISK")
         
         self.exchange = ccxt.binance(exchange_config)
+        
+        # Set sandbox mode after initialization for demo trading
+        if testnet or demo_trading:
+            self.exchange.set_sandbox_mode(True)
         
         # Order tracking
         self.active_orders: Dict[str, Dict] = {}
