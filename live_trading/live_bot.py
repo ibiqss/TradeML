@@ -97,13 +97,15 @@ class ProductionTradingBot:
         telegram_chat_id: str,
         symbols: list,
         testnet: bool = True,
+        demo_trading: bool = True,  # Binance demo trading mode
     ):
         self.symbols = symbols
         self.testnet = testnet
+        self.demo_trading = demo_trading
         self.intervals = ["1m", "3m", "5m"]  # Multi-TF support
         
         # Core components
-        self.executor = LiveOrderExecutor(api_key, api_secret, testnet=testnet)
+        self.executor = LiveOrderExecutor(api_key, api_secret, testnet=testnet, demo_trading=demo_trading)
         self.telegram = TelegramAlert(telegram_token, telegram_chat_id)
         self.trade_logger = TradeLogger()
         
@@ -935,6 +937,7 @@ async def main():
         'telegram_chat_id': os.getenv('TELEGRAM_CHAT_ID'),
         'symbols': ['BTCUSDT', 'ETHUSDT'],
         'testnet': os.getenv('TESTNET', 'True').lower() == 'true',
+        'demo_trading': os.getenv('DEMO_TRADING', 'True').lower() == 'true',  # Binance demo mode
     }
     
     required = ['api_key', 'api_secret', 'telegram_token', 'telegram_chat_id']
