@@ -83,17 +83,24 @@ class StrategyBase(ABC):
         balance: float,
         entry: float,
         stop_loss: float,
-        risk_percent: float = 0.01
+        risk_percent: float = 0.01,
+        max_position_pct: float = 0.5  # Max 50% of balance per position
     ) -> float:
-        """Calculate position size based on risk."""
+        """Calculate position size based on risk, capped by balance."""
         risk_amount = balance * risk_percent
         price_risk = abs(entry - stop_loss)
         
         if price_risk == 0:
             return 0
         
+        # Risk-based position size
         position_size = risk_amount / price_risk
-        return position_size
+        
+        # Cap by max position value (prevent oversized positions)
+        max_position_value = balance * max_position_pct
+        max_position_size = max_position_value / entry
+        
+        return min(position_size, max_position_size)
     
     def get_atr(self, df: pd.DataFrame, period: int = 14) -> float:
         """Calculate Average True Range."""

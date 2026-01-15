@@ -26,7 +26,7 @@ class ExecutionConfig:
     max_gap_atr_mult: float = 2.0   # Relaxed from 0.5 (allow normal gaps on short TFs)
     
     # Liquidity
-    min_volume_ratio: float = 0.5   # Min 50% of avg volume
+    min_volume_ratio: float = 0.1   # Relaxed from 0.5 (allow lower volume candles)
     
     # Safety
     max_spread_during_vol: float = 10.0  # 0.1% spread during volatility

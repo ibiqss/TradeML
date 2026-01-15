@@ -472,18 +472,15 @@ class ProductionTradingBot:
             pos_side = "long" if setup.signal == TradeSignal.LONG else "short"
             atr = self._get_atr(primary_df) if '5m' in dfs else 100.0
             
-            managed_pos = ManagedPosition(
+            self.position_manager.open_position(
                 symbol=symbol,
                 side=pos_side,
                 entry_price=result.filled_price,
-                entry_time=datetime.now(),
-                original_quantity=result.filled_quantity,
-                initial_stop_loss=setup.stop_loss,
-                initial_take_profit=setup.take_profit,
-                atr_at_entry=atr,
+                quantity=result.filled_quantity,
+                stop_loss=setup.stop_loss,
+                take_profit=setup.take_profit,
+                atr=atr,
             )
-            
-            self.position_manager.add_position(managed_pos)
             
             # Log trade
             trade_id = self.trade_logger.log_entry(
