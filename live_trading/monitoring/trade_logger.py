@@ -25,8 +25,10 @@ class TradeLogger:
     - Performance metrics
     """
     
-    def __init__(self, db_path: str = "trades.db"):
+    def __init__(self, db_path: str = "data/trades.db"):
         self.db_path = db_path
+        # Ensure data directory exists
+        Path(db_path).parent.mkdir(parents=True, exist_ok=True)
         self._init_db()
     
     def _init_db(self):

@@ -38,7 +38,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # Database path
-DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "trades.db")
+DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "trades.db")
 
 
 @st.cache_data(ttl=5)  # Cache for 5 seconds
