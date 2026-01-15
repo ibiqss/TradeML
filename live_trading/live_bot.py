@@ -108,7 +108,7 @@ class ProductionTradingBot:
         self.regime_detector = RegimeDetector()
         self.safety_checker = ExecutionSafetyChecker()
         self.quality_scorer = QualityScorer(min_score=55)  # Lowered for more signals
-        self.risk_guards = RiskGuards(initial_balance=self.executor.get_balance("USDT"))
+        self.risk_guards = RiskGuards(initial_balance=self.executor.calculate_total_equity())
         
         # Link position manager to executor for equity calculations
         self.executor.set_position_manager(self.position_manager)
