@@ -3,14 +3,27 @@ Feature Engineering Pipeline
 
 Creates features for ML models without look-ahead bias.
 All features use only past data.
+
+Enhanced with:
+- SHAP-based feature selection
+- RobustScaler (IQR-based, resistant to outliers)
+- Correlation-based feature removal
+- TimeSeriesSplit validation
 """
 
 import numpy as np
 import pandas as pd
-from typing import List, Optional, Tuple
-from dataclasses import dataclass
-from sklearn.preprocessing import StandardScaler
+from typing import List, Optional, Tuple, Dict
+from dataclasses import dataclass, field
+from sklearn.preprocessing import StandardScaler, RobustScaler
+from sklearn.model_selection import TimeSeriesSplit
+from sklearn.feature_selection import RFE
 import pickle
+import logging
+import warnings
+
+logger = logging.getLogger(__name__)
+warnings.filterwarnings('ignore')
 
 
 @dataclass
@@ -359,3 +372,317 @@ class TripleBarrierLabeler:
                 returns.iloc[i] = (exit_price - entry_price) / entry_price
         
         return labels, returns
+
+
+class AdvancedFeatureSelector:
+    """
+    Advanced feature selection with SHAP, robust scaling, and correlation removal.
+    
+    Features:
+    - SHAP-based feature importance
+    - RobustScaler (IQR-based, resistant to outliers)
+    - IQR-based outlier clipping
+    - Correlation-based feature removal (>0.9 threshold)
+    - TimeSeriesSplit cross-validation
+    """
+    
+    def __init__(
+        self,
+        max_features: int = 30,
+        correlation_threshold: float = 0.9,
+        outlier_multiplier: float = 3.0,
+        use_robust_scaling: bool = True,
+        cv_splits: int = 5
+    ):
+        self.max_features = max_features
+        self.correlation_threshold = correlation_threshold
+        self.outlier_multiplier = outlier_multiplier
+        self.use_robust_scaling = use_robust_scaling
+        self.cv_splits = cv_splits
+        
+        self.scaler = RobustScaler() if use_robust_scaling else StandardScaler()
+        self.selected_features: List[str] = []
+        self.feature_importance: Dict[str, float] = {}
+        self.removed_correlated: List[str] = []
+        self.is_fitted = False
+    
+    def clip_outliers(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Clip outliers using IQR method.
+        
+        Values outside Q1 - multiplier*IQR and Q3 + multiplier*IQR are clipped.
+        """
+        df_clipped = df.copy()
+        
+        for col in df.columns:
+            if df[col].dtype in [np.float64, np.float32, np.int64, np.int32]:
+                Q1 = df[col].quantile(0.25)
+                Q3 = df[col].quantile(0.75)
+                IQR = Q3 - Q1
+                
+                lower_bound = Q1 - self.outlier_multiplier * IQR
+                upper_bound = Q3 + self.outlier_multiplier * IQR
+                
+                df_clipped[col] = df[col].clip(lower_bound, upper_bound)
+        
+        return df_clipped
+    
+    def remove_correlated_features(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Remove highly correlated features.
+        
+        Keeps the first feature in each correlated pair.
+        """
+        corr_matrix = df.corr().abs()
+        
+        # Upper triangle
+        upper = corr_matrix.where(
+            np.triu(np.ones(corr_matrix.shape), k=1).astype(bool)
+        )
+        
+        # Find columns with correlation > threshold
+        to_drop = [
+            col for col in upper.columns 
+            if any(upper[col] > self.correlation_threshold)
+        ]
+        
+        self.removed_correlated = to_drop
+        
+        if to_drop:
+            logger.info(f"Removed {len(to_drop)} correlated features: {to_drop[:5]}...")
+        
+        return df.drop(columns=to_drop, errors='ignore')
+    
+    def calculate_feature_importance(
+        self, 
+        X: pd.DataFrame, 
+        y: pd.Series, 
+        model=None
+    ) -> Dict[str, float]:
+        """
+        Calculate feature importance using model-based or correlation methods.
+        
+        If SHAP is available and model is provided, uses SHAP values.
+        Otherwise falls back to correlation-based importance.
+        """
+        importance = {}
+        
+        try:
+            # Try SHAP-based importance
+            import shap
+            
+            if model is not None:
+                explainer = shap.TreeExplainer(model)
+                shap_values = explainer.shap_values(X)
+                
+                if isinstance(shap_values, list):
+                    shap_values = shap_values[1]  # For binary classification
+                
+                importance = dict(zip(
+                    X.columns,
+                    np.abs(shap_values).mean(axis=0)
+                ))
+                logger.info("Feature importance calculated using SHAP")
+            else:
+                raise ImportError("Model not provided")
+                
+        except (ImportError, Exception) as e:
+            # Fallback: correlation-based importance
+            logger.info(f"SHAP not available ({str(e)[:50]}), using correlation method")
+            
+            for col in X.columns:
+                # Absolute correlation with target
+                corr = abs(X[col].corr(y))
+                importance[col] = corr if not np.isnan(corr) else 0.0
+        
+        # Normalize to 0-1 range
+        max_imp = max(importance.values()) if importance else 1
+        importance = {k: v / max_imp for k, v in importance.items()}
+        
+        self.feature_importance = importance
+        return importance
+    
+    def select_top_features(
+        self, 
+        X: pd.DataFrame, 
+        y: pd.Series, 
+        model=None
+    ) -> List[str]:
+        """
+        Select top N features based on importance.
+        """
+        importance = self.calculate_feature_importance(X, y, model)
+        
+        # Sort by importance
+        sorted_features = sorted(
+            importance.items(), 
+            key=lambda x: x[1], 
+            reverse=True
+        )
+        
+        # Select top N
+        self.selected_features = [f[0] for f in sorted_features[:self.max_features]]
+        
+        logger.info(f"Selected {len(self.selected_features)} features")
+        logger.info(f"Top 5: {self.selected_features[:5]}")
+        
+        return self.selected_features
+    
+    def fit(self, X: pd.DataFrame, y: pd.Series = None, model=None) -> 'AdvancedFeatureSelector':
+        """
+        Fit the feature selector.
+        
+        Steps:
+        1. Clip outliers
+        2. Remove correlated features
+        3. Calculate importance and select top features
+        4. Fit scaler
+        """
+        # 1. Clip outliers
+        X_clipped = self.clip_outliers(X)
+        
+        # 2. Remove correlated features
+        X_decorr = self.remove_correlated_features(X_clipped)
+        
+        # 3. Select top features (if y provided)
+        if y is not None:
+            selected = self.select_top_features(X_decorr, y, model)
+            X_selected = X_decorr[selected]
+        else:
+            self.selected_features = list(X_decorr.columns)
+            X_selected = X_decorr
+        
+        # 4. Fit scaler
+        self.scaler.fit(X_selected.dropna())
+        
+        self.is_fitted = True
+        return self
+    
+    def transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        """
+        Transform data using fitted selector.
+        """
+        if not self.is_fitted:
+            raise ValueError("Selector not fitted. Call fit() first.")
+        
+        # 1. Clip outliers
+        X_clipped = self.clip_outliers(X)
+        
+        # 2. Select features
+        available = [f for f in self.selected_features if f in X_clipped.columns]
+        X_selected = X_clipped[available]
+        
+        # 3. Scale
+        X_scaled = pd.DataFrame(
+            self.scaler.transform(X_selected),
+            index=X_selected.index,
+            columns=available
+        )
+        
+        return X_scaled
+    
+    def fit_transform(self, X: pd.DataFrame, y: pd.Series = None, model=None) -> pd.DataFrame:
+        """Fit and transform in one step."""
+        self.fit(X, y, model)
+        return self.transform(X)
+    
+    def get_feature_report(self) -> str:
+        """Get summary report of feature selection."""
+        report = """
+╔══════════════════════════════════════════════════════════════╗
+║              FEATURE SELECTION REPORT                        ║
+╠══════════════════════════════════════════════════════════════╣
+"""
+        report += f"║  Total Features:     {len(self.feature_importance):>10}\n"
+        report += f"║  Selected Features:  {len(self.selected_features):>10}\n"
+        report += f"║  Removed (Correlated): {len(self.removed_correlated):>8}\n"
+        report += f"║  Scaling:            {'Robust (IQR)' if self.use_robust_scaling else 'Standard'}\n"
+        report += "╠══════════════════════════════════════════════════════════════╣\n"
+        report += "║  TOP 10 FEATURES (by importance)                            ║\n"
+        report += "╠══════════════════════════════════════════════════════════════╣\n"
+        
+        sorted_imp = sorted(self.feature_importance.items(), key=lambda x: x[1], reverse=True)
+        for i, (feat, imp) in enumerate(sorted_imp[:10], 1):
+            report += f"║  {i:2}. {feat[:25]:<25} {imp:.4f}\n"
+        
+        report += "╚══════════════════════════════════════════════════════════════╝"
+        
+        return report
+    
+    def cross_validate_features(
+        self, 
+        X: pd.DataFrame, 
+        y: pd.Series,
+        model
+    ) -> Dict[str, float]:
+        """
+        Cross-validate feature selection using TimeSeriesSplit.
+        
+        Returns stability metrics for each feature.
+        """
+        tscv = TimeSeriesSplit(n_splits=self.cv_splits)
+        
+        feature_counts = {col: 0 for col in X.columns}
+        
+        for fold, (train_idx, _) in enumerate(tscv.split(X)):
+            X_train = X.iloc[train_idx]
+            y_train = y.iloc[train_idx]
+            
+            # Fit selector on this fold
+            fold_selector = AdvancedFeatureSelector(
+                max_features=self.max_features,
+                correlation_threshold=self.correlation_threshold
+            )
+            fold_selector.fit(X_train, y_train, model)
+            
+            # Count selected features
+            for feat in fold_selector.selected_features:
+                feature_counts[feat] = feature_counts.get(feat, 0) + 1
+        
+        # Stability = % of folds where feature was selected
+        stability = {
+            feat: count / self.cv_splits 
+            for feat, count in feature_counts.items()
+        }
+        
+        # Only keep features selected in >50% of folds
+        stable_features = [f for f, s in stability.items() if s >= 0.5]
+        
+        logger.info(f"Stable features (>50% folds): {len(stable_features)}")
+        
+        return stability
+    
+    def save(self, path: str) -> None:
+        """Save fitted selector to disk."""
+        with open(path, 'wb') as f:
+            pickle.dump({
+                'scaler': self.scaler,
+                'selected_features': self.selected_features,
+                'feature_importance': self.feature_importance,
+                'removed_correlated': self.removed_correlated,
+                'config': {
+                    'max_features': self.max_features,
+                    'correlation_threshold': self.correlation_threshold,
+                    'outlier_multiplier': self.outlier_multiplier,
+                    'use_robust_scaling': self.use_robust_scaling,
+                },
+                'is_fitted': self.is_fitted,
+            }, f)
+    
+    def load(self, path: str) -> 'AdvancedFeatureSelector':
+        """Load fitted selector from disk."""
+        with open(path, 'rb') as f:
+            data = pickle.load(f)
+        
+        self.scaler = data['scaler']
+        self.selected_features = data['selected_features']
+        self.feature_importance = data['feature_importance']
+        self.removed_correlated = data['removed_correlated']
+        self.max_features = data['config']['max_features']
+        self.correlation_threshold = data['config']['correlation_threshold']
+        self.outlier_multiplier = data['config']['outlier_multiplier']
+        self.use_robust_scaling = data['config']['use_robust_scaling']
+        self.is_fitted = data['is_fitted']
+        
+        return self
+

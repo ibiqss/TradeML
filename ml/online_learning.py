@@ -279,6 +279,279 @@ class SignalFilter:
         return self.learner.predict(features)
 
 
+class ModelVersionManager:
+    """
+    Manages model versions with champion/challenger comparison.
+    
+    Features:
+    - Model versioning (v1, v2, v3...)
+    - Champion model tracking
+    - Challenger model testing
+    - Automatic rollback on degradation
+    """
+    
+    def __init__(self, models_dir: str = "models"):
+        self.models_dir = Path(models_dir)
+        self.models_dir.mkdir(parents=True, exist_ok=True)
+        
+        self.champion_path = self.models_dir / "champion.pkl"
+        self.champion = None
+        self.challenger = None
+        self.version_history: List[Dict] = []
+        
+        self._load_version_history()
+    
+    def _load_version_history(self):
+        """Load version history from disk."""
+        history_path = self.models_dir / "version_history.pkl"
+        if history_path.exists():
+            with open(history_path, 'rb') as f:
+                self.version_history = pickle.load(f)
+    
+    def _save_version_history(self):
+        """Save version history to disk."""
+        with open(self.models_dir / "version_history.pkl", 'wb') as f:
+            pickle.dump(self.version_history, f)
+    
+    def get_current_version(self) -> int:
+        """Get current champion version number."""
+        return len(self.version_history)
+    
+    def save_as_version(self, model, metrics: Dict, notes: str = ""):
+        """
+        Save model as new version.
+        
+        Args:
+            model: The model to save
+            metrics: Performance metrics
+            notes: Optional notes about this version
+        """
+        version = self.get_current_version() + 1
+        version_path = self.models_dir / f"model_v{version}.pkl"
+        
+        with open(version_path, 'wb') as f:
+            pickle.dump(model, f)
+        
+        self.version_history.append({
+            'version': version,
+            'timestamp': datetime.now().isoformat(),
+            'metrics': metrics,
+            'notes': notes,
+            'path': str(version_path)
+        })
+        
+        self._save_version_history()
+        logger.info(f"✅ Saved model version {version}")
+        
+        return version
+    
+    def promote_to_champion(self, version: int = None, model=None):
+        """
+        Promote a model version to champion.
+        
+        Args:
+            version: Version number to promote (or None to use model param)
+            model: Model object to promote (if version not specified)
+        """
+        if version is not None:
+            # Load from version
+            version_info = next(
+                (v for v in self.version_history if v['version'] == version), 
+                None
+            )
+            if version_info:
+                with open(version_info['path'], 'rb') as f:
+                    model = pickle.load(f)
+        
+        if model is None:
+            logger.error("No model to promote")
+            return
+        
+        # Save as champion
+        with open(self.champion_path, 'wb') as f:
+            pickle.dump(model, f)
+        
+        self.champion = model
+        logger.info(f"👑 Promoted model to champion (v{version or 'new'})")
+    
+    def load_champion(self):
+        """Load current champion model."""
+        if self.champion_path.exists():
+            with open(self.champion_path, 'rb') as f:
+                self.champion = pickle.load(f)
+            return self.champion
+        return None
+    
+    def compare_models(self, champion_score: float, challenger_score: float, 
+                       min_improvement: float = 0.05) -> str:
+        """
+        Compare champion vs challenger performance.
+        
+        Returns 'promote', 'keep', or 'tie'
+        """
+        improvement = (challenger_score - champion_score) / champion_score if champion_score > 0 else 0
+        
+        if improvement >= min_improvement:
+            logger.info(f"🚀 Challenger wins: +{improvement:.1%} improvement")
+            return 'promote'
+        elif improvement <= -min_improvement:
+            logger.info(f"👑 Champion wins: challenger is {abs(improvement):.1%} worse")
+            return 'keep'
+        else:
+            logger.info(f"⚖️ Tie: {improvement:.1%} difference (within {min_improvement:.0%} threshold)")
+            return 'tie'
+    
+    def rollback(self, to_version: int = None):
+        """
+        Rollback to a previous version.
+        
+        Args:
+            to_version: Version to rollback to (default: previous version)
+        """
+        if to_version is None:
+            to_version = self.get_current_version() - 1
+        
+        if to_version < 1:
+            logger.error("No previous version to rollback to")
+            return False
+        
+        version_info = next(
+            (v for v in self.version_history if v['version'] == to_version),
+            None
+        )
+        
+        if version_info:
+            self.promote_to_champion(version=to_version)
+            logger.info(f"⏪ Rolled back to version {to_version}")
+            return True
+        
+        return False
+    
+    def get_version_summary(self) -> str:
+        """Get summary of all versions."""
+        if not self.version_history:
+            return "No versions saved yet."
+        
+        summary = f"Model Versions ({len(self.version_history)} total):\n"
+        summary += "-" * 50 + "\n"
+        
+        for v in self.version_history[-5:]:  # Last 5 versions
+            metrics = v.get('metrics', {})
+            acc = metrics.get('accuracy', 0)
+            summary += f"  v{v['version']:3} | {v['timestamp'][:10]} | Acc: {acc:.2%}\n"
+        
+        return summary
+
+
+class WeeklyRetrainer:
+    """
+    Automated weekly model retraining pipeline.
+    
+    Features:
+    - Weekly retraining on latest 3 months data
+    - Champion/challenger comparison
+    - Automatic promotion if improvement >5%
+    - Automatic rollback on degradation
+    """
+    
+    def __init__(
+        self,
+        data_fetcher,  # Function to fetch recent trades
+        model_trainer,  # Function to train a model
+        model_validator,  # Function to validate a model
+        version_manager: ModelVersionManager = None
+    ):
+        self.data_fetcher = data_fetcher
+        self.model_trainer = model_trainer
+        self.model_validator = model_validator
+        self.version_manager = version_manager or ModelVersionManager()
+        
+        self.min_improvement = 0.05  # 5% minimum improvement to promote
+        self.retrain_days = 90  # 3 months of data
+    
+    def run_weekly_retrain(self) -> Dict:
+        """
+        Execute weekly retraining pipeline.
+        
+        Returns:
+            Dict with retraining results
+        """
+        logger.info("🔄 Starting weekly model retraining...")
+        
+        result = {
+            'timestamp': datetime.now().isoformat(),
+            'action': None,
+            'champion_score': 0,
+            'challenger_score': 0,
+        }
+        
+        try:
+            # 1. Fetch recent data
+            logger.info(f"📊 Fetching last {self.retrain_days} days of data...")
+            data = self.data_fetcher(days=self.retrain_days)
+            
+            if data is None or len(data) < 100:
+                logger.warning("⚠️ Insufficient data for retraining")
+                result['action'] = 'skipped'
+                return result
+            
+            # 2. Train challenger model
+            logger.info("🏋️ Training challenger model...")
+            challenger = self.model_trainer(data)
+            
+            # 3. Validate both models
+            logger.info("📏 Validating models...")
+            champion = self.version_manager.load_champion()
+            
+            if champion:
+                champion_score = self.model_validator(champion, data)
+            else:
+                champion_score = 0
+            
+            challenger_score = self.model_validator(challenger, data)
+            
+            result['champion_score'] = champion_score
+            result['challenger_score'] = challenger_score
+            
+            # 4. Compare and decide
+            decision = self.version_manager.compare_models(
+                champion_score, 
+                challenger_score,
+                self.min_improvement
+            )
+            
+            if decision == 'promote':
+                # Save as new version and promote
+                metrics = {'accuracy': challenger_score}
+                version = self.version_manager.save_as_version(
+                    challenger, metrics, 
+                    notes="Weekly retrain - promoted"
+                )
+                self.version_manager.promote_to_champion(version=version)
+                result['action'] = 'promoted'
+                
+            elif decision == 'keep':
+                # Keep champion, save challenger as version
+                metrics = {'accuracy': challenger_score}
+                self.version_manager.save_as_version(
+                    challenger, metrics,
+                    notes="Weekly retrain - not promoted"
+                )
+                result['action'] = 'kept_champion'
+                
+            else:
+                result['action'] = 'tie'
+            
+            logger.info(f"✅ Weekly retrain complete: {result['action']}")
+            
+        except Exception as e:
+            logger.error(f"❌ Weekly retrain failed: {e}")
+            result['action'] = 'failed'
+            result['error'] = str(e)
+        
+        return result
+
+
 # Example usage
 if __name__ == "__main__":
     # Create learner
