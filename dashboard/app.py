@@ -120,7 +120,22 @@ def render_header():
         st.title("🤖 TradeBOTU Live Dashboard")
     
     with col2:
-        st.metric("Status", "🟢 RUNNING", delta="Paper Trading")
+        # Check if bot is active (recent trade in last 5 minutes)
+        df = load_trades()
+        bot_status = "🟢 RUNNING"
+        status_delta = "Paper Trading"
+        
+        if not df.empty and 'entry_time' in df.columns:
+            try:
+                latest_time = pd.to_datetime(df['entry_time'].max())
+                time_diff = datetime.now() - latest_time
+                if time_diff.total_seconds() > 300:  # 5 minutes
+                    bot_status = "🟡 IDLE"
+                    status_delta = "No recent activity"
+            except:
+                pass
+        
+        st.metric("Status", bot_status, delta=status_delta)
     
     with col3:
         st.metric("Last Update", datetime.now().strftime("%H:%M:%S"))
@@ -242,6 +257,50 @@ def render_trades_table(df: pd.DataFrame):
     )
 
 
+def render_open_positions(df: pd.DataFrame):
+    """Render currently open positions."""
+    st.subheader("📊 Open Positions")
+    
+    if df.empty:
+        st.info("No open positions.")
+        return
+    
+    open_pos = df[df['status'] == 'open'].copy()
+    
+    if open_pos.empty:
+        st.info("No open positions.")
+        return
+    
+    # Display open positions in columns
+    for idx, row in open_pos.iterrows():
+        with st.container():
+            col1, col2, col3, col4, col5 = st.columns(5)
+            
+            side_emoji = "🟢" if row.get('side') == 'long' else "🔴"
+            
+            with col1:
+                st.markdown(f"**{side_emoji} {row.get('symbol', 'N/A')}**")
+                st.caption(f"{row.get('side', 'N/A').upper()}")
+            
+            with col2:
+                st.metric("Entry", f"${row.get('entry_price', 0):,.2f}")
+            
+            with col3:
+                quantity = row.get('quantity', 0)
+                st.metric("Quantity", f"{quantity:.4f}")
+            
+            with col4:
+                stop_loss = row.get('stop_loss', 0)
+                st.metric("Stop Loss", f"${stop_loss:,.2f}", delta_color="inverse")
+            
+            with col5:
+                take_profit = row.get('take_profit', 0)
+                st.metric("Take Profit", f"${take_profit:,.2f}", delta_color="normal")
+        
+        st.divider()
+
+
+
 def render_strategy_breakdown(df: pd.DataFrame):
     """Render performance by strategy."""
     st.subheader("🎯 Strategy Performance")
@@ -351,12 +410,15 @@ def render_sidebar():
         initial_balance = 10000.0
         current_equity = initial_balance + metrics['total_pnl']
         
+        # Count open positions
+        open_positions = len(df[df['status'] == 'open']) if not df.empty else 0
+        
         st.metric(
             "Total Equity", 
             f"${current_equity:,.2f}", 
             delta=f"{metrics['total_pnl']:+,.2f}"
         )
-        st.metric("Open Positions", "0")
+        st.metric("Open Positions", str(open_positions))
         st.metric("Today's Trades", str(metrics['total_trades']))
         
         st.divider()
@@ -413,6 +475,11 @@ def main():
     
     # Strategy breakdown
     render_strategy_breakdown(df)
+    
+    st.divider()
+    
+    # Open positions
+    render_open_positions(df)
     
     st.divider()
     

@@ -1,7 +1,16 @@
 @echo off
-echo Starting TradeBOTU Dashboard...
+title TradeBOTU Dashboard
+echo ========================================
+echo    TradeBOTU Live Trading Dashboard
+echo ========================================
 echo.
-echo Dashboard will open in your browser at http://localhost:8501
-echo Press Ctrl+C to stop
+echo Starting dashboard on http://localhost:8502
+echo Dashboard will open in your browser automatically...
 echo.
-streamlit run dashboard/app.py --server.port 8501
+echo Press Ctrl+C to stop the dashboard
+echo.
+
+REM Start dashboard
+python -m streamlit run dashboard/app.py --server.port 8502 --server.headless false
+
+pause
