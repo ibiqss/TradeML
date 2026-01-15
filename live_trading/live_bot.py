@@ -58,6 +58,10 @@ from core_strategy.core_system import SqueezeBreakoutCore
 # ML
 from ml.ml_regime_classifier import MLRegimeClassifier
 from ml.signal_confidence_scorer import SignalConfidenceScorer
+from ml.online_learning import OnlineLearner, TradeFeatures
+
+# Data Validation
+from data.update_historical import DataValidator
 
 import pandas as pd
 from datetime import datetime
@@ -170,7 +174,15 @@ class ProductionTradingBot:
         # Sync risk guards with actual balance (prevents phantom drawdown on restart)
         self.risk_guards.sync_with_balance(self.executor.calculate_total_equity())
         
+        # === PHASE 5: ONLINE LEARNING & DATA VALIDATION ===
+        # Online learner for continuous improvement
+        self.online_learner = OnlineLearner(model_path='models/online_learner.pkl')
+        
+        # Data validator for freshness checks
+        self.data_validator = DataValidator(max_stale_minutes=5)
+        
         logger.info(f"🚀 Multi-TF Bot initialized: {symbols} × {self.intervals}")
+        logger.info(f"📊 Online Learning: {self.online_learner.get_stats()}")
         
     async def on_new_kline(self, kline: dict):
         """Handle new kline from MultiTF WebSocket."""
@@ -704,6 +716,35 @@ class ProductionTradingBot:
             self.trade_cooldowns[symbol] = self.bar_counters.get(symbol, 0)
             self.daily_trade_count += 1
             logger.info(f"⏳ Cooldown set for {symbol}: next entry after {self.COOLDOWN_BARS} bars")
+            
+            # === PHASE 5: ONLINE LEARNING UPDATE ===
+            try:
+                # Get current market data for trade features
+                dfs = self.ws.manager.get_all_intervals(symbol)
+                if dfs and '5m' in dfs:
+                    df = dfs['5m']
+                    normal_atr = df['close'].pct_change().rolling(20).std().mean() * df['close'].mean()
+                    current_atr = self._get_atr(df)
+                    
+                    trade_features = TradeFeatures(
+                        price_change_1m=df['close'].pct_change(1).iloc[-1] if len(df) > 1 else 0,
+                        price_change_5m=df['close'].pct_change(5).iloc[-1] if len(df) > 5 else 0,
+                        price_change_15m=df['close'].pct_change(15).iloc[-1] if len(df) > 15 else 0,
+                        volatility_ratio=current_atr / normal_atr if normal_atr > 0 else 1.0,
+                        volume_ratio=df['volume'].iloc[-1] / df['volume'].mean() if df['volume'].mean() > 0 else 1.0,
+                        signal_confidence=position.entry_score / 100 if hasattr(position, 'entry_score') else 0.5,
+                        regime=self.regime_detector.current_regime.regime.value if hasattr(self.regime_detector, 'current_regime') else 'unknown',
+                        strategy=position.strategy if hasattr(position, 'strategy') else 'unknown',
+                        hour=datetime.utcnow().hour,
+                        day_of_week=datetime.utcnow().weekday(),
+                        pnl=pnl,
+                        is_win=pnl > 0
+                    )
+                    
+                    self.online_learner.update(trade_features, outcome=pnl > 0)
+                    logger.info(f"📊 Online Learning updated: accuracy={self.online_learner.get_accuracy():.2%}")
+            except Exception as e:
+                logger.warning(f"⚠️ Online learning update failed: {e}")
     
     async def _execute_partial_close(self, symbol: str, action: dict):
         """Execute partial position close."""
