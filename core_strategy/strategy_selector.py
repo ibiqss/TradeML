@@ -35,19 +35,27 @@ class StrategySelector:
     - Recent performance
     """
     
-    # Regime -> Strategy priority mapping
+    # Regime -> Strategy priority mapping (comprehensive coverage)
     REGIME_STRATEGY_MAP = {
-        # Standard regimes
+        # Standard regimes (uppercase)
         "TREND": ["momentum", "breakout"],
         "RANGE": ["mean_reversion", "breakout"],
-        "UNCERTAIN": ["breakout", "momentum"],
-        # Additional regimes from RegimeDetector
-        "dead": ["mean_reversion", "breakout"],  # Low activity = range-like
-        "DEAD": ["mean_reversion", "breakout"],
+        "UNCERTAIN": ["breakout", "momentum", "mean_reversion"],
+        # Standard regimes (lowercase)
         "trend": ["momentum", "breakout"],
         "range": ["mean_reversion", "breakout"],
+        "uncertain": ["breakout", "momentum", "mean_reversion"],
+        # RegimeDetector specific outputs
+        "strong_trend": ["momentum", "breakout"],
+        "STRONG_TREND": ["momentum", "breakout"],
+        "weak_trend": ["momentum", "mean_reversion"],
+        "WEAK_TREND": ["momentum", "mean_reversion"],
+        "dead": ["mean_reversion", "breakout"],
+        "DEAD": ["mean_reversion", "breakout"],
         "volatile": ["breakout", "momentum"],
         "VOLATILE": ["breakout", "momentum"],
+        "consolidation": ["mean_reversion", "breakout"],
+        "CONSOLIDATION": ["mean_reversion", "breakout"],
     }
     
     def __init__(self, intervals: List[str] = ["1m", "3m", "5m"]):
@@ -96,6 +104,13 @@ class StrategySelector:
         
         if scores and scores[0].score > 0.3:
             best_name = scores[0].strategy_name
+            logger.debug(f"📊 {interval} → Selected: {best_name} (score={scores[0].score:.2f})")
+            return available[best_name], scores
+        
+        # Fallback: if no strategy scores > 0.3, use the best one anyway
+        if scores:
+            best_name = scores[0].strategy_name
+            logger.debug(f"📊 {interval} → Fallback: {best_name} (score={scores[0].score:.2f})")
             return available[best_name], scores
         
         return None, scores

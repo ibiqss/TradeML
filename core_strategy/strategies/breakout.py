@@ -25,8 +25,8 @@ class BreakoutStrategy(StrategyBase):
         "bb_period": 20,
         "bb_std": 2.0,
         "keltner_period": 20,
-        "keltner_atr_mult": 1.5,
-        "min_squeeze_bars": 3,
+        "keltner_atr_mult": 1.2,  # Relaxed from 1.5 (easier squeeze detection)
+        "min_squeeze_bars": 1,    # Relaxed from 3 (faster signals)
         "atr_multiplier": 2.0,
         "risk_reward": 2.5,
     }
@@ -156,11 +156,11 @@ class BreakoutStrategy(StrategyBase):
         )
 
 
-# TF-specific parameter presets
+# TF-specific parameter presets (relaxed for more signals)
 TF_PARAMS = {
-    "1m": {"min_squeeze_bars": 2, "atr_multiplier": 1.5, "risk_reward": 2.0},
-    "3m": {"min_squeeze_bars": 3, "atr_multiplier": 1.8, "risk_reward": 2.2},
-    "5m": {"min_squeeze_bars": 3, "atr_multiplier": 2.0, "risk_reward": 2.5},
+    "1m": {"min_squeeze_bars": 1, "atr_multiplier": 1.5, "risk_reward": 2.0, "keltner_atr_mult": 1.0},
+    "3m": {"min_squeeze_bars": 1, "atr_multiplier": 1.8, "risk_reward": 2.2, "keltner_atr_mult": 1.1},
+    "5m": {"min_squeeze_bars": 2, "atr_multiplier": 2.0, "risk_reward": 2.5, "keltner_atr_mult": 1.2},
 }
 
 

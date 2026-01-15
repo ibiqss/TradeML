@@ -14,6 +14,7 @@ Full integration of all trading modules:
 import asyncio
 import sys
 from pathlib import Path
+from datetime import datetime
 
 # Add parent directory to path
 sys.path.append(str(Path(__file__).parent.parent))
@@ -469,14 +470,17 @@ class ProductionTradingBot:
             
             # 10. OPEN MANAGED POSITION
             pos_side = "long" if setup.signal == TradeSignal.LONG else "short"
+            atr = self._get_atr(primary_df) if '5m' in dfs else 100.0
             
             managed_pos = ManagedPosition(
                 symbol=symbol,
                 side=pos_side,
                 entry_price=result.filled_price,
-                quantity=result.filled_quantity,
-                initial_stop=setup.stop_loss,
-                initial_target=setup.take_profit,
+                entry_time=datetime.now(),
+                original_quantity=result.filled_quantity,
+                initial_stop_loss=setup.stop_loss,
+                initial_take_profit=setup.take_profit,
+                atr_at_entry=atr,
             )
             
             self.position_manager.add_position(managed_pos)
@@ -653,11 +657,11 @@ class ProductionTradingBot:
         for symbol in self.symbols:
             for interval in self.intervals:
                 try:
-                    # Fetch 500 candles via REST API (max is 1000)
+                    # Fetch 1000 candles via REST API (max allowed by Binance)
                     ohlcv = exchange.fetch_ohlcv(
                         symbol.replace("USDT", "/USDT"),
                         timeframe=interval,
-                        limit=500
+                        limit=1000
                     )
                     
                     for candle in ohlcv:

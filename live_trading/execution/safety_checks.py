@@ -23,7 +23,7 @@ class ExecutionConfig:
     # Candle quality
     min_body_ratio: float = 0.1     # Reject doji
     max_wick_ratio: float = 3.0     # Reject extreme wicks
-    max_gap_atr_mult: float = 0.5   # Reject gaps > 0.5 ATR
+    max_gap_atr_mult: float = 2.0   # Relaxed from 0.5 (allow normal gaps on short TFs)
     
     # Liquidity
     min_volume_ratio: float = 0.5   # Min 50% of avg volume
