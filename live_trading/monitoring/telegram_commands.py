@@ -1,8 +1,8 @@
 """
-Telegram Command Handler for Bot Control (v22+ API)
+Telegram Command Handler for Bot Control (v22+ API - No JobQueue)
 
 Allows remote control of the trading bot via Telegram commands.
-Compatible with python-telegram-bot v20+
+Compatible with python-telegram-bot v20+ and Python 3.13
 """
 
 import logging
@@ -42,62 +42,75 @@ class TelegramCommandHandler:
     def start_listening(self):
         """Start listening for commands in background thread."""
         def run():
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-            
-            # Create application
-            self.application = Application.builder().token(self.token).build()
-            
-            # Register command handlers
-            self.application.add_handler(CommandHandler("start", self.start_command))
-            self.application.add_handler(CommandHandler("stop", self.stop_command))
-            self.application.add_handler(CommandHandler("pause", self.pause_command))
-            self.application.add_handler(CommandHandler("resume", self.resume_command))
-            self.application.add_handler(CommandHandler("status", self.status_command))
-            self.application.add_handler(CommandHandler("stats", self.stats_command))
-            self.application.add_handler(CommandHandler("help", self.help_command))
-            
-            logger.info("🎧 Starting Telegram command listener...")
-            self._running = True
-            
-            # Run polling
-            loop.run_until_complete(self.application.initialize())
-            loop.run_until_complete(self.application.start())
-            loop.run_until_complete(self.application.updater.start_polling())
-            
-            # Keep running
-            while self._running:
-                loop.run_until_complete(asyncio.sleep(1))
+            try:
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                loop.run_until_complete(self._async_run())
+            except Exception as e:
+                logger.error(f"Telegram command listener error: {e}")
         
         thread = threading.Thread(target=run, daemon=True)
         thread.start()
     
+    async def _async_run(self):
+        """Async run method for the command listener."""
+        # Create application without job queue to avoid APScheduler issues
+        self.application = (
+            Application.builder()
+            .token(self.token)
+            .build()
+        )
+        
+        # Register command handlers
+        self.application.add_handler(CommandHandler("start", self.start_command))
+        self.application.add_handler(CommandHandler("stop", self.stop_command))
+        self.application.add_handler(CommandHandler("pause", self.pause_command))
+        self.application.add_handler(CommandHandler("resume", self.resume_command))
+        self.application.add_handler(CommandHandler("status", self.status_command))
+        self.application.add_handler(CommandHandler("stats", self.stats_command))
+        self.application.add_handler(CommandHandler("help", self.help_command))
+        
+        logger.info("🎧 Starting Telegram command listener...")
+        self._running = True
+        
+        # Initialize and start
+        await self.application.initialize()
+        await self.application.start()
+        await self.application.updater.start_polling(drop_pending_updates=True)
+        
+        # Keep running until stopped
+        while self._running:
+            await asyncio.sleep(1)
+        
+        # Cleanup
+        await self.application.updater.stop()
+        await self.application.stop()
+        await self.application.shutdown()
+    
     def stop_listening(self):
         """Stop listening for commands."""
         self._running = False
-        if self.application:
-            asyncio.run(self.application.stop())
         logger.info("🛑 Telegram command listener stopped")
     
     async def help_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Handle /help command - Show available commands."""
+        """Handle /help command."""
         if not self._is_authorized(update):
             await update.message.reply_text("❌ Unauthorized")
             return
         
         message = (
             "🤖 *TradeBOTU Commands*\n\n"
-            "/status - Bot durumu ve istatistikler\n"
-            "/stats - Hızlı performans özeti\n"
-            "/pause - Yeni trade almayı duraklat\n"
-            "/resume - Trade almaya devam et\n"
-            "/stop - Botu durdur\n"
-            "/help - Bu mesajı göster"
+            "/status - Bot durumu\n"
+            "/stats - Performans özeti\n"
+            "/pause - Trade duraklatır\n"
+            "/resume - Trade devam eder\n"
+            "/stop - Botu durdurur\n"
+            "/help - Bu mesaj"
         )
         await update.message.reply_text(message, parse_mode='Markdown')
     
     async def start_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Handle /start command - Resume trading."""
+        """Handle /start command."""
         if not self._is_authorized(update):
             await update.message.reply_text("❌ Unauthorized")
             return
@@ -107,18 +120,11 @@ class TelegramCommandHandler:
             return
         
         self.bot.resume_trading()
-        
-        message = (
-            "🟢 *Bot Başlatıldı*\n\n"
-            "Status: RUNNING\n"
-            "Mode: Paper Trading\n\n"
-            "Bot şimdi piyasayı izliyor ve trade alıyor."
-        )
-        await update.message.reply_text(message, parse_mode='Markdown')
-        logger.info("📱 /start command executed")
+        await update.message.reply_text("🟢 *Bot Başlatıldı*", parse_mode='Markdown')
+        logger.info("📱 /start executed")
     
     async def stop_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Handle /stop command - Stop bot gracefully."""
+        """Handle /stop command."""
         if not self._is_authorized(update):
             await update.message.reply_text("❌ Unauthorized")
             return
@@ -127,31 +133,17 @@ class TelegramCommandHandler:
             await update.message.reply_text("ℹ️ Bot zaten durmuş")
             return
         
-        # Get open positions count
         open_count = len(self.bot.position_manager.positions)
-        
         if open_count > 0:
-            message = (
-                f"⚠️ *Uyarı*\n\n"
-                f"Bot'ta {open_count} açık pozisyon var.\n"
-                f"Durdurmak izlemeyi kapatır ama pozisyonlar açık kalır.\n\n"
-                f"Onaylamak için tekrar /stop gönderin."
-            )
-            await update.message.reply_text(message, parse_mode='Markdown')
+            await update.message.reply_text(f"⚠️ {open_count} açık pozisyon var. Tekrar /stop gönderin.", parse_mode='Markdown')
             return
         
         self.bot.stop_trading()
-        
-        message = (
-            "🛑 *Bot Durduruldu*\n\n"
-            "Status: STOPPED\n\n"
-            "Başlatmak için /start kullanın."
-        )
-        await update.message.reply_text(message, parse_mode='Markdown')
-        logger.info("📱 /stop command executed")
+        await update.message.reply_text("🛑 *Bot Durduruldu*", parse_mode='Markdown')
+        logger.info("📱 /stop executed")
     
     async def pause_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Handle /pause command - Pause new trades."""
+        """Handle /pause command."""
         if not self._is_authorized(update):
             await update.message.reply_text("❌ Unauthorized")
             return
@@ -161,17 +153,11 @@ class TelegramCommandHandler:
             return
         
         self.bot.pause_trading()
-        
-        message = (
-            "⏸️ *Trade Duraklatıldı*\n\n"
-            "Bot mevcut pozisyonları izleyecek ama yeni trade almayacak.\n\n"
-            "Devam etmek için /resume kullanın."
-        )
-        await update.message.reply_text(message, parse_mode='Markdown')
-        logger.info("📱 /pause command executed")
+        await update.message.reply_text("⏸️ *Trade Duraklatıldı*\n\nDevam: /resume", parse_mode='Markdown')
+        logger.info("📱 /pause executed")
     
     async def resume_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Handle /resume command - Resume taking trades."""
+        """Handle /resume command."""
         if not self._is_authorized(update):
             await update.message.reply_text("❌ Unauthorized")
             return
@@ -181,69 +167,47 @@ class TelegramCommandHandler:
             return
         
         self.bot.resume_trading()
-        
-        message = (
-            "▶️ *Trade Devam Ediyor*\n\n"
-            "Bot artık yeni trade alıyor."
-        )
-        await update.message.reply_text(message, parse_mode='Markdown')
-        logger.info("📱 /resume command executed")
+        await update.message.reply_text("▶️ *Trade Devam Ediyor*", parse_mode='Markdown')
+        logger.info("📱 /resume executed")
     
     async def status_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Handle /status command - Show bot status."""
+        """Handle /status command."""
         if not self._is_authorized(update):
             await update.message.reply_text("❌ Unauthorized")
             return
         
-        # Get status
         if self.bot.running:
-            if self.bot.paused:
-                status = "🟡 PAUSED"
-            else:
-                status = "🟢 RUNNING"
+            status = "🟡 PAUSED" if self.bot.paused else "🟢 RUNNING"
         else:
             status = "🔴 STOPPED"
         
-        # Get positions
         open_count = len(self.bot.position_manager.positions)
         
-        # Get equity
         try:
             equity = self.bot.executor.calculate_total_equity()
         except:
             equity = 10000.0
         
         message = (
-            f"🤖 *TradeBOTU Status*\n\n"
+            f"🤖 *TradeBOTU*\n\n"
             f"Status: {status}\n"
-            f"Mode: Paper Trading\n"
-            f"Paused: {'Evet' if self.bot.paused else 'Hayır'}\n\n"
             f"Açık Pozisyon: {open_count}\n"
-            f"Total Equity: ${equity:,.2f}\n"
+            f"Equity: ${equity:,.2f}"
         )
-        
         await update.message.reply_text(message, parse_mode='Markdown')
-        logger.info("📱 /status command executed")
+        logger.info("📱 /status executed")
     
     async def stats_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Handle /stats command - Quick performance stats."""
+        """Handle /stats command."""
         if not self._is_authorized(update):
             await update.message.reply_text("❌ Unauthorized")
             return
         
-        # Load recent trades from database
         try:
             import sqlite3
             conn = sqlite3.connect('data/trades.db')
             cursor = conn.cursor()
-            
-            # Get closed trades
-            cursor.execute("""
-                SELECT pnl FROM trades 
-                WHERE status = 'closed' 
-                ORDER BY exit_time DESC 
-                LIMIT 20
-            """)
+            cursor.execute("SELECT pnl FROM trades WHERE status='closed' ORDER BY exit_time DESC LIMIT 20")
             trades = cursor.fetchall()
             conn.close()
             
@@ -252,32 +216,18 @@ class TelegramCommandHandler:
                 return
             
             pnls = [t[0] for t in trades if t[0] is not None]
-            
             if not pnls:
                 await update.message.reply_text("ℹ️ Henüz kapalı trade yok")
                 return
             
-            total_pnl = sum(pnls)
+            total = sum(pnls)
             wins = sum(1 for p in pnls if p > 0)
-            losses = sum(1 for p in pnls if p < 0)
-            win_rate = (wins / len(pnls)) * 100 if pnls else 0
+            wr = (wins / len(pnls)) * 100
             
-            best = max(pnls) if pnls else 0
-            worst = min(pnls) if pnls else 0
-            
-            message = (
-                f"📊 *Hızlı İstatistikler* (Son {len(pnls)} trade)\n\n"
-                f"Total PnL: ${total_pnl:+,.2f}\n"
-                f"Win Rate: {win_rate:.1f}%\n"
-                f"Kazanç: {wins} | Kayıp: {losses}\n"
-                f"En İyi: ${best:+,.2f}\n"
-                f"En Kötü: ${worst:+,.2f}\n"
-            )
-            
+            message = f"📊 *Stats* ({len(pnls)} trade)\n\nPnL: ${total:+,.2f}\nWin Rate: {wr:.0f}%"
             await update.message.reply_text(message, parse_mode='Markdown')
             
         except Exception as e:
-            logger.error(f"Error getting stats: {e}")
-            await update.message.reply_text(f"❌ İstatistikler yüklenemedi: {e}")
+            await update.message.reply_text(f"❌ Hata: {e}")
         
-        logger.info("📱 /stats command executed")
+        logger.info("📱 /stats executed")
