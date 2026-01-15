@@ -63,7 +63,8 @@ class LiveOrderExecutor:
     - Order status tracking
     - Fill price validation
     - Error handling
-    - Paper trading mode (simulated orders with real prices)
+    - Demo trading mode (Binance virtual balance)
+    - Paper trading mode (local simulation)
     """
     
     def __init__(
@@ -71,28 +72,39 @@ class LiveOrderExecutor:
         api_key: str,
         api_secret: str,
         testnet: bool = True,
+        demo_trading: bool = False,  # Binance demo (requires API config)
         max_retries: int = 3,
     ):
         self.max_retries = max_retries
-        self.paper_trading = testnet  # Use paper trading instead of deprecated testnet
-        self.paper_balance = 10000.0  # Starting paper balance
-        self.paper_positions = {}  # Track paper positions
+        self.demo_trading = demo_trading and testnet
+        self.paper_trading = testnet and not demo_trading
+        self.paper_balance = 10000.0
+        self.paper_positions = {}
         
-        # Initialize exchange (always use mainnet for price data)
-        self.exchange = ccxt.binance({
+        # Initialize exchange
+        exchange_config = {
             'apiKey': api_key,
             'secret': api_secret,
             'enableRateLimit': True,
             'options': {
-                'defaultType': 'spot',  # Use spot for price data
+                'defaultType': 'future',  # Use futures
             }
-        })
+        }
         
-        if self.paper_trading:
+        # Binance Demo Trading mode (uses real API with demo header)
+        if self.demo_trading:
+            exchange_config['options']['test'] = True  # Enable demo/test mode
+            exchange_config['headers'] = {
+                'X-MBX-APIM-ID': 'demo',  # Demo trading header
+            }
+            logger.info("🎮 DEMO TRADING MODE (Binance virtual balance)")
+        elif self.paper_trading:
             logger.info("📝 PAPER TRADING MODE (simulated orders, real prices)")
             logger.info(f"   Starting balance: ${self.paper_balance:,.2f}")
         else:
             logger.warning("💰 Using LIVE TRADING")
+        
+        self.exchange = ccxt.binance(exchange_config)
         
         # Order tracking
         self.active_orders: Dict[str, Dict] = {}
@@ -108,15 +120,17 @@ class LiveOrderExecutor:
         """
         Place market order with retry logic.
         In paper trading mode, simulates the order using real prices.
+        In demo trading mode, uses Binance's virtual balance.
         
         Args:
             symbol: Trading pair (e.g., "BTC/USDT")
             side: BUY or SELL
             quantity: Order quantity
         """
-        logger.info(f"📤 Placing {side.value.upper()} market order: {quantity} {symbol}")
+        mode = "🎮 DEMO" if self.demo_trading else ("📝 PAPER" if self.paper_trading else "💰 LIVE")
+        logger.info(f"{mode} | {side.value.upper()} {quantity} {symbol}")
         
-        # Paper trading mode - simulate order
+        # Paper trading mode - simulate order locally
         if self.paper_trading:
             return self._simulate_market_order(symbol, side, quantity)
         
