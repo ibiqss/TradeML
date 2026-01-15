@@ -445,17 +445,25 @@ class LiveOrderExecutor:
         - Risk management
         - Performance tracking
         """
-        if not self.paper_trading:
-            # For live trading, fetch actual equity from exchange
-            try:
-                balance = self.exchange.fetch_balance()
-                # Futures accounts have 'total' which includes unrealized PnL
-                return balance.get('USDT', {}).get('total', 0.0)
-            except Exception as e:
-                logger.error(f"❌ Equity fetch failed: {e}")
-                return self.paper_balance
+        # Paper trading: use local simulation
+        if self.paper_trading:
+            return self._calculate_paper_equity()
         
-        # Paper trading: calculate manually
+        # Demo or Live trading: fetch from exchange
+        try:
+            balance = self.exchange.fetch_balance()
+            # Futures accounts have 'total' which includes unrealized PnL
+            total = balance.get('USDT', {}).get('total', 0.0)
+            if total > 0:
+                return total
+            # Fallback if total is 0 or missing
+            return balance.get('USDT', {}).get('free', self.paper_balance)
+        except Exception as e:
+            logger.error(f"❌ Equity fetch failed: {e}")
+            return self.paper_balance
+    
+    def _calculate_paper_equity(self) -> float:
+        """Calculate equity for paper trading mode."""
         cash_balance = self.paper_balance
         unrealized_pnl = 0.0
         
