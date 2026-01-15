@@ -62,7 +62,7 @@ class RiskGuards:
         initial_balance: float = 10000.0,         # Starting balance for equity tracking
         daily_loss_pct: float = 0.02,             # 2% daily max loss
         max_consecutive_losses: int = 3,          # 3 losses → reduce
-        max_drawdown_pct: float = 0.50,           # 50% kill-switch (relaxed for testing)
+        max_drawdown_pct: float = 0.99,           # 99% - effectively disabled for paper trading
         volatility_spike_mult: float = 3.0,       # 3x ATR = extreme
         max_api_errors: int = 3,                  # 3 errors → pause
         api_cooldown_minutes: int = 5,            # 5 min cooldown
