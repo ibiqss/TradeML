@@ -148,13 +148,13 @@ Date: {datetime.now().strftime('%Y-%m-%d')}
 """
         self.send_message(message)
     
-    def kill_switch_alert(self, reason: str, current_dd: float):
+    def kill_switch_alert(self, trigger: str, reason: str = ""):
         """Emergency kill-switch alert."""
         message = f"""
 🚨 *KILL-SWITCH ACTIVATED*
 
+Trigger: {trigger}
 Reason: {reason}
-Drawdown: {current_dd:.1f}%
 
 All positions closed.
 Trading halted.
