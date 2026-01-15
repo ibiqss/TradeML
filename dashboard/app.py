@@ -347,7 +347,15 @@ def render_sidebar():
         df = load_trades()
         metrics = calculate_metrics(df)
         
-        st.metric("Total Equity", "$10,000.00", delta=f"{metrics['total_pnl']:+,.2f}")
+        # Calculate current equity
+        initial_balance = 10000.0
+        current_equity = initial_balance + metrics['total_pnl']
+        
+        st.metric(
+            "Total Equity", 
+            f"${current_equity:,.2f}", 
+            delta=f"{metrics['total_pnl']:+,.2f}"
+        )
         st.metric("Open Positions", "0")
         st.metric("Today's Trades", str(metrics['total_trades']))
         
