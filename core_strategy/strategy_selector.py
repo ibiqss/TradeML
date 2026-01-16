@@ -15,6 +15,7 @@ from .strategies import (
     get_mean_reversion_for_tf,
     get_breakout_for_tf,
 )
+from .strategy_tracker import get_strategy_tracker
 
 logger = logging.getLogger(__name__)
 
@@ -154,6 +155,25 @@ class StrategySelector:
         if regime == "TREND" and name == "mean_reversion":
             score -= 0.2
             reasons.append("trend_mr -0.20")
+        
+        # === PHASE 7: Apply performance-based weight from tracker ===
+        try:
+            tracker = get_strategy_tracker()
+            strategy_key = f"{name}_ema"  # Match live_bot naming convention
+            
+            # Check if strategy is disabled
+            if not tracker.is_enabled(strategy_key):
+                score = 0.0
+                reasons.append("DISABLED")
+            else:
+                # Apply performance weight (0.5 to 1.5 multiplier)
+                perf_weight = tracker.get_weight(strategy_key)
+                if perf_weight > 0:
+                    weight_multiplier = 0.5 + perf_weight  # Range: 0.5 to 1.5
+                    score *= weight_multiplier
+                    reasons.append(f"perf_weight x{weight_multiplier:.2f}")
+        except Exception:
+            pass  # Tracker not available, use base score
         
         return StrategyScore(
             strategy_name=name,
