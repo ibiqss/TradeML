@@ -71,6 +71,15 @@ from analysis.market_microstructure import MarketMicrostructure
 from live_trading.risk.kelly_sizer import get_kelly_sizer
 from live_trading.monitoring.slippage_tracker import get_slippage_tracker
 
+# Phase 9: Complete Module Integration
+from ml.model_monitor import ProductionModelMonitor
+from ml.feature_pipeline import FeaturePipeline
+from ml.ensemble_scorer import EnsembleSignalScorer
+from ml.walk_forward import ModelRetrainer
+from analysis.monte_carlo import MonteCarloSimulator
+from analysis.trade_analytics import TradeAnalytics
+from analysis.no_trade_analyzer import NoTradeAnalyzer
+
 import pandas as pd
 from datetime import datetime
 import logging
@@ -194,8 +203,39 @@ class ProductionTradingBot:
         # Market microstructure analyzer (S/R, Order Flow)
         self.microstructure = MarketMicrostructure()
         
+        # === PHASE 9: COMPLETE MODULE INTEGRATION ===
+        # Production model monitoring with drift detection
+        self.model_monitor = ProductionModelMonitor(
+            telegram_alert=self.telegram,
+            alert_threshold=0.15,
+            check_interval=50
+        )
+        # Register models for monitoring
+        self.model_monitor.register_model('regime_classifier', baseline_accuracy=0.6775)
+        self.model_monitor.register_model('signal_scorer', baseline_accuracy=0.833)
+        
+        # Enhanced feature pipeline
+        self.feature_pipeline = FeaturePipeline()
+        
+        # Ensemble signal scorer
+        self.ensemble_scorer = EnsembleSignalScorer()
+        self.ensemble_scorer.load_models()
+        
+        # Model retrainer for scheduled retraining
+        self.model_retrainer = ModelRetrainer()
+        
+        # Monte Carlo simulator for risk analysis
+        self.monte_carlo = MonteCarloSimulator
+        
+        # Trade analytics for reporting
+        self.trade_analytics = TradeAnalytics
+        
+        # No-trade analyzer for missed opportunities
+        self.no_trade_analyzer = NoTradeAnalyzer()
+        
         logger.info(f"🚀 Multi-TF Bot initialized: {symbols} × {self.intervals}")
         logger.info(f"📊 Online Learning: {self.online_learner.get_stats()}")
+        logger.info(f"🔬 Phase 9 modules loaded: ModelMonitor, EnsembleScorer, MonteCarlo")
         
     async def on_new_kline(self, kline: dict):
         """Handle new kline from MultiTF WebSocket."""
