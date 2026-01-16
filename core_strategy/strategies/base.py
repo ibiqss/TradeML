@@ -83,21 +83,22 @@ class StrategyBase(ABC):
         balance: float,
         entry: float,
         stop_loss: float,
-        risk_percent: float = 0.01,
-        max_position_pct: float = 0.3  # Max 30% of balance per position (risk-parity)
+        risk_percent: float = 0.025,  # 2.5% risk per trade (increased from 1%)
+        max_position_pct: float = 0.5,  # Max 50% of balance per position
+        leverage: int = 5  # Default 5x leverage for futures
     ) -> float:
-        """Calculate position size based on risk, capped by balance."""
+        """Calculate position size based on risk, with leverage support."""
         risk_amount = balance * risk_percent
         price_risk = abs(entry - stop_loss)
         
         if price_risk == 0:
             return 0
         
-        # Risk-based position size
-        position_size = risk_amount / price_risk
+        # Risk-based position size (with leverage)
+        position_size = (risk_amount / price_risk) * leverage
         
         # Cap by max position value (prevent oversized positions)
-        max_position_value = balance * max_position_pct
+        max_position_value = balance * max_position_pct * leverage
         max_position_size = max_position_value / entry
         
         return min(position_size, max_position_size)
