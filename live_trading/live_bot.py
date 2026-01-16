@@ -67,6 +67,10 @@ from data.update_historical import DataValidator
 # Market Microstructure
 from analysis.market_microstructure import MarketMicrostructure
 
+# Phase 8: Advanced Features
+from live_trading.risk.kelly_sizer import get_kelly_sizer
+from live_trading.monitoring.slippage_tracker import get_slippage_tracker
+
 import pandas as pd
 from datetime import datetime
 import logging
