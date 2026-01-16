@@ -51,6 +51,7 @@ from live_trading.monitoring.trade_logger import TradeLogger
 # Strategy - Multi-TF
 from core_strategy.strategy_selector import StrategySelector, create_strategy_selector
 from core_strategy.strategies import TradeSignal, TradeSetup
+from core_strategy.strategy_tracker import get_strategy_tracker
 
 # Legacy single-TF strategy (fallback)
 from core_strategy.core_system import SqueezeBreakoutCore
@@ -753,6 +754,28 @@ class ProductionTradingBot:
                     logger.info(f"📊 Online Learning updated: accuracy={self.online_learner.get_accuracy():.2%}")
             except Exception as e:
                 logger.warning(f"⚠️ Online learning update failed: {e}")
+            
+            # === PHASE 7: STRATEGY PERFORMANCE TRACKING ===
+            try:
+                strategy_name = position.strategy if hasattr(position, 'strategy') else 'unknown'
+                r_multiple = pnl / (position.stop_loss * position.quantity) if hasattr(position, 'stop_loss') and position.stop_loss > 0 else pnl / 100
+                
+                tracker = get_strategy_tracker()
+                tracker.record_trade(
+                    strategy_name=strategy_name,
+                    pnl=pnl,
+                    r_multiple=r_multiple,
+                    entry_time=position.entry_time if hasattr(position, 'entry_time') else datetime.utcnow(),
+                    exit_time=datetime.utcnow(),
+                    side=position.side,
+                    symbol=symbol,
+                )
+                
+                # Log current strategy weights
+                summary = tracker.get_summary()
+                logger.info(f"📊 Strategy weights: {summary['weights']}")
+            except Exception as e:
+                logger.warning(f"⚠️ Strategy tracking failed: {e}")
     
     async def _execute_partial_close(self, symbol: str, action: dict):
         """Execute partial position close."""
