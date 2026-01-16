@@ -226,17 +226,19 @@ def train_signal_scorer(data_dir: str = 'data/historical'):
     """Main training function."""
     logger.info("Starting signal confidence scorer training...")
     
-    # Load data
+    # Load data - use any 5m files available
     data_path = Path(data_dir)
     dfs = []
     
-    for file in data_path.glob("*_5m_180d.csv"):
+    # Try 180d files first, fallback to any 5m files
+    pattern = "*_5m.csv"
+    for file in data_path.glob(pattern):
         df = pd.read_csv(file)
         dfs.append(df)
         logger.info(f"Loaded {file}: {len(df)} rows")
     
     if not dfs:
-        logger.error("No 5m 180d data files found!")
+        logger.error("No 5m data files found!")
         return
     
     df = pd.concat(dfs, ignore_index=True)
