@@ -93,16 +93,17 @@ class LiveOrderExecutor:
             }
         }
         
-        # Binance Demo Trading mode (uses demo-fapi.binance.com endpoint)
-        # Get demo API keys from: demo.binance.com -> API Management
-        # Note: CCXT set_sandbox_mode() is NOT supported for futures
-        is_demo = testnet or demo_trading
         
-        if is_demo:
+        # Binance Demo Trading mode vs Paper Trading mode
+        # demo_trading=True: Use Binance demo API (demo-fapi.binance.com)
+        # demo_trading=False + testnet=True: Paper trading (local simulation, real API for prices)
+        
+        if self.demo_trading:
+            demo_base = 'https://demo-fapi.binance.com'
             logger.info("🎮 DEMO TRADING MODE (demo-fapi.binance.com)")
             logger.info("   Using Binance Demo Trading API keys")
         elif self.paper_trading:
-            logger.info("📝 PAPER TRADING MODE (simulated orders, real prices)")
+            logger.info("📝 PAPER TRADING MODE (Real API + Simulated Orders)")
             logger.info(f"   Starting balance: ${self.paper_balance:,.2f}")
         else:
             logger.warning("💰 LIVE TRADING - REAL MONEY AT RISK")
@@ -110,12 +111,15 @@ class LiveOrderExecutor:
         self.exchange = ccxt.binance(exchange_config)
         
         # Override URLs for demo trading after initialization
-        if is_demo:
+        if self.demo_trading:
             demo_base = 'https://demo-fapi.binance.com'
             self.exchange.urls['api']['fapiPublic'] = demo_base
             self.exchange.urls['api']['fapiPrivate'] = demo_base
             self.exchange.urls['api']['fapiPublicV2'] = demo_base
             self.exchange.urls['api']['fapiPrivateV2'] = demo_base
+            
+            # Explicitly set options to ensure we are in futures mode
+            self.exchange.options['defaultType'] = 'future'
         
         # Create public exchange for price data (no API key needed)
         # Demo API keys can cause issues on public endpoints
