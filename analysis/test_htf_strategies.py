@@ -1,27 +1,23 @@
 # -*- coding: utf-8 -*-
 """
-Microstructure Strategy Backtest
+Backtest HTF Strategies (15m, 1h)
 
-Tests the new Order Flow, Liquidity Grab, and Volume Profile strategies.
+Test the new trend following and pullback strategies.
 """
 
 import pandas as pd
 import numpy as np
-from datetime import datetime
-from typing import Dict, Optional
 import glob
-import os
 import sys
+import os
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from analysis.backtester import EnhancedBacktester, BacktestConfig
-from core_strategy.strategies.order_flow import OrderFlowStrategy
-from core_strategy.strategies.liquidity_grab import LiquidityGrabStrategy
-from core_strategy.strategies.volume_profile import VolumeProfileStrategy
+from core_strategy.strategies.trend_following import TrendFollowingStrategy, PullbackStrategy
 
 
-def load_data(symbol: str = "BTCUSDT", interval: str = "5m") -> pd.DataFrame:
+def load_data(symbol="BTCUSDT", interval="15m"):
     """Load historical data."""
     pattern = f"data/historical/{symbol}_{interval}*.csv"
     files = glob.glob(pattern)
@@ -47,8 +43,8 @@ def load_data(symbol: str = "BTCUSDT", interval: str = "5m") -> pd.DataFrame:
 def create_signal_fn(strategy, balance=10000):
     """Create backtester-compatible signal function."""
     
-    def signal_fn(df: pd.DataFrame, idx: int) -> Optional[Dict]:
-        if idx < 120:
+    def signal_fn(df, idx):
+        if idx < 70:
             return None
         
         data_slice = df.iloc[:idx+1].copy()
@@ -66,17 +62,17 @@ def create_signal_fn(strategy, balance=10000):
     return signal_fn
 
 
-def backtest_strategy(name: str, strategy, df: pd.DataFrame) -> Dict:
-    """Run backtest on a single strategy."""
+def backtest_strategy(name, strategy, df, interval):
+    """Run backtest on a strategy."""
     
     print(f"\n{'='*60}")
-    print(f"TESTING: {name}")
+    print(f"TESTING: {name} on {interval}")
     print(f"{'='*60}")
     
     config = BacktestConfig(
         initial_capital=10000.0,
-        commission_pct=0.0004,
-        slippage_pct=0.0003,
+        commission_pct=0.0004,  # 0.04%
+        slippage_pct=0.0002,   # Less slippage on HTF
         risk_per_trade_pct=0.01,
     )
     
@@ -87,7 +83,7 @@ def backtest_strategy(name: str, strategy, df: pd.DataFrame) -> Dict:
         'name': name,
         'trades': result.total_trades,
         'win_rate': result.win_rate,
-        'profit_factor': result.profit_factor,
+        'pf': result.profit_factor,
         'pnl': result.total_pnl,
         'max_dd': result.max_drawdown_pct,
         'sharpe': result.sharpe_ratio,
@@ -95,42 +91,41 @@ def backtest_strategy(name: str, strategy, df: pd.DataFrame) -> Dict:
 
 
 def main():
-    print("[BACKTEST] Microstructure Strategy Testing")
+    print("[BACKTEST] Higher Timeframe Strategies")
     print("=" * 60)
     
-    # Test on multiple timeframes
-    for interval in ['1m', '5m']:
+    # Test on 15m (main entry)
+    for interval in ['15m', '1h']:
         df = load_data("BTCUSDT", interval)
         
-        if df is None or len(df) < 500:
-            print(f"[SKIP] Not enough data for {interval}")
+        if df is None or len(df) < 200:
+            print(f"[SKIP] No data for {interval}")
             continue
         
         print(f"\n[DATA] {interval}: {len(df)} bars")
         
         strategies = {
-            "OrderFlow": OrderFlowStrategy(),
-            "LiquidityGrab": LiquidityGrabStrategy(),
-            "VolumeProfile": VolumeProfileStrategy(),
+            "TrendFollowing": TrendFollowingStrategy(),
+            "Pullback": PullbackStrategy(),
         }
         
         results = []
         
         for name, strategy in strategies.items():
             try:
-                r = backtest_strategy(name, strategy, df)
+                r = backtest_strategy(name, strategy, df, interval)
                 results.append(r)
                 
                 print(f"  Trades: {r['trades']}")
                 print(f"  Win Rate: {r['win_rate']:.1f}%")
-                print(f"  Profit Factor: {r['profit_factor']:.2f}")
+                print(f"  Profit Factor: {r['pf']:.2f}")
                 print(f"  PnL: ${r['pnl']:.2f}")
                 print(f"  Max DD: {r['max_dd']:.1f}%")
                 
-                if r['profit_factor'] > 1.0 and r['win_rate'] > 45:
+                if r['pf'] > 1.0 and r['win_rate'] > 45:
                     print(f"  >>> [PROFITABLE] <<<")
                 else:
-                    print(f"  >>> [NOT PROFITABLE] <<<")
+                    print(f"  >>> [NOT YET PROFITABLE] <<<")
                     
             except Exception as e:
                 print(f"  [ERROR] {name}: {e}")
@@ -138,15 +133,15 @@ def main():
                 traceback.print_exc()
         
         # Summary
-        print(f"\n\n{'='*80}")
+        print(f"\n{'='*70}")
         print(f"SUMMARY: {interval}")
-        print(f"{'='*80}")
-        print(f"{'Strategy':<20} {'Trades':<10} {'Win%':<10} {'PF':<10} {'PnL':<15} {'Verdict'}")
-        print("-" * 80)
+        print(f"{'='*70}")
+        print(f"{'Strategy':<20} {'Trades':<8} {'Win%':<8} {'PF':<8} {'PnL':<12} {'Status'}")
+        print("-" * 70)
         
         for r in results:
-            verdict = "GOOD" if r['profit_factor'] > 1.0 and r['win_rate'] > 45 else "BAD"
-            print(f"{r['name']:<20} {r['trades']:<10} {r['win_rate']:<10.1f} {r['profit_factor']:<10.2f} ${r['pnl']:<14.2f} {verdict}")
+            status = "GOOD!" if r['pf'] > 1.0 and r['win_rate'] > 45 else "NEEDS WORK"
+            print(f"{r['name']:<20} {r['trades']:<8} {r['win_rate']:<8.1f} {r['pf']:<8.2f} ${r['pnl']:<11.2f} {status}")
 
 
 if __name__ == "__main__":

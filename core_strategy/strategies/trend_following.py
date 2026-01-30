@@ -1,0 +1,274 @@
+# -*- coding: utf-8 -*-
+"""
+Simple Trend Following Strategy
+
+Uses higher timeframes (15m + 1h) for reliable trend detection.
+Entry on 15m, trend confirmation on 1h.
+"""
+
+import pandas as pd
+import numpy as np
+from typing import Optional, Dict, Any
+from .base import StrategyBase, TradeSetup, TradeSignal
+
+
+class TrendFollowingStrategy(StrategyBase):
+    """
+    Simple Trend Following Strategy.
+    
+    Logic:
+    1. Determine trend on 1h (EMA 20/50 alignment)
+    2. Enter on 15m when price breaks recent high/low
+    3. Stop loss below recent swing
+    4. Take profit at 2R
+    
+    This is a proven, simple approach for crypto.
+    """
+    
+    DEFAULT_PARAMS = {
+        "ema_fast": 20,
+        "ema_slow": 50,
+        "breakout_lookback": 10,   # Bars for swing high/low
+        "atr_period": 14,
+        "atr_sl_mult": 1.5,        # SL = ATR * multiplier
+        "risk_reward": 2.0,        # TP = SL * risk_reward
+    }
+    
+    def __init__(self, params: Dict[str, Any] = None):
+        merged_params = {**self.DEFAULT_PARAMS, **(params or {})}
+        super().__init__(merged_params)
+    
+    def get_name(self) -> str:
+        return "trend_following"
+    
+    def _get_trend(self, df: pd.DataFrame) -> str:
+        """Determine trend direction."""
+        ema_fast = df['close'].ewm(span=self.params["ema_fast"], adjust=False).mean()
+        ema_slow = df['close'].ewm(span=self.params["ema_slow"], adjust=False).mean()
+        
+        if ema_fast.iloc[-1] > ema_slow.iloc[-1]:
+            return "UP"
+        elif ema_fast.iloc[-1] < ema_slow.iloc[-1]:
+            return "DOWN"
+        return "NEUTRAL"
+    
+    def _get_swing_high(self, df: pd.DataFrame, lookback: int) -> float:
+        """Get recent swing high."""
+        return df['high'].iloc[-lookback-1:-1].max()
+    
+    def _get_swing_low(self, df: pd.DataFrame, lookback: int) -> float:
+        """Get recent swing low."""
+        return df['low'].iloc[-lookback-1:-1].min()
+    
+    def generate_signal(
+        self,
+        df: pd.DataFrame,
+        balance: float,
+        symbol: str = "BTCUSDT",
+        htf_df: pd.DataFrame = None  # Higher timeframe for trend
+    ) -> Optional[TradeSetup]:
+        """Generate signal based on trend and breakout."""
+        
+        if len(df) < self.params["ema_slow"] + 20:
+            return None
+        
+        # Use HTF for trend if provided, otherwise use current df
+        trend_df = htf_df if htf_df is not None else df
+        trend = self._get_trend(trend_df)
+        
+        if trend == "NEUTRAL":
+            return None
+        
+        current_price = df['close'].iloc[-1]
+        lookback = self.params["breakout_lookback"]
+        
+        swing_high = self._get_swing_high(df, lookback)
+        swing_low = self._get_swing_low(df, lookback)
+        
+        # Calculate ATR for stops
+        atr = self.get_atr(df, self.params["atr_period"])
+        
+        signal = None
+        
+        # LONG: Uptrend + price breaks above swing high
+        if trend == "UP":
+            if current_price > swing_high:
+                signal = TradeSignal.LONG
+                sl_distance = atr * self.params["atr_sl_mult"]
+                stop_loss = current_price - sl_distance
+                take_profit = current_price + sl_distance * self.params["risk_reward"]
+        
+        # SHORT: Downtrend + price breaks below swing low
+        elif trend == "DOWN":
+            if current_price < swing_low:
+                signal = TradeSignal.SHORT
+                sl_distance = atr * self.params["atr_sl_mult"]
+                stop_loss = current_price + sl_distance
+                take_profit = current_price - sl_distance * self.params["risk_reward"]
+        
+        if signal is None:
+            return None
+        
+        # Volume confirmation
+        vol_avg = df['volume'].rolling(20).mean().iloc[-1]
+        if df['volume'].iloc[-1] < vol_avg * 0.8:
+            return None  # Low volume breakout
+        
+        # Position size (1% risk)
+        position_size = self.calculate_position_size(
+            balance, current_price, stop_loss,
+            risk_percent=0.01,
+            leverage=1
+        )
+        
+        # Confidence based on trend strength
+        ema_fast = df['close'].ewm(span=self.params["ema_fast"], adjust=False).mean().iloc[-1]
+        ema_slow = df['close'].ewm(span=self.params["ema_slow"], adjust=False).mean().iloc[-1]
+        trend_strength = abs(ema_fast - ema_slow) / current_price
+        
+        confidence = min(0.85, 0.55 + trend_strength * 100)
+        
+        return TradeSetup(
+            signal=signal,
+            entry_price=current_price,
+            stop_loss=stop_loss,
+            take_profit=take_profit,
+            position_size=position_size,
+            confidence=confidence,
+            metadata={
+                "strategy": self.get_name(),
+                "trend": trend,
+                "swing_high": swing_high,
+                "swing_low": swing_low,
+                "atr": atr,
+                "volume_ratio": df['volume'].iloc[-1] / vol_avg,
+            }
+        )
+
+
+class PullbackStrategy(StrategyBase):
+    """
+    Pullback Entry Strategy.
+    
+    Logic:
+    1. Determine trend on 1h (EMA alignment)
+    2. Wait for pullback to EMA20 on 15m
+    3. Enter when RSI oversold/overbought in trend direction
+    4. Tight stop, 2R target
+    """
+    
+    DEFAULT_PARAMS = {
+        "ema_fast": 20,
+        "ema_slow": 50,
+        "pullback_ema": 20,         # Pullback to this EMA
+        "rsi_period": 14,
+        "rsi_oversold": 40,         # Less extreme for pullbacks
+        "rsi_overbought": 60,
+        "atr_period": 14,
+        "atr_sl_mult": 1.0,
+        "risk_reward": 2.0,
+    }
+    
+    def __init__(self, params: Dict[str, Any] = None):
+        merged_params = {**self.DEFAULT_PARAMS, **(params or {})}
+        super().__init__(merged_params)
+    
+    def get_name(self) -> str:
+        return "pullback"
+    
+    def _calculate_rsi(self, prices: pd.Series, period: int = 14) -> float:
+        delta = prices.diff()
+        gain = delta.where(delta > 0, 0).rolling(period).mean()
+        loss = (-delta.where(delta < 0, 0)).rolling(period).mean()
+        rs = gain / loss.replace(0, 0.0001)
+        rsi = 100 - (100 / (1 + rs))
+        return rsi.iloc[-1]
+    
+    def _get_trend(self, df: pd.DataFrame) -> str:
+        ema_fast = df['close'].ewm(span=self.params["ema_fast"], adjust=False).mean()
+        ema_slow = df['close'].ewm(span=self.params["ema_slow"], adjust=False).mean()
+        
+        if ema_fast.iloc[-1] > ema_slow.iloc[-1]:
+            return "UP"
+        elif ema_fast.iloc[-1] < ema_slow.iloc[-1]:
+            return "DOWN"
+        return "NEUTRAL"
+    
+    def generate_signal(
+        self,
+        df: pd.DataFrame,
+        balance: float,
+        symbol: str = "BTCUSDT",
+        htf_df: pd.DataFrame = None
+    ) -> Optional[TradeSetup]:
+        """Generate signal based on trend pullback."""
+        
+        if len(df) < self.params["ema_slow"] + 20:
+            return None
+        
+        trend_df = htf_df if htf_df is not None else df
+        trend = self._get_trend(trend_df)
+        
+        if trend == "NEUTRAL":
+            return None
+        
+        current_price = df['close'].iloc[-1]
+        ema_pullback = df['close'].ewm(span=self.params["pullback_ema"], adjust=False).mean().iloc[-1]
+        rsi = self._calculate_rsi(df['close'], self.params["rsi_period"])
+        
+        # Check if price near pullback EMA
+        ema_distance = abs(current_price - ema_pullback) / current_price
+        if ema_distance > 0.005:  # More than 0.5% away from EMA
+            return None
+        
+        atr = self.get_atr(df, self.params["atr_period"])
+        signal = None
+        
+        # LONG: Uptrend, pulled back to EMA, RSI oversold
+        if trend == "UP" and rsi < self.params["rsi_oversold"]:
+            signal = TradeSignal.LONG
+            sl_distance = atr * self.params["atr_sl_mult"]
+            stop_loss = current_price - sl_distance
+            take_profit = current_price + sl_distance * self.params["risk_reward"]
+        
+        # SHORT: Downtrend, pulled back to EMA, RSI overbought
+        elif trend == "DOWN" and rsi > self.params["rsi_overbought"]:
+            signal = TradeSignal.SHORT
+            sl_distance = atr * self.params["atr_sl_mult"]
+            stop_loss = current_price + sl_distance
+            take_profit = current_price - sl_distance * self.params["risk_reward"]
+        
+        if signal is None:
+            return None
+        
+        position_size = self.calculate_position_size(
+            balance, current_price, stop_loss,
+            risk_percent=0.01,
+            leverage=1
+        )
+        
+        confidence = 0.65 + min(0.2, abs(50 - rsi) / 100)
+        
+        return TradeSetup(
+            signal=signal,
+            entry_price=current_price,
+            stop_loss=stop_loss,
+            take_profit=take_profit,
+            position_size=position_size,
+            confidence=confidence,
+            metadata={
+                "strategy": self.get_name(),
+                "trend": trend,
+                "rsi": rsi,
+                "ema_distance": ema_distance,
+                "atr": atr,
+            }
+        )
+
+
+def get_trend_following_strategy() -> TrendFollowingStrategy:
+    return TrendFollowingStrategy()
+
+
+def get_pullback_strategy() -> PullbackStrategy:
+    return PullbackStrategy()
