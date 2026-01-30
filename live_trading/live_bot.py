@@ -534,11 +534,8 @@ class ProductionTradingBot:
                     logger.info(f"⏳ Cooldown active: {symbol} ({bars_since_exit}/{self.COOLDOWN_BARS} bars)")
                     return
             
-            # 4.2 MARKET HOURS FILTER - Avoid low liquidity periods
-            current_hour = datetime.utcnow().hour
-            if current_hour in self.LOW_LIQUIDITY_HOURS:
-                logger.info(f"🌙 Low liquidity hours: {current_hour}:00 UTC - skipping")
-                return
+            
+            # NOTE: Market hours filter removed - crypto trades 24/7
             
             # 4.3 DAILY TRADE LIMIT
             today = datetime.utcnow().date()
