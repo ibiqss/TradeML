@@ -79,9 +79,25 @@ class MomentumStrategy(StrategyBase):
         if signal is None:
             return None
         
-        # Calculate SL/TP
-        atr_sl = atr * self.params["atr_multiplier"]
-        atr_tp = atr_sl * self.params["risk_reward"]
+        # PHASE C: Volatility-adaptive TP/SL
+        atr_pct = (atr / current_price) * 100
+        
+        # Dynamic multipliers based on volatility
+        if atr_pct < 0.5:  # Low volatility
+            sl_multiplier = 1.5
+            rr_ratio = 2.0  # Tighter targets
+        elif atr_pct < 1.0:  # Medium volatility
+            sl_multiplier = 2.0
+            rr_ratio = 1.8
+        elif atr_pct < 2.0:  # High volatility
+            sl_multiplier = 2.5
+            rr_ratio = 1.5  # Wider stops, take profits faster
+        else:  # Extreme volatility
+            sl_multiplier = 3.0
+            rr_ratio = 1.2  # Very wide stops, quick exits
+        
+        atr_sl = atr * sl_multiplier
+        atr_tp = atr_sl * rr_ratio
         
         if signal == TradeSignal.LONG:
             stop_loss = current_price - atr_sl
