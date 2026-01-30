@@ -22,13 +22,14 @@ class ScalpingStrategy(StrategyBase):
     """
     
     DEFAULT_PARAMS = {
-        "rsi_period": 7,
-        "rsi_oversold": 30,
-        "rsi_overbought": 70,
-        "volume_threshold": 1.5,  # 1.5x avg volume
-        "min_profit_pct": 0.003,  # 0.3% minimum target
-        "max_profit_pct": 0.008,  # 0.8% max target
-        "stop_loss_pct": 0.002,   # 0.2% stop
+        "rsi_period": 14,          # More stable
+        "rsi_oversold": 25,         # Stricter entry
+        "rsi_overbought": 75,       # Stricter entry
+        "volume_threshold": 2.0,    # Need strong volume
+        "min_profit_pct": 0.008,    # 0.8% minimum (cover spread)
+        "max_profit_pct": 0.015,    # 1.5% max
+        "stop_loss_pct": 0.005,     # 0.5% stop (wider)
+        "max_hold_bars": 10,        # Exit quickly
         "ema_fast": 5,
         "ema_slow": 13,
     }
@@ -114,8 +115,8 @@ class ScalpingStrategy(StrategyBase):
         # Position size (smaller for scalping)
         position_size = self.calculate_position_size(
             balance, current_price, stop_loss,
-            risk_percent=0.005,  # 0.5% risk for scalping
-            leverage=2
+            risk_percent=0.003,  # 0.3% risk for scalping (very conservative)
+            leverage=1  # NO leverage for scalping
         )
         
         return TradeSetup(

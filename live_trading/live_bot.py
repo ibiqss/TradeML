@@ -171,11 +171,8 @@ class ProductionTradingBot:
             )
         )
         
-        # Market hours filter (avoid low liquidity periods)
-        self.LOW_LIQUIDITY_HOURS = list(range(22, 24)) + list(range(0, 3))  # 22:00-02:59 UTC
-        
-        # Daily trade limit
-        self.MAX_DAILY_TRADES = 10
+        # Daily trade limit (increased for scalping)
+        self.MAX_DAILY_TRADES = 20  # Increased from 10
         self.daily_trade_count = 0
         self.last_trade_date = datetime.utcnow().date()
         
