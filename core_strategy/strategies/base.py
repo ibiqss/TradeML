@@ -83,9 +83,9 @@ class StrategyBase(ABC):
         balance: float,
         entry: float,
         stop_loss: float,
-        risk_percent: float = 0.025,  # 2.5% risk per trade (increased from 1%)
-        max_position_pct: float = 0.5,  # Max 50% of balance per position
-        leverage: int = 5  # Default 5x leverage for futures
+        risk_percent: float = 0.01,  # 1% risk per trade (conservative)
+        max_position_pct: float = 0.3,  # Max 30% of balance per position
+        leverage: int = 2  # 2x leverage (safer)
     ) -> float:
         """Calculate position size based on risk, with leverage support."""
         risk_amount = balance * risk_percent

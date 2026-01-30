@@ -131,7 +131,7 @@ class ProductionTradingBot:
         self.position_manager = PositionLifecycleManager(max_positions=3)
         self.regime_detector = RegimeDetector()
         self.safety_checker = ExecutionSafetyChecker()
-        self.quality_scorer = QualityScorer(min_score=55)  # Lowered for more signals
+        self.quality_scorer = QualityScorer(min_score=40)  # Lowered from 55 for more trades
         self.risk_guards = RiskGuards(initial_balance=self.executor.calculate_total_equity())
         
         # Link position manager to executor for equity calculations
@@ -381,23 +381,29 @@ class ProductionTradingBot:
                 logger.info(f"📊 Quality too low: {quality.total_score}/100")
                 return
             
-            # 6.5 ML SIGNAL CONFIDENCE (Relaxed thresholds)
+            # 6.5 ML SIGNAL CONFIDENCE (Relaxed thresholds + Fallback)
             signal_features = SignalConfidenceScorer.extract_features(df, squeeze_bars)
             signal_pred = self.signal_scorer.predict(signal_features)
             
             if signal_pred:
-                # Stricter: only take signals with good expected R (0.5+)
-                if signal_pred.expected_r < 0.5:
-                    logger.info(f"🤖 Signal scorer blocks: Expected R={signal_pred.expected_r:.2f} (need >= 0.5)")
+                # Relaxed: allow signals with expected R >= 0.3 (was 0.5)
+                if signal_pred.expected_r < 0.3:
+                    logger.info(f"🤖 Signal scorer blocks: Expected R={signal_pred.expected_r:.2f} (need >= 0.3)")
                     return
                 
-                # Increased boost multiplier
+                # Boost multipliers for strong signals
                 if signal_pred.expected_r > 1.0:
-                    size_multiplier *= 1.3  # Increased from 1.15
+                    size_multiplier *= 1.3
                     logger.info(f"🤖 Signal boost: Expected R={signal_pred.expected_r:.2f}")
                 elif signal_pred.expected_r > 0.7:
-                    size_multiplier *= 1.15  # New tier for moderate signals
+                    size_multiplier *= 1.15
                     logger.info(f"🤖 Signal boost (moderate): Expected R={signal_pred.expected_r:.2f}")
+            else:
+                # ML FALLBACK: Use quality score if ML fails
+                if quality.total_score < 50:
+                    logger.info(f"📊 ML fallback: Quality {quality.total_score} < 50, skipping")
+                    return
+                logger.info(f"📊 ML fallback: Using quality score {quality.total_score} (ML unavailable)")
             
             # 7. EXECUTE TRADE
             adjusted_quantity = setup.position_size * size_multiplier

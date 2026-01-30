@@ -85,8 +85,8 @@ class SqueezeBreakoutCore:
         min_rr: float = 2.0,  # Minimum 1:2
         
         # Risk management
-        risk_per_trade: float = 0.02,  # 2% per trade (increased for better profits)
-        max_risk_per_trade: float = 0.03,  # 3% max
+        risk_per_trade: float = 0.01,  # 1% per trade (conservative)
+        max_risk_per_trade: float = 0.015,  # 1.5% max
         daily_loss_limit: float = 0.02,  # 2% daily max loss
         max_drawdown: float = 0.10,  # 10% kill-switch
         
