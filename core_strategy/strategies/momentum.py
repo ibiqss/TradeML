@@ -106,9 +106,11 @@ class MomentumStrategy(StrategyBase):
             stop_loss = current_price + atr_sl
             take_profit = current_price - atr_tp
         
-        # Position size
+        # Position size (conservative risk)
         position_size = self.calculate_position_size(
-            balance, current_price, stop_loss
+            balance, current_price, stop_loss,
+            risk_percent=0.008,  # 0.8% risk
+            leverage=1  # 1.5x max leverage
         )
         
         # Confidence based on trend strength

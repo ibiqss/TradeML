@@ -160,7 +160,7 @@ class ProductionTradingBot:
         # === EXECUTION SAFETY ENHANCEMENTS ===
         # Cooldown tracking: symbol -> last_exit_bar_index
         self.trade_cooldowns = {}
-        self.COOLDOWN_BARS = 10  # Wait 10 bars after exit before re-entry
+        self.COOLDOWN_BARS = 5  # Wait 5 bars after exit (reduced from 10)
         
         # Correlation manager
         self.correlation_manager = CorrelationManager(
@@ -318,7 +318,7 @@ class ProductionTradingBot:
             
             size_multiplier *= regime_analysis.size_multiplier
             
-            # 2.5 ML REGIME CHECK (Stricter thresholds)
+            # 2.5 ML REGIME CHECK (With Fallback)
             ml_prediction = self.ml_regime.predict(df)
             if ml_prediction:
                 # Stricter: block ranging markets with high confidence
@@ -335,6 +335,9 @@ class ProductionTradingBot:
                 if ml_prediction.prediction == "TREND" and ml_prediction.confidence > 0.75:
                     size_multiplier *= 1.25  # Increased from 1.1
                     logger.info(f"🤖 ML boost: TREND ({ml_prediction.confidence:.0%})")
+            else:
+                # ML FALLBACK: Model failed or not loaded - continue without ML check
+                logger.debug("🤖 ML regime unavailable - using rule-based only")
             
             # 3. CHECK POSITION CAPACITY
             if len(self.position_manager.positions) >= 3:
