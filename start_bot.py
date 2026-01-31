@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-Quick Start Script for Live Trading Bot
+TradeML Live Trading Bot - Quick Start
 
-Run this to start the bot easily.
+Usage:
+    python start_bot.py              # Demo mode (default)
+    python start_bot.py --live       # Live mode (real money!)
 """
 
 import asyncio
@@ -18,19 +20,63 @@ if sys.platform == 'win32':
 # Add parent directory to path
 sys.path.append(str(Path(__file__).parent))
 
-from live_trading.live_bot import main
+from dotenv import load_dotenv
+load_dotenv()
 
-if __name__ == "__main__":
-    print("[BOT] Starting TradeML Live Trading Bot...")
-    print("Press Ctrl+C to stop")
-    print()
+
+def print_banner():
+    print("""
+╔══════════════════════════════════════════════════════════╗
+║           TradeML Live Trading Bot v2.0                  ║
+║                                                          ║
+║   Strategy: TrendFollowing + Pullback (1h BTC)           ║
+║   Profit Factor: 2.08 | Win Rate: 57%                    ║
+╚══════════════════════════════════════════════════════════╝
+    """)
+
+
+async def run_bot(live_mode: bool = False):
+    from live_trading.live_bot import LiveTradingBot
+    
+    bot = LiveTradingBot(
+        api_key=os.getenv("BINANCE_API_KEY", ""),
+        api_secret=os.getenv("BINANCE_API_SECRET", ""),
+        telegram_token=os.getenv("TELEGRAM_BOT_TOKEN"),
+        telegram_chat_id=os.getenv("TELEGRAM_CHAT_ID"),
+        demo_mode=not live_mode,
+        initial_balance=10000.0,
+    )
     
     try:
-        asyncio.run(main())
+        await bot.start()
     except KeyboardInterrupt:
-        print("\n[OK] Bot stopped by user")
+        print("\n[STOP] Shutting down...")
+        await bot.stop()
+
+
+if __name__ == "__main__":
+    print_banner()
+    
+    # Check for --live flag
+    live_mode = "--live" in sys.argv
+    
+    if live_mode:
+        print("⚠️  LIVE MODE - Real money will be used!")
+        confirm = input("Type 'YES' to confirm: ")
+        if confirm != "YES":
+            print("Cancelled.")
+            sys.exit(0)
+    else:
+        print("🧪 DEMO MODE - No real money")
+    
+    print("\nPress Ctrl+C to stop\n")
+    print("=" * 60)
+    
+    try:
+        asyncio.run(run_bot(live_mode))
+    except KeyboardInterrupt:
+        print("\n✅ Bot stopped by user")
     except Exception as e:
-        print(f"\n[ERROR] Fatal error: {e}")
+        print(f"\n❌ Fatal error: {e}")
         import traceback
         traceback.print_exc()
-
