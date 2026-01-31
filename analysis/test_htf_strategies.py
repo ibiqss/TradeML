@@ -91,18 +91,24 @@ def backtest_strategy(name, strategy, df, interval):
 
 
 def main():
-    print("[BACKTEST] 1h Timeframe Strategies")
+    print("[BACKTEST] 1h Timeframe Strategies - BTC Only")
     print("=" * 60)
     
-    # Only 1h (15m proven unprofitable)
-    for interval in ['1h']:
-        df = load_data("BTCUSDT", interval)
+    # BTC only (ETH needs separate optimization)
+    symbols = ['BTCUSDT']
+    
+    for symbol in symbols:
+        print(f"\n{'='*60}")
+        print(f"SYMBOL: {symbol}")
+        print(f"{'='*60}")
+        
+        df = load_data(symbol, "1h")
         
         if df is None or len(df) < 200:
-            print(f"[SKIP] No data for {interval}")
+            print(f"[SKIP] No data for {symbol}")
             continue
         
-        print(f"\n[DATA] {interval}: {len(df)} bars")
+        print(f"[DATA] 1h: {len(df)} bars")
         
         strategies = {
             "TrendFollowing": TrendFollowingStrategy(),
@@ -113,7 +119,7 @@ def main():
         
         for name, strategy in strategies.items():
             try:
-                r = backtest_strategy(name, strategy, df, interval)
+                r = backtest_strategy(name, strategy, df, "1h")
                 results.append(r)
                 
                 print(f"  Trades: {r['trades']}")
@@ -133,9 +139,7 @@ def main():
                 traceback.print_exc()
         
         # Summary
-        print(f"\n{'='*70}")
-        print(f"SUMMARY: {interval}")
-        print(f"{'='*70}")
+        print(f"\n{'-'*70}")
         print(f"{'Strategy':<20} {'Trades':<8} {'Win%':<8} {'PF':<8} {'PnL':<12} {'Status'}")
         print("-" * 70)
         

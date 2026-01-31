@@ -31,17 +31,25 @@ class TrendFollowingStrategy(StrategyBase):
         "ema_slow": 50,
         "breakout_lookback": 10,
         "atr_period": 14,
-        "atr_sl_mult": 1.0,        # GRID SEARCH OPTIMAL (was 1.2)
-        "risk_reward": 2.0,        # GRID SEARCH OPTIMAL (was 2.5)
+        "atr_sl_mult": 1.0,
+        "risk_reward": 2.0,
         # RSI filter
         "rsi_filter_enabled": True,
         "rsi_period": 14,
         "rsi_long_max": 80,
         "rsi_short_min": 20,
-        # Partial TP (Phase 1-C)
+        # Partial TP
         "partial_tp_enabled": True,
-        "partial_tp_pct": 0.5,     # Close 50% at first target
-        "partial_tp_r": 1.0,       # First target = 1R
+        "partial_tp_pct": 0.5,
+        "partial_tp_r": 1.0,
+        # Phase 2-D: Market Regime (ADX) - DISABLED, too aggressive
+        "regime_filter_enabled": False,
+        "adx_period": 14,
+        "adx_trend_threshold": 25,
+        "adx_range_threshold": 20,
+        # Phase 2-F: Session Filter - DISABLED, too aggressive
+        "session_filter_enabled": False,
+        "active_sessions": ["us", "eu"],
     }
     
     def __init__(self, params: Dict[str, Any] = None):
@@ -87,6 +95,60 @@ class TrendFollowingStrategy(StrategyBase):
         rsi = 100 - (100 / (1 + rs))
         return rsi.iloc[-1]
     
+    def _calculate_adx(self, df: pd.DataFrame, period: int = 14) -> float:
+        """Calculate ADX for market regime detection."""
+        high = df['high']
+        low = df['low']
+        close = df['close']
+        
+        plus_dm = high.diff()
+        minus_dm = low.diff().abs() * -1
+        
+        plus_dm = plus_dm.where((plus_dm > minus_dm.abs()) & (plus_dm > 0), 0)
+        minus_dm = minus_dm.abs().where((minus_dm.abs() > plus_dm) & (minus_dm < 0), 0)
+        
+        tr = pd.concat([
+            high - low,
+            (high - close.shift()).abs(),
+            (low - close.shift()).abs()
+        ], axis=1).max(axis=1)
+        
+        atr = tr.rolling(period).mean()
+        plus_di = 100 * (plus_dm.rolling(period).mean() / atr)
+        minus_di = 100 * (minus_dm.rolling(period).mean() / atr)
+        
+        dx = 100 * ((plus_di - minus_di).abs() / (plus_di + minus_di + 0.0001))
+        adx = dx.rolling(period).mean()
+        
+        return adx.iloc[-1] if not np.isnan(adx.iloc[-1]) else 0
+    
+    def _is_active_session(self, df: pd.DataFrame) -> bool:
+        """Check if current time is in active trading session."""
+        if not self.params.get("session_filter_enabled", True):
+            return True
+        
+        # Get last candle timestamp
+        if hasattr(df.index, 'hour'):
+            hour = df.index[-1].hour
+        else:
+            from datetime import datetime
+            hour = datetime.utcnow().hour
+        
+        active = self.params.get("active_sessions", ["us", "eu"])
+        
+        # Session definitions (UTC)
+        sessions = {
+            "us": range(13, 21),   # 13:00-20:00 UTC (NY open)
+            "eu": range(7, 16),    # 07:00-15:00 UTC (London)
+            "asia": range(0, 9),   # 00:00-08:00 UTC (Tokyo/HK)
+        }
+        
+        for session in active:
+            if hour in sessions.get(session, []):
+                return True
+        
+        return False
+    
     def generate_signal(
         self,
         df: pd.DataFrame,
@@ -97,6 +159,17 @@ class TrendFollowingStrategy(StrategyBase):
         """Generate signal based on trend and breakout."""
         
         if len(df) < self.params["ema_slow"] + 20:
+            return None
+        
+        # Phase 2-D: Market Regime Filter (ADX)
+        if self.params.get("regime_filter_enabled", True):
+            adx = self._calculate_adx(df, self.params.get("adx_period", 14))
+            # Skip ranging markets (ADX < 20)
+            if adx < self.params.get("adx_range_threshold", 20):
+                return None
+        
+        # Phase 2-F: Session Filter
+        if not self._is_active_session(df):
             return None
         
         # Use HTF for trend if provided, otherwise use current df
