@@ -341,10 +341,10 @@ class DataValidator:
 
 if __name__ == "__main__":
     symbols = ["BTCUSDT", "ETHUSDT"]
-    intervals = ["1m", "3m", "5m"]
+    intervals = ["15m", "1h"]  # HTF only
     
     for symbol in symbols:
-        update_historical_data(symbol, intervals, days=7)
+        update_historical_data(symbol, intervals, days=30)
     
     print("\n✅ Data update complete!")
 

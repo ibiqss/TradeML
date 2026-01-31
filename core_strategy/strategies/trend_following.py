@@ -10,6 +10,7 @@ import pandas as pd
 import numpy as np
 from typing import Optional, Dict, Any
 from .base import StrategyBase, TradeSetup, TradeSignal
+from core_strategy.premium_stop_loss import PremiumStopLossManager
 
 
 class TrendFollowingStrategy(StrategyBase):
@@ -37,6 +38,14 @@ class TrendFollowingStrategy(StrategyBase):
     def __init__(self, params: Dict[str, Any] = None):
         merged_params = {**self.DEFAULT_PARAMS, **(params or {})}
         super().__init__(merged_params)
+        
+        # Premium stop loss manager
+        self.sl_manager = PremiumStopLossManager(
+            max_loss_pct=0.005,      # 0.5% max loss per trade
+            initial_atr_mult=1.5,
+            min_rr_ratio=2.0,        # 2:1 risk/reward minimum
+            trailing_after_r=1.0,
+        )
     
     def get_name(self) -> str:
         return "trend_following"
@@ -89,22 +98,17 @@ class TrendFollowingStrategy(StrategyBase):
         atr = self.get_atr(df, self.params["atr_period"])
         
         signal = None
+        direction = None
         
         # LONG: Uptrend + price breaks above swing high
-        if trend == "UP":
-            if current_price > swing_high:
-                signal = TradeSignal.LONG
-                sl_distance = atr * self.params["atr_sl_mult"]
-                stop_loss = current_price - sl_distance
-                take_profit = current_price + sl_distance * self.params["risk_reward"]
+        if trend == "UP" and current_price > swing_high:
+            signal = TradeSignal.LONG
+            direction = 'long'
         
         # SHORT: Downtrend + price breaks below swing low
-        elif trend == "DOWN":
-            if current_price < swing_low:
-                signal = TradeSignal.SHORT
-                sl_distance = atr * self.params["atr_sl_mult"]
-                stop_loss = current_price + sl_distance
-                take_profit = current_price - sl_distance * self.params["risk_reward"]
+        elif trend == "DOWN" and current_price < swing_low:
+            signal = TradeSignal.SHORT
+            direction = 'short'
         
         if signal is None:
             return None
@@ -114,11 +118,24 @@ class TrendFollowingStrategy(StrategyBase):
         if df['volume'].iloc[-1] < vol_avg * 0.8:
             return None  # Low volume breakout
         
-        # Position size (1% risk)
-        position_size = self.calculate_position_size(
-            balance, current_price, stop_loss,
-            risk_percent=0.01,
-            leverage=1
+        # Calculate premium stop loss levels
+        stop_level = self.sl_manager.calculate_stop_loss(
+            entry_price=current_price,
+            balance=balance,
+            atr=atr,
+            direction=direction,
+            df=df,
+        )
+        
+        stop_loss = stop_level.initial_stop
+        take_profit = current_price + (current_price - stop_loss) * self.params["risk_reward"] if direction == 'long' else current_price - (stop_loss - current_price) * self.params["risk_reward"]
+        
+        # Position size with hard max loss limit
+        position_size = self.sl_manager.get_position_size(
+            balance=balance,
+            entry_price=current_price,
+            stop_loss=stop_loss,
+            leverage=1,
         )
         
         # Confidence based on trend strength
@@ -142,6 +159,9 @@ class TrendFollowingStrategy(StrategyBase):
                 "swing_low": swing_low,
                 "atr": atr,
                 "volume_ratio": df['volume'].iloc[-1] / vol_avg,
+                "max_loss_usd": stop_level.max_loss_usd,
+                "breakeven_price": stop_level.breakeven_price,
+                "time_exit": stop_level.time_exit.isoformat(),
             }
         )
 
