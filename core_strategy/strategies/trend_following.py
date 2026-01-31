@@ -50,6 +50,10 @@ class TrendFollowingStrategy(StrategyBase):
         # Phase 2-F: Session Filter - DISABLED, too aggressive
         "session_filter_enabled": False,
         "active_sessions": ["us", "eu"],
+        # Phase 3-I: Funding Rate Filter
+        "funding_filter_enabled": True,
+        "funding_long_max": 0.0005,   # Don't long if funding > 0.05%
+        "funding_short_min": -0.0005, # Don't short if funding < -0.05%
     }
     
     def __init__(self, params: Dict[str, Any] = None):
@@ -154,7 +158,8 @@ class TrendFollowingStrategy(StrategyBase):
         df: pd.DataFrame,
         balance: float,
         symbol: str = "BTCUSDT",
-        htf_df: pd.DataFrame = None  # Higher timeframe for trend
+        htf_df: pd.DataFrame = None,  # Higher timeframe for trend
+        funding_rate: float = 0.0     # Phase 3-I: Funding rate
     ) -> Optional[TradeSetup]:
         """Generate signal based on trend and breakout."""
         
@@ -203,6 +208,15 @@ class TrendFollowingStrategy(StrategyBase):
         
         if signal is None:
             return None
+        
+        # Phase 3-I: Funding Rate Filter
+        if self.params.get("funding_filter_enabled", True) and funding_rate != 0:
+            # Don't long when funding is too high (crowded long)
+            if direction == 'long' and funding_rate > self.params.get("funding_long_max", 0.0005):
+                return None
+            # Don't short when funding is too negative (crowded short)
+            if direction == 'short' and funding_rate < self.params.get("funding_short_min", -0.0005):
+                return None
         
         # RSI filter (Phase 1 optimization)
         if self.params.get("rsi_filter_enabled", True):

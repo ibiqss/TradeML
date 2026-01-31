@@ -108,10 +108,21 @@ class RiskGuards:
         self.revenge_cooldown = timedelta(minutes=revenge_cooldown_minutes)
         self.max_win_streak_bonus = max_win_streak_bonus
         
+        # Phase 3-J: Overtrading Protection
+        self.max_trades_per_day = 5
+        self.max_trades_per_week = 20
+        
+        # Phase 3-K: Drawdown-Based Scaling
+        self.dd_scale_threshold = 0.02  # Start scaling at 2% DD
+        self.dd_scale_factor = 0.5       # Scale down to 50% at max DD
+        
         # Initialize state
         self.state = RiskState()
         self.state.peak_equity = initial_balance
         self.state.current_equity = initial_balance
+        self.trades_today = 0
+        self.trades_this_week = 0
+        self.last_trade_date = None
     
     def sync_with_balance(self, current_balance: float):
         """Sync peak equity with current balance (call on startup)."""
@@ -152,6 +163,11 @@ class RiskGuards:
         revenge_result = self._check_revenge_trading()
         if revenge_result is not None:
             return revenge_result
+        
+        # 3.5 Phase 3-J: Overtrading Protection
+        overtrading_result = self._check_overtrading()
+        if overtrading_result is not None:
+            return overtrading_result
         
         # 4. Daily loss limit
         if capital > 0 and abs(self.state.daily_pnl) > capital * self.daily_loss_pct:
@@ -309,11 +325,53 @@ class RiskGuards:
         
         return None
     
+    def _check_overtrading(self) -> Optional[RiskCheckResult]:
+        """
+        Phase 3-J: Overtrading Protection.
+        
+        Block trading if:
+        - Daily trades >= max_trades_per_day (5)
+        - Weekly trades >= max_trades_per_week (20)
+        """
+        from datetime import date
+        
+        today = date.today()
+        
+        # Reset counters if new day
+        if self.last_trade_date != today:
+            self.trades_today = 0
+            # Reset weekly on Monday
+            if today.weekday() == 0:
+                self.trades_this_week = 0
+            self.last_trade_date = today
+        
+        if self.trades_today >= self.max_trades_per_day:
+            logger.info(f"🛑 Overtrading: {self.trades_today} trades today, max is {self.max_trades_per_day}")
+            return RiskCheckResult(
+                action=RiskAction.BLOCK,
+                size_multiplier=0,
+                reason=f"OVERTRADING_DAILY ({self.trades_today}/{self.max_trades_per_day})",
+            )
+        
+        if self.trades_this_week >= self.max_trades_per_week:
+            logger.info(f"🛑 Overtrading: {self.trades_this_week} trades this week, max is {self.max_trades_per_week}")
+            return RiskCheckResult(
+                action=RiskAction.BLOCK,
+                size_multiplier=0,
+                reason=f"OVERTRADING_WEEKLY ({self.trades_this_week}/{self.max_trades_per_week})",
+            )
+        
+        return None
+    
     def record_trade_result(self, pnl: float, capital: float):
         """Record trade result for risk tracking."""
         self.state.daily_pnl += pnl
         self.state.daily_trades += 1
         self.state.current_equity = capital + pnl
+        
+        # Phase 3-J: Overtrading counters
+        self.trades_today += 1
+        self.trades_this_week += 1
         
         # Track recent trades
         trade_record = TradeRecord(
