@@ -31,8 +31,15 @@ class TrendFollowingStrategy(StrategyBase):
         "ema_slow": 50,
         "breakout_lookback": 10,   # Bars for swing high/low
         "atr_period": 14,
-        "atr_sl_mult": 1.5,        # SL = ATR * multiplier
-        "risk_reward": 2.0,        # TP = SL * risk_reward
+        "atr_sl_mult": 1.2,        # OPTIMIZED: Tighter stop (was 1.5)
+        "risk_reward": 2.5,        # OPTIMIZED: Better R:R (was 2.0)
+        # Phase 1 additions
+        "partial_tp_enabled": True,
+        "partial_tp_r": 1.5,       # Take 50% profit at 1.5R
+        "rsi_filter_enabled": True,
+        "rsi_period": 14,
+        "rsi_long_max": 80,        # RELAXED: Don't buy extreme overbought only
+        "rsi_short_min": 20,       # RELAXED: Don't short extreme oversold only
     }
     
     def __init__(self, params: Dict[str, Any] = None):
@@ -42,8 +49,8 @@ class TrendFollowingStrategy(StrategyBase):
         # Premium stop loss manager
         self.sl_manager = PremiumStopLossManager(
             max_loss_pct=0.005,      # 0.5% max loss per trade
-            initial_atr_mult=1.5,
-            min_rr_ratio=2.0,        # 2:1 risk/reward minimum
+            initial_atr_mult=self.params.get('atr_sl_mult', 1.2),
+            min_rr_ratio=self.params.get('risk_reward', 2.5),
             trailing_after_r=1.0,
         )
     
@@ -68,6 +75,15 @@ class TrendFollowingStrategy(StrategyBase):
     def _get_swing_low(self, df: pd.DataFrame, lookback: int) -> float:
         """Get recent swing low."""
         return df['low'].iloc[-lookback-1:-1].min()
+    
+    def _calculate_rsi(self, prices: pd.Series, period: int = 14) -> float:
+        """Calculate RSI indicator."""
+        delta = prices.diff()
+        gain = delta.where(delta > 0, 0).rolling(period).mean()
+        loss = (-delta.where(delta < 0, 0)).rolling(period).mean()
+        rs = gain / loss.replace(0, 0.0001)
+        rsi = 100 - (100 / (1 + rs))
+        return rsi.iloc[-1]
     
     def generate_signal(
         self,
@@ -112,6 +128,18 @@ class TrendFollowingStrategy(StrategyBase):
         
         if signal is None:
             return None
+        
+        # RSI filter (Phase 1 optimization)
+        if self.params.get("rsi_filter_enabled", True):
+            rsi = self._calculate_rsi(df['close'], self.params.get("rsi_period", 14))
+            
+            # Don't buy when overbought
+            if direction == 'long' and rsi > self.params.get("rsi_long_max", 70):
+                return None
+            
+            # Don't short when oversold
+            if direction == 'short' and rsi < self.params.get("rsi_short_min", 30):
+                return None
         
         # Volume confirmation
         vol_avg = df['volume'].rolling(20).mean().iloc[-1]
