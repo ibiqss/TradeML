@@ -1,332 +1,292 @@
+# -*- coding: utf-8 -*-
 """
-Paper Trading Bot
+Paper Trading Bot v2.0
 
 Live paper trading with real-time Binance data.
+Uses optimized 1h TrendFollowing + Pullback strategies.
 No real money - simulated trades only.
 """
 
 import sys
 sys.path.insert(0, '.')
 
-import time
 import asyncio
-from datetime import datetime
-from typing import Optional, List
-import ccxt
+from datetime import datetime, timedelta
+from typing import Optional
+import pandas as pd
+import ccxt.pro as ccxtpro
 
-from strategies import get_strategy, StrategyConfig, STRATEGY_REGISTRY
-from risk import RiskManager, RiskConfig
-from portfolio import Portfolio
-from core.events import RiskApprovedEvent, OrderFilledEvent
-from core.models import Bar
-from core.enums import Side
-from utils.notifications import get_notifier
+from core_strategy.strategies.trend_following import TrendFollowingStrategy, PullbackStrategy
+from core_strategy.strategies import TradeSignal
 
 
 class PaperTradingBot:
     """
-    Paper Trading Bot - Live trading simulation.
+    Paper Trading Bot v2.0
     
-    Uses real Binance prices but executes simulated trades.
+    Uses real Binance prices with 1h candles.
+    Strategies: TrendFollowing + Pullback (optimized)
     """
     
     def __init__(
         self,
-        symbol: str = "BTCUSDT",
-        strategy_name: str = "bollinger_rsi",
-        timeframe: str = "1m",
+        symbol: str = "BTC/USDT",
         initial_capital: float = 10000.0,
     ):
         self.symbol = symbol
-        self.strategy_name = strategy_name
-        self.timeframe = timeframe
+        self.timeframe = "1h"
         self.initial_capital = initial_capital
+        self.capital = initial_capital
         
-        # Exchange
-        self.exchange = ccxt.binance({'enableRateLimit': True})
+        # Exchange (no API keys needed for public data)
+        self.exchange = ccxtpro.binance({
+            'enableRateLimit': True,
+            'options': {'defaultType': 'future'}
+        })
         
-        # Strategy
-        config = StrategyConfig(
-            name=strategy_name,
-            params={},
-            symbols=[symbol],
-            timeframe=timeframe,
-        )
-        self.strategy = get_strategy(strategy_name, config)
-        self.strategy.initialize()
+        # Strategies
+        self.strategies = {
+            "TrendFollowing": TrendFollowingStrategy(),
+            "Pullback": PullbackStrategy(),
+        }
         
-        # Portfolio
-        self.portfolio = Portfolio(initial_capital=initial_capital)
+        # Data buffer
+        self.candles: pd.DataFrame = None
         
-        # Risk
-        risk_config = RiskConfig(
-            max_position_size=0.95,
-            max_positions=1,
-        )
-        risk_config.cooldown.time_cooldown_seconds = 60  # 1 min cooldown
-        self.risk_manager = RiskManager(risk_config, self.portfolio)
-        
-        # State
-        self.position_stops = {}
-        self.running = False
-        self.notifier = get_notifier()
+        # Position state
+        self.position = None  # {side, entry, size, sl, tp, strategy}
         
         # Stats
-        self.ticks_processed = 0
-        self.signals_generated = 0
-        self.trades_executed = 0
-        self.start_time = None
+        self.stats = {
+            "trades": 0,
+            "wins": 0,
+            "losses": 0,
+            "total_pnl": 0.0,
+            "max_drawdown": 0.0,
+            "peak_capital": initial_capital,
+        }
         
+        self.running = False
         print(f"\n{'='*60}")
-        print(f"PAPER TRADING BOT")
-        print(f"{'='*60}")
-        print(f"Symbol:    {symbol}")
-        print(f"Strategy:  {strategy_name}")
-        print(f"Timeframe: {timeframe}")
-        print(f"Capital:   ${initial_capital:,.2f}")
+        print(f"📄 Paper Trading Bot v2.0")
+        print(f"   Symbol: {symbol}")
+        print(f"   Timeframe: {self.timeframe}")
+        print(f"   Capital: ${initial_capital:,.2f}")
+        print(f"   Strategies: {list(self.strategies.keys())}")
         print(f"{'='*60}\n")
     
-    def fetch_current_bar(self) -> Optional[Bar]:
-        """Fetch the latest OHLCV bar."""
+    async def load_historical(self):
+        """Load initial historical candles."""
+        print("📥 Loading historical candles...")
+        
+        ohlcv = await self.exchange.fetch_ohlcv(
+            self.symbol,
+            self.timeframe,
+            limit=200
+        )
+        
+        self.candles = pd.DataFrame(
+            ohlcv,
+            columns=['timestamp', 'open', 'high', 'low', 'close', 'volume']
+        )
+        self.candles['timestamp'] = pd.to_datetime(self.candles['timestamp'], unit='ms')
+        self.candles.set_index('timestamp', inplace=True)
+        
+        print(f"✅ Loaded {len(self.candles)} candles")
+        print(f"   Last: {self.candles.index[-1]} | Close: ${self.candles['close'].iloc[-1]:,.2f}")
+    
+    async def run(self, duration_hours: int = 24):
+        """Run paper trading."""
+        print(f"\n🚀 Starting paper trading for {duration_hours}h...")
+        print("   Waiting for candle closes...\n")
+        
+        await self.load_historical()
+        
+        self.running = True
+        end_time = datetime.now() + timedelta(hours=duration_hours)
+        
         try:
-            ohlcv = self.exchange.fetch_ohlcv(
-                self.symbol.replace('USDT', '/USDT'),
-                self.timeframe,
-                limit=2
-            )
-            
-            if len(ohlcv) < 2:
-                return None
-            
-            # Use the completed bar (index -2)
-            candle = ohlcv[-2]
-            
-            return Bar(
-                symbol=self.symbol,
-                timestamp=datetime.fromtimestamp(candle[0] / 1000),
-                open=candle[1],
-                high=candle[2],
-                low=candle[3],
-                close=candle[4],
-                volume=candle[5],
-            )
+            while self.running and datetime.now() < end_time:
+                # Watch for new candles
+                ohlcv = await self.exchange.watch_ohlcv(self.symbol, self.timeframe)
+                self._update_candles(ohlcv)
+                
+                # Process on candle close
+                await self._on_candle_close()
+                
+        except KeyboardInterrupt:
+            print("\n⏹️ Stopped by user")
         except Exception as e:
-            print(f"Error fetching data: {e}")
-            return None
+            print(f"\n❌ Error: {e}")
+        finally:
+            await self.stop()
     
-    def fetch_current_price(self) -> Optional[float]:
-        """Fetch current ticker price."""
-        try:
-            ticker = self.exchange.fetch_ticker(self.symbol.replace('USDT', '/USDT'))
-            return ticker['last']
-        except:
-            return None
+    async def _on_candle_close(self):
+        """Handle candle close."""
+        current_price = self.candles['close'].iloc[-1]
+        timestamp = self.candles.index[-1]
+        
+        print(f"📊 {timestamp} | Close: ${current_price:,.2f} | Capital: ${self.capital:,.2f}")
+        
+        # Check existing position
+        if self.position:
+            self._check_position(current_price)
+        else:
+            # Look for entry
+            self._check_entry()
     
-    def check_stop_loss_take_profit(self, current_price: float) -> None:
-        """Check if any position hits SL/TP."""
-        for symbol in list(self.portfolio.positions.keys()):
-            if symbol not in self.position_stops:
-                continue
-            
-            position = self.portfolio.positions[symbol]
-            stop_loss, take_profit = self.position_stops[symbol]
-            
-            exit_price = None
-            exit_reason = None
-            
-            if position.side == Side.BUY:
-                if current_price <= stop_loss:
-                    exit_price = stop_loss
-                    exit_reason = "STOP LOSS"
-                elif current_price >= take_profit:
-                    exit_price = take_profit
-                    exit_reason = "TAKE PROFIT"
-            
-            if exit_price:
-                fill = OrderFilledEvent(
-                    order_id=f"close_{datetime.now().timestamp()}",
-                    symbol=symbol,
-                    side=Side.SELL,
-                    filled_quantity=position.quantity,
-                    fill_price=exit_price,
-                )
-                trade = self.portfolio.on_fill(fill)
-                del self.position_stops[symbol]
-                self.trades_executed += 1
-                
-                pnl = trade.pnl if trade else 0
-                emoji = "🟢" if pnl > 0 else "🔴"
-                
-                print(f"\n{emoji} {exit_reason} HIT!")
-                print(f"   Exit: ${exit_price:,.2f}")
-                print(f"   P&L:  ${pnl:,.2f}")
-                print(f"   Equity: ${self.portfolio.equity:,.2f}")
-                
-                self.notifier.trade_closed(symbol, pnl, trade.pnl_pct if trade else 0)
-    
-    def process_bar(self, bar: Bar) -> None:
-        """Process a new bar."""
-        self.ticks_processed += 1
-        
-        # Update portfolio prices
-        self.portfolio.update_prices({bar.symbol: bar.close})
-        
-        # Check SL/TP
-        self.check_stop_loss_take_profit(bar.close)
-        
-        # Generate signal if no position
-        if self.symbol not in self.portfolio.positions:
-            signal = self.strategy.on_bar(bar)
+    def _check_entry(self):
+        """Check for trade entry."""
+        for name, strategy in self.strategies.items():
+            signal = strategy.generate_signal(
+                df=self.candles,
+                balance=self.capital,
+                symbol="BTCUSDT",
+            )
             
             if signal:
-                self.signals_generated += 1
-                
-                result = self.risk_manager.validate_signal(signal, bar.close)
-                
-                if isinstance(result, RiskApprovedEvent):
-                    # Execute trade
-                    fill = OrderFilledEvent(
-                        order_id=f"open_{datetime.now().timestamp()}",
-                        symbol=signal.symbol,
-                        side=signal.side,
-                        filled_quantity=result.approved_quantity,
-                        fill_price=bar.close,
-                    )
-                    self.portfolio.on_fill(fill)
-                    self.position_stops[signal.symbol] = (result.stop_loss, result.take_profit)
-                    self.trades_executed += 1
-                    
-                    print(f"\n📈 NEW TRADE OPENED!")
-                    print(f"   Side:  {signal.side.value}")
-                    print(f"   Entry: ${bar.close:,.2f}")
-                    print(f"   Qty:   {result.approved_quantity:.6f}")
-                    print(f"   SL:    ${result.stop_loss:,.2f}")
-                    print(f"   TP:    ${result.take_profit:,.2f}")
-                    
-                    self.notifier.trade_opened(
-                        signal.symbol, signal.side.value,
-                        result.approved_quantity, bar.close
-                    )
+                self._execute_entry(signal, name)
+                break
+    
+    def _execute_entry(self, setup, strategy_name: str):
+        """Execute simulated entry."""
+        risk_pct = 0.005  # 0.5% risk
+        risk_amount = self.capital * risk_pct
+        stop_distance = abs(setup.entry_price - setup.stop_loss)
+        position_size = risk_amount / stop_distance if stop_distance > 0 else 0
+        
+        side = "LONG" if setup.signal == TradeSignal.LONG else "SHORT"
+        
+        self.position = {
+            "side": side,
+            "entry": setup.entry_price,
+            "size": position_size,
+            "sl": setup.stop_loss,
+            "tp": setup.take_profit,
+            "strategy": strategy_name,
+            "entry_time": datetime.now(),
+        }
+        
+        self.stats["trades"] += 1
+        
+        print(f"\n🟢 [{strategy_name}] {side} Entry")
+        print(f"   Entry: ${setup.entry_price:,.2f}")
+        print(f"   Size: {position_size:.4f} BTC")
+        print(f"   SL: ${setup.stop_loss:,.2f}")
+        print(f"   TP: ${setup.take_profit:,.2f}\n")
+    
+    def _check_position(self, current_price: float):
+        """Check SL/TP for open position."""
+        if not self.position:
+            return
+        
+        pos = self.position
+        pnl = 0
+        exit_reason = None
+        
+        if pos["side"] == "LONG":
+            if current_price <= pos["sl"]:
+                pnl = (current_price - pos["entry"]) * pos["size"]
+                exit_reason = "STOP_LOSS"
+            elif current_price >= pos["tp"]:
+                pnl = (current_price - pos["entry"]) * pos["size"]
+                exit_reason = "TAKE_PROFIT"
+        else:  # SHORT
+            if current_price >= pos["sl"]:
+                pnl = (pos["entry"] - current_price) * pos["size"]
+                exit_reason = "STOP_LOSS"
+            elif current_price <= pos["tp"]:
+                pnl = (pos["entry"] - current_price) * pos["size"]
+                exit_reason = "TAKE_PROFIT"
+        
+        if exit_reason:
+            self._close_position(exit_reason, pnl, current_price)
+    
+    def _close_position(self, reason: str, pnl: float, exit_price: float):
+        """Close position and record stats."""
+        self.capital += pnl
+        self.stats["total_pnl"] += pnl
+        
+        if pnl > 0:
+            self.stats["wins"] += 1
+            emoji = "🟢"
         else:
-            # Keep strategy state updated
-            self.strategy.on_bar(bar)
+            self.stats["losses"] += 1
+            emoji = "🔴"
+        
+        # Track drawdown
+        if self.capital > self.stats["peak_capital"]:
+            self.stats["peak_capital"] = self.capital
+        
+        dd = (self.stats["peak_capital"] - self.capital) / self.stats["peak_capital"]
+        if dd > self.stats["max_drawdown"]:
+            self.stats["max_drawdown"] = dd
+        
+        print(f"\n{emoji} [{self.position['strategy']}] {reason}")
+        print(f"   Exit: ${exit_price:,.2f}")
+        print(f"   PnL: ${pnl:,.2f}")
+        print(f"   Capital: ${self.capital:,.2f}\n")
+        
+        self.position = None
     
-    def run(self, duration_minutes: int = 60):
-        """
-        Run paper trading for specified duration.
+    def _update_candles(self, ohlcv: list):
+        """Update candles buffer."""
+        if not ohlcv:
+            return
         
-        Args:
-            duration_minutes: How long to run (in minutes)
-        """
-        self.running = True
-        self.start_time = datetime.now()
-        end_time = self.start_time.timestamp() + (duration_minutes * 60)
+        new_df = pd.DataFrame(
+            ohlcv,
+            columns=['timestamp', 'open', 'high', 'low', 'close', 'volume']
+        )
+        new_df['timestamp'] = pd.to_datetime(new_df['timestamp'], unit='ms')
+        new_df.set_index('timestamp', inplace=True)
         
-        # Timeframe to seconds
-        tf_seconds = {
-            '1m': 60,
-            '3m': 180,
-            '5m': 300,
-            '15m': 900,
-        }.get(self.timeframe, 60)
-        
-        print(f"Starting paper trading for {duration_minutes} minutes...")
-        print(f"Checking every {tf_seconds} seconds")
-        print(f"Press Ctrl+C to stop\n")
-        
-        last_bar_time = None
-        
-        try:
-            while self.running and time.time() < end_time:
-                # Fetch current bar
-                bar = self.fetch_current_bar()
-                
-                if bar and (last_bar_time is None or bar.timestamp > last_bar_time):
-                    last_bar_time = bar.timestamp
-                    
-                    # Status update
-                    current_price = bar.close
-                    print(f"[{datetime.now().strftime('%H:%M:%S')}] "
-                          f"Price: ${current_price:,.2f} | "
-                          f"Equity: ${self.portfolio.equity:,.2f} | "
-                          f"P&L: ${self.portfolio.total_pnl:,.2f}", end='')
-                    
-                    if self.portfolio.positions:
-                        print(" | In Position", end='')
-                    print()
-                    
-                    # Process
-                    self.process_bar(bar)
-                
-                # Wait for next bar
-                time.sleep(min(tf_seconds, 30))
-        
-        except KeyboardInterrupt:
-            print("\n\nStopping...")
-        
-        finally:
-            self.stop()
+        self.candles = pd.concat([self.candles, new_df])
+        self.candles = self.candles[~self.candles.index.duplicated(keep='last')]
+        self.candles = self.candles.tail(500)
     
-    def stop(self):
-        """Stop paper trading and show summary."""
+    async def stop(self):
+        """Stop and show summary."""
         self.running = False
         
-        # Close any remaining positions
-        for symbol in list(self.portfolio.positions.keys()):
-            current_price = self.fetch_current_price()
-            if current_price:
-                position = self.portfolio.positions[symbol]
-                fill = OrderFilledEvent(
-                    order_id=f"close_final",
-                    symbol=symbol,
-                    side=Side.SELL,
-                    filled_quantity=position.quantity,
-                    fill_price=current_price,
-                )
-                self.portfolio.on_fill(fill)
+        if self.exchange:
+            await self.exchange.close()
         
-        # Summary
-        print(f"\n{'='*60}")
-        print(f"PAPER TRADING SUMMARY")
-        print(f"{'='*60}")
-        
-        duration = (datetime.now() - self.start_time).total_seconds() / 60 if self.start_time else 0
-        
-        print(f"\n⏱️  Duration: {duration:.1f} minutes")
-        print(f"📊 Bars Processed: {self.ticks_processed}")
-        print(f"📡 Signals Generated: {self.signals_generated}")
-        print(f"💼 Trades Executed: {self.trades_executed}")
-        
-        trades = self.portfolio.closed_trades
-        if trades:
-            wins = [t for t in trades if t.pnl > 0]
-            print(f"\n💰 Results:")
-            print(f"   Initial Capital: ${self.initial_capital:,.2f}")
-            print(f"   Final Equity:    ${self.portfolio.equity:,.2f}")
-            print(f"   Total P&L:       ${self.portfolio.total_pnl:,.2f}")
-            print(f"   Return:          {self.portfolio.return_pct:.2f}%")
-            print(f"   Win Rate:        {len(wins)/len(trades)*100:.1f}%")
-        
-        print(f"\n{'='*60}")
-
-
-def main():
-    """Run paper trading with best strategy."""
-    print("\nAvailable strategies:")
-    for name in STRATEGY_REGISTRY:
-        print(f"  - {name}")
+        self._print_summary()
     
-    # Use best strategy from optimization
+    def _print_summary(self):
+        """Print trading summary."""
+        win_rate = (self.stats["wins"] / self.stats["trades"] * 100) if self.stats["trades"] > 0 else 0
+        pnl_pct = ((self.capital - self.initial_capital) / self.initial_capital) * 100
+        
+        print(f"\n{'='*60}")
+        print("📊 PAPER TRADING SUMMARY")
+        print(f"{'='*60}")
+        print(f"Initial Capital:  ${self.initial_capital:,.2f}")
+        print(f"Final Capital:    ${self.capital:,.2f}")
+        print(f"Total PnL:        ${self.stats['total_pnl']:,.2f} ({pnl_pct:+.2f}%)")
+        print(f"")
+        print(f"Total Trades:     {self.stats['trades']}")
+        print(f"Wins:             {self.stats['wins']}")
+        print(f"Losses:           {self.stats['losses']}")
+        print(f"Win Rate:         {win_rate:.1f}%")
+        print(f"Max Drawdown:     {self.stats['max_drawdown']:.2%}")
+        print(f"{'='*60}\n")
+
+
+async def main():
+    """Run paper trading."""
     bot = PaperTradingBot(
-        symbol="BTCUSDT",
-        strategy_name="bollinger_rsi",  # Best from GA
-        timeframe="1m",
+        symbol="BTC/USDT",
         initial_capital=10000.0,
     )
     
-    # Run for 30 minutes
-    bot.run(duration_minutes=30)
+    # Run for 24 hours (or until Ctrl+C)
+    await bot.run(duration_hours=24)
 
 
 if __name__ == "__main__":
-    main()
+    print("\n📄 Starting Paper Trading Bot...")
+    print("Press Ctrl+C to stop\n")
+    
+    asyncio.run(main())
