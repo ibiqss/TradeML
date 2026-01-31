@@ -144,5 +144,77 @@ def main():
             print(f"{r['name']:<20} {r['trades']:<8} {r['win_rate']:<8.1f} {r['pf']:<8.2f} ${r['pnl']:<11.2f} {status}")
 
 
+def grid_search():
+    """Grid search for optimal ATR multiplier and R:R ratio."""
+    print("\n" + "=" * 70)
+    print("GRID SEARCH: ATR Multiplier & Risk/Reward")
+    print("=" * 70)
+    
+    df = load_data("BTCUSDT", "1h")
+    if df is None or len(df) < 200:
+        print("[ERROR] No data")
+        return
+    
+    print(f"[DATA] 1h: {len(df)} bars")
+    
+    # Grid
+    atr_values = [0.8, 1.0, 1.2, 1.5, 1.8]
+    rr_values = [1.5, 2.0, 2.5, 3.0]
+    
+    results = []
+    
+    for atr_mult in atr_values:
+        for rr in rr_values:
+            params = {
+                "atr_sl_mult": atr_mult,
+                "risk_reward": rr,
+                "rsi_filter_enabled": True,
+                "rsi_long_max": 80,
+                "rsi_short_min": 20,
+            }
+            
+            strategy = TrendFollowingStrategy(params)
+            
+            config = BacktestConfig(
+                initial_capital=10000.0,
+                commission_pct=0.0004,
+                slippage_pct=0.0002,
+                risk_per_trade_pct=0.005,
+            )
+            
+            backtester = EnhancedBacktester(config)
+            result = backtester.run_backtest(df, create_signal_fn(strategy))
+            
+            if result.total_trades >= 10:
+                results.append({
+                    'atr': atr_mult,
+                    'rr': rr,
+                    'trades': result.total_trades,
+                    'win_rate': result.win_rate,
+                    'pf': result.profit_factor,
+                    'pnl': result.total_pnl,
+                    'max_dd': result.max_drawdown_pct,
+                })
+    
+    # Sort by PF
+    results.sort(key=lambda x: x['pf'], reverse=True)
+    
+    print(f"\n{'ATR':<6} {'R:R':<6} {'Trades':<8} {'Win%':<8} {'PF':<8} {'PnL':<12} {'MaxDD':<8}")
+    print("-" * 70)
+    
+    for r in results[:10]:
+        print(f"{r['atr']:<6.1f} {r['rr']:<6.1f} {r['trades']:<8} {r['win_rate']:<8.1f} {r['pf']:<8.2f} ${r['pnl']:<11.2f} {r['max_dd']:<8.1f}")
+    
+    if results:
+        best = results[0]
+        print(f"\nBEST: ATR={best['atr']}, R:R={best['rr']} → PF={best['pf']:.2f}, Win={best['win_rate']:.1f}%")
+        return best
+    return None
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "grid":
+        grid_search()
+    else:
+        main()

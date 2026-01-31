@@ -29,17 +29,19 @@ class TrendFollowingStrategy(StrategyBase):
     DEFAULT_PARAMS = {
         "ema_fast": 20,
         "ema_slow": 50,
-        "breakout_lookback": 10,   # Bars for swing high/low
+        "breakout_lookback": 10,
         "atr_period": 14,
-        "atr_sl_mult": 1.2,        # OPTIMIZED: Tighter stop (was 1.5)
-        "risk_reward": 2.5,        # OPTIMIZED: Better R:R (was 2.0)
-        # Phase 1 additions
-        "partial_tp_enabled": True,
-        "partial_tp_r": 1.5,       # Take 50% profit at 1.5R
+        "atr_sl_mult": 1.0,        # GRID SEARCH OPTIMAL (was 1.2)
+        "risk_reward": 2.0,        # GRID SEARCH OPTIMAL (was 2.5)
+        # RSI filter
         "rsi_filter_enabled": True,
         "rsi_period": 14,
-        "rsi_long_max": 80,        # RELAXED: Don't buy extreme overbought only
-        "rsi_short_min": 20,       # RELAXED: Don't short extreme oversold only
+        "rsi_long_max": 80,
+        "rsi_short_min": 20,
+        # Partial TP (Phase 1-C)
+        "partial_tp_enabled": True,
+        "partial_tp_pct": 0.5,     # Close 50% at first target
+        "partial_tp_r": 1.0,       # First target = 1R
     }
     
     def __init__(self, params: Dict[str, Any] = None):
