@@ -155,24 +155,25 @@ class LiveTradingBot:
         """Start the bot."""
         logger.info("🚀 Starting bot...")
         
-        # Initialize exchange
+        # Initialize exchange (always use real API for data)
         exchange_class = ccxtpro.binance
         self.exchange = exchange_class({
             'apiKey': self.api_key,
             'secret': self.api_secret,
-            'sandbox': self.demo_mode,
+            'sandbox': False,  # Always real API (demo mode just skips orders)
             'enableRateLimit': True,
             'options': {
                 'defaultType': 'future',
             }
         })
         
-        # Set leverage
-        try:
-            await self.exchange.set_leverage(self.leverage, self.symbol.replace("/", ""))
-            logger.info(f"✅ Leverage set to {self.leverage}x")
-        except Exception as e:
-            logger.warning(f"⚠️ Could not set leverage: {e}")
+        # Set leverage (only in live mode)
+        if not self.demo_mode:
+            try:
+                await self.exchange.set_leverage(self.leverage, self.symbol.replace("/", ""))
+                logger.info(f"✅ Leverage set to {self.leverage}x")
+            except Exception as e:
+                logger.warning(f"⚠️ Could not set leverage: {e}")
         
         # Sync balance
         await self._sync_balance()
