@@ -61,7 +61,7 @@ console_handler.setFormatter(logging.Formatter(
 logging.basicConfig(level=logging.DEBUG, handlers=[file_handler, console_handler])
 logger = logging.getLogger("LiveBot")
 
-# Trade logger (separate file)
+# Trade logger (separate file for easy reading)
 trade_logger = logging.getLogger("TradeLog")
 trade_handler = logging.FileHandler(
     LOG_DIR / f"trades_{datetime.now().strftime('%Y%m%d')}.log",
@@ -69,6 +69,43 @@ trade_handler = logging.FileHandler(
 )
 trade_handler.setFormatter(logging.Formatter('%(asctime)s | %(message)s'))
 trade_logger.addHandler(trade_handler)
+trade_logger.setLevel(logging.INFO)
+
+# CSV Trade Log (for Excel/analysis)
+TRADES_CSV = LOG_DIR / f"trades_{datetime.now().strftime('%Y%m%d')}.csv"
+import csv
+
+def init_trades_csv():
+    """Initialize CSV file with headers if it doesn't exist."""
+    if not TRADES_CSV.exists():
+        with open(TRADES_CSV, 'w', newline='', encoding='utf-8') as f:
+            writer = csv.writer(f)
+            writer.writerow([
+                'timestamp', 'type', 'strategy', 'side', 'entry_price', 
+                'exit_price', 'size', 'sl', 'tp', 'pnl', 'pnl_pct', 
+                'duration_min', 'exit_reason', 'balance_after'
+            ])
+
+def log_trade_csv(trade_data: dict):
+    """Log trade to CSV file."""
+    with open(TRADES_CSV, 'a', newline='', encoding='utf-8') as f:
+        writer = csv.writer(f)
+        writer.writerow([
+            trade_data.get('timestamp', ''),
+            trade_data.get('type', ''),
+            trade_data.get('strategy', ''),
+            trade_data.get('side', ''),
+            trade_data.get('entry_price', ''),
+            trade_data.get('exit_price', ''),
+            trade_data.get('size', ''),
+            trade_data.get('sl', ''),
+            trade_data.get('tp', ''),
+            trade_data.get('pnl', ''),
+            trade_data.get('pnl_pct', ''),
+            trade_data.get('duration_min', ''),
+            trade_data.get('exit_reason', ''),
+            trade_data.get('balance_after', ''),
+        ])
 trade_logger.setLevel(logging.INFO)
 
 
@@ -154,6 +191,9 @@ class LiveTradingBot:
     async def start(self):
         """Start the bot."""
         logger.info("🚀 Starting bot...")
+        
+        # Initialize CSV trade log
+        init_trades_csv()
         
         # Initialize exchange (always use real API for data)
         exchange_class = ccxtpro.binance
@@ -411,7 +451,8 @@ class LiveTradingBot:
                     amount=pos["size"],
                 )
             
-            # Update stats
+            # Update balance and stats
+            self.balance += pnl
             self.stats["total_pnl"] += pnl
             if pnl > 0:
                 self.stats["wins"] += 1
@@ -421,18 +462,49 @@ class LiveTradingBot:
             # Record to risk guards
             self.risk_guards.record_trade_result(pnl, self.balance)
             
-            # Log
+            # Calculate metrics
+            duration = datetime.now() - pos['entry_time']
+            duration_min = duration.total_seconds() / 60
+            pnl_pct = (pnl / (pos['entry'] * pos['size'])) * 100 if pos['size'] > 0 else 0
+            
+            # Log to console and file
+            result_emoji = "🟢 WIN" if pnl > 0 else "🔴 LOSS"
             trade_logger.info(
-                f"EXIT | {reason} | {close_side.upper()} @ {current_price:.2f} | "
-                f"PnL: ${pnl:.2f} | Duration: {datetime.now() - pos['entry_time']}"
+                f"{result_emoji} | {pos['strategy']} | {pos['side'].upper()} | "
+                f"Entry: ${pos['entry']:.2f} → Exit: ${current_price:.2f} | "
+                f"PnL: ${pnl:.2f} ({pnl_pct:+.2f}%) | {reason} | "
+                f"Duration: {int(duration_min)}min | Balance: ${self.balance:,.2f}"
             )
             
+            # Log to CSV for analysis
+            log_trade_csv({
+                'timestamp': datetime.now().isoformat(),
+                'type': 'EXIT',
+                'strategy': pos['strategy'],
+                'side': pos['side'],
+                'entry_price': pos['entry'],
+                'exit_price': current_price,
+                'size': pos['size'],
+                'sl': pos['sl'],
+                'tp': pos['tp'],
+                'pnl': round(pnl, 2),
+                'pnl_pct': round(pnl_pct, 2),
+                'duration_min': round(duration_min, 1),
+                'exit_reason': reason,
+                'balance_after': round(self.balance, 2),
+            })
+            
+            # Telegram alert
             await self._send_alert(
                 f"{'🟢' if pnl > 0 else '🔴'} Trade Closed\n"
-                f"Reason: {reason}\n"
+                f"Strategy: {pos['strategy']}\n"
+                f"Side: {pos['side'].upper()}\n"
+                f"Entry: ${pos['entry']:,.2f}\n"
                 f"Exit: ${current_price:,.2f}\n"
-                f"PnL: ${pnl:,.2f}\n"
-                f"Duration: {datetime.now() - pos['entry_time']}"
+                f"PnL: ${pnl:,.2f} ({pnl_pct:+.2f}%)\n"
+                f"Reason: {reason}\n"
+                f"Duration: {int(duration_min)} min\n"
+                f"Balance: ${self.balance:,.2f}"
             )
             
             self.current_position = None
