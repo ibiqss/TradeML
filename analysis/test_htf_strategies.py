@@ -91,11 +91,11 @@ def backtest_strategy(name, strategy, df, interval):
 
 
 def main():
-    print("[BACKTEST] Higher Timeframe Strategies")
+    print("[BACKTEST] 1h Timeframe Strategies")
     print("=" * 60)
     
-    # Test on 15m (main entry)
-    for interval in ['15m', '1h']:
+    # Only 1h (15m proven unprofitable)
+    for interval in ['1h']:
         df = load_data("BTCUSDT", interval)
         
         if df is None or len(df) < 200:

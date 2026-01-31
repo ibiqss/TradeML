@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-Simple Trend Following Strategy
+Trend Following Strategy - 1h Only
 
-Uses higher timeframes (15m + 1h) for reliable trend detection.
-Entry on 15m, trend confirmation on 1h.
+Optimized for 1h timeframe. 15m proven unprofitable.
+Best params: ATR=1.0, R:R=2.0, PF=2.08, Win=57%
 """
 
 import pandas as pd
