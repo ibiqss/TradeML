@@ -26,6 +26,7 @@ import logging
 sys.path.append(str(Path(__file__).parent.parent))
 
 import pandas as pd
+import ccxt
 import ccxt.pro as ccxtpro
 
 # Our modules
@@ -195,17 +196,42 @@ class LiveTradingBot:
         # Initialize CSV trade log
         init_trades_csv()
         
-        # Initialize exchange (always use real API for data)
-        exchange_class = ccxtpro.binance
-        self.exchange = exchange_class({
-            'apiKey': self.api_key,
-            'secret': self.api_secret,
-            'sandbox': False,  # Always real API (demo mode just skips orders)
+        # Initialize exchange
+        # Paper Trading: Use sync ccxt (more stable for Futures)
+        # Live Trading: Use async ccxtpro for websockets
+        
+        exchange_config = {
             'enableRateLimit': True,
             'options': {
                 'defaultType': 'future',
+                'adjustForTimeDifference': True,
             }
-        })
+        }
+        
+        # Only add API credentials for live trading
+        if not self.demo_mode:
+            exchange_config['apiKey'] = self.api_key
+            exchange_config['secret'] = self.api_secret
+            logger.info("🔴 LIVE MODE - API credentials loaded")
+            # Use async exchange for live trading (websocket support)
+            self.exchange = ccxtpro.binance(exchange_config)
+            self.use_websocket = True
+        else:
+            logger.info("📝 PAPER TRADING - Using sync Binance Futures")
+            # Use sync exchange for paper trading (more stable)
+            self.exchange = ccxt.binance(exchange_config)
+            self.use_websocket = False
+        
+        # Load markets
+        logger.info("📊 Loading futures markets...")
+        try:
+            if self.use_websocket:
+                await self.exchange.load_markets()
+            else:
+                self.exchange.load_markets()
+            logger.info(f"✅ Markets loaded: {len(self.exchange.markets)} symbols")
+        except Exception as e:
+            logger.warning(f"⚠️ Market load issue: {e}")
         
         # Set leverage (only in live mode)
         if not self.demo_mode:
@@ -215,14 +241,17 @@ class LiveTradingBot:
             except Exception as e:
                 logger.warning(f"⚠️ Could not set leverage: {e}")
         
-        # Sync balance
+        # Sync balance (paper trading uses simulated balance)
         await self._sync_balance()
         
         # Load initial candles
         await self._load_historical_candles()
         
-        # Get funding rate
-        await self._update_funding_rate()
+        # Get funding rate (skip in paper trading to avoid API issues)
+        if not self.demo_mode:
+            await self._update_funding_rate()
+        else:
+            logger.info("💰 [PPT] Funding rate: skipped")
         
         self.running = True
         self.stats["start_time"] = datetime.now()
@@ -247,8 +276,8 @@ class LiveTradingBot:
         if self.current_position:
             await self._close_position("BOT_STOP")
         
-        # Close exchange
-        if self.exchange:
+        # Close exchange (async for websocket, no-op for sync)
+        if self.exchange and self.use_websocket:
             await self.exchange.close()
         
         # Final stats
@@ -263,34 +292,73 @@ class LiveTradingBot:
         """Main trading loop - runs every candle close."""
         logger.info("📊 Entering main loop...")
         
+        if self.use_websocket:
+            # Live mode: use websocket streaming
+            await self._websocket_loop()
+        else:
+            # Paper Trading: use polling (sync exchange)
+            await self._polling_loop()
+    
+    async def _websocket_loop(self):
+        """Websocket-based loop for live trading."""
         while self.running:
             try:
-                # Wait for new candle
                 ohlcv = await self.exchange.watch_ohlcv(self.symbol, self.timeframe)
-                
-                # Update candles buffer
                 self._update_candles(ohlcv)
-                
-                # Check if candle closed
                 if self._is_candle_closed():
                     await self._on_candle_close()
+            except asyncio.CancelledError:
+                break
+            except Exception as e:
+                logger.error(f"❌ Websocket error: {e}", exc_info=True)
+                await asyncio.sleep(5)
+    
+    async def _polling_loop(self):
+        """Polling-based loop for paper trading (uses sync exchange)."""
+        logger.info("🔄 Paper Trading: Polling mode (checking every 60 seconds)")
+        last_candle_time = None
+        
+        while self.running:
+            try:
+                # Fetch latest candles using sync exchange
+                ohlcv = self.exchange.fetch_ohlcv(self.symbol, self.timeframe, limit=200)
+                self._update_candles(ohlcv)
+                
+                # ALWAYS check position SL/TP on every poll (not just candle close)
+                if self.current_position:
+                    await self._check_position_exit()
+                
+                # Check for new candle
+                current_candle_time = self.candles.index[-1]
+                if last_candle_time is None:
+                    last_candle_time = current_candle_time
+                    logger.info(f"📊 Initial candle: {current_candle_time}")
+                elif current_candle_time > last_candle_time:
+                    logger.info(f"🕐 New candle detected: {current_candle_time}")
+                    last_candle_time = current_candle_time
+                    await self._on_candle_close()
+                
+                # Wait before next poll (60 seconds for 1h candles)
+                await asyncio.sleep(60)
                 
             except asyncio.CancelledError:
                 break
             except Exception as e:
-                logger.error(f"❌ Loop error: {e}", exc_info=True)
-                await asyncio.sleep(5)
+                logger.error(f"❌ Polling error: {e}", exc_info=True)
+                await asyncio.sleep(30)
     
     async def _on_candle_close(self):
         """Handle candle close - main trading logic."""
-        logger.debug(f"📍 Candle closed: {self.candles['close'].iloc[-1]:.2f}")
+        current_price = self.candles['close'].iloc[-1]
+        logger.info(f"📍 Candle closed: ${current_price:,.2f}")
         
-        # Update funding rate every 8 hours
-        if datetime.now().hour % 8 == 0:
+        # Update funding rate every 8 hours (live mode only)
+        if not self.demo_mode and datetime.now().hour % 8 == 0:
             await self._update_funding_rate()
         
-        # Sync balance
-        await self._sync_balance()
+        # Balance is simulated in paper trading, no sync needed
+        if not self.demo_mode:
+            await self._sync_balance()
         
         # Check existing position
         if self.current_position:
@@ -316,12 +384,20 @@ class LiveTradingBot:
         
         # Check each strategy
         for name, strategy in self.strategies.items():
-            signal = strategy.generate_signal(
-                df=self.candles,
-                balance=self.balance,
-                symbol="BTCUSDT",
-                funding_rate=self.funding_rate,
-            )
+            # TrendFollowing uses funding_rate, Pullback doesn't
+            if name == "TrendFollowing":
+                signal = strategy.generate_signal(
+                    df=self.candles,
+                    balance=self.balance,
+                    symbol="BTCUSDT",
+                    funding_rate=self.funding_rate,
+                )
+            else:
+                signal = strategy.generate_signal(
+                    df=self.candles,
+                    balance=self.balance,
+                    symbol="BTCUSDT",
+                )
             
             if signal:
                 logger.info(f"📈 Signal from {name}: {signal.signal.name}")
@@ -429,6 +505,38 @@ class LiveTradingBot:
         # Log position status
         pnl = self._calculate_pnl(current_price)
         logger.debug(f"📊 Position: {pos['side']} | Entry: {pos['entry']:.2f} | Current: {current_price:.2f} | PnL: ${pnl:.2f}")
+    
+    async def _check_position_exit(self):
+        """Check position SL/TP using current price (called every poll, not just candle close)."""
+        if not self.current_position:
+            return
+        
+        # Get current price from last candle (updated every poll)
+        current_price = self.candles['close'].iloc[-1]
+        pos = self.current_position
+        
+        # For more accurate check, also get the high/low of current forming candle
+        current_high = self.candles['high'].iloc[-1]
+        current_low = self.candles['low'].iloc[-1]
+        
+        hit_sl = False
+        hit_tp = False
+        
+        if pos["side"] == "buy":
+            # Long position: SL hit if low touched SL, TP hit if high touched TP
+            hit_sl = current_low <= pos["sl"]
+            hit_tp = current_high >= pos["tp"]
+        else:  # sell
+            # Short position: SL hit if high touched SL, TP hit if low touched TP
+            hit_sl = current_high >= pos["sl"]
+            hit_tp = current_low <= pos["tp"]
+        
+        if hit_sl:
+            logger.info(f"🛑 SL Hit! Price touched {pos['sl']:.2f}")
+            await self._close_position("STOP_LOSS")
+        elif hit_tp:
+            logger.info(f"🎯 TP Hit! Price touched {pos['tp']:.2f}")
+            await self._close_position("TAKE_PROFIT")
     
     async def _close_position(self, reason: str):
         """Close current position."""
@@ -540,11 +648,20 @@ class LiveTradingBot:
         """Load historical candles."""
         logger.info("📥 Loading historical candles...")
         
-        ohlcv = await self.exchange.fetch_ohlcv(
-            self.symbol,
-            self.timeframe,
-            limit=200
-        )
+        # Use sync or async based on exchange type
+        if self.use_websocket:
+            ohlcv = await self.exchange.fetch_ohlcv(
+                self.symbol,
+                self.timeframe,
+                limit=200
+            )
+        else:
+            # Sync exchange
+            ohlcv = self.exchange.fetch_ohlcv(
+                self.symbol,
+                self.timeframe,
+                limit=200
+            )
         
         self.candles = pd.DataFrame(
             ohlcv,
@@ -590,14 +707,22 @@ class LiveTradingBot:
             logger.warning(f"⚠️ Could not get funding rate: {e}")
     
     async def _sync_balance(self):
-        """Sync balance with exchange."""
+        """Sync balance with exchange (Paper Trading uses simulated balance)."""
+        # Paper Trading: use simulated balance, skip API call for balance
+        if self.demo_mode:
+            logger.info(f"💵 [PPT] Simulated Balance: ${self.balance:,.2f}")
+            return
+        
         try:
-            balance = await self.exchange.fetch_balance()
-            self.balance = balance['USDT']['free']
-            self.equity = balance['USDT']['total']
-            logger.debug(f"💵 Balance: ${self.balance:,.2f} | Equity: ${self.equity:,.2f}")
+            # Futures balance - explicitly set type
+            balance = await self.exchange.fetch_balance({'type': 'future'})
+            self.balance = balance.get('USDT', {}).get('free', self.balance)
+            self.equity = balance.get('USDT', {}).get('total', self.equity)
+            logger.info(f"💵 Balance: ${self.balance:,.2f} | Equity: ${self.equity:,.2f}")
         except Exception as e:
-            logger.warning(f"⚠️ Could not sync balance: {e}")
+            # If API fails, continue with simulated balance
+            logger.warning(f"⚠️ Balance API failed, using simulated: {e}")
+            logger.info(f"💵 [PPT] Simulated Balance: ${self.balance:,.2f}")
     
     async def _send_alert(self, message: str):
         """Send Telegram alert."""
