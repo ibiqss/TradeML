@@ -30,8 +30,7 @@ import ccxt
 import ccxt.pro as ccxtpro
 
 # Our modules
-from core_strategy.strategies.trend_following import TrendFollowingStrategy, PullbackStrategy
-from core_strategy.strategies import TradeSignal, TradeSetup
+from core_strategy.simple_strategy import SimpleStrategy, Signal
 from live_trading.risk.risk_guards import RiskGuards, RiskAction
 from live_trading.monitoring.telegram_alerts import TelegramAlert
 
@@ -147,11 +146,15 @@ class LiveTradingBot:
         # Initialize exchange
         self.exchange = None  # Set in start()
         
-        # Strategies
-        self.strategies = {
-            "TrendFollowing": TrendFollowingStrategy(),
-            "Pullback": PullbackStrategy(),
-        }
+        # Strategy (simple EMA crossover)
+        self.strategy = SimpleStrategy(
+            ema_fast=20,
+            ema_slow=50,
+            atr_period=14,
+            sl_atr_mult=1.5,
+            tp_atr_mult=3.0,
+            risk_pct=0.01,
+        )
         
         # Risk management
         self.risk_guards = RiskGuards(initial_balance=initial_balance)
@@ -186,7 +189,7 @@ class LiveTradingBot:
         logger.info(f"   Symbol: {self.symbol}")
         logger.info(f"   Timeframe: {self.timeframe}")
         logger.info(f"   Mode: {'DEMO' if demo_mode else '🔴 LIVE'}")
-        logger.info(f"   Strategies: {list(self.strategies.keys())}")
+        logger.info(f"   Strategy: SimpleStrategy (EMA 20/50)")
         logger.info(f"{'='*60}")
     
     async def start(self):
@@ -382,37 +385,25 @@ class LiveTradingBot:
             logger.info(f"⚠️ Risk blocked: {risk_result.reason}")
             return
         
-        # Check each strategy
-        for name, strategy in self.strategies.items():
-            # TrendFollowing uses funding_rate, Pullback doesn't
-            if name == "TrendFollowing":
-                signal = strategy.generate_signal(
-                    df=self.candles,
-                    balance=self.balance,
-                    symbol="BTCUSDT",
-                    funding_rate=self.funding_rate,
-                )
-            else:
-                signal = strategy.generate_signal(
-                    df=self.candles,
-                    balance=self.balance,
-                    symbol="BTCUSDT",
-                )
+        # Check simple strategy
+        setup = self.strategy.generate_signal(
+            df=self.candles,
+            balance=self.balance,
+        )
+        
+        if setup:
+            logger.info(f"📈 Signal: {setup.signal.value.upper()}")
+            trade_logger.info(
+                f"SIGNAL | SimpleStrategy | {setup.signal.value.upper()} | "
+                f"Entry: {setup.entry_price:.2f} | "
+                f"SL: {setup.stop_loss:.2f} | "
+                f"TP: {setup.take_profit:.2f}"
+            )
             
-            if signal:
-                logger.info(f"📈 Signal from {name}: {signal.signal.name}")
-                trade_logger.info(
-                    f"SIGNAL | {name} | {signal.signal.name} | "
-                    f"Entry: {signal.entry_price:.2f} | "
-                    f"SL: {signal.stop_loss:.2f} | "
-                    f"TP: {signal.take_profit:.2f}"
-                )
-                
-                # Execute trade
-                await self._execute_entry(signal, name)
-                break  # Only one trade at a time
+            # Execute trade
+            await self._execute_entry(setup)
     
-    async def _execute_entry(self, setup: TradeSetup, strategy_name: str):
+    async def _execute_entry(self, setup):
         """Execute trade entry."""
         
         # Calculate position size
@@ -423,7 +414,7 @@ class LiveTradingBot:
         # Apply leverage
         position_size = min(position_size, self.balance * self.leverage / setup.entry_price)
         
-        side = "buy" if setup.signal == TradeSignal.LONG else "sell"
+        side = "buy" if setup.signal == Signal.LONG else "sell"
         
         logger.info(f"🎯 Executing {side.upper()} | Size: {position_size:.4f} BTC")
         
