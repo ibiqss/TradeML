@@ -1,120 +1,70 @@
-# ⚡ Oracle Cloud - Hızlı Kurulum
+# ⚡ Oracle Cloud - Hızlı Deploy
 
-## 🎯 Özet (5 Dakika)
-
-### 1️⃣ Oracle Cloud Hesabı Aç
-https://www.oracle.com/cloud/free/
-- Kredi kartı iste**cek** ama **ÜCRET YOK**
-- Always Free tier sonsuza kadar ücretsiz
-
-### 2️⃣ VM Oluştur
+## 🖥️ Sunucu Bilgileri
 ```
-Compute > Instances > Create Instance
-Name: trading-bot
-Image: Ubuntu 22.04
-Shape: VM.Standard.E2.1.Micro (Always Free)
+IP: 193.122.51.92
+User: opc
+SSH Key: C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key
+Bot Path: ~/live_trading/
 ```
 
-### 3️⃣ SSH Bağlan
+---
+
+## 🚀 Deploy Komutları
+
+### 1️⃣ Bot Dosyasını Upload Et
 ```powershell
-# Windows PowerShell
-ssh -i downloaded-key.key ubuntu@YOUR_PUBLIC_IP
+scp -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" "c:\Users\ibiş\Desktop\TradeBOTU\live_trading\live_botv2.py" opc@193.122.51.92:~/live_trading/
 ```
 
-### 4️⃣ Kurulum Script'i
-```bash
-# Sunucuda:
-curl -O https://raw.githubusercontent.com/YOUR-REPO/TradeBOTU/main/deploy/setup_server.sh
-chmod +x setup_server.sh
-./setup_server.sh
+### 2️⃣ Bot'u Başlat (tmux)
+```powershell
+ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 "tmux kill-session -t bot 2>/dev/null; tmux new-session -d -s bot 'cd ~/live_trading && python3 live_botv2.py'; sleep 8; tmux capture-pane -pt bot | tail -25"
 ```
 
-### 5️⃣ Bot Dosyalarını Upload Et
-```
-WinSCP veya FileZilla:
-- Host: YOUR_PUBLIC_IP
-- User: ubuntu
-- SSH Key: downloaded-key.key
-- Upload: Tüm TradeBOTU klasörünü
-```
+### 3️⃣ Bot Durumunu Kontrol Et
+```powershell
+ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 "tmux capture-pane -pt bot | tail -30"
 
-### 6️⃣ .env Dosyasını Düzenle
-```bash
-nano ~/TradeBOTU/.env
+
+### 4️⃣ Botu sürekli canlı izleme
+```powershell
+ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 -t "tmux attach -t bot
 ```
 
-Değiştir:
-```env
-BINANCE_API_KEY=your_real_key
-BINANCE_API_SECRET=your_real_secret
-TELEGRAM_TOKEN=your_token
-TELEGRAM_CHAT_ID=your_chat_id
-```
-
-### 7️⃣ Systemd Servis Kur
-```bash
-cd ~/TradeBOTU
-sudo cp deploy/tradingbot.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl start tradingbot
-sudo systemctl enable tradingbot
-```
-
-### 8️⃣ Kontrol Et
-```bash
-# Durum
-sudo systemctl status tradingbot
-
-# Loglar
-sudo journalctl -u tradingbot -f
+### 5️⃣ Bot'u Durdur
+```powershell
+ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 "tmux kill-session -t bot"
 ```
 
 ---
 
-## ✅ Tamamdır!
+## 📊 Aktif Strateji (Şubat 2026)
 
-Bot artık 7/24 Oracle Cloud'da çalışıyor!
-
-**Telegram'ı Kontrol Et:**
-- "🟢 Bot Started" mesajı gelmeli
-
-**Komutlar:**
-```bash
-# Restart
-sudo systemctl restart tradingbot
-
-# Stop
-sudo systemctl stop tradingbot
-
-# Logları izle
-tail -f ~/TradeBOTU/logs/bot_*.log
+**Pure 3-Layer + 1H HTF Filter**
 ```
+LONG:  T3↑ + WAE� + ADX>35 + 1H↑
+SHORT: T3↓ + WAE💥 + ADX>35 + 1H↓
+```
+
+| Parametre | Değer |
+|-----------|-------|
+| ADX Threshold | 35 |
+| SL | 3.5x ATR |
+| TP | 3.0x ATR |
+| Trailing Start | 3% |
+| Breakeven | 5% |
+
+**Backtest Sonucu:** 61.9% Win Rate, +56.9% PnL
 
 ---
 
-## 🆘 Sorun mu var?
-
-1. **Bot çalışmıyor:**
-```bash
-cd ~/TradeBOTU
-source venv/bin/activate
-python start_bot.py
-# Hatayı oku
+## 🔧 Sunucuya Bağlan (İnteraktif)
+```powershell
+ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92
 ```
 
-2. **Telegram mesaj gelmiyor:**
-- .env dosyasını kontrol et
-- Token ve Chat ID doğru mu?
-
-3. **Bağlantı hatası:**
+Sonra:
 ```bash
-# Python paketlerini yeniden kur
-source venv/bin/activate
-pip install --upgrade -r requirements.txt
+tmux attach -t bot  # Bot loglarını canlı izle
 ```
-
----
-
-## 📞 İletişim
-
-Sorun olursa `oracle_cloud_setup.md` dosyasına detaylı bak!

@@ -44,17 +44,21 @@ class TelegramAlert:
         except Exception as e:
             logger.error(f"❌ Telegram test failed: {e}")
     
-    def send_message(self, message: str, parse_mode: str = "Markdown") -> bool:
+    def send_message(self, message: str, parse_mode: str = None) -> bool:
         """Send message to Telegram."""
         try:
             url = f"{self.base_url}/sendMessage"
             payload = {
                 'chat_id': self.chat_id,
                 'text': message,
-                'parse_mode': parse_mode,
             }
+            # Only add parse_mode if specified (avoids Markdown parsing errors)
+            if parse_mode:
+                payload['parse_mode'] = parse_mode
             
             response = requests.post(url, json=payload, timeout=10)
+            if response.status_code != 200:
+                logger.error(f"❌ Telegram failed: {response.status_code} - {response.text}")
             return response.status_code == 200
             
         except Exception as e:

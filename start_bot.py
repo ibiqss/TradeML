@@ -29,8 +29,8 @@ def print_banner():
 ╔══════════════════════════════════════════════════════════╗
 ║           TradeML Live Trading Bot v2.0                  ║
 ║                                                          ║
-║   Strategy: TrendFollowing + Pullback (1h BTC)           ║
-║   Profit Factor: 2.08 | Win Rate: 57%                    ║
+║   Strategy: ScalpingStrategy EMA 9/21 (15m BTC)          ║
+║   Risk: 1% per trade | Leverage: 5x                      ║
 ╚══════════════════════════════════════════════════════════╝
     """)
 

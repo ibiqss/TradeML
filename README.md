@@ -1,6 +1,6 @@
-# 🤖 TradeBOTU - Multi-Timeframe Trading Bot
+# 🤖 TradeBOTU - WAE + T3 + ADX Scalping Bot
 
-Production-grade cryptocurrency trading bot with ML-powered signal filtering, multi-timeframe analysis, and Telegram remote control.
+Production-grade cryptocurrency trading bot for Binance Futures with multi-timeframe analysis and Telegram remote control.
 
 ## ⚡ Quick Start
 
@@ -13,146 +13,72 @@ cp .env.example .env
 # Add your Binance API keys and Telegram bot token
 
 # 3. Run bot
-python start_bot.py
-
-# 4. Open dashboard (optional)
-python -m streamlit run dashboard/app.py --server.port 8502
+python live_trading/live_botv2.py
 ```
 
-## 🎯 Features
+## 🎯 Strategy: WAE + T3 + ADX (DI Filter)
 
-### Trading Strategies
-| Strategy | Description | Best For |
-|----------|-------------|----------|
-| **Momentum** | EMA crossover with trend strength filter | Strong trends |
-| **Breakout** | Bollinger/Keltner squeeze breakout | Volatility expansion |
-| **Mean Reversion** | Oversold/overbought bounces | Range markets |
+**Backtest Performance:** +583% PnL | 66.6% Win Rate | 186 trades
 
-### Multi-Timeframe Analysis
-- Monitors **1m, 3m, 5m** timeframes simultaneously
-- Requires consensus across timeframes for entries
-- Uses higher TF for trend, lower TF for entries
+### Entry Conditions (6 Layers)
+| Layer | Indicator | LONG | SHORT |
+|-------|-----------|------|-------|
+| 1 | T3 Direction | Close > T3 | Close < T3 |
+| 2 | WAE Explosion | Histogram > 0 & > Explosion | Histogram < 0 & > Explosion |
+| 3 | ADX Strength | ADX ≥ 35 | ADX ≥ 35 |
+| 4 | **DI Direction** | **+DI > -DI** | **-DI > +DI** |
+| 5 | 1H Trend | 1H Close > 1H T3 | 1H Close < 1H T3 |
+| 6 | 4H Trend | 4H Close > 4H T3 | 4H Close < 4H T3 |
 
-### ML-Powered Signal Filtering
-- **Regime Classifier**: Detects market conditions (trend/range/volatile)
-- **Signal Scorer**: Filters signals by expected return (R ≥ 0.5)
-- **Ensemble Model**: XGBoost + LSTM + Meta-learner
-- **Model Monitoring**: KS-test based drift detection with Telegram alerts
+### Position Management
+| Exit Rule | Condition | Action |
+|-----------|-----------|--------|
+| SL | ATR × 3.5 | Stop loss |
+| TP | ATR × 3.0 | Take profit |
+| Partial Close | +2.2% profit | Close 50% |
+| Breakeven | +4% profit | Move SL to entry |
+| Trailing | +2%/3%/5% profit | Dynamic ATR trail |
+| Early Exit | <4 bars & -1% | Cut losers early |
+| Max Time | 40 bars (~10 hours) | Close position |
+| Retrace | +3% then -5% retrace | Close position |
 
-### Risk Management (Enhanced)
-| Feature | Setting |
-|---------|---------|
-| Max Position | 30% of portfolio |
-| Daily Loss Limit | 2% |
-| Kill Switch | 10% drawdown |
-| ATR-based SL/TP | 2.0x / 3.0x |
-| **Volatility-Adjusted Sizing** | >2x ATR → 50% size |
-| **Drawdown Scaling** | >6% DD → 50% size |
-| **Revenge Prevention** | 30 min cooldown after 2+ losses |
-| **Correlation Filter** | Max 2 correlated positions |
-| **Cooldown Period** | 10 bars after trade exit |
-| **Daily Trade Limit** | Max 10 trades/day |
+## 📊 Configuration
 
-### Telegram Remote Control 📱
-```
-/status  - Bot status & equity
-/stats   - Recent trade statistics
-/pause   - Pause new trades
-/resume  - Resume trading
-/stop    - Stop bot completely
-/help    - List commands
-```
-
-## 📊 Production Enhancements
-
-### Realistic Backtesting (`analysis/realistic_backtester.py`)
-- **Transaction Costs**: 0.04% maker / 0.06% taker fees
-- **Slippage Model**: Adaptive 0.02-0.1% based on volatility
-- **Latency Simulation**: 100-300ms execution delay
-- **Funding Rates**: 0.01% per 8-hour funding period
-- **Metrics**: Sharpe, Sortino, Calmar, Max DD, R-multiples
-
-### Monte Carlo Simulation (`analysis/monte_carlo.py`)
-- 1000+ random trade reordering simulations
-- 95%/99% confidence intervals
-- VaR/CVaR risk metrics
-- Stress testing (losing streaks, adverse conditions)
-
-### Enhanced Exit Strategies
-- **Multi-tier Scaling**: 30% @ 1R, 30% @ 2R, 40% @ 3R
-- **Time-based Exit**: 48 bars or 24 hours max hold
-- **Trailing Stop**: 1 ATR trail distance
-- **Break-even**: Activates at 0.5R profit
+| Setting | Value |
+|---------|-------|
+| Symbol | SOL/USDT |
+| Timeframe | 15m |
+| Leverage | 10x |
+| Risk per Trade | 20% |
+| Daily Loss Limit | 10% |
 
 ## 📁 Project Structure
 
 ```
 TradeBOTU/
 ├── live_trading/
-│   ├── live_bot.py           # Main production bot
-│   ├── exchange/             # Binance API integration
-│   ├── positions/            # Trade lifecycle management
-│   ├── regime/               # Regime detection
-│   ├── monitoring/           # Telegram alerts & commands
-│   └── risk/                 # Risk guards + Correlation Manager
-│
-├── core_strategy/
-│   └── strategies/           # Momentum, Breakout, Mean Reversion
-│
-├── ml/
-│   ├── ensemble_scorer.py    # XGBoost + LSTM ensemble
-│   ├── model_monitor.py      # Production model monitoring
-│   └── training/             # Model training scripts
+│   └── live_botv2.py       # Main production bot (WAE + T3 + ADX + DI)
 │
 ├── analysis/
-│   ├── realistic_backtester.py  # Production-grade backtesting
-│   ├── monte_carlo.py           # Monte Carlo simulation
-│   └── trade_analytics.py       # Trade analysis
+│   └── walk_forward_backtest.py  # Walk-forward backtest
 │
-├── dashboard/
-│   ├── app.py                   # Main dashboard
-│   └── pages/
-│       ├── analytics.py         # Trade analytics
-│       ├── ml_monitor.py        # ML model monitoring
-│       ├── monte_carlo.py       # Monte Carlo visualization
-│       └── monthly_reports.py   # Signal heatmap & reports
-│
-├── data/
-│   ├── historical/           # OHLCV data (BTC, ETH)
-│   └── trades.db             # Trade history
-│
-├── models/                   # Trained ML models
-└── start_bot.py              # Entry point
+├── config/                  # API configuration
+├── deploy/                  # Server deployment scripts
+├── data/                    # Historical data
+└── logs/                    # Bot logs
 ```
 
-## 📈 Dashboard
+## 📱 Telegram Commands
 
-Real-time monitoring at `http://localhost:8502`:
-
-| Page | Features |
-|------|----------|
-| **Main** | Equity curve, positions, risk alerts |
-| **Analytics** | Strategy/symbol breakdown, time analysis |
-| **ML Monitor** | Drift detection, feature importance |
-| **Monte Carlo** | Simulation results, stress tests |
-| **Monthly Reports** | Signal heatmap, calendar view |
-
-## 📈 Backtesting
-
-```bash
-# Update historical data
-python data/update_historical.py
-
-# Run realistic backtest
-python -m analysis.realistic_backtester --data data/historical/BTCUSDT_5m.csv
-
-# Run Monte Carlo simulation
-python -m analysis.monte_carlo --trades 100 --runs 1000
+```
+/status  - Bot status & current position
+/stats   - Trade statistics
+/pause   - Pause new trades
+/resume  - Resume trading
 ```
 
-## 🔧 Configuration
+## 🔧 Environment Variables (.env)
 
-### Environment Variables (.env)
 ```env
 BINANCE_API_KEY=your_api_key
 BINANCE_API_SECRET=your_secret
@@ -160,15 +86,19 @@ TELEGRAM_BOT_TOKEN=your_bot_token
 TELEGRAM_CHAT_ID=your_chat_id
 ```
 
-## 🛡️ Safety Features
+## 📈 Backtest Results
 
-- **Paper Trading Mode**: Default mode, simulates trades with real prices
-- **Quality Score Filter**: Minimum 55/100 score required
-- **Regime Filter**: No trades in ranging markets (ADX < 20)
-- **Market Hours Filter**: Skip 22:00-02:59 UTC (low liquidity)
-- **Cooldown Period**: 10 bars wait after each trade exit
-- **Correlation Limit**: Max 2 highly correlated positions
-- **Max Positions**: Limited to 3 concurrent positions
+```
+======================================================================
+📊 COMBINED WALK-FORWARD RESULTS
+======================================================================
+Total Trades: 186
+Total Wins: 124
+Average Win Rate: 66.6%
+Combined PnL: +583.0%
+Max Drawdown: 33.3%
+======================================================================
+```
 
 ## ⚠️ Disclaimer
 

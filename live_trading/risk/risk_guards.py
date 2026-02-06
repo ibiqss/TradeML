@@ -169,8 +169,8 @@ class RiskGuards:
         if overtrading_result is not None:
             return overtrading_result
         
-        # 4. Daily loss limit
-        if capital > 0 and abs(self.state.daily_pnl) > capital * self.daily_loss_pct:
+        # 4. Daily loss limit (only blocks on losses, not wins!)
+        if capital > 0 and self.state.daily_pnl < -(capital * self.daily_loss_pct):
             return RiskCheckResult(
                 action=RiskAction.BLOCK,
                 size_multiplier=0,

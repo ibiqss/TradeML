@@ -1,191 +1,147 @@
+# -*- coding: utf-8 -*-
 """
-Trade Logger - SQLite Database
+Trade Logger - Clean logging for trade tracking
 
-Logs all trades for analysis and tracking.
+Features:
+- Proper CSV logging with clear format
+- Trade summary generation
+- Daily/Weekly reports
 """
 
-import sqlite3
-from typing import Optional, List, Dict
-from datetime import datetime
-from pathlib import Path
+import csv
 import json
+from pathlib import Path
+from datetime import datetime
+from typing import Dict, List, Optional
 import logging
 
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
 class TradeLogger:
-    """
-    SQLite-based trade logging.
+    """Centralized trade logging system."""
     
-    Logs:
-    - Trade entries/exits
-    - P&L tracking
-    - Performance metrics
-    """
+    def __init__(self, log_dir: Path = None):
+        self.log_dir = log_dir or Path(__file__).parent.parent.parent / "logs"
+        self.log_dir.mkdir(exist_ok=True)
+        self._init_csv()
     
-    def __init__(self, db_path: str = "data/trades.db"):
-        self.db_path = db_path
-        # Ensure data directory exists
-        Path(db_path).parent.mkdir(parents=True, exist_ok=True)
-        self._init_db()
+    def _get_csv_path(self) -> Path:
+        return self.log_dir / f"trades_{datetime.now().strftime('%Y%m%d')}.csv"
     
-    def _init_db(self):
-        """Initialize database tables."""
-        conn = sqlite3.connect(self.db_path)
-        cursor = conn.cursor()
-        
-        # Trades table
-        cursor.execute('''
-            CREATE TABLE IF NOT EXISTS trades (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                symbol TEXT NOT NULL,
-                side TEXT NOT NULL,
-                entry_price REAL NOT NULL,
-                exit_price REAL,
-                quantity REAL NOT NULL,
-                stop_loss REAL,
-                take_profit REAL,
-                entry_time TEXT NOT NULL,
-                exit_time TEXT,
-                pnl REAL,
-                pnl_pct REAL,
-                exit_reason TEXT,
-                status TEXT DEFAULT 'open'
-            )
-        ''')
-        
-        # Daily summary table
-        cursor.execute('''
-            CREATE TABLE IF NOT EXISTS daily_summary (
-                date TEXT PRIMARY KEY,
-                trades_count INTEGER,
-                wins INTEGER,
-                losses INTEGER,
-                total_pnl REAL,
-                max_drawdown REAL
-            )
-        ''')
-        
-        conn.commit()
-        conn.close()
-        logger.info(f"✅ Trade database initialized: {self.db_path}")
+    def _init_csv(self):
+        """Initialize CSV with headers if needed."""
+        csv_path = self._get_csv_path()
+        if not csv_path.exists():
+            with open(csv_path, 'w', newline='', encoding='utf-8') as f:
+                writer = csv.writer(f)
+                writer.writerow([
+                    'timestamp', 'type', 'strategy', 'side', 
+                    'entry_price', 'exit_price', 'size', 
+                    'sl', 'tp', 'pnl', 'pnl_pct', 
+                    'duration_min', 'exit_reason', 'balance_after'
+                ])
     
-    def log_entry(
-        self,
-        symbol: str,
-        side: str,
-        entry_price: float,
-        quantity: float,
-        stop_loss: float,
-        take_profit: float,
-    ) -> int:
-        """Log trade entry, returns trade ID."""
-        conn = sqlite3.connect(self.db_path)
-        cursor = conn.cursor()
-        
-        cursor.execute('''
-            INSERT INTO trades (symbol, side, entry_price, quantity, stop_loss, take_profit, entry_time, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 'open')
-        ''', (symbol, side, entry_price, quantity, stop_loss, take_profit, datetime.now().isoformat()))
-        
-        trade_id = cursor.lastrowid
-        conn.commit()
-        conn.close()
-        
-        logger.info(f"📝 Trade logged: ID={trade_id} {side} {symbol} @ {entry_price}")
-        return trade_id
+    def log_entry(self, data: Dict):
+        """Log trade entry."""
+        self._write_row({
+            'timestamp': datetime.now().isoformat(),
+            'type': 'ENTRY',
+            **data
+        })
     
-    def log_exit(
-        self,
-        trade_id: int,
-        exit_price: float,
-        pnl: float,
-        pnl_pct: float,
-        reason: str,
-    ):
+    def log_exit(self, data: Dict):
         """Log trade exit."""
-        conn = sqlite3.connect(self.db_path)
-        cursor = conn.cursor()
-        
-        cursor.execute('''
-            UPDATE trades 
-            SET exit_price = ?, exit_time = ?, pnl = ?, pnl_pct = ?, exit_reason = ?, status = 'closed'
-            WHERE id = ?
-        ''', (exit_price, datetime.now().isoformat(), pnl, pnl_pct, reason, trade_id))
-        
-        conn.commit()
-        conn.close()
-        
-        logger.info(f"📝 Trade closed: ID={trade_id} PnL=${pnl:+.2f}")
+        self._write_row({
+            'timestamp': datetime.now().isoformat(),
+            'type': 'EXIT',
+            **data
+        })
     
-    def get_open_trades(self) -> List[Dict]:
-        """Get all open trades."""
-        conn = sqlite3.connect(self.db_path)
-        conn.row_factory = sqlite3.Row
-        cursor = conn.cursor()
-        
-        cursor.execute("SELECT * FROM trades WHERE status = 'open'")
-        rows = cursor.fetchall()
-        conn.close()
-        
-        return [dict(row) for row in rows]
+    def _write_row(self, data: Dict):
+        """Write row to CSV."""
+        csv_path = self._get_csv_path()
+        with open(csv_path, 'a', newline='', encoding='utf-8') as f:
+            writer = csv.writer(f)
+            writer.writerow([
+                data.get('timestamp', ''),
+                data.get('type', ''),
+                data.get('strategy', ''),
+                data.get('side', ''),
+                round(data.get('entry_price', 0), 2),
+                round(data.get('exit_price', 0), 2),
+                round(data.get('size', 0), 6),
+                round(data.get('sl', 0), 2),
+                round(data.get('tp', 0), 2),
+                round(data.get('pnl', 0), 2),
+                round(data.get('pnl_pct', 0), 2),
+                round(data.get('duration_min', 0), 1),
+                data.get('exit_reason', ''),
+                round(data.get('balance_after', 0), 2),
+            ])
     
-    def get_today_stats(self) -> Dict:
-        """Get today's trading statistics."""
-        conn = sqlite3.connect(self.db_path)
-        cursor = conn.cursor()
+    def get_summary(self, days: int = 1) -> Dict:
+        """Get trade summary for last N days."""
+        import glob
+        import pandas as pd
         
-        today = datetime.now().strftime('%Y-%m-%d')
+        csv_files = sorted(glob.glob(str(self.log_dir / "trades_*.csv")))[-days:]
         
-        cursor.execute('''
-            SELECT 
-                COUNT(*) as trades,
-                SUM(CASE WHEN pnl > 0 THEN 1 ELSE 0 END) as wins,
-                SUM(CASE WHEN pnl <= 0 THEN 1 ELSE 0 END) as losses,
-                COALESCE(SUM(pnl), 0) as total_pnl
-            FROM trades 
-            WHERE status = 'closed' AND date(exit_time) = ?
-        ''', (today,))
+        if not csv_files:
+            return {'trades': 0, 'pnl': 0}
         
-        row = cursor.fetchone()
-        conn.close()
+        all_trades = []
+        for f in csv_files:
+            try:
+                df = pd.read_csv(f)
+                all_trades.append(df)
+            except:
+                pass
+        
+        if not all_trades:
+            return {'trades': 0, 'pnl': 0}
+        
+        trades = pd.concat(all_trades, ignore_index=True)
+        exits = trades[trades['type'] == 'EXIT']
+        
+        if len(exits) == 0:
+            return {'trades': 0, 'pnl': 0}
+        
+        wins = exits[exits['pnl'] > 0]
+        losses = exits[exits['pnl'] <= 0]
         
         return {
-            'date': today,
-            'trades': row[0] or 0,
-            'wins': row[1] or 0,
-            'losses': row[2] or 0,
-            'total_pnl': row[3] or 0,
-            'win_rate': (row[1] / row[0] * 100) if row[0] else 0,
+            'trades': len(exits),
+            'wins': len(wins),
+            'losses': len(losses),
+            'win_rate': len(wins) / len(exits) * 100,
+            'pnl': exits['pnl'].sum(),
+            'avg_win': wins['pnl'].mean() if len(wins) > 0 else 0,
+            'avg_loss': losses['pnl'].mean() if len(losses) > 0 else 0,
         }
     
-    def get_all_time_stats(self) -> Dict:
-        """Get all-time statistics."""
-        conn = sqlite3.connect(self.db_path)
-        cursor = conn.cursor()
+    def print_summary(self, days: int = 1):
+        """Print formatted trade summary."""
+        summary = self.get_summary(days)
         
-        cursor.execute('''
-            SELECT 
-                COUNT(*) as trades,
-                SUM(CASE WHEN pnl > 0 THEN 1 ELSE 0 END) as wins,
-                COALESCE(SUM(pnl), 0) as total_pnl,
-                COALESCE(AVG(pnl), 0) as avg_pnl,
-                COALESCE(MAX(pnl), 0) as best_trade,
-                COALESCE(MIN(pnl), 0) as worst_trade
-            FROM trades WHERE status = 'closed'
-        ''')
-        
-        row = cursor.fetchone()
-        conn.close()
-        
-        return {
-            'total_trades': row[0] or 0,
-            'wins': row[1] or 0,
-            'total_pnl': row[2] or 0,
-            'avg_pnl': row[3] or 0,
-            'best_trade': row[4] or 0,
-            'worst_trade': row[5] or 0,
-            'win_rate': (row[1] / row[0] * 100) if row[0] else 0,
-        }
+        print("=" * 60)
+        print(f"TRADE SUMMARY (Last {days} day(s))")
+        print("=" * 60)
+        print(f"Trades: {summary.get('trades', 0)}")
+        print(f"Wins: {summary.get('wins', 0)} | Losses: {summary.get('losses', 0)}")
+        print(f"Win Rate: {summary.get('win_rate', 0):.1f}%")
+        print(f"Total PnL: ${summary.get('pnl', 0):+,.2f}")
+        print(f"Avg Win: ${summary.get('avg_win', 0):+,.2f}")
+        print(f"Avg Loss: ${summary.get('avg_loss', 0):+,.2f}")
+        print("=" * 60)
+
+
+# Singleton instance
+_logger_instance = None
+
+def get_trade_logger() -> TradeLogger:
+    """Get trade logger singleton."""
+    global _logger_instance
+    if _logger_instance is None:
+        _logger_instance = TradeLogger()
+    return _logger_instance
