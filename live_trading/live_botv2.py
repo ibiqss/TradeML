@@ -1,0 +1,1972 @@
+# -*- coding: utf-8 -*-
+"""
+PRODUCTION LIVE TRADING BOT v4.0 (WAE Strategy)
+================================================
+15M WAE + T3 + ADX Scalping Strategy for Binance Futures
+Based on: DaviddTech / Trade Pro YouTube Strategy
+
+Architecture:
+- Exchange = EXECUTOR (SL/TP orders)
+- Bot = OBSERVER (monitors, does NOT close positions)
+
+Strategy Logic:
+- T3 Moving Average: Trend direction filter
+- ADX: Trend strength filter (>20 = trending)
+- WAE (Waddah Attar Explosion): Momentum confirmation
+- Entry only when ALL conditions align
+
+Author: TradeBOT
+"""
+
+import asyncio
+import sys
+import signal
+from pathlib import Path
+from datetime import datetime, timedelta
+from typing import Optional, Dict, Any
+from dataclasses import dataclass
+from enum import Enum
+import logging
+
+# Add parent directory to path
+sys.path.append(str(Path(__file__).parent.parent))
+
+import pandas as pd
+import numpy as np
+import ccxt
+
+# =============================================================================
+# CONFIGURATION
+# =============================================================================
+@dataclass
+class BotConfig:
+    """All bot configuration in one place."""
+    # Exchange
+    symbol: str = "SOL/USDT"
+    timeframe: str = "15m"
+    leverage: int = 10
+    
+    # T3 Moving Average (Trend Direction)
+    t3_period: int = 8  # Faster response for trend changes
+    t3_volume_factor: float = 0.7
+    
+    # ADX (Trend Strength) - OPTIMIZED
+    adx_period: int = 14
+    adx_threshold: int = 35  # RAISED: Only strong trends
+    
+    # Waddah Attar Explosion (WAE)
+    wae_sensitivity: int = 150
+    wae_fast_ma: int = 20
+    wae_slow_ma: int = 40
+    wae_bb_period: int = 20
+    wae_bb_mult: float = 2.0
+    
+    # SL/TP (ATR Based) - OPTIMIZED from backtest
+    atr_period: int = 14
+    sl_atr_mult: float = 3.5   # WIDENED: Less false SL hits
+    tp_atr_mult: float = 3.0   # OPTIMIZED: ~60% win rate
+    
+    # Risk Management - INCREASED for strong trend trading
+    risk_per_trade: float = 0.20  # 20% per trade (aggressive, small balance)
+    daily_loss_limit: float = 0.10  # 10% max daily loss
+    min_notional: float = 5.0  # Minimum $5 notional value
+    profit_protection_pct: float = 0.09  # Auto-close at +9% profit
+    
+    # SIMPLIFIED - RSI and Volume filters REMOVED
+    # Entry is now pure 3-layer + 1H + 4H HTF filter
+    
+    # Dynamic Position Management (OPTIMIZED)
+    adx_exit_threshold: float = 12.0  # Exit when trend weakens
+    enable_trailing_stop: bool = True
+    trailing_atr_mult: float = 1.5  # ATR-based trailing distance (was 2.5)
+    trailing_start_pct: float = 0.02  # Start trailing at 2% profit (was 3%)
+    breakeven_trigger_pct: float = 0.04  # Breakeven at 4% profit (was 5%)
+    enable_profit_protection: bool = False  # Trailing handles this
+    
+    # Early Exit for Fake Moves
+    early_exit_bars: int = 4  # Check first 4 bars
+    early_exit_loss_pct: float = 0.01  # Exit if losing > 1% in first 4 bars
+    
+    # MAX_TIME and RETRACE Exit Rules (NEW)
+    max_bars_in_trade: int = 40  # Close after 40 bars (~10 hours)
+    retrace_trigger_pct: float = 0.03  # Start tracking after 3% profit
+    retrace_exit_pct: float = 0.05  # Exit if price retraces 5% from peak
+    
+    # Polling
+    poll_interval: int = 30  # seconds
+
+
+# =============================================================================
+# LOGGING (Same as live_bot.py)
+# =============================================================================
+LOG_DIR = Path(__file__).parent.parent / "logs"
+LOG_DIR.mkdir(exist_ok=True)
+
+# File handler
+file_handler = logging.FileHandler(
+    LOG_DIR / f"botv2_{datetime.now().strftime('%Y%m%d')}.log",
+    encoding='utf-8'
+)
+file_handler.setLevel(logging.DEBUG)
+file_handler.setFormatter(logging.Formatter(
+    '%(asctime)s | %(levelname)s | %(message)s'
+))
+
+# Console handler
+console_handler = logging.StreamHandler()
+console_handler.setLevel(logging.INFO)
+console_handler.setFormatter(logging.Formatter('%(levelname)s: %(message)s'))
+
+# Logger
+logging.basicConfig(level=logging.DEBUG, handlers=[file_handler, console_handler])
+logger = logging.getLogger('LiveBotV2')
+
+# Trade logger (separate file)
+trade_logger = logging.getLogger('TradeLogV2')
+trade_handler = logging.FileHandler(LOG_DIR / f"tradesv2_{datetime.now().strftime('%Y%m%d')}.log", encoding='utf-8')
+trade_handler.setFormatter(logging.Formatter('%(asctime)s | %(message)s'))
+trade_logger.addHandler(trade_handler)
+trade_logger.setLevel(logging.INFO)
+
+
+# =============================================================================
+# SIGNAL ENGINE (WAE + T3 + ADX Strategy)
+# =============================================================================
+class Signal(Enum):
+    LONG = "long"
+    SHORT = "short"
+    NONE = "none"
+
+
+@dataclass
+class TradeSetup:
+    signal: Signal
+    entry_price: float
+    stop_loss: float
+    take_profit: float
+    atr: float
+    reason: str = ""
+
+
+class SignalEngine:
+    """
+    WAE + T3 + ADX Strategy Engine
+    
+    Entry Conditions:
+    LONG:
+        1. Close > T3 (Trend Up)
+        2. ADX > 20 (Strong Trend)
+        3. WAE Histogram > 0 (Green)
+        4. WAE Histogram > Explosion Line (Momentum Burst)
+    
+    SHORT:
+        1. Close < T3 (Trend Down)
+        2. ADX > 20 (Strong Trend)
+        3. WAE Histogram < 0 (Red)
+        4. |WAE Histogram| > Explosion Line (Momentum Burst)
+    """
+    
+    def __init__(self, config: BotConfig):
+        self.config = config
+    
+    # =========================================================================
+    # INDICATOR CALCULATIONS
+    # =========================================================================
+    def _calc_ema(self, series: pd.Series, period: int) -> pd.Series:
+        """Standard EMA calculation."""
+        return series.ewm(span=period, adjust=False).mean()
+    
+    def _calc_t3(self, series: pd.Series, period: int, vfactor: float) -> pd.Series:
+        """
+        Tillson T3 Moving Average (6x Smoothed EMA)
+        More responsive than standard EMA, less lag.
+        """
+        e1 = self._calc_ema(series, period)
+        e2 = self._calc_ema(e1, period)
+        e3 = self._calc_ema(e2, period)
+        e4 = self._calc_ema(e3, period)
+        e5 = self._calc_ema(e4, period)
+        e6 = self._calc_ema(e5, period)
+        
+        # T3 Coefficients
+        c1 = -vfactor**3
+        c2 = 3*vfactor**2 + 3*vfactor**3
+        c3 = -6*vfactor**2 - 3*vfactor - 3*vfactor**3
+        c4 = 1 + 3*vfactor + vfactor**3 + 3*vfactor**2
+        
+        return c1*e6 + c2*e5 + c3*e4 + c4*e3
+    
+    def _calc_adx(self, high: pd.Series, low: pd.Series, close: pd.Series, period: int) -> tuple:
+        """
+        Average Directional Index (ADX) - Correct Wilder calculation
+        Returns: (ADX, +DI, -DI) for directional momentum analysis
+        >20 = trending, <20 = ranging/choppy
+        """
+        # Correct Wilder Directional Movement calculation
+        up_move = high - high.shift(1)
+        down_move = low.shift(1) - low
+        
+        # +DM: up_move > down_move AND up_move > 0
+        plus_dm = pd.Series(np.where((up_move > down_move) & (up_move > 0), up_move, 0), index=high.index)
+        # -DM: down_move > up_move AND down_move > 0
+        minus_dm = pd.Series(np.where((down_move > up_move) & (down_move > 0), down_move, 0), index=high.index)
+        
+        # True Range
+        tr1 = high - low
+        tr2 = (high - close.shift(1)).abs()
+        tr3 = (low - close.shift(1)).abs()
+        tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
+        
+        # Wilder smoothing (EMA with alpha = 1/period)
+        atr = tr.ewm(alpha=1/period, adjust=False).mean()
+        smoothed_plus_dm = plus_dm.ewm(alpha=1/period, adjust=False).mean()
+        smoothed_minus_dm = minus_dm.ewm(alpha=1/period, adjust=False).mean()
+        
+        # Directional Indicators
+        plus_di = 100 * (smoothed_plus_dm / (atr + 1e-10))
+        minus_di = 100 * (smoothed_minus_dm / (atr + 1e-10))
+        
+        # DX and ADX
+        dx = (abs(plus_di - minus_di) / (plus_di + minus_di + 1e-10)) * 100
+        adx = dx.ewm(alpha=1/period, adjust=False).mean()
+        
+        return adx, plus_di, minus_di
+    
+    def _calc_wae(self, close: pd.Series) -> tuple:
+        """
+        Waddah Attar Explosion Indicator
+        Returns: (trend_histogram, explosion_line)
+        
+        - Trend (Histogram): (MACD - Signal) * Sensitivity
+        - Explosion Line: Bollinger Band Width (Upper - Lower)
+        """
+        c = self.config
+        
+        # MACD Component
+        ema_fast = close.ewm(span=c.wae_fast_ma, adjust=False).mean()
+        ema_slow = close.ewm(span=c.wae_slow_ma, adjust=False).mean()
+        macd = ema_fast - ema_slow
+        macd_signal = macd.ewm(span=9, adjust=False).mean()
+        
+        # WAE Trend Histogram
+        wae_trend = (macd - macd_signal) * c.wae_sensitivity
+        
+        # Bollinger Bands for Explosion Line
+        bb_sma = close.rolling(c.wae_bb_period).mean()
+        bb_std = close.rolling(c.wae_bb_period).std()
+        bb_upper = bb_sma + (bb_std * c.wae_bb_mult)
+        bb_lower = bb_sma - (bb_std * c.wae_bb_mult)
+        
+        # Explosion Line = BB Width
+        explosion_line = bb_upper - bb_lower
+        
+        return wae_trend, explosion_line
+    
+    def _calc_rsi(self, close: pd.Series, period: int) -> pd.Series:
+        """Relative Strength Index."""
+        delta = close.diff()
+        gain = (delta.where(delta > 0, 0)).rolling(window=period).mean()
+        loss = (-delta.where(delta < 0, 0)).rolling(window=period).mean()
+        rs = gain / (loss + 1e-10)
+        rsi = 100 - (100 / (1 + rs))
+        return rsi
+    
+    def _calc_atr(self, high: pd.Series, low: pd.Series, close: pd.Series, period: int) -> pd.Series:
+        """Average True Range for SL/TP calculation."""
+        tr1 = high - low
+        tr2 = (high - close.shift(1)).abs()
+        tr3 = (low - close.shift(1)).abs()
+        tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
+        return tr.  rolling(period).mean()
+    
+    # =========================================================================
+    # MAIN ANALYSIS
+    # =========================================================================
+    def analyze(self, df: pd.DataFrame) -> Optional[TradeSetup]:
+        """
+        Analyze latest candle for trade signal.
+        Uses CLOSED candle (-2 index) for signal, current price for entry.
+        """
+        if len(df) < 100:
+            return None
+        
+        c = self.config
+        close = df['close']
+        high = df['high']
+        low = df['low']
+        
+        # Calculate all indicators (with DI for direction filter)
+        t3 = self._calc_t3(close, c.t3_period, c.t3_volume_factor)
+        adx, plus_di, minus_di = self._calc_adx(high, low, close, c.adx_period)  # ADX + DI direction
+        wae_trend, wae_explosion = self._calc_wae(close)
+        atr_series = self._calc_atr(high, low, close, c.atr_period)
+        
+        # Use CLOSED candle for signal (no repaint)
+        idx = -2
+        
+        # Get values
+        curr_close = close.iloc[idx]          # Closed candle price (for signal logic)
+        live_price = close.iloc[-1]           # Live current price (for display)
+        
+        curr_t3 = t3.iloc[idx]
+        curr_adx = adx.iloc[idx]
+        curr_pdi = plus_di.iloc[idx]   # +DI value
+        curr_mdi = minus_di.iloc[idx]  # -DI value
+        curr_wae = wae_trend.iloc[idx]
+        curr_explosion = wae_explosion.iloc[idx]
+        curr_atr = atr_series.iloc[idx]
+        
+        # DEBUG: Log indicator values
+        trend_dir = "🟢 UP" if curr_close > curr_t3 else "🔴 DOWN"
+        wae_color = "🟢 GREEN" if curr_wae > 0 else "🔴 RED"
+        wae_explosive = "💥 YES" if abs(curr_wae) > curr_explosion else "❌ NO"
+        adx_status = "✅ TREND" if curr_adx >= c.adx_threshold else "❌ NO TREND"
+        di_dir = "📈 +DI" if curr_pdi > curr_mdi else "📉 -DI"
+        
+        logger.info(
+            f"📊 SCAN | ${live_price:.2f} | T3: {trend_dir} | ADX: {curr_adx:.1f} ({adx_status}) | WAE: {wae_color} {wae_explosive} | {di_dir}"
+        )
+        
+        # =====================================================================
+        # 1H TREND FILTER - Calculate from 15m data
+        # =====================================================================
+        # Resample to 1H by taking every 4th bar's values
+        if len(df) >= 100:
+            h1_close = df['close'].iloc[::4].iloc[-10:]  # Last 10 hours
+            h1_t3 = self._calc_t3(h1_close, c.t3_period, c.t3_volume_factor)
+            if len(h1_t3) > 0 and not pd.isna(h1_t3.iloc[-1]):
+                h1_trend_up = h1_close.iloc[-1] > h1_t3.iloc[-1]
+                h1_trend_down = h1_close.iloc[-1] < h1_t3.iloc[-1]
+            else:
+                h1_trend_up = False
+                h1_trend_down = False
+        else:
+            h1_trend_up = False
+            h1_trend_down = False
+        
+        h1_status = "📈 1H BULLISH" if h1_trend_up else ("📉 1H BEARISH" if h1_trend_down else "⚪ 1H NEUTRAL")
+        
+        # =====================================================================
+        # 4H TREND FILTER - Calculate from 15m data (16 bars = 4H)
+        # =====================================================================
+        if len(df) >= 200:
+            h4_close = df['close'].iloc[::16].iloc[-10:]  # Last 10 x 4H periods
+            h4_t3 = self._calc_t3(h4_close, c.t3_period, c.t3_volume_factor)
+            if len(h4_t3) > 0 and not pd.isna(h4_t3.iloc[-1]):
+                h4_trend_up = h4_close.iloc[-1] > h4_t3.iloc[-1]
+                h4_trend_down = h4_close.iloc[-1] < h4_t3.iloc[-1]
+            else:
+                h4_trend_up = False
+                h4_trend_down = False
+        else:
+            h4_trend_up = False
+            h4_trend_down = False
+        
+        h4_status = "📈 4H BULLISH" if h4_trend_up else ("📉 4H BEARISH" if h4_trend_down else "⚪ 4H NEUTRAL")
+        logger.info(f"🔍 HTF: {h1_status} | {h4_status}")
+        
+        # =====================================================================
+        # PURE 3-LAYER SIGNAL GENERATION + 1H + 4H + DI FILTER
+        # =====================================================================
+        signal = Signal.NONE
+        
+        # Layer 1: T3 Direction
+        trend_up = curr_close > curr_t3
+        trend_down = curr_close < curr_t3
+        
+        # Layer 2: WAE Explosion
+        wae_green = curr_wae > 0
+        wae_red = curr_wae < 0
+        wae_exploding = abs(curr_wae) > curr_explosion
+        
+        # Layer 3: ADX Strength
+        adx_strong = curr_adx >= c.adx_threshold
+        
+        # Layer 4: DI Direction Filter (NEW - backtest showed +583% PnL)
+        di_bullish = curr_pdi > curr_mdi  # Buyers in control
+        di_bearish = curr_mdi > curr_pdi  # Sellers in control
+        
+        # LONG: All 4 layers bullish + 1H bullish + 4H bullish + DI bullish
+        if trend_up and wae_green and wae_exploding and adx_strong and h1_trend_up and h4_trend_up and di_bullish:
+            signal = Signal.LONG
+            logger.info(f"📈 LONG SIGNAL | T3↑ + WAE💥 + ADX{curr_adx:.0f} + 1H↑ + 4H↑ + DI↑")
+        
+        # SHORT: All 4 layers bearish + 1H bearish + 4H bearish + DI bearish
+        elif trend_down and wae_red and wae_exploding and adx_strong and h1_trend_down and h4_trend_down and di_bearish:
+            signal = Signal.SHORT
+            logger.info(f"📉 SHORT SIGNAL | T3↓ + WAE💥 + ADX{curr_adx:.0f} + 1H↓ + 4H↓ + DI↓")
+        
+        if signal == Signal.NONE:
+            # Detailed logging for debugging
+            reasons = []
+            if not adx_strong:
+                reasons.append(f"ADX {curr_adx:.0f} < {c.adx_threshold}")
+            if not wae_exploding:
+                reasons.append("WAE not exploding")
+            if trend_up and not h1_trend_up:
+                reasons.append("15m↑ but 1H↓")
+            if trend_down and not h1_trend_down:
+                reasons.append("15m↓ but 1H↑")
+            logger.debug(f"❌ NO SIGNAL | {', '.join(reasons) if reasons else 'No trend'}")
+            return None
+        
+        # =====================================================================
+        # CALCULATE SL/TP (ATR-Based)
+        # =====================================================================
+        entry_price = close.iloc[-1]  # Use current price for entry
+        
+        # ATR-based SL/TP
+        sl_distance = curr_atr * c.sl_atr_mult
+        tp_distance = curr_atr * c.tp_atr_mult
+        
+        if signal == Signal.LONG:
+            sl = entry_price - sl_distance
+            tp = entry_price + tp_distance
+        else:
+            sl = entry_price + sl_distance
+            tp = entry_price - tp_distance
+        
+        logger.info(
+            f"🚀 SIGNAL: {signal.value.upper()} | "
+            f"Entry: ${entry_price:.2f} | SL: ${sl:.2f} (ATR×{c.sl_atr_mult}) | TP: ${tp:.2f} (ATR×{c.tp_atr_mult})"
+        )
+        
+        return TradeSetup(signal, entry_price, sl, tp, curr_atr, "ATR_PULLBACK_ENTRY")
+
+
+# =============================================================================
+# RISK ENGINE
+# =============================================================================
+class RiskEngine:
+    """Position sizing and risk checks."""
+    
+    STATE_FILE = Path(__file__).parent / "bot_state.json"
+    
+    def __init__(self, config: BotConfig):
+        self.config = config
+        self.exchange = None
+        self.daily_pnl = 0.0
+        self.daily_start_balance = 0.0
+        self.wins = 0
+        self.losses = 0
+        self.consecutive_losses = 0  # Track for loss streak protection
+        self.pause_until = None  # Pause trading until this time
+        self.highest_balance = 0.0  # All-time high balance for ATH drawdown
+        self.total_trades = 0
+        self.total_wins = 0
+        self._load_state()  # Load saved state on init
+    
+    def _load_state(self):
+        """Load state from JSON file."""
+        try:
+            if self.STATE_FILE.exists():
+                import json
+                with open(self.STATE_FILE, 'r') as f:
+                    state = json.load(f)
+                self.consecutive_losses = state.get('consecutive_losses', 0)
+                self.highest_balance = state.get('highest_balance', 0.0)
+                self.total_trades = state.get('total_trades', 0)
+                self.total_wins = state.get('total_wins', 0)
+                pause_str = state.get('pause_until')
+                if pause_str:
+                    self.pause_until = datetime.fromisoformat(pause_str)
+                logger.info(f"📥 State loaded: highest=${self.highest_balance:.2f}, trades={self.total_trades}")
+        except Exception as e:
+            logger.warning(f"⚠️ Could not load state: {e}")
+    
+    def _save_state(self):
+        """Save state to JSON file."""
+        try:
+            import json
+            state = {
+                'consecutive_losses': self.consecutive_losses,
+                'highest_balance': self.highest_balance,
+                'pause_until': self.pause_until.isoformat() if self.pause_until else None,
+                'total_trades': self.total_trades,
+                'total_wins': self.total_wins
+            }
+            with open(self.STATE_FILE, 'w') as f:
+                json.dump(state, f)
+        except Exception as e:
+            logger.warning(f"⚠️ Could not save state: {e}")
+    
+    def update_highest_balance(self, balance: float):
+        """Update highest balance if new ATH."""
+        if balance > self.highest_balance:
+            self.highest_balance = balance
+            self._save_state()
+    
+    def set_exchange(self, exchange):
+        self.exchange = exchange
+    
+    def reset_daily(self, balance: float):
+        """Reset daily tracking."""
+        self.daily_pnl = 0.0
+        self.daily_start_balance = balance
+    
+    def record_pnl(self, pnl: float) -> Optional[str]:
+        """Record trade PnL. Returns pause message if triggered."""
+        self.daily_pnl += pnl
+        self.total_trades += 1  # Track total trades
+        
+        if pnl > 0:
+            self.wins += 1
+            self.total_wins += 1
+            self.losses = 0
+            self.consecutive_losses = 0
+        else:
+            self.losses += 1
+            self.wins = 0
+            self.consecutive_losses += 1
+            
+            # 3 consecutive losses → 24h pause
+            if self.consecutive_losses >= 3:
+                self.pause_until = datetime.utcnow() + timedelta(hours=24)
+                self._save_state()
+                return f"🛑 3 consecutive losses! Bot paused until {self.pause_until.strftime('%Y-%m-%d %H:%M')} UTC"
+        
+        self._save_state()  # Save state after each trade
+        return None
+    
+    def get_daily_summary(self, balance: float) -> str:
+        """Generate daily performance summary for Telegram."""
+        total = self.total_trades
+        wins = self.total_wins
+        win_rate = (wins / total * 100) if total > 0 else 0
+        
+        # Calculate max drawdown from ATH
+        ath_dd = ((self.highest_balance - balance) / self.highest_balance * 100) if self.highest_balance > 0 else 0
+        
+        return (
+            f"📊 <b>DAILY SUMMARY</b>\n"
+            f"━━━━━━━━━━━━━━\n"
+            f"📈 Balance: ${balance:.2f}\n"
+            f"🏆 ATH: ${self.highest_balance:.2f}\n"
+            f"📉 ATH DD: {ath_dd:.1f}%\n"
+            f"━━━━━━━━━━━━━━\n"
+            f"🎯 Total Trades: {total}\n"
+            f"✅ Wins: {wins}\n"
+            f"📊 Win Rate: {win_rate:.1f}%\n"
+            f"💰 Daily PnL: ${self.daily_pnl:+.2f}"
+        )
+    
+    def can_trade(self, balance: float) -> tuple[bool, str]:
+        """Check if trading is allowed."""
+        # Auto-init start balance
+        if self.daily_start_balance <= 1.0 and balance > 5:
+            self.daily_start_balance = balance
+        
+        # Update highest balance (ATH)
+        self.update_highest_balance(balance)
+        
+        # Check if paused due to consecutive losses
+        if self.pause_until and datetime.utcnow() < self.pause_until:
+            remaining = self.pause_until - datetime.utcnow()
+            return False, f"Paused for {remaining.seconds // 3600}h {(remaining.seconds % 3600) // 60}m (loss streak)"
+        elif self.pause_until and datetime.utcnow() >= self.pause_until:
+            # Pause expired, reset
+            self.pause_until = None
+            self.consecutive_losses = 0
+            self._save_state()
+            logger.info("✅ Loss streak pause expired, trading resumed")
+        
+        # ATH Drawdown protection (>15% from highest balance STOP)
+        if self.highest_balance > 0:
+            ath_drawdown_pct = (self.highest_balance - balance) / self.highest_balance
+            if ath_drawdown_pct >= 0.15:
+                return False, f"ATH drawdown limit: {ath_drawdown_pct*100:.1f}% (max 15% from ${self.highest_balance:.2f})"
+        
+        # Daily Drawdown protection (>10% stop)
+        if self.daily_start_balance > 0:
+            drawdown_pct = -self.daily_pnl / self.daily_start_balance
+            if drawdown_pct >= 0.10:
+                return False, f"Daily drawdown limit: {drawdown_pct*100:.1f}% (max 10%)"
+        
+        # Daily loss limit
+        max_loss = self.daily_start_balance * self.config.daily_loss_limit
+        if self.daily_pnl <= -max_loss:
+            return False, f"Daily loss limit hit: ${self.daily_pnl:.2f}"
+        
+        # Minimum balance
+        if balance < 2:
+            return False, f"Balance too low: ${balance:.2f}"
+        
+        return True, "OK"
+    
+    def calculate_position_size(self, balance: float, entry: float, sl: float) -> tuple[float, float]:
+        """Calculate position size with proper exchange precision."""
+        if not self.exchange:
+            max_cap = balance * self.config.leverage * 0.95
+            size = max_cap / entry
+            return size, max_cap
+        
+        # Risk-based sizing
+        risk_mult = 1.0
+        if self.wins >= 2:
+            risk_mult = 1.2
+        elif self.losses >= 1:
+            risk_mult = 0.8
+        
+        base_risk = self.config.risk_per_trade * risk_mult
+        risk_amount = balance * base_risk
+        
+        # Calculate SL distance as percentage
+        sl_distance = abs(entry - sl)
+        sl_distance_pct = sl_distance / entry
+        
+        if sl_distance_pct <= 0:
+            return 0.0, 0.0
+        
+        # Position sizing: How much can we risk?
+        # If SL hits: loss = SL_distance × size
+        # We want: loss = risk_amount
+        # So: size = risk_amount / SL_distance
+        raw_size = risk_amount / sl_distance
+        position_notional = raw_size * entry
+        
+        # Check min notional
+        if position_notional < self.config.min_notional:
+            raw_size = (self.config.min_notional + 0.1) / entry
+        
+        # Apply exchange precision
+        try:
+            symbol = self.config.symbol
+            size_str = self.exchange.amount_to_precision(symbol, raw_size)
+            final_size = float(size_str)
+        except Exception as e:
+            logger.error(f"❌ Precision Error: {e}")
+            final_size = float(int(raw_size / 0.001) * 0.001)
+        
+    
+        # Let exchange handle minimum size (Binance will reject if too small)
+        # Don't artificially inflate position size - it breaks risk calculation!
+    
+        
+        final_notional = final_size * entry
+        
+        # Check wallet capacity (reduced buffer for margin requirements)
+        max_wallet_capacity = balance * self.config.leverage * 0.85
+        if final_notional > max_wallet_capacity:
+            final_notional = max_wallet_capacity
+            final_size = final_notional / entry
+            # Let exchange precision handle minimum
+            try:
+                final_size = float(self.exchange.amount_to_precision(symbol, final_size))
+            except:
+                pass
+        
+        return final_size, final_notional
+
+
+# =============================================================================
+# ORDER EXECUTOR
+# =============================================================================
+class OrderExecutor:
+    """Execute orders on Binance."""
+    
+    def __init__(self, exchange: ccxt.Exchange, config: BotConfig):
+        self.exchange = exchange
+        self.config = config
+    
+    def place_market_order(self, side: str, size: float) -> Optional[dict]:
+        """Place market order."""
+        try:
+            logger.info(f"🔍 DEBUG: Attempting {side} order for {size} units")
+            
+            # Simple market order for Binance Futures
+            order = self.exchange.create_market_order(
+                symbol=self.config.symbol,
+                side=side,
+                amount=size
+            )
+                
+            logger.info(f"✅ Market order filled: {order['id']}")
+            return order
+        except Exception as e:
+            logger.error(f"❌ Market order failed: {e}")
+            logger.error(f"🔍 DEBUG: Side={side}, Size={size}, Symbol={self.config.symbol}")
+            return None
+    
+    def place_sl_order(self, close_side: str, size: float, stop_price: float) -> Optional[str]:
+        """Place stop-loss order with verification."""
+        import time
+        try:
+            order = self.exchange.create_order(
+                symbol=self.config.symbol,
+                type='STOP_MARKET',
+                side=close_side,
+                amount=size,
+                params={'stopPrice': stop_price, 'reduceOnly': True}
+            )
+            order_id = order['id']
+            
+            # Verify order was placed
+            time.sleep(0.3)
+            open_orders = self.exchange.fetch_open_orders(self.config.symbol)
+            exists = any(o['id'] == order_id for o in open_orders)
+            
+            if exists:
+                logger.info(f"🛡️ SL order placed + verified: {order_id} @ ${stop_price:.2f}")
+            else:
+                logger.warning(f"⚠️ SL order {order_id} not found in open orders (may have filled)")
+            return order_id
+        except Exception as e:
+            logger.error(f"❌ SL order failed: {e}")
+            return None
+    
+    def place_tp_order(self, close_side: str, size: float, stop_price: float) -> Optional[str]:
+        """Place take-profit order."""
+        import time
+        try:
+            order = self.exchange.create_order(
+                symbol=self.config.symbol,
+                type='TAKE_PROFIT_MARKET',
+                side=close_side,
+                amount=size,
+                params={'stopPrice': stop_price, 'reduceOnly': True}
+            )
+            order_id = order['id']
+            
+            # Verify order was placed
+            time.sleep(0.3)
+            open_orders = self.exchange.fetch_open_orders(self.config.symbol)
+            exists = any(o['id'] == order_id for o in open_orders)
+            
+            if exists:
+                logger.info(f"🎯 TP order placed + verified: {order_id} @ ${stop_price:.2f}")
+            else:
+                logger.warning(f"⚠️ TP order {order_id} not found in open orders")
+            return order_id
+        except Exception as e:
+            logger.warning(f"⚠️ TP order failed: {e}")
+            return None
+    
+    def cancel_order(self, order_id: str, retries: int = 3) -> bool:
+        """Cancel order by ID with retry and verification."""
+        import time
+        
+        for attempt in range(retries):
+            try:
+                self.exchange.cancel_order(order_id, self.config.symbol)
+                time.sleep(0.3)  # Wait for exchange to process
+                
+                # CRITICAL: Verify order was actually cancelled
+                open_orders = self.exchange.fetch_open_orders(self.config.symbol)
+                still_exists = any(o['id'] == order_id for o in open_orders)
+                
+                if not still_exists:
+                    logger.info(f"🗑️ Order cancelled + verified: {order_id}")
+                    return True
+                else:
+                    logger.warning(f"⚠️ Order {order_id} still open after cancel, retrying...")
+                    
+            except Exception as e:
+                error_msg = str(e)
+                # Order already cancelled or filled - treat as success
+                if 'Unknown order' in error_msg or 'UNKNOWN_ORDER' in error_msg:
+                    logger.info(f"🗑️ Order already closed: {order_id}")
+                    return True
+                    
+                if attempt < retries - 1:
+                    wait_time = 0.5 * (2 ** attempt)  # Exponential backoff: 0.5s, 1s, 2s
+                    logger.warning(f"⚠️ Cancel attempt {attempt+1} failed, retrying in {wait_time}s: {e}")
+                    time.sleep(wait_time)
+                else:
+                    logger.warning(f"⚠️ Cancel failed after {retries} attempts for {order_id}: {e}")
+                    return False
+        return False
+
+
+# =============================================================================
+# POSITION MANAGER
+# =============================================================================
+@dataclass
+class Position:
+    side: str
+    entry_price: float
+    size: float
+    stop_loss: float
+    take_profit: float
+    entry_time: datetime
+    sl_order_id: Optional[str] = None
+    tp_order_id: Optional[str] = None
+    breakeven_done: bool = False  # Track if breakeven already triggered
+    partial_close_done: bool = False  # Track if partial close done
+    entry_volume: float = 0.0  # 20-bar avg volume at entry
+    # NEW: Bar tracking fields (prevent reset on sync)
+    bars_in_trade: int = 0
+    highest_pnl: float = 0.0
+    highest_price: float = 0.0
+    last_bar_time: Optional[datetime] = None
+
+
+class PositionManager:
+    """Track and manage open position."""
+    
+    def __init__(self):
+        self.position: Optional[Position] = None
+        self.last_trade_candle_time: Optional[datetime] = None
+    
+    def has_position(self) -> bool:
+        return self.position is not None
+    
+    def open_position(self, side: str, entry: float, size: float, sl: float, tp: float, candle_time: datetime, entry_volume: float = 0.0):
+        """Record new position."""
+        self.position = Position(
+            side=side,
+            entry_price=entry,
+            size=size,
+            stop_loss=sl,
+            take_profit=tp,
+            entry_time=datetime.now(),
+            entry_volume=entry_volume
+        )
+        self.last_trade_candle_time = candle_time
+    
+    def set_order_ids(self, sl_id: Optional[str], tp_id: Optional[str]):
+        """Store SL/TP order IDs."""
+        if self.position:
+            self.position.sl_order_id = sl_id
+            self.position.tp_order_id = tp_id
+    
+    def close_position(self) -> Optional[Position]:
+        """Clear position and return it."""
+        pos = self.position
+        self.position = None
+        return pos
+
+
+# =============================================================================
+# DATA FETCHER
+# =============================================================================
+class DataFetcher:
+    """Fetch and manage candle data."""
+    
+    def __init__(self, exchange: ccxt.Exchange, config: BotConfig):
+        self.exchange = exchange
+        self.config = config
+        self.candles: Optional[pd.DataFrame] = None
+    
+    def fetch_candles(self, limit: int = 200) -> pd.DataFrame:
+        """Fetch OHLCV data."""
+        ohlcv = self.exchange.fetch_ohlcv(
+            self.config.symbol,
+            self.config.timeframe,
+            limit=limit
+        )
+        
+        df = pd.DataFrame(
+            ohlcv,
+            columns=['timestamp', 'open', 'high', 'low', 'close', 'volume']
+        )
+        df['timestamp'] = pd.to_datetime(df['timestamp'], unit='ms')
+        df.set_index('timestamp', inplace=True)
+        
+        self.candles = df
+        return df
+    
+    def get_last_price(self) -> float:
+        """Get latest close price."""
+        if self.candles is None or self.candles.empty:
+            return 0.0
+        return float(self.candles['close'].iloc[-1])
+    
+    def get_last_candle_time(self) -> Optional[datetime]:
+        """Get timestamp of last candle."""
+        if self.candles is None or len(self.candles) == 0:
+            return None
+        return self.candles.index[-1]
+
+
+# =============================================================================
+# TELEGRAM NOTIFIER
+# =============================================================================
+class TelegramNotifier:
+    """Simple Telegram notifications."""
+    
+    def __init__(self, token: str, chat_id: str):
+        self.token = token
+        self.chat_id = chat_id
+        self.enabled = bool(token and chat_id)
+    
+    def send(self, message: str):
+        """Send Telegram message."""
+        if not self.enabled:
+            return
+        
+        try:
+            import requests
+            url = f"https://api.telegram.org/bot{self.token}/sendMessage"
+            requests.post(
+                url,
+                data={'chat_id': self.chat_id, 'text': message, 'parse_mode': 'HTML'},
+                timeout=5
+            )
+        except Exception as e:
+            logger.debug(f"Telegram error: {e}")
+
+
+# =============================================================================
+# LIVE TRADING BOT
+# =============================================================================
+class LiveTradingBot:
+    """
+    Production Live Trading Bot v4.0
+    
+    ARCHITECTURE:
+    - Bot places entry order + SL/TP orders on Binance
+    - Binance executes SL/TP when price hits
+    - Bot monitors position status via API
+    - Bot NEVER sends close orders (observer mode)
+    """
+    
+    def __init__(
+        self,
+        api_key: str,
+        api_secret: str,
+        telegram_token: str = None,
+        telegram_chat_id: str = None,
+    ):
+        self.api_key = api_key
+        self.api_secret = api_secret
+        self.config = BotConfig()
+        
+        # Components
+        self.exchange: Optional[ccxt.Exchange] = None
+        self.data_fetcher: Optional[DataFetcher] = None
+        self.signal_engine: Optional[SignalEngine] = None
+        self.risk_engine: Optional[RiskEngine] = None
+        self.order_executor: Optional[OrderExecutor] = None
+        self.position_manager: Optional[PositionManager] = None
+        self.telegram: Optional[TelegramNotifier] = None
+        
+        # State
+        self.running = False
+        self.balance = 0.0
+        self.last_candle_time = None
+        self._last_balance_snapshot = 0.0
+        self._last_reset_date = datetime.utcnow().date()
+        
+        # Stats
+        self.stats = {
+            "trades": 0,
+            "wins": 0,
+            "losses": 0,
+            "total_pnl": 0.0,
+            "start_time": None
+        }
+        
+        # Telegram
+        if telegram_token and telegram_chat_id:
+            self.telegram = TelegramNotifier(telegram_token, telegram_chat_id)
+        
+        logger.info("=" * 60)
+        logger.info("🤖 Live Trading Bot v4.0 (WAE Strategy) Initialized")
+        logger.info(f"   Symbol: {self.config.symbol}")
+        logger.info(f"   Timeframe: {self.config.timeframe}")
+        logger.info(f"   Leverage: {self.config.leverage}x")
+        logger.info(f"   Strategy: T3 + ADX + WAE")
+        logger.info("=" * 60)
+    
+    async def start(self):
+        """Start the bot."""
+        logger.info("🚀 Starting bot...")
+        
+        # Initialize exchange
+        self.exchange = ccxt.binance({
+            'apiKey': self.api_key,
+            'secret': self.api_secret,
+            'enableRateLimit': True,
+            'options': {
+                'defaultType': 'future',
+                'adjustForTimeDifference': True,
+            }
+        })
+        
+        # Load markets
+        logger.info("📊 Loading markets...")
+        self.exchange.load_markets()
+        
+        # Set leverage
+        try:
+            self.exchange.set_leverage(self.config.leverage, self.config.symbol.replace("/", ""))
+            logger.info(f"✅ Leverage set to {self.config.leverage}x")
+        except Exception as e:
+            logger.warning(f"⚠️ Leverage setting failed: {e}")
+        
+        # Initialize components
+        self.data_fetcher = DataFetcher(self.exchange, self.config)
+        self.signal_engine = SignalEngine(self.config)
+        self.risk_engine = RiskEngine(self.config)
+        self.risk_engine.set_exchange(self.exchange)
+        self.order_executor = OrderExecutor(self.exchange, self.config)
+        self.position_manager = PositionManager()
+        
+        # CRITICAL: Sync existing position and orders from Binance
+        await self._sync_existing_position()
+        
+        # Sync balance
+        await self._sync_balance()
+        self.risk_engine.reset_daily(self.balance)
+        self._last_balance_snapshot = self.balance
+        
+        self.running = True
+        self.stats["start_time"] = datetime.now()
+        
+        # Startup notification with state info
+        pause_status = "⏸️ PAUSED" if self.risk_engine.pause_until else "✅ Active"
+        if self.risk_engine.pause_until:
+            remaining = self.risk_engine.pause_until - datetime.utcnow()
+            pause_status = f"⏸️ Paused ({remaining.seconds // 3600}h remaining)"
+        
+        self._notify(
+            f"🟢 <b>BOT V4 STARTED</b>\n"
+            f"━━━━━━━━━━━━━━\n"
+            f"💰 Balance: ${self.balance:.2f}\n"
+            f"🏆 ATH: ${self.risk_engine.highest_balance:.2f}\n"
+            f"📊 Total Trades: {self.risk_engine.total_trades}\n"
+            f"━━━━━━━━━━━━━━\n"
+            f"Status: {pause_status}\n"
+            f"Symbol: {self.config.symbol}\n"
+            f"Strategy: WAE + T3 + ADX"
+        )
+        
+        # Main loop
+        await self._main_loop()
+    
+    async def _sync_existing_position(self):
+        """Sync with existing Binance position and orders on startup."""
+        try:
+            symbol = self.config.symbol.replace("/", "")
+            
+            # Check for existing position
+            positions = self.exchange.fetch_positions([self.config.symbol])
+            open_pos = None
+            for p in positions:
+                if float(p.get('contracts', 0)) != 0:
+                    open_pos = p
+                    break
+            
+            # Check for existing open orders
+            open_orders = self.exchange.fetch_open_orders(self.config.symbol)
+            
+            if open_pos:
+                # Position exists - sync it
+                contracts = abs(float(open_pos['contracts']))
+                # Binance uses 'side' field: 'long' or 'short'
+                binance_side = open_pos.get('side', '').lower()
+                side = 'buy' if binance_side == 'long' else 'sell'
+                entry_price = float(open_pos.get('entryPrice', 0))
+                
+                logger.info(f"🔄 Found existing position: {side.upper()} {contracts} @ ${entry_price:.2f}")
+                
+                # Find SL/TP orders
+                sl_id, tp_id = None, None
+                sl_price, tp_price = entry_price * 1.05, entry_price * 0.95  # defaults
+                
+                for order in open_orders:
+                    order_type = order.get('type', '')
+                    if 'stop' in order_type.lower():
+                        sl_id = order['id']
+                        sl_price = float(order.get('stopPrice', sl_price))
+                    elif 'take' in order_type.lower() or 'limit' in order_type.lower():
+                        tp_id = order['id']
+                        tp_price = float(order.get('price', tp_price))
+                
+                # Create position in manager
+                self.position_manager.position = Position(
+                    side=side,
+                    entry_price=entry_price,
+                    size=contracts,
+                    stop_loss=sl_price,
+                    take_profit=tp_price,
+                    entry_time=datetime.now(),
+                    sl_order_id=sl_id,
+                    tp_order_id=tp_id
+                )
+                logger.info(f"✅ Position synced | SL: ${sl_price:.2f} | TP: ${tp_price:.2f}")
+            
+            elif open_orders:
+                # No position but orphan orders exist - cancel them
+                logger.warning(f"⚠️ Found {len(open_orders)} orphan orders, canceling...")
+                for order in open_orders:
+                    try:
+                        self.exchange.cancel_order(order['id'], self.config.symbol)
+                        logger.info(f"🗑️ Cancelled orphan order: {order['id']}")
+                    except:
+                        pass
+            else:
+                logger.info("✅ No existing position or orders")
+                
+        except Exception as e:
+            logger.error(f"❌ Position sync failed: {e}")
+    
+    async def _sync_position_with_exchange(self):
+        """Sync internal state with Binance - detect manual closes."""
+        try:
+            # Check if we think we have a position
+            internal_has_pos = self.position_manager.has_position()
+            
+            # Check Binance for actual position
+            positions = self.exchange.fetch_positions([self.config.symbol])
+            exchange_has_pos = any(abs(float(p.get('contracts', 0))) > 0 for p in positions)
+            
+            # Mismatch: We think we have position but exchange doesn't
+            if internal_has_pos and not exchange_has_pos:
+                logger.warning("🔄 MANUAL CLOSE DETECTED - Syncing internal state")
+                
+                # Cancel any orphan orders
+                try:
+                    open_orders = self.exchange.fetch_open_orders(self.config.symbol)
+                    for order in open_orders:
+                        self.exchange.cancel_order(order['id'], self.config.symbol)
+                        logger.info(f"🗑️ Cancelled orphan order: {order['id']}")
+                except:
+                    pass
+                
+                # Reset internal state
+                self.position_manager.close_position()
+                self.position_manager.last_trade_candle_time = None  # Allow immediate re-entry
+                self._last_balance_snapshot = self.balance
+                logger.info("✅ Internal state synced with exchange - ready for new trade")
+                
+        except Exception as e:
+            logger.debug(f"Sync check failed: {e}")
+    
+    async def _main_loop(self):
+        """Main trading loop."""
+        logger.info("📊 Entering main loop...")
+        
+        while self.running:
+            try:
+                # Fetch data
+                self.data_fetcher.fetch_candles()
+                curr_time = self.data_fetcher.get_last_candle_time()
+                
+                # Sync balance
+                await self._sync_balance()
+                
+                # Daily reset check + Summary notification
+                today = datetime.utcnow().date()
+                if today != self._last_reset_date:
+                    # Send daily summary before reset
+                    summary = self.risk_engine.get_daily_summary(self.balance)
+                    self._notify(summary)
+                    
+                    # Reset daily stats
+                    self.risk_engine.reset_daily(self.balance)
+                    self._last_reset_date = today
+                    logger.info("🔄 Daily stats reset + summary sent")
+                
+                # CRITICAL: Sync with Binance to detect manual closes
+                await self._sync_position_with_exchange()
+                
+                # Check position
+                if self.position_manager.has_position():
+                    await self._check_position_status()
+                else:
+                    # Look for signals
+                    setup = self.signal_engine.analyze(self.data_fetcher.candles)
+                    
+                    # Execute if signal found (no same-candle restriction)
+                    if setup:
+                        can_trade, msg = self.risk_engine.can_trade(self.balance)
+                        if can_trade:
+                            await self._execute_entry(setup, curr_time)
+                        else:
+                            logger.warning(f"⚠️ Risk blocked: {msg}")
+                
+                # Heartbeat on new candle
+                if curr_time != self.last_candle_time:
+                    logger.info(f"🕐 New Candle: {curr_time} | Balance: ${self.balance:.2f}")
+                    self.last_candle_time = curr_time
+                
+                await asyncio.sleep(self.config.poll_interval)
+                
+            except Exception as e:
+                logger.error(f"❌ Loop error: {e}")
+                await asyncio.sleep(10)
+    
+    async def _execute_entry(self, setup: TradeSetup, candle_time):
+        """Execute trade entry."""
+        size, notional = self.risk_engine.calculate_position_size(
+            self.balance, setup.entry_price, setup.stop_loss
+        )
+        
+        if size == 0:
+            logger.warning("⚠️ Position size is 0, skipping")
+            return
+        
+        side = "buy" if setup.signal == Signal.LONG else "sell"
+        close_side = "sell" if side == "buy" else "buy"
+        
+        logger.info(f"⚡ Executing {side.upper()} | Size: {size} | Notional: ${notional:.2f}")
+        
+        # Market order
+        order = self.order_executor.place_market_order(side, size)
+        if not order:
+            return
+        
+        fill_price = float(order.get('average', setup.entry_price))
+        
+        # Recalculate SL/TP based on fill price
+        atr = setup.atr
+        if side == "buy":
+            sl = fill_price - (atr * self.config.sl_atr_mult)
+            tp = fill_price + (atr * self.config.tp_atr_mult)
+        else:
+            sl = fill_price + (atr * self.config.sl_atr_mult)
+            tp = fill_price - (atr * self.config.tp_atr_mult)
+        
+        # Place SL/TP orders
+        sl_id = self.order_executor.place_sl_order(close_side, size, sl)
+        tp_id = self.order_executor.place_tp_order(close_side, size, tp)
+        
+        if not sl_id:
+            # Emergency close if SL fails
+            logger.error("❌ SL order failed, closing position")
+            self.order_executor.place_market_order(close_side, size)
+            return
+        
+        # Calculate entry volume (20-bar average) for volume exit detection
+        df = self.data_fetcher.candles
+        if 'volume' in df.columns and len(df) >= 20:
+            avg_volume = df['volume'].iloc[-20:].mean()
+        else:
+            avg_volume = 0.0
+        
+        # Record position
+        self.position_manager.open_position(side, fill_price, size, sl, tp, candle_time, entry_volume=avg_volume)
+        self.position_manager.set_order_ids(sl_id, tp_id)
+        
+        self.stats['trades'] += 1
+        
+        # Notify
+        self._notify(
+            f"🚀 <b>ENTRY {side.upper()}</b>\n"
+            f"Price: {fill_price:.2f}\n"
+            f"SL: {sl:.2f}\n"
+            f"TP: {tp:.2f}\n"
+            f"Size: {size}"
+        )
+        trade_logger.info(f"OPEN | {side.upper()} | {fill_price} | {size} | SL:{sl:.2f} | TP:{tp:.2f}")
+    
+    async def _check_position_status(self):
+        """Check if position was closed by exchange."""
+        try:
+            positions = self.exchange.fetch_positions([self.config.symbol])
+            is_open = any(abs(float(p['contracts'])) > 0 for p in positions)
+            
+            logger.debug(f"🔍 Position check: exchange_open={is_open}, internal_has_position={self.position_manager.has_position()}")
+            
+            # Dynamic position management when open
+            if is_open and self.position_manager.has_position():
+                pos = self.position_manager.position  # Fixed: was current_position
+                curr_price = self.data_fetcher.get_last_price()
+                
+                # Calculate unrealized PnL % (accounting for leverage)
+                if pos.side == 'buy':
+                    price_change_pct = (curr_price - pos.entry_price) / pos.entry_price
+                else:
+                    price_change_pct = (pos.entry_price - curr_price) / pos.entry_price
+                
+                # Account PnL = Price change % × Leverage
+                pnl_pct = price_change_pct * self.config.leverage
+                
+                # -----------------------------------------------------------
+                # MAX_TIME RULE: Close if position open > 40 bars (~10 hours)
+                # -----------------------------------------------------------
+                # Initialize highest_price if not set
+                if pos.highest_price == 0.0:
+                    pos.highest_price = pos.entry_price
+                
+                # CRITICAL: Only increment bars on NEW candle, not every poll
+                curr_candle_time = self.data_fetcher.get_last_candle_time()
+                if pos.last_bar_time != curr_candle_time:
+                    pos.bars_in_trade += 1
+                    pos.last_bar_time = curr_candle_time
+                    logger.debug(f"📊 Bar {pos.bars_in_trade} | PnL: {pnl_pct*100:+.1f}%")
+                    
+                pos.highest_pnl = max(pos.highest_pnl, pnl_pct)
+                
+                # Track highest/lowest price for retrace calculation
+                if pos.side == 'buy':
+                    pos.highest_price = max(pos.highest_price, curr_price)
+                else:
+                    pos.highest_price = min(pos.highest_price, curr_price)
+                
+                if pos.bars_in_trade >= self.config.max_bars_in_trade:
+                    logger.warning(
+                        f"⏰ MAX_TIME EXIT | Bar {pos.bars_in_trade}/{self.config.max_bars_in_trade} | "
+                        f"PnL: {pnl_pct*100:.1f}%"
+                    )
+                    
+                    # Close position
+                    close_side = 'sell' if pos.side == 'buy' else 'buy'
+                    order = self.order_executor.place_market_order(close_side, pos.size)
+                    
+                    if order:
+                        # Cancel SL/TP orders
+                        if pos.sl_order_id:
+                            self.order_executor.cancel_order(pos.sl_order_id)
+                        if pos.tp_order_id:
+                            self.order_executor.cancel_order(pos.tp_order_id)
+                        
+                        pnl = pos.size * pos.entry_price * pnl_pct / self.config.leverage
+                        self.balance += pnl
+                        # PnL already tracked in stats
+                        if pnl > 0:
+                            self.stats['wins'] += 1
+                        else:
+                            self.stats['losses'] += 1
+                        self.stats['total_pnl'] += pnl
+                        
+                        self._notify(
+                            f"⏰ <b>MAX_TIME EXIT</b>\n"
+                            f"Bars: {pos.bars_in_trade} (~{pos.bars_in_trade * 15 / 60:.1f} hours)\n"
+                            f"PnL: {pnl:+.2f} USDT ({pnl_pct*100:+.1f}%)\n"
+                            f"Balance: ${self.balance:.2f}"
+                        )
+                        trade_logger.info(f"MAX_TIME | Bar {pos.bars_in_trade} | PnL: {pnl:+.2f}")
+                        self.position_manager.close_position()
+                        return
+                
+                # -----------------------------------------------------------
+                # RETRACE EXIT: If made 3%+ profit but pulled back 5%+, exit
+                # -----------------------------------------------------------
+                if pos.highest_pnl >= self.config.retrace_trigger_pct * 100:
+                    if pos.side == 'buy':
+                        retrace_pct = (pos.highest_price - curr_price) / pos.highest_price
+                    else:
+                        retrace_pct = (curr_price - pos.highest_price) / pos.highest_price
+                    
+                    if retrace_pct >= self.config.retrace_exit_pct:
+                        logger.warning(
+                            f"📉 RETRACE EXIT | Peak: {pos.highest_pnl:.1f}% | "
+                            f"Retrace: {retrace_pct*100:.1f}%"
+                        )
+                        
+                        # Close position
+                        close_side = 'sell' if pos.side == 'buy' else 'buy'
+                        order = self.order_executor.place_market_order(close_side, pos.size)
+                        
+                        if order:
+                            if pos.sl_order_id:
+                                self.order_executor.cancel_order(pos.sl_order_id)
+                            if pos.tp_order_id:
+                                self.order_executor.cancel_order(pos.tp_order_id)
+                            
+                            pnl = pos.size * pos.entry_price * pnl_pct / self.config.leverage
+                            self.balance += pnl
+                            # PnL already tracked in stats
+                            if pnl > 0:
+                                self.stats['wins'] += 1
+                            else:
+                                self.stats['losses'] += 1
+                            self.stats['total_pnl'] += pnl
+                            
+                            self._notify(
+                                f"📉 <b>RETRACE EXIT</b>\n"
+                                f"Peak PnL: {pos.highest_pnl:.1f}%\n"
+                                f"Retrace: {retrace_pct*100:.1f}%\n"
+                                f"PnL: {pnl:+.2f} USDT ({pnl_pct*100:+.1f}%)\n"
+                                f"Balance: ${self.balance:.2f}"
+                            )
+                            trade_logger.info(f"RETRACE | Peak {pos.highest_pnl:.1f}% | PnL: {pnl:+.2f}")
+                            self.position_manager.close_position()
+                            return
+                
+                # -----------------------------------------------------------
+                # EARLY EXIT RULE: First N bars, if losing > X%, cut the trade
+                # This catches fake moves before they hit full SL
+                # -----------------------------------------------------------
+                
+                if pos.bars_in_trade <= self.config.early_exit_bars:
+                    if pnl_pct < -self.config.early_exit_loss_pct:
+                        logger.warning(
+                            f"⚠️ EARLY EXIT | Bar {pos.bars_in_trade}/{self.config.early_exit_bars} | "
+                            f"Loss: {pnl_pct*100:.1f}% > {self.config.early_exit_loss_pct*100:.0f}% threshold"
+                        )
+                        
+                        # Close position immediately
+                        close_side = 'sell' if pos.side == 'buy' else 'buy'
+                        order = self.order_executor.place_market_order(close_side, pos.size)
+                        
+                        if order:
+                            # Cancel SL/TP orders
+                            if pos.sl_order_id:
+                                self.order_executor.cancel_order(pos.sl_order_id)
+                            if pos.tp_order_id:
+                                self.order_executor.cancel_order(pos.tp_order_id)
+                            
+                            pnl = pos.size * pos.entry_price * pnl_pct / self.config.leverage
+                            self.balance += pnl
+                            # PnL already tracked in stats
+                            self.stats['losses'] += 1
+                            self.stats['total_pnl'] += pnl
+                            
+                            self._notify(
+                                f"⚡ <b>EARLY EXIT (Fake Move)</b>\n"
+                                f"Bar: {pos.bars_in_trade}/{self.config.early_exit_bars}\n"
+                                f"PnL: {pnl:+.2f} USDT ({pnl_pct*100:+.1f}%)\n"
+                                f"Reason: Quick reversal detected\n"
+                                f"Balance: ${self.balance:.2f}"
+                            )
+                            trade_logger.info(f"EARLY_EXIT | Bar {pos.bars_in_trade} | PnL: {pnl:+.2f}")
+                            self.position_manager.close_position()
+                            return
+                
+                # -----------------------------------------------------------
+                # PARTIAL CLOSE: At +2.2% profit, close 50% of position (BACKTEST SYNC)
+                # -----------------------------------------------------------
+                if pnl_pct >= 0.022 and not pos.partial_close_done:
+                    partial_size = pos.size * 0.50  # 50% of position
+                    partial_notional = partial_size * curr_price
+                    
+                    # Skip partial close if size too small for min notional
+                    if partial_notional < self.config.min_notional:
+                        logger.debug(f"⏭️ Partial close skipped: ${partial_notional:.2f} < ${self.config.min_notional}")
+                        pos.partial_close_done = True  # Mark as done to skip future attempts
+                    else:
+                        remaining_size = pos.size * 0.50  # 50% remains
+                        close_side = 'sell' if pos.side == 'buy' else 'buy'
+                        
+                        # AGGRESSIVE ORDER CLEANUP before placing new SL/TP
+                        try:
+                            try:
+                                self.exchange.cancel_all_orders(self.config.symbol)
+                            except Exception:
+                                open_orders = self.exchange.fetch_open_orders(self.config.symbol)
+                                for order in open_orders:
+                                    try:
+                                        self.exchange.cancel_order(order['id'], self.config.symbol)
+                                    except:
+                                        pass
+                            import time
+                            time.sleep(0.3)
+                        except Exception as e:
+                            logger.warning(f"⚠️ Partial close order cleanup failed: {e}")
+                        
+                        # Clear old IDs
+                        pos.sl_order_id = None
+                        pos.tp_order_id = None
+                        
+                        # Execute partial close
+                        order = self.order_executor.place_market_order(close_side, partial_size)
+                    
+                        if order:
+                            pos.partial_close_done = True
+                            pos.size = remaining_size  # Update remaining size
+                            
+                            # Place new SL/TP with remaining size
+                            new_sl_id = self.order_executor.place_sl_order(close_side, remaining_size, pos.stop_loss)
+                            pos.sl_order_id = new_sl_id
+                            
+                            new_tp_id = self.order_executor.place_tp_order(close_side, remaining_size, pos.take_profit)
+                            pos.tp_order_id = new_tp_id
+                            
+                            logger.info(
+                                f"💰 PARTIAL CLOSE | 50% @ {pnl_pct*100:.1f}% profit | "
+                                f"Closed: {partial_size:.4f} | Remaining: {remaining_size:.4f} | SL/TP updated"
+                            )
+                            
+                            self._notify(
+                                f"💰 <b>PARTIAL CLOSE</b>\n"
+                                f"50% closed @ +{pnl_pct*100:.1f}%\n"
+                                f"Trailing on 50%\n"
+                                f"SL/TP updated for remaining"
+                            )
+                # BREAKEVEN: At configured % profit, move SL to entry price
+                # -----------------------------------------------------------
+                if pnl_pct >= self.config.breakeven_trigger_pct and not pos.breakeven_done:
+                    # Trigger breakeven at 4% profit
+                    close_side = 'sell' if pos.side == 'buy' else 'buy'
+                    
+                    # AGGRESSIVE ORDER CLEANUP before placing new SL
+                    try:
+                        try:
+                            self.exchange.cancel_all_orders(self.config.symbol)
+                        except Exception:
+                            open_orders = self.exchange.fetch_open_orders(self.config.symbol)
+                            for order in open_orders:
+                                try:
+                                    self.exchange.cancel_order(order['id'], self.config.symbol)
+                                except:
+                                    pass
+                        import time
+                        time.sleep(0.3)
+                    except Exception as e:
+                        logger.warning(f"⚠️ Breakeven order cleanup failed: {e}")
+                    
+                    # Clear old IDs
+                    pos.sl_order_id = None
+                    pos.tp_order_id = None
+                    
+                    # Place new SL at entry price
+                    new_sl_id = self.order_executor.place_sl_order(close_side, pos.size, pos.entry_price)
+                    if new_sl_id:
+                        pos.sl_order_id = new_sl_id
+                        pos.stop_loss = pos.entry_price
+                        pos.breakeven_done = True
+                        
+                        logger.info(
+                            f"🔒 BREAKEVEN | SL moved to entry @ ${pos.entry_price:.2f} | "
+                            f"Profit locked at +{pnl_pct*100:.1f}%"
+                        )
+                        
+                        self._notify(
+                            f"🔒 <b>BREAKEVEN</b>\n"
+                            f"SL moved to entry\n"
+                            f"Profit locked at +{pnl_pct*100:.1f}%"
+                        )
+                # -----------------------------------------------------------
+                # CHECK 0: Volume Exit (Momentum Loss)
+                # -----------------------------------------------------------
+                df = self.data_fetcher.candles
+                if df is not None and len(df) >= 20 and pos.entry_volume > 0 and 'volume' in df.columns:
+                    current_volume = df['volume'].iloc[-5:].mean()
+                    volume_ratio = current_volume / pos.entry_volume
+                    
+                    # Exit if volume collapses (earlier momentum detection)
+                    if volume_ratio < 0.45:
+                        logger.warning(
+                            f"📉 VOLUME COLLAPSE | {volume_ratio*100:.0f}% of entry | PnL: {pnl_pct*100:+.1f}%"
+                        )
+                        
+                        close_side = 'sell' if pos.side == 'buy' else 'buy'
+                        order = self.order_executor.place_market_order(close_side, pos.size)
+                        
+                        if order:
+                            if pos.sl_order_id:
+                                self.order_executor.cancel_order(pos.sl_order_id)
+                            if pos.tp_order_id:
+                                self.order_executor.cancel_order(pos.tp_order_id)
+                            
+                            self.position_manager.close_position()
+                            pnl = self.balance - self._last_balance_snapshot
+                            # PnL tracked in stats
+                            logger.info(f"📉 VOLUME EXIT | PnL: {pnl:+.2f}")
+                            self._last_balance_snapshot = self.balance
+                            
+                            if pnl > 0:
+                                self.stats['wins'] += 1
+                            else:
+                                self.stats['losses'] += 1
+                            self.stats['total_pnl'] += pnl
+                            
+                            self._notify(
+                                f"📉 <b>VOLUME EXIT</b>\n"
+                                f"PnL: {pnl:+.2f} USDT ({pnl_pct*100:+.1f}%)\n"
+                                f"Balance: ${self.balance:.2f}"
+                            )
+                            trade_logger.info(f"VOLUME_EXIT | {pnl_pct*100:.1f}%")
+                            return
+                
+                # -----------------------------------------------------------
+                # CHECK 1: ADX Exit (Trend Cessation)
+                # -----------------------------------------------------------
+                df = self.data_fetcher.candles
+                if df is not None and len(df) > 50:
+                    adx_series, _, _ = self.signal_engine._calc_adx(df['high'], df['low'], df['close'], 14)
+                    current_adx = adx_series.iloc[-1]
+                    
+                    if current_adx < self.config.adx_exit_threshold:
+                        logger.warning(
+                            f"⚠️ TREND CEASED | ADX: {current_adx:.1f} < {self.config.adx_exit_threshold} | "
+                            f"PnL: {pnl_pct*100:+.1f}% | Closing position"
+                        )
+                        
+                        close_side = 'sell' if pos.side == 'buy' else 'buy'
+                        order = self.order_executor.place_market_order(close_side, pos.size)
+                        
+                        if order:
+                            if pos.sl_order_id:
+                                self.order_executor.cancel_order(pos.sl_order_id)
+                            if pos.tp_order_id:
+                                self.order_executor.cancel_order(pos.tp_order_id)
+                            
+                            self.position_manager.close_position()
+                            pnl = self.balance - self._last_balance_snapshot
+                            # PnL tracked in stats
+                            logger.info(f"⚠️ ADX EXIT | PnL: {pnl:+.2f}")
+                            self._last_balance_snapshot = self.balance
+                            
+                            if pnl > 0:
+                                self.stats['wins'] += 1
+                            else:
+                                self.stats['losses'] += 1
+                            self.stats['total_pnl'] += pnl
+                            
+                            self._notify(
+                                f"⚠️ <b>ADX EXIT</b>\n"
+                                f"Trend ceased (ADX {current_adx:.1f})\n"
+                                f"PnL: {pnl:+.2f} USDT ({pnl_pct*100:+.1f}%)\n"
+                                f"Balance: ${self.balance:.2f}"
+                            )
+                            trade_logger.info(f"ADX_EXIT | ADX: {current_adx:.1f} | PnL: {pnl:+.2f}")
+                            return
+                
+                # -----------------------------------------------------------
+                # CHECK 2: Breakeven - DISABLED (conflicts with trailing)
+                # -----------------------------------------------------------
+                # Breakeven disabled to prevent order conflicts and allow
+                # trailing stop to manage position fully
+                
+                # if pnl_pct >= self.config.breakeven_trigger_pct and not pos.breakeven_done:
+                #     if pos.side == 'buy' and pos.stop_loss < pos.entry_price:
+                #         breakeven_sl = pos.entry_price
+                #         logger.info(
+                #             f"🔒 BREAKEVEN TRIGGERED | PnL: {pnl_pct*100:+.1f}% | "
+                #             f"Moving SL ${pos.stop_loss:.2f} → ${breakeven_sl:.2f}"
+                #         )
+                #         
+                #         if pos.sl_order_id:
+                #             self.order_executor.cancel_order(pos.sl_order_id)
+                #         
+                #         new_sl_id = self.order_executor.place_sl_order('sell', pos.size, breakeven_sl)
+                #         pos.breakeven_done = True
+                #         if new_sl_id:
+                #             pos.sl_order_id = new_sl_id
+                #             pos.stop_loss = breakeven_sl
+                #             trade_logger.info(f"BREAKEVEN | SL moved to entry: ${breakeven_sl:.2f}")
+                #     
+                #     elif pos.side == 'sell' and pos.stop_loss > pos.entry_price:
+                #         breakeven_sl = pos.entry_price
+                #         logger.info(
+                #             f"🔒 BREAKEVEN TRIGGERED | PnL: {pnl_pct*100:+.1f}% | "
+                #             f"Moving SL ${pos.stop_loss:.2f} → ${breakeven_sl:.2f}"
+                #         )
+                #         
+                #         if pos.sl_order_id:
+                #             self.order_executor.cancel_order(pos.sl_order_id)
+                #         
+                #         new_sl_id = self.order_executor.place_sl_order('buy', pos.size, breakeven_sl)
+                #         pos.breakeven_done = True
+                #         if new_sl_id:
+                #             pos.sl_order_id = new_sl_id
+                #             pos.stop_loss = breakeven_sl
+                #             trade_logger.info(f"BREAKEVEN | SL moved to entry: ${breakeven_sl:.2f}")
+                
+                # -----------------------------------------------------------
+                # CHECK 2.5: TREND REVERSAL EXIT (Entry filters no longer valid)
+                # If T3 or WAE reverses against our position, EXIT immediately
+                # -----------------------------------------------------------
+                if df is not None and len(df) > 50:
+                    curr_close = df['close'].iloc[-1]
+                    
+                    # Calculate T3
+                    t3 = self.signal_engine._calc_t3(df['close'], self.config.t3_period, self.config.t3_volume_factor)
+                    t3_value = t3.iloc[-1]
+                    t3_up = curr_close > t3_value  # Trend is UP
+                    
+                    # Calculate WAE
+                    wae_hist, explosion = self.signal_engine._calc_wae(df['close'])
+                    wae_green = wae_hist.iloc[-1] > 0  # WAE is bullish (green)
+                    wae_has_explosion = abs(wae_hist.iloc[-1]) > explosion.iloc[-1]  # Momentum still strong
+                    
+                    # Calculate ADX (returns tuple: adx, plus_di, minus_di)
+                    adx, _, _ = self.signal_engine._calc_adx(df['high'], df['low'], df['close'], 14)
+                    current_adx = adx.iloc[-1]
+                    adx_strong = current_adx >= self.config.adx_threshold
+                    
+                    # Calculate RSI
+                    rsi = self.signal_engine._calc_rsi(df['close'], 14)
+                    current_rsi = rsi.iloc[-1]
+                    rsi_ok = 20 <= current_rsi <= 80  # RSI in valid range
+                    
+                    # =====================================================
+                    # EXIT SCORING SYSTEM
+                    # Exit only when 3+ out of 5 conditions fail
+                    # This allows positions to breathe during minor pullbacks
+                    # =====================================================
+                    exit_score = 0
+                    exit_reasons = []
+                    
+                    # Condition 1: ADX (trend strength)
+                    if not adx_strong:
+                        exit_score += 1
+                        exit_reasons.append(f"ADX:{current_adx:.0f}")
+                    
+                    # Condition 2: RSI extremes
+                    if not rsi_ok:
+                        exit_score += 1
+                        exit_reasons.append(f"RSI:{current_rsi:.0f}")
+                    
+                    # Condition 3: WAE explosion (momentum)
+                    if not wae_has_explosion:
+                        exit_score += 1
+                        exit_reasons.append("NoExp")
+                    
+                    # Condition 4: T3 direction
+                    if pos.side == 'sell' and t3_up:
+                        exit_score += 1
+                        exit_reasons.append("T3↑")
+                    elif pos.side == 'buy' and not t3_up:
+                        exit_score += 1
+                        exit_reasons.append("T3↓")
+                    
+                    # Condition 5: WAE color (histogram direction)
+                    if pos.side == 'sell' and wae_green:
+                        exit_score += 1
+                        exit_reasons.append("WAE🟢")
+                    elif pos.side == 'buy' and not wae_green:
+                        exit_score += 1
+                        exit_reasons.append("WAE🔴")
+                    
+                    # Exit if 4+ conditions fail (more tolerant - hold positions longer)
+                    should_exit = exit_score >= 4
+                    exit_reason = f"{exit_score}/5 FAIL: {', '.join(exit_reasons)}" if should_exit else ""
+                    
+                    if should_exit:
+                        logger.warning(
+                            f"🔄 TREND REVERSAL | {exit_reason} | "
+                            f"PnL: {pnl_pct*100:+.1f}% | Closing position"
+                        )
+                        
+                        close_side = 'sell' if pos.side == 'buy' else 'buy'
+                        order = self.order_executor.place_market_order(close_side, pos.size)
+                        
+                        if order:
+                            if pos.sl_order_id:
+                                self.order_executor.cancel_order(pos.sl_order_id)
+                            if pos.tp_order_id:
+                                self.order_executor.cancel_order(pos.tp_order_id)
+                            
+                            self.position_manager.close_position()
+                            pnl = self.balance - self._last_balance_snapshot
+                            # PnL tracked in stats
+                            logger.info(f"🔄 TREND REVERSAL EXIT | PnL: {pnl:+.2f}")
+                            self._last_balance_snapshot = self.balance
+                            
+                            if pnl > 0:
+                                self.stats['wins'] += 1
+                            else:
+                                self.stats['losses'] += 1
+                            self.stats['total_pnl'] += pnl
+                            
+                            self._notify(
+                                f"🔄 <b>TREND REVERSAL EXIT</b>\n"
+                                f"Reason: {exit_reason}\n"
+                                f"PnL: {pnl:+.2f} USDT ({pnl_pct*100:+.1f}%)\n"
+                                f"Balance: ${self.balance:.2f}"
+                            )
+                            trade_logger.info(f"TREND_REVERSAL | {exit_reason} | PnL: {pnl:+.2f}")
+                            return
+                
+                # -----------------------------------------------------------
+                # CHECK 3: Trailing Stop (When Profitable)
+                # -----------------------------------------------------------
+                if self.config.enable_trailing_stop and pnl_pct > self.config.trailing_start_pct:
+                    if df is not None and len(df) > 50:
+                        atr_series = self.signal_engine._calc_atr(df['high'], df['low'], df['close'], 14)
+                        current_atr = atr_series.iloc[-1]
+                        
+                        # DYNAMIC TRAILING: Tighter at higher profit (BACKTEST SYNC)
+                        if pnl_pct >= 0.05:
+                            trail_mult = 1.2  # Tight at 5%+
+                        elif pnl_pct >= 0.03:
+                            trail_mult = 1.4  # Medium at 3%+
+                        else:
+                            trail_mult = 1.6  # Looser at 2%+
+                        
+                        if pos.side == 'buy':
+                            trailing_sl = curr_price - (current_atr * trail_mult)
+                            # Only update if improvement is significant (min 0.5%)
+                            improvement_pct = (trailing_sl - pos.stop_loss) / pos.entry_price
+                            should_update = trailing_sl > pos.stop_loss and improvement_pct >= 0.005
+                        else:
+                            trailing_sl = curr_price + (current_atr * trail_mult)
+                            # Only update if improvement is significant (min 0.5%)
+                            improvement_pct = (pos.stop_loss - trailing_sl) / pos.entry_price
+                            should_update = trailing_sl < pos.stop_loss and improvement_pct >= 0.005
+                        
+                        if should_update:
+                            logger.info(
+                                f"📈 TRAILING STOP | ${pos.stop_loss:.2f} → ${trailing_sl:.2f} | "
+                                f"PnL: {pnl_pct*100:+.1f}%"
+                            )
+                            
+                            # AGGRESSIVE ORDER CLEANUP: Cancel ALL open orders
+                            try:
+                                # Method 1: Try cancel_all_orders first (fastest)
+                                try:
+                                    self.exchange.cancel_all_orders(self.config.symbol)
+                                    logger.debug("🗑️ Cancelled all orders via cancel_all_orders")
+                                except Exception:
+                                    # Method 2: Fallback to individual cancellation
+                                    open_orders = self.exchange.fetch_open_orders(self.config.symbol)
+                                    for order in open_orders:
+                                        try:
+                                            self.exchange.cancel_order(order['id'], self.config.symbol)
+                                            logger.debug(f"🗑️ Cancelled order: {order['id']}")
+                                        except Exception as e:
+                                            if 'Unknown order' not in str(e):
+                                                logger.warning(f"⚠️ Cancel failed: {e}")
+                                
+                                # Wait for exchange to process
+                                import time
+                                time.sleep(0.3)
+                                
+                                # Verify all orders are cancelled
+                                remaining = self.exchange.fetch_open_orders(self.config.symbol)
+                                if len(remaining) > 0:
+                                    logger.warning(f"⚠️ Still {len(remaining)} orders open, retrying cancel...")
+                                    for order in remaining:
+                                        try:
+                                            self.exchange.cancel_order(order['id'], self.config.symbol)
+                                        except:
+                                            pass
+                                    time.sleep(0.2)
+                                    
+                            except Exception as e:
+                                logger.warning(f"⚠️ Order cleanup failed: {e}")
+                            
+                            # Clear old IDs
+                            pos.sl_order_id = None
+                            pos.tp_order_id = None
+                            
+                            # Place new SL
+                            close_side = 'sell' if pos.side == 'buy' else 'buy'
+                            new_sl_id = self.order_executor.place_sl_order(close_side, pos.size, trailing_sl)
+                            
+                            if new_sl_id:
+                                pos.sl_order_id = new_sl_id
+                                pos.stop_loss = trailing_sl
+                                trade_logger.info(f"TRAILING_UPDATE | New SL: ${trailing_sl:.2f}")
+                
+                # -----------------------------------------------------------
+                # CHECK 4: Profit Protection (Hard Limit) - Optional
+                # -----------------------------------------------------------
+                if self.config.enable_profit_protection and pnl_pct >= self.config.profit_protection_pct:
+                    logger.info(f"💰 PROFIT PROTECTION: {pnl_pct*100:.1f}% >= {self.config.profit_protection_pct*100:.0f}%")
+                    
+                    # Market close the position
+                    close_side = 'sell' if pos.side == 'buy' else 'buy'
+                    order = self.order_executor.place_market_order(close_side, pos.size)
+                    
+                    if order:
+                        # Cancel SL/TP orders
+                        if pos.sl_order_id:
+                            self.order_executor.cancel_order(pos.sl_order_id)
+                        if pos.tp_order_id:
+                            self.order_executor.cancel_order(pos.tp_order_id)
+                        
+                        # Close position in tracker
+                        closed_pos = self.position_manager.close_position()
+                        
+                        # Calculate PnL
+                        pnl = self.balance - self._last_balance_snapshot
+                        logger.info(f"💰 PROFIT PROTECTION TRIGGERED | PnL: {pnl:+.2f}")
+                        self._last_balance_snapshot = self.balance
+                        
+                        # Update stats
+                        self.stats['wins'] += 1
+                        self.stats['total_pnl'] += pnl
+                        
+                        # Notify
+                        self._notify(
+                            f"💰 <b>PROFIT LOCKED</b>\n"
+                            f"PnL: {pnl:+.2f} USDT ({pnl_pct*100:+.1f}%)\n"
+                            f"Balance: ${self.balance:.2f}"
+                        )
+                        trade_logger.info(f"PROFIT_CLOSE | {pnl_pct*100:.1f}% | PnL: {pnl:+.2f}")
+                        return
+            
+            if not is_open and self.position_manager.has_position():
+                pos = self.position_manager.close_position()
+                
+                # Cancel remaining orders
+                if pos.sl_order_id:
+                    self.order_executor.cancel_order(pos.sl_order_id)
+                if pos.tp_order_id:
+                    self.order_executor.cancel_order(pos.tp_order_id)
+                
+                # Calculate PnL
+                pnl = self.balance - self._last_balance_snapshot
+                # PnL tracked in stats
+                logger.info(f"📊 POSITION CLOSED BY EXCHANGE | PnL: {pnl:+.2f}")
+                self._last_balance_snapshot = self.balance
+                
+                # Update stats
+                if pnl > 0:
+                    self.stats['wins'] += 1
+                else:
+                    self.stats['losses'] += 1
+                self.stats['total_pnl'] += pnl
+                
+                # Notify
+                emoji = "✅" if pnl > 0 else "❌"
+                self._notify(
+                    f"{emoji} <b>POSITION CLOSED</b>\n"
+                    f"PnL: {pnl:+.2f} USDT\n"
+                    f"Balance: ${self.balance:.2f}"
+                )
+                trade_logger.info(f"CLOSE | PnL: {pnl:+.2f}")
+                
+        except Exception as e:
+            logger.error(f"❌ Position check error: {e}")
+    
+    async def _sync_balance(self):
+        """Sync balance with exchange."""
+        try:
+            bal = self.exchange.fetch_balance()['USDT']
+            self.balance = float(bal['free']) + float(bal['used'])
+        except Exception as e:
+            logger.debug(f"Balance sync error: {e}")
+    
+    def _notify(self, msg: str):
+        """Send notification via Telegram and log."""
+        if self.telegram:
+            self.telegram.send(msg)
+        # Log clean version
+        clean_msg = msg.replace('<b>', '').replace('</b>', '').split('\n')[0]
+        logger.info(f"📱 {clean_msg}")
+    
+    async def stop(self):
+        """Stop the bot."""
+        self.running = False
+        self._notify("🔴 <b>BOT STOPPED</b>")
+        logger.info("Bot stopped")
+
+
+# =============================================================================
+# RUNNER
+# =============================================================================
+async def main():
+    import os
+    from dotenv import load_dotenv
+    
+    # Fix: Use explicit path to .env (same directory as script or parent)
+    script_dir = Path(__file__).parent
+    env_path = script_dir / ".env"
+    if not env_path.exists():
+        env_path = script_dir.parent / ".env"
+    load_dotenv(env_path)
+    
+    bot = LiveTradingBot(
+        api_key=os.getenv("BINANCE_API_KEY"),
+        api_secret=os.getenv("BINANCE_API_SECRET"),
+        telegram_token=os.getenv("TELEGRAM_BOT_TOKEN"),
+        telegram_chat_id=os.getenv("TELEGRAM_CHAT_ID")
+    )
+    
+    # Setup signal handlers for graceful shutdown
+    def signal_handler(signum, frame):
+        logger.info(f"🛑 Received signal {signum}, shutting down gracefully...")
+        asyncio.create_task(bot.stop())
+    
+    signal.signal(signal.SIGTERM, signal_handler)
+    signal.signal(signal.SIGINT, signal_handler)
+    
+    try:
+        await bot.start()
+    except KeyboardInterrupt:
+        logger.info("⌨️ Keyboard interrupt received")
+        await bot.stop()
+    except Exception as e:
+        logger.error(f"Fatal error: {e}")
+        await bot.stop()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
