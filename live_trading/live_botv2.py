@@ -50,9 +50,9 @@ class BotConfig:
     t3_period: int = 8  # Faster response for trend changes
     t3_volume_factor: float = 0.7
     
-    # ADX (Trend Strength) - OPTIMIZED
+    # ADX (Trend Strength) - J1_ENTRY_OPTIMIZED
     adx_period: int = 14
-    adx_threshold: int = 35  # RAISED: Only strong trends
+    adx_threshold: int = 30  # LOWERED: Earlier trend entry (grid search #8)
     
     # Waddah Attar Explosion (WAE)
     wae_sensitivity: int = 150
@@ -61,35 +61,35 @@ class BotConfig:
     wae_bb_period: int = 20
     wae_bb_mult: float = 2.0
     
-    # SL/TP (ATR Based) - OPTIMIZED from backtest
+    # SL/TP (ATR Based) - J1_ENTRY_OPTIMIZED
     atr_period: int = 14
-    sl_atr_mult: float = 3.5   # WIDENED: Less false SL hits
-    tp_atr_mult: float = 3.0   # OPTIMIZED: ~60% win rate
+    sl_atr_mult: float = 3.5   # Grid search optimal
+    tp_atr_mult: float = 2.8   # J1 optimized (was 3.0)
     
-    # Risk Management - I_COMBO OPTIMIZED (backtest: +9001% PnL, 61.8% WR)
-    risk_per_trade: float = 0.12  # 12% per trade (I_combo optimized)
+    # Risk Management - J1_ENTRY_OPTIMIZED (backtest: +31659% PnL, 63.4% WR)
+    risk_per_trade: float = 0.20  # 20% per trade (grid search optimized)
     daily_loss_limit: float = 0.10  # 10% max daily loss
     min_notional: float = 5.0  # Minimum $5 notional value
     profit_protection_pct: float = 0.09  # Auto-close at +9% profit
     
-    # I_COMBO STRATEGY (backtest optimized: +9001% PnL, 61.8% WR)
-    # stale_timeout: 12 bars, risk: 12%, max_bars: 48
+    # J1_ENTRY_OPTIMIZED (backtest: +31659% PnL, 63.4% WR)
+    # entry: adx=30, vol=1.5, wae=0.9, atr_ratio=1.8, cons_red=0
     
     # Dynamic Position Management (OPTIMIZED)
     adx_exit_threshold: float = 12.0  # Exit when trend weakens
     enable_trailing_stop: bool = True
     trailing_atr_mult: float = 1.5  # ATR-based trailing distance (was 2.5)
     trailing_start_pct: float = 0.02  # Start trailing at 2% profit (was 3%)
-    breakeven_trigger_pct: float = 0.04  # Breakeven at 4% profit (was 5%)
+    breakeven_trigger_pct: float = 0.03  # Breakeven at 3% profit (exit grid optimized, was 4%)
     enable_profit_protection: bool = False  # Trailing handles this
     
     # Early Exit for Fake Moves
     early_exit_bars: int = 4  # Check first 4 bars
     early_exit_loss_pct: float = 0.01  # Exit if losing > 1% in first 4 bars
     
-    # MAX_TIME and RETRACE Exit Rules (I_COMBO OPTIMIZED)
-    max_bars_in_trade: int = 48  # Close after 48 bars (~12 hours) - I_combo
-    stale_timeout_bars: int = 12  # Exit if <1% profit after 12 bars (~3 hours) - I_combo
+    # MAX_TIME and RETRACE Exit Rules (J1_ENTRY_OPTIMIZED)
+    max_bars_in_trade: int = 56  # Close after 56 bars (~14 hours) - grid search
+    stale_timeout_bars: int = 18  # Exit if <1% profit after 18 bars (~4.5 hours) - grid search
     stale_min_profit: float = 0.01  # Minimum profit to avoid stale exit
     retrace_trigger_pct: float = 0.03  # Start tracking after 3% profit
     retrace_exit_pct: float = 0.05  # Exit if price retraces 5% from peak
@@ -377,10 +377,10 @@ class SignalEngine:
         trend_up = curr_close > curr_t3
         trend_down = curr_close < curr_t3
         
-        # Layer 2: WAE Explosion
+        # Layer 2: WAE Explosion (wae_strength_mult=0.9 from grid search)
         wae_green = curr_wae > 0
         wae_red = curr_wae < 0
-        wae_exploding = abs(curr_wae) > curr_explosion
+        wae_exploding = abs(curr_wae) > (curr_explosion * 0.9)
         
         # Layer 3: ADX Strength
         adx_strong = curr_adx >= c.adx_threshold
@@ -390,34 +390,28 @@ class SignalEngine:
         di_bearish = curr_mdi > curr_pdi  # Sellers in control
 
         # =====================================================================
-        # I_DATA_DRIVEN FILTERS (from backtest optimization: +670% PnL)
+        # J1_ENTRY_OPTIMIZED FILTERS (grid search: +31659% PnL, 63.4% WR)
         # =====================================================================
         volume = df['volume']
 
-        # LONG filter: Volume > avg(20) * 1.0 (momentum confirmation)
+        # LONG filter: Volume > avg(20) * 1.5 (momentum confirmation, was 1.0)
         vol_avg = volume.rolling(20).mean().iloc[idx]
         curr_vol = volume.iloc[idx]
-        long_vol_ok = curr_vol > vol_avg if not pd.isna(vol_avg) else True
+        long_vol_ok = curr_vol > (vol_avg * 1.5) if not pd.isna(vol_avg) else True
 
-        # LONG filter: ATR ratio < 1.5 (avoid high volatility entries)
+        # LONG filter: ATR ratio < 1.8 (avoid high volatility entries, was 1.5)
         atr_avg_50 = atr_series.rolling(50).mean().iloc[idx]
-        long_atr_ok = (curr_atr / atr_avg_50) < 1.5 if (not pd.isna(atr_avg_50) and atr_avg_50 > 0) else True
+        long_atr_ok = (curr_atr / atr_avg_50) < 1.8 if (not pd.isna(atr_avg_50) and atr_avg_50 > 0) else True
 
-        # SHORT filter: min 1 consecutive red candle (momentum confirmation)
-        short_cons_red_ok = False
-        if len(df) > 2:
-            prev_bar = df.iloc[idx]
-            short_cons_red_ok = prev_bar['close'] < prev_bar['open']  # At least 1 red candle
-
-        # LONG: All layers + volume + ATR ratio filters
+        # LONG: All layers + volume + ATR ratio filters (no cons_red required)
         if trend_up and wae_green and wae_exploding and adx_strong and h1_trend_up and h4_trend_up and di_bullish and long_vol_ok and long_atr_ok:
             signal = Signal.LONG
             logger.info(f"📈 LONG SIGNAL | T3↑ + WAE💥 + ADX{curr_adx:.0f} + 1H↑ + 4H↑ + DI↑ + Vol✓ + ATR✓")
 
-        # SHORT: All layers + consecutive red filter
-        elif trend_down and wae_red and wae_exploding and adx_strong and h1_trend_down and h4_trend_down and di_bearish and short_cons_red_ok:
+        # SHORT: All layers (no consecutive red filter - grid search optimized)
+        elif trend_down and wae_red and wae_exploding and adx_strong and h1_trend_down and h4_trend_down and di_bearish:
             signal = Signal.SHORT
-            logger.info(f"📉 SHORT SIGNAL | T3↓ + WAE💥 + ADX{curr_adx:.0f} + 1H↓ + 4H↓ + DI↓ + ConsRed✓")
+            logger.info(f"📉 SHORT SIGNAL | T3↓ + WAE💥 + ADX{curr_adx:.0f} + 1H↓ + 4H↓ + DI↓")
         
         if signal == Signal.NONE:
             # Detailed logging for debugging
@@ -434,8 +428,6 @@ class SignalEngine:
                 reasons.append("LONG vol low")
             if trend_up and not long_atr_ok:
                 reasons.append("LONG ATR ratio high")
-            if trend_down and not short_cons_red_ok:
-                reasons.append("SHORT no cons red")
             logger.debug(f"❌ NO SIGNAL | {', '.join(reasons) if reasons else 'No trend'}")
             return None
         
@@ -1326,6 +1318,47 @@ class LiveTradingBot:
                 else:
                     pos.highest_price = min(pos.highest_price, curr_price)
                 
+                # -----------------------------------------------------------
+                # STALE TIMEOUT: Exit if trade going nowhere after N bars
+                # Backtest: bars >= 18 AND highest_pnl < 1% → market close
+                # -----------------------------------------------------------
+                if pos.bars_in_trade >= self.config.stale_timeout_bars:
+                    if pos.highest_pnl < self.config.stale_min_profit:
+                        logger.warning(
+                            f"🐌 STALE EXIT | Bar {pos.bars_in_trade}/{self.config.stale_timeout_bars} | "
+                            f"Best PnL: {pos.highest_pnl*100:.1f}% < {self.config.stale_min_profit*100:.0f}% threshold"
+                        )
+
+                        # Close position
+                        close_side = 'sell' if pos.side == 'buy' else 'buy'
+                        order = self.order_executor.place_market_order(close_side, pos.size)
+
+                        if order:
+                            # Cancel SL/TP orders
+                            if pos.sl_order_id:
+                                self.order_executor.cancel_order(pos.sl_order_id)
+                            if pos.tp_order_id:
+                                self.order_executor.cancel_order(pos.tp_order_id)
+
+                            pnl = pos.size * pos.entry_price * pnl_pct / self.config.leverage
+                            self.balance += pnl
+                            if pnl > 0:
+                                self.stats['wins'] += 1
+                            else:
+                                self.stats['losses'] += 1
+                            self.stats['total_pnl'] += pnl
+
+                            self._notify(
+                                f"🐌 <b>STALE EXIT</b>\n"
+                                f"Bars: {pos.bars_in_trade} (~{pos.bars_in_trade * 15 / 60:.1f} hours)\n"
+                                f"Best PnL: {pos.highest_pnl*100:.1f}%\n"
+                                f"PnL: {pnl:+.2f} USDT ({pnl_pct*100:+.1f}%)\n"
+                                f"Balance: ${self.balance:.2f}"
+                            )
+                            trade_logger.info(f"STALE | Bar {pos.bars_in_trade} | Best {pos.highest_pnl*100:.1f}% | PnL: {pnl:+.2f}")
+                            self.position_manager.close_position()
+                            return
+
                 if pos.bars_in_trade >= self.config.max_bars_in_trade:
                     logger.warning(
                         f"⏰ MAX_TIME EXIT | Bar {pos.bars_in_trade}/{self.config.max_bars_in_trade} | "
@@ -1448,10 +1481,10 @@ class LiveTradingBot:
                             return
                 
                 # -----------------------------------------------------------
-                # PARTIAL CLOSE: At +2.2% profit, close 50% of position (BACKTEST SYNC)
+                # PARTIAL CLOSE: At +2.0% profit, close 60% of position (J1_ENTRY_OPTIMIZED)
                 # -----------------------------------------------------------
-                if pnl_pct >= 0.022 and not pos.partial_close_done:
-                    partial_size = pos.size * 0.50  # 50% of position
+                if pnl_pct >= 0.020 and not pos.partial_close_done:
+                    partial_size = pos.size * 0.60  # 60% of position (was 50%, exit grid optimized)
                     partial_notional = partial_size * curr_price
                     
                     # Skip partial close if size too small for min notional
@@ -1638,45 +1671,10 @@ class LiveTradingBot:
                             return
                 
                 # -----------------------------------------------------------
-                # CHECK 2: Breakeven - DISABLED (conflicts with trailing)
+                # CHECK 2: Breakeven — ACTIVE via PARTIAL CLOSE section above
+                # (line ~1540: triggered at breakeven_trigger_pct=3%, SL→entry)
+                # Duplicate implementation removed for clarity.
                 # -----------------------------------------------------------
-                # Breakeven disabled to prevent order conflicts and allow
-                # trailing stop to manage position fully
-                
-                # if pnl_pct >= self.config.breakeven_trigger_pct and not pos.breakeven_done:
-                #     if pos.side == 'buy' and pos.stop_loss < pos.entry_price:
-                #         breakeven_sl = pos.entry_price
-                #         logger.info(
-                #             f"🔒 BREAKEVEN TRIGGERED | PnL: {pnl_pct*100:+.1f}% | "
-                #             f"Moving SL ${pos.stop_loss:.2f} → ${breakeven_sl:.2f}"
-                #         )
-                #         
-                #         if pos.sl_order_id:
-                #             self.order_executor.cancel_order(pos.sl_order_id)
-                #         
-                #         new_sl_id = self.order_executor.place_sl_order('sell', pos.size, breakeven_sl)
-                #         pos.breakeven_done = True
-                #         if new_sl_id:
-                #             pos.sl_order_id = new_sl_id
-                #             pos.stop_loss = breakeven_sl
-                #             trade_logger.info(f"BREAKEVEN | SL moved to entry: ${breakeven_sl:.2f}")
-                #     
-                #     elif pos.side == 'sell' and pos.stop_loss > pos.entry_price:
-                #         breakeven_sl = pos.entry_price
-                #         logger.info(
-                #             f"🔒 BREAKEVEN TRIGGERED | PnL: {pnl_pct*100:+.1f}% | "
-                #             f"Moving SL ${pos.stop_loss:.2f} → ${breakeven_sl:.2f}"
-                #         )
-                #         
-                #         if pos.sl_order_id:
-                #             self.order_executor.cancel_order(pos.sl_order_id)
-                #         
-                #         new_sl_id = self.order_executor.place_sl_order('buy', pos.size, breakeven_sl)
-                #         pos.breakeven_done = True
-                #         if new_sl_id:
-                #             pos.sl_order_id = new_sl_id
-                #             pos.stop_loss = breakeven_sl
-                #             trade_logger.info(f"BREAKEVEN | SL moved to entry: ${breakeven_sl:.2f}")
                 
                 # -----------------------------------------------------------
                 # CHECK 2.5: TREND REVERSAL EXIT (Entry filters no longer valid)

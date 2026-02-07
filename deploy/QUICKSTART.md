@@ -29,7 +29,7 @@ ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 "tm
 
 ### 4️⃣ Botu sürekli canlı izleme
 ```powershell
-ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 -t "tmux attach -t bot
+ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 -t "tmux attach -t bot"
 ```
 
 ### 5️⃣ Bot'u Durdur

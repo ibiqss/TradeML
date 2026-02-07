@@ -72,7 +72,18 @@ class OptimizedBacktest(RealisticBacktest):
                  adx_max=0.0,
                  weak_signal_max=0,
                  stale_timeout_bars=0,
-                 stale_min_profit=0.005):
+                 stale_min_profit=0.005,
+                 # --- Exit optimization params ---
+                 early_bars=4,
+                 early_pnl_threshold=-1.0,
+                 retrace_trigger=3.0,
+                 retrace_exit_pct=5.0,
+                 breakeven_trigger=4.0,
+                 partial_size=0.5,
+                 trail_start=2.0,
+                 trail_mult_low=1.6,
+                 trail_mult_mid=1.4,
+                 trail_mult_high=1.2):
 
         super().__init__(
             initial_capital=initial_capital,
@@ -108,6 +119,16 @@ class OptimizedBacktest(RealisticBacktest):
         self.weak_signal_max = weak_signal_max
         self.stale_timeout_bars = stale_timeout_bars
         self.stale_min_profit = stale_min_profit
+        self.early_bars = early_bars
+        self.early_pnl_threshold = early_pnl_threshold
+        self.retrace_trigger = retrace_trigger
+        self.retrace_exit_pct = retrace_exit_pct
+        self.breakeven_trigger = breakeven_trigger
+        self.partial_size = partial_size
+        self.trail_start = trail_start
+        self.trail_mult_low = trail_mult_low
+        self.trail_mult_mid = trail_mult_mid
+        self.trail_mult_high = trail_mult_high
 
     def run(self, df_15m):
         """Optimized run with additional filters"""
@@ -390,13 +411,13 @@ class OptimizedBacktest(RealisticBacktest):
             return
 
         # RETRACE EXIT
-        if pos['highest_pnl'] >= 3.0:
+        if pos['highest_pnl'] >= self.retrace_trigger:
             if pos['side'] == 'LONG':
                 retrace_pct = (pos['highest_price'] - bar['close']) / pos['highest_price'] * 100
             else:
                 retrace_pct = (bar['close'] - pos['highest_price']) / pos['highest_price'] * 100
 
-            if retrace_pct >= 5.0:
+            if retrace_pct >= self.retrace_exit_pct:
                 exit_price = bar['close']
                 if pos['side'] == 'LONG':
                     pnl = (exit_price - pos['entry_price']) * pos['size'] * self.leverage
@@ -406,7 +427,7 @@ class OptimizedBacktest(RealisticBacktest):
                 return
 
         # EARLY EXIT
-        if pos['bars_in_trade'] <= 4 and current_pnl_pct < -1.0:
+        if pos['bars_in_trade'] <= self.early_bars and current_pnl_pct < self.early_pnl_threshold:
             exit_price = bar['close']
             if pos['side'] == 'LONG':
                 pnl = (exit_price - pos['entry_price']) * pos['size'] * self.leverage
@@ -417,7 +438,7 @@ class OptimizedBacktest(RealisticBacktest):
 
         # PARTIAL CLOSE (configurable threshold)
         if current_pnl_pct >= self.partial_close_pct and not pos.get('partial_taken', False):
-            partial_size = pos['size'] * 0.5
+            partial_size = pos['size'] * self.partial_size
             exit_price = bar['close']
 
             if pos['side'] == 'LONG':
@@ -431,13 +452,13 @@ class OptimizedBacktest(RealisticBacktest):
             pos['partial_taken'] = True
 
         # DYNAMIC TRAILING
-        if pos['highest_pnl'] >= 2.0:
+        if pos['highest_pnl'] >= self.trail_start:
             if pos['highest_pnl'] >= 5.0:
-                trail_mult = 1.2
+                trail_mult = self.trail_mult_high
             elif pos['highest_pnl'] >= 3.0:
-                trail_mult = 1.4
+                trail_mult = self.trail_mult_mid
             else:
-                trail_mult = 1.6
+                trail_mult = self.trail_mult_low
 
             trail_distance = pos['atr'] * trail_mult
 
@@ -449,7 +470,7 @@ class OptimizedBacktest(RealisticBacktest):
                 pos['sl'] = min(pos['sl'], new_sl)
 
         # BREAKEVEN
-        if pos['highest_pnl'] >= 4.0:
+        if pos['highest_pnl'] >= self.breakeven_trigger:
             if pos['side'] == 'LONG':
                 pos['sl'] = max(pos['sl'], pos['entry_price'] * 1.001)
             else:
@@ -460,7 +481,7 @@ class OptimizedBacktest(RealisticBacktest):
             if bar['low'] <= pos['sl']:
                 exit_price = pos['sl'] * (1 - self.slippage)
                 pnl = (exit_price - pos['entry_price']) * pos['size'] * self.leverage
-                reason = 'BE' if pos['highest_pnl'] >= 4.0 else ('TS' if pos['highest_pnl'] >= 2.0 else 'SL')
+                reason = 'BE' if pos['highest_pnl'] >= self.breakeven_trigger else ('TS' if pos['highest_pnl'] >= self.trail_start else 'SL')
                 self._close_position(exit_price, pnl, reason, ts)
             elif bar['high'] >= pos['tp']:
                 exit_price = pos['tp'] * (1 - self.slippage)
@@ -470,7 +491,7 @@ class OptimizedBacktest(RealisticBacktest):
             if bar['high'] >= pos['sl']:
                 exit_price = pos['sl'] * (1 + self.slippage)
                 pnl = (pos['entry_price'] - exit_price) * pos['size'] * self.leverage
-                reason = 'BE' if pos['highest_pnl'] >= 4.0 else ('TS' if pos['highest_pnl'] >= 2.0 else 'SL')
+                reason = 'BE' if pos['highest_pnl'] >= self.breakeven_trigger else ('TS' if pos['highest_pnl'] >= self.trail_start else 'SL')
                 self._close_position(exit_price, pnl, reason, ts)
             elif bar['low'] <= pos['tp']:
                 exit_price = pos['tp'] * (1 + self.slippage)
@@ -483,42 +504,49 @@ class OptimizedBacktest(RealisticBacktest):
 # =============================================================================
 OPTIMIZATION_PRESETS = {
     # ══════════════════════════════════════════════════════════════════════════
-    # I_DATA_DRIVEN PARAMETRE VARYASYONLARI (Grid Search)
+    # GRID SEARCH SONUÇLARI - TOP 8 (2026-02-07)
+    # Walk-Forward Validated, Consistent=Y
     # ══════════════════════════════════════════════════════════════════════════
     
-    # ── COMBO: En iyi 3 parametre birleşimi ──
-    "I_combo": {
+    # #1: +1424% PnL, 64.1% WR, 33.8% DD, PF=1.69
+    "J1_best": {
+        "adx_threshold_long": 35, "adx_threshold_short": 35,
+        "sl_atr_mult": 3.5, "tp_atr_mult": 2.8,
+        "rsi_long_max": 100, "rsi_short_min": 0, "rsi_short_max": 100,
+        "volume_mult_long": 1.0, "volume_mult_short": 0,
+        "wae_strength_mult": 1.0, "enable_longs": True,
+        "partial_close_pct": 2.0, "max_bars": 56,
+        "min_consecutive_red": 1, "min_consecutive_green": 0,
+        "atr_spike_max": 0, "atr_ratio_max_long": 1.5, "adx_slope_max_short": 0,
+        "risk_per_trade": 0.20, "stale_timeout_bars": 18, "stale_min_profit": 0.01,
+    },
+    
+    # Entry Grid #8 (adx=30, DD=%21.4, tüm periodlar pozitif) + Exit optimized
+    "J1_entry_optimized": {
+        "adx_threshold_long": 30, "adx_threshold_short": 30,
+        "sl_atr_mult": 3.5, "tp_atr_mult": 2.8,
+        "rsi_long_max": 100, "rsi_short_min": 0, "rsi_short_max": 100,
+        "volume_mult_long": 1.5, "volume_mult_short": 0,
+        "wae_strength_mult": 0.9, "enable_longs": True,
+        "partial_close_pct": 2.0, "max_bars": 56,
+        "min_consecutive_red": 0, "min_consecutive_green": 0,
+        "atr_spike_max": 0, "atr_ratio_max_long": 1.8, "adx_slope_max_short": 0,
+        "risk_per_trade": 0.20, "stale_timeout_bars": 18, "stale_min_profit": 0.01,
+        "partial_size": 0.6, "breakeven_trigger": 3.0,
+    },
+
+    # ── ESKİ REFERANS ──
+    "I_combo_old": {
         "adx_threshold_long": 35, "adx_threshold_short": 35,
         "sl_atr_mult": 3.5, "tp_atr_mult": 3.0,
         "rsi_long_max": 100, "rsi_short_min": 0, "rsi_short_max": 100,
         "volume_mult_long": 1.0, "volume_mult_short": 0,
-        "wae_strength_mult": 1.0,
-        "enable_longs": True,
-        "partial_close_pct": 2.2, "max_bars": 48,  # maxbars48
+        "wae_strength_mult": 1.0, "enable_longs": True,
+        "partial_close_pct": 2.2, "max_bars": 48,
         "min_consecutive_red": 1, "min_consecutive_green": 0,
         "atr_spike_max": 0, "atr_ratio_max_long": 1.5, "adx_slope_max_short": 0,
-        "risk_per_trade": 0.12,      # risk12
-        "stale_timeout_bars": 12,    # stale12
-        "stale_min_profit": 0.01,
+        "risk_per_trade": 0.12, "stale_timeout_bars": 12, "stale_min_profit": 0.01,
     },
-    
-    # ── BASELINE: Mevcut en iyi ayarlar ──
-    "I_baseline": {
-        "adx_threshold_long": 35, "adx_threshold_short": 35,
-        "sl_atr_mult": 3.5, "tp_atr_mult": 3.0,
-        "rsi_long_max": 100, "rsi_short_min": 0, "rsi_short_max": 100,
-        "volume_mult_long": 1.0, "volume_mult_short": 0,
-        "wae_strength_mult": 1.0,
-        "enable_longs": True,
-        "partial_close_pct": 2.2, "max_bars": 40,
-        "min_consecutive_red": 1, "min_consecutive_green": 0,
-        "atr_spike_max": 0, "atr_ratio_max_long": 1.5, "adx_slope_max_short": 0,
-        "risk_per_trade": 0.10,
-        "stale_timeout_bars": 15,
-        "stale_min_profit": 0.01,
-    },
-    
-    
 }
 
 
