@@ -403,15 +403,15 @@ class SignalEngine:
         atr_avg_50 = atr_series.rolling(50).mean().iloc[idx]
         long_atr_ok = (curr_atr / atr_avg_50) < 1.8 if (not pd.isna(atr_avg_50) and atr_avg_50 > 0) else True
 
-        # LONG: All layers + volume + ATR ratio filters (no cons_red required)
-        if trend_up and wae_green and wae_exploding and adx_strong and h1_trend_up and h4_trend_up and di_bullish and long_vol_ok and long_atr_ok:
+        # LONG: All layers + volume + ATR ratio filters (4H neutral OK, only bearish blocks)
+        if trend_up and wae_green and wae_exploding and adx_strong and h1_trend_up and (not h4_trend_down) and di_bullish and long_vol_ok and long_atr_ok:
             signal = Signal.LONG
-            logger.info(f"📈 LONG SIGNAL | T3↑ + WAE💥 + ADX{curr_adx:.0f} + 1H↑ + 4H↑ + DI↑ + Vol✓ + ATR✓")
+            logger.info(f"📈 LONG SIGNAL | T3↑ + WAE💥 + ADX{curr_adx:.0f} + 1H↑ + 4H✓ + DI↑ + Vol✓ + ATR✓")
 
-        # SHORT: All layers (no consecutive red filter - grid search optimized)
-        elif trend_down and wae_red and wae_exploding and adx_strong and h1_trend_down and h4_trend_down and di_bearish:
+        # SHORT: All layers (4H neutral OK, only bullish blocks)
+        elif trend_down and wae_red and wae_exploding and adx_strong and h1_trend_down and (not h4_trend_up) and di_bearish:
             signal = Signal.SHORT
-            logger.info(f"📉 SHORT SIGNAL | T3↓ + WAE💥 + ADX{curr_adx:.0f} + 1H↓ + 4H↓ + DI↓")
+            logger.info(f"📉 SHORT SIGNAL | T3↓ + WAE💥 + ADX{curr_adx:.0f} + 1H↓ + 4H✓ + DI↓")
         
         if signal == Signal.NONE:
             # Detailed logging for debugging

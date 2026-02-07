@@ -278,7 +278,7 @@ class OptimizedBacktest(RealisticBacktest):
                         cons_green_ok = cg >= self.min_consecutive_green
 
                     if (trend_up and wae_bullish and wae_exploding and adx_long_ok
-                        and h1_bullish and h4_bullish and di_bullish
+                        and h1_bullish and (not h4_bearish) and di_bullish
                         and rsi_ok and vol_ok and atr_long_ok and cons_green_ok
                         and di_spread_ok and adx_not_exhausted and composite_ok):
 
@@ -342,7 +342,7 @@ class OptimizedBacktest(RealisticBacktest):
                             atr_short_ok = (atr / atr_avg_val) < self.atr_ratio_max_short
 
                     if (trend_down and wae_bearish and wae_exploding and adx_short_ok
-                        and h1_bearish and h4_bearish and di_bearish
+                        and h1_bearish and (not h4_bullish) and di_bearish
                         and rsi_short_ok and rsi_short_not_high and vol_short_ok
                         and cons_red_ok and atr_spike_ok and adx_slope_ok
                         and rsi_oversold_ok and atr_short_ok
