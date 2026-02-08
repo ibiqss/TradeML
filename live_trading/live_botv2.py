@@ -50,9 +50,9 @@ class BotConfig:
     t3_period: int = 8  # Faster response for trend changes
     t3_volume_factor: float = 0.7
     
-    # ADX (Trend Strength) - J1_ENTRY_OPTIMIZED
+    # ADX (Trend Strength) - J2_ENTRY_OPTIMIZENIN_OPTIMIZESI
     adx_period: int = 14
-    adx_threshold: int = 30  # LOWERED: Earlier trend entry (grid search #8)
+    adx_threshold: int = 15  # J2 optimized (was 30)
     
     # Waddah Attar Explosion (WAE)
     wae_sensitivity: int = 150
@@ -72,24 +72,26 @@ class BotConfig:
     min_notional: float = 5.0  # Minimum $5 notional value
     profit_protection_pct: float = 0.09  # Auto-close at +9% profit
     
-    # J1_ENTRY_OPTIMIZED (backtest: +31659% PnL, 63.4% WR)
-    # entry: adx=30, vol=1.5, wae=0.9, atr_ratio=1.8, cons_red=0
+    # J2_ENTRY_OPTIMIZENIN_OPTIMIZESI (backtest: +694,835% PnL, 63.9% WR, 22.6% DD)
+    # entry: adx=15, vol=1.5, wae=0.9, atr_ratio=1.8, cons_red=0
     
-    # Dynamic Position Management (OPTIMIZED)
+    # Dynamic Position Management (J2 OPTIMIZED)
     adx_exit_threshold: float = 12.0  # Exit when trend weakens
     enable_trailing_stop: bool = True
-    trailing_atr_mult: float = 1.5  # ATR-based trailing distance (was 2.5)
-    trailing_start_pct: float = 0.02  # Start trailing at 2% profit (was 3%)
-    breakeven_trigger_pct: float = 0.03  # Breakeven at 3% profit (exit grid optimized, was 4%)
+    trailing_atr_mult: float = 1.5  # ATR-based trailing distance
+    trailing_start_pct: float = 0.02  # Start trailing at 2% profit
+    breakeven_trigger_pct: float = 0.03  # Breakeven at 3% profit (J2 optimized)
     enable_profit_protection: bool = False  # Trailing handles this
+    partial_close_pct: float = 0.02  # Partial close at 2% profit (J2)
+    partial_size: float = 0.6  # Close 60% of position at partial target
     
-    # Early Exit for Fake Moves
-    early_exit_bars: int = 4  # Check first 4 bars
-    early_exit_loss_pct: float = 0.01  # Exit if losing > 1% in first 4 bars
+    # Early Exit for Fake Moves - J2 OPTIMIZED
+    early_exit_bars: int = 6  # Check first 6 bars (was 4)
+    early_exit_loss_pct: float = 0.013  # Exit if losing > 1.3% (was 1%)
     
-    # MAX_TIME and RETRACE Exit Rules (J1_ENTRY_OPTIMIZED)
-    max_bars_in_trade: int = 56  # Close after 56 bars (~14 hours) - grid search
-    stale_timeout_bars: int = 18  # Exit if <1% profit after 18 bars (~4.5 hours) - grid search
+    # MAX_TIME and RETRACE Exit Rules (J2_OPTIMIZED)
+    max_bars_in_trade: int = 20  # Close after 20 bars (~5 hours) - J2 optimized
+    stale_timeout_bars: int = 18  # Exit if <1% profit after 18 bars (~4.5 hours)
     stale_min_profit: float = 0.01  # Minimum profit to avoid stale exit
     retrace_trigger_pct: float = 0.03  # Start tracking after 3% profit
     retrace_exit_pct: float = 0.05  # Exit if price retraces 5% from peak
@@ -303,12 +305,12 @@ class SignalEngine:
         wae_trend, wae_explosion = self._calc_wae(close)
         atr_series = self._calc_atr(high, low, close, c.atr_period)
         
-        # Use CLOSED candle for signal (no repaint)
-        idx = -2
+        # Use CURRENT candle for signal (matches backtest behavior)
+        idx = -1
         
         # Get values
-        curr_close = close.iloc[idx]          # Closed candle price (for signal logic)
-        live_price = close.iloc[-1]           # Live current price (for display)
+        curr_close = close.iloc[idx]          # Current candle price
+        live_price = close.iloc[-1]           # Same as curr_close now
         
         curr_t3 = t3.iloc[idx]
         curr_adx = adx.iloc[idx]
@@ -402,6 +404,13 @@ class SignalEngine:
         # LONG filter: ATR ratio < 1.8 (avoid high volatility entries, was 1.5)
         atr_avg_50 = atr_series.rolling(50).mean().iloc[idx]
         long_atr_ok = (curr_atr / atr_avg_50) < 1.8 if (not pd.isna(atr_avg_50) and atr_avg_50 > 0) else True
+
+        # Volume & ATR log
+        vol_ratio = curr_vol / vol_avg if vol_avg > 0 else 0
+        atr_ratio = curr_atr / atr_avg_50 if atr_avg_50 > 0 else 0
+        vol_status = "✅" if long_vol_ok else "❌"
+        atr_status = "✅" if long_atr_ok else "❌"
+        logger.info(f"📈 FILTERS | Vol: {vol_ratio:.2f}x ({vol_status} need 1.5x) | ATR: {atr_ratio:.2f} ({atr_status} need <1.8)")
 
         # LONG: All layers + volume + ATR ratio filters (4H neutral OK, only bearish blocks)
         if trend_up and wae_green and wae_exploding and adx_strong and h1_trend_up and (not h4_trend_down) and di_bullish and long_vol_ok and long_atr_ok:

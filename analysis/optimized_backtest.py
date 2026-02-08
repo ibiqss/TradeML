@@ -76,6 +76,9 @@ class OptimizedBacktest(RealisticBacktest):
                  # --- Exit optimization params ---
                  early_bars=4,
                  early_pnl_threshold=-1.0,
+                 max_risk_cap=0.20,  # Max % of capital at risk per trade
+                 loss_streak_trades=5,  # Son N trade kontrolü
+                 loss_streak_pnl_pct=-22,  # Toplam PnL threshold (% olarak)
                  retrace_trigger=3.0,
                  retrace_exit_pct=5.0,
                  breakeven_trigger=4.0,
@@ -121,6 +124,9 @@ class OptimizedBacktest(RealisticBacktest):
         self.stale_min_profit = stale_min_profit
         self.early_bars = early_bars
         self.early_pnl_threshold = early_pnl_threshold
+        self.max_risk_cap = max_risk_cap
+        self.loss_streak_trades = loss_streak_trades
+        self.loss_streak_pnl_pct = loss_streak_pnl_pct
         self.retrace_trigger = retrace_trigger
         self.retrace_exit_pct = retrace_exit_pct
         self.breakeven_trigger = breakeven_trigger
@@ -252,6 +258,14 @@ class OptimizedBacktest(RealisticBacktest):
 
                 # Entry price = NEXT bar open
                 entry_price = bar['open']
+
+                # LOSS STREAK CHECK - son N trade'in PnL'si çok kötüyse entry yapma
+                loss_streak_ok = True
+                if self.loss_streak_trades > 0 and len(self.trades) >= self.loss_streak_trades:
+                    recent_trades = self.trades[-self.loss_streak_trades:]
+                    recent_pnl_pct = sum(t.get('pnl_pct', 0) for t in recent_trades)
+                    if recent_pnl_pct < self.loss_streak_pnl_pct:
+                        loss_streak_ok = False
 
                 # ============ LONG ENTRY (with optimization filters) ============
                 if self.enable_longs:
@@ -515,10 +529,10 @@ OPTIMIZATION_PRESETS = {
         "rsi_long_max": 100, "rsi_short_min": 0, "rsi_short_max": 100,
         "volume_mult_long": 1.0, "volume_mult_short": 0,
         "wae_strength_mult": 1.0, "enable_longs": True,
-        "partial_close_pct": 2.0, "max_bars": 56,
+        "partial_close_pct": 2.0, "max_bars": 20,
         "min_consecutive_red": 1, "min_consecutive_green": 0,
         "atr_spike_max": 0, "atr_ratio_max_long": 1.5, "adx_slope_max_short": 0,
-        "risk_per_trade": 0.20, "stale_timeout_bars": 18, "stale_min_profit": 0.01,
+        "risk_per_trade": 0.2, "stale_timeout_bars": 18, "stale_min_profit": 0.01,
     },
     
     # Entry Grid #8 (adx=30, DD=%21.4, tüm periodlar pozitif) + Exit optimized
@@ -528,10 +542,10 @@ OPTIMIZATION_PRESETS = {
         "rsi_long_max": 100, "rsi_short_min": 0, "rsi_short_max": 100,
         "volume_mult_long": 1.5, "volume_mult_short": 0,
         "wae_strength_mult": 0.9, "enable_longs": True,
-        "partial_close_pct": 2.0, "max_bars": 56,
+        "partial_close_pct": 2.0, "max_bars": 20,
         "min_consecutive_red": 0, "min_consecutive_green": 0,
         "atr_spike_max": 0, "atr_ratio_max_long": 1.8, "adx_slope_max_short": 0,
-        "risk_per_trade": 0.20, "stale_timeout_bars": 18, "stale_min_profit": 0.01,
+        "risk_per_trade": 0.2,"stale_timeout_bars": 18, "stale_min_profit": 0.01,
         "partial_size": 0.6, "breakeven_trigger": 3.0,
     },
 
@@ -545,8 +559,52 @@ OPTIMIZATION_PRESETS = {
         "partial_close_pct": 2.2, "max_bars": 48,
         "min_consecutive_red": 1, "min_consecutive_green": 0,
         "atr_spike_max": 0, "atr_ratio_max_long": 1.5, "adx_slope_max_short": 0,
-        "risk_per_trade": 0.12, "stale_timeout_bars": 12, "stale_min_profit": 0.01,
+        "risk_per_trade": 0.2, "stale_timeout_bars": 12, "stale_min_profit": 0.01,
     },
+
+    "J1_entry_deneme": {
+        "adx_threshold_long": 20, "adx_threshold_short": 20,
+        "sl_atr_mult": 3.5, "tp_atr_mult": 2.8,
+        "rsi_long_max": 100, "rsi_short_min": 0, "rsi_short_max": 100,
+        "volume_mult_long": 1.5, "volume_mult_short": 0,
+        "wae_strength_mult": 0.9, "enable_longs": True,
+        "partial_close_pct": 2.0, "max_bars": 56,
+        "min_consecutive_red": 0, "min_consecutive_green": 0,
+        "atr_spike_max": 0, "atr_ratio_max_long": 1.8, "adx_slope_max_short": 0,
+        "risk_per_trade": 0.2,"stale_timeout_bars": 18, "stale_min_profit": 0.01,
+        "partial_size": 0.6, "breakeven_trigger": 3.0,
+    },
+
+    "J2_entry_optimize": {
+        "adx_threshold_long": 15, "adx_threshold_short": 15,
+        "sl_atr_mult": 3.5, "tp_atr_mult": 2.8,
+        "rsi_long_max": 100, "rsi_short_min": 0, "rsi_short_max": 100,
+        "volume_mult_long": 1.5, "volume_mult_short": 0,
+        "wae_strength_mult": 0.9, "enable_longs": True,
+        "partial_close_pct": 2.0, "max_bars": 20,
+        "min_consecutive_red": 0, "min_consecutive_green": 0,
+        "atr_spike_max": 0, "atr_ratio_max_long": 1.8, "adx_slope_max_short": 0,
+        "risk_per_trade": 0.2,"stale_timeout_bars": 18, "stale_min_profit": 0.01,
+        "partial_size": 0.6, "breakeven_trigger": 3.0,
+        "early_pnl_threshold": -0.9,     
+    }, 
+
+    "J2_entry_optimizenin_optimizesi": {
+        "adx_threshold_long": 15, "adx_threshold_short": 15,
+        "sl_atr_mult": 3.5, "tp_atr_mult": 2.8,
+        "rsi_long_max": 100, "rsi_short_min": 0, "rsi_short_max": 100,
+        "volume_mult_long": 1.5, "volume_mult_short": 0,
+        "wae_strength_mult": 0.9, "enable_longs": True,
+        "partial_close_pct": 2.0, "max_bars": 20,
+        "min_consecutive_red": 0, "min_consecutive_green": 0,
+        "atr_spike_max": 0, "atr_ratio_max_long": 1.8, "adx_slope_max_short": 0,
+        "risk_per_trade": 0.2,"stale_timeout_bars": 18, "stale_min_profit": 0.01,
+        "partial_size": 0.6, "breakeven_trigger": 3.0,
+        "early_bars": 6,
+        "early_pnl_threshold": -1.30
+    }, 
+
+
 }
 
 
@@ -697,15 +755,18 @@ def print_comparison_table(results):
 
 # =============================================================================
 # MAIN
-# =============================================================================
 if __name__ == "__main__":
     import os
+    import sys
     from collections import Counter
 
+    # Check for BTC argument
+    symbol = 'BTC' if len(sys.argv) > 1 and sys.argv[1].upper() == 'BTC' else 'SOL'
+    
     # Try multiple data paths
     data_paths = [
-        'data/historical/SOLUSDT_15m.csv',
-        'C:/Users/ibiş/Desktop/TradeBOTU/data/historical/SOLUSDT_15m.csv',
+        f'data/historical/{symbol}USDT_15m.csv',
+        f'C:/Users/ibiş/Desktop/TradeBOTU/data/historical/{symbol}USDT_15m.csv',
     ]
 
     df_15m = None
@@ -719,7 +780,7 @@ if __name__ == "__main__":
             break
 
     if df_15m is None:
-        print("ERROR: SOLUSDT_15m.csv not found!")
+        print(f"ERROR: {symbol}USDT_15m.csv not found!")
         sys.exit(1)
 
     # =========================================================================
@@ -806,11 +867,21 @@ if __name__ == "__main__":
         subset = [t for t in losses if t['reason'] == r]
         print(f"  {r}: {c} trades, ${sum(t['pnl'] for t in subset):.2f}")
 
-    # Export losses to CSV
-    with open('analysis/i_data_driven_losses.csv', 'w') as f:
-        f.write("entry_time,side,entry_price,exit_price,pnl,reason\n")
+    # Export ALL trades to CSV (not just losses)
+    all_trades_file = f'analysis/all_trades_{best_preset}.csv'
+    with open(all_trades_file, 'w') as f:
+        # Header with all trade info
+        f.write("entry_time,exit_time,side,entry_price,exit_price,size,pnl,pnl_pct,reason,capital_after\n")
+        for t in sorted(trades, key=lambda x: x['entry_time']):
+            f.write(f"{t['entry_time']},{t['exit_time']},{t['side']},{t['entry_price']:.4f},{t['exit_price']:.4f},{t['size']:.4f},{t['pnl']:.2f},{t['pnl_pct']:.2f}%,{t['reason']},{t['capital_after']:.2f}\n")
+    print(f"\n✅ Exported ALL {len(trades)} trades to: {all_trades_file}")
+
+    # Also keep losses export (with preset name and more details)
+    losses_file = f'analysis/losses_{best_preset}.csv'
+    with open(losses_file, 'w') as f:
+        f.write("entry_time,exit_time,side,entry_price,exit_price,size,pnl,pnl_pct,reason,capital_after\n")
         for t in sorted(losses, key=lambda x: x['pnl']):
-            f.write(f"{t['entry_time']},{t['side']},{t['entry_price']:.2f},{t['exit_price']:.2f},{t['pnl']:.2f},{t['reason']}\n")
-    print(f"\nExported losses to: analysis/i_data_driven_losses.csv")
+            f.write(f"{t['entry_time']},{t['exit_time']},{t['side']},{t['entry_price']:.4f},{t['exit_price']:.4f},{t['size']:.4f},{t['pnl']:.2f},{t['pnl_pct']:.2f}%,{t['reason']},{t['capital_after']:.2f}\n")
+    print(f"Exported {len(losses)} losses to: {losses_file}")
 
 
