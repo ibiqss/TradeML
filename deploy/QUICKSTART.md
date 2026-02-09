@@ -20,7 +20,7 @@ scp -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" "c:\Users\ibiş\Deskt
 ### 2️⃣ Bot'u Başlat (tmux)
 ```powershell
 ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 "tmux kill-session -t bot 2>/dev/null; tmux new-session -d -s bot 'cd ~/live_trading && python3 live_botv2.py'; sleep 8; tmux capture-pane -pt bot | tail -25"
-```
+``` 
 
 ### 3️⃣ Bot Durumunu Kontrol Et
 ```powershell

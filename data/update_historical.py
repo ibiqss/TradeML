@@ -18,7 +18,7 @@ logging.basicConfig(level=logging.INFO, format='%(message)s')
 logger = logging.getLogger(__name__)
 
 
-def update_solusdt_15m(days: int = 360):
+def update_solusdt_15m(days: int = 90):
     """
     SOLUSDT 15m verilerini Binance Futures'tan çeker.
     
@@ -91,4 +91,4 @@ def update_solusdt_15m(days: int = 360):
 
 
 if __name__ == "__main__":
-    update_solusdt_15m(days=360)
+    update_solusdt_15m(days=90)
