@@ -134,6 +134,7 @@ class OptimizedBacktest(RealisticBacktest):
         self.trail_start = trail_start
         self.trail_mult_low = trail_mult_low
         self.trail_mult_mid = trail_mult_mid
+        self.trail_mult_mid = trail_mult_mid
         self.trail_mult_high = trail_mult_high
 
     def run(self, df_15m):
@@ -203,7 +204,7 @@ class OptimizedBacktest(RealisticBacktest):
             # Check entry (only if no position)
             if self.position is None:
                 idx = i - 1  # CLOSED candle (no look-ahead)
-                if idx < 50:
+                if idx < 50: # This check is redundant if i < 60 is already handled
                     continue
 
                 adx = adx_15m.iloc[idx]
@@ -271,8 +272,13 @@ class OptimizedBacktest(RealisticBacktest):
                 if self.enable_longs:
                     adx_long_ok = adx >= self.adx_threshold_long
                     rsi_ok = rsi < self.rsi_long_max
-                    vol_ok = (vol > vol_avg * self.volume_mult_long) if (self.volume_mult_long > 0 and not pd.isna(vol_avg)) else True
-
+                    # Volume Filter: Must be higher than average
+                    is_green_candle = (bar['close'] > bar['open'])
+                    long_vol_ok = (vol > vol_avg * self.volume_mult_long) if (self.volume_mult_long > 0 and not pd.isna(vol_avg)) else True
+                    
+                    # Exact Server Logic: Entry matches Color AND Volume
+                    vol_ok = long_vol_ok and is_green_candle
+                    
                     # ATR ratio filter for LONG (avoid high volatility entries)
                     atr_long_ok = True
                     if self.atr_ratio_max_long > 0:
@@ -317,8 +323,14 @@ class OptimizedBacktest(RealisticBacktest):
                     adx_short_ok = adx >= self.adx_threshold_short
                     rsi_short_ok = (rsi > self.rsi_short_min) if self.rsi_short_min > 0 else True
                     rsi_short_not_high = (rsi < self.rsi_short_max) if self.rsi_short_max < 100 else True
-                    vol_short_ok = (vol > vol_avg * self.volume_mult_short) if (self.volume_mult_short > 0 and not pd.isna(vol_avg)) else True
-
+                    
+                    # Volume Filter: Must be higher than average
+                    is_red_candle = (bar['close'] < bar['open'])
+                    short_vol_ok = (vol > vol_avg * self.volume_mult_short) if (self.volume_mult_short > 0 and not pd.isna(vol_avg)) else True
+                    
+                    # Exact Server Logic: Entry matches Color AND Volume
+                    vol_short_final_ok = short_vol_ok and is_red_candle
+                    
                     # Consecutive red candles filter (momentum confirmation)
                     cons_red_ok = True
                     if self.min_consecutive_red > 0:
@@ -357,7 +369,7 @@ class OptimizedBacktest(RealisticBacktest):
 
                     if (trend_down and wae_bearish and wae_exploding and adx_short_ok
                         and h1_bearish and (not h4_bullish) and di_bearish
-                        and rsi_short_ok and rsi_short_not_high and vol_short_ok
+                        and rsi_short_ok and rsi_short_not_high and vol_short_final_ok
                         and cons_red_ok and atr_spike_ok and adx_slope_ok
                         and rsi_oversold_ok and atr_short_ok
                         and di_spread_ok and adx_not_exhausted and composite_ok):
@@ -380,6 +392,7 @@ class OptimizedBacktest(RealisticBacktest):
 
         return self._calculate_results()
 
+    
     def _check_exit(self, bar, ts):
         """Override with configurable max_bars and partial_close_pct"""
         pos = self.position
@@ -522,78 +535,13 @@ OPTIMIZATION_PRESETS = {
     # Walk-Forward Validated, Consistent=Y
     # ══════════════════════════════════════════════════════════════════════════
     
-    # #1: +1424% PnL, 64.1% WR, 33.8% DD, PF=1.69
-    "J1_best": {
-        "adx_threshold_long": 35, "adx_threshold_short": 35,
-        "sl_atr_mult": 3.5, "tp_atr_mult": 2.8,
-        "rsi_long_max": 100, "rsi_short_min": 0, "rsi_short_max": 100,
-        "volume_mult_long": 1.0, "volume_mult_short": 0,
-        "wae_strength_mult": 1.0, "enable_longs": True,
-        "partial_close_pct": 2.0, "max_bars": 20,
-        "min_consecutive_red": 1, "min_consecutive_green": 0,
-        "atr_spike_max": 0, "atr_ratio_max_long": 1.5, "adx_slope_max_short": 0,
-        "risk_per_trade": 0.2, "stale_timeout_bars": 18, "stale_min_profit": 0.01,
-    },
     
-    # Entry Grid #8 (adx=30, DD=%21.4, tüm periodlar pozitif) + Exit optimized
-    "J1_entry_optimized": {
-        "adx_threshold_long": 30, "adx_threshold_short": 30,
-        "sl_atr_mult": 3.5, "tp_atr_mult": 2.8,
-        "rsi_long_max": 100, "rsi_short_min": 0, "rsi_short_max": 100,
-        "volume_mult_long": 1.5, "volume_mult_short": 0,
-        "wae_strength_mult": 0.9, "enable_longs": True,
-        "partial_close_pct": 2.0, "max_bars": 20,
-        "min_consecutive_red": 0, "min_consecutive_green": 0,
-        "atr_spike_max": 0, "atr_ratio_max_long": 1.8, "adx_slope_max_short": 0,
-        "risk_per_trade": 0.2,"stale_timeout_bars": 18, "stale_min_profit": 0.01,
-        "partial_size": 0.6, "breakeven_trigger": 3.0,
-    },
-
-    # ── ESKİ REFERANS ──
-    "I_combo_old": {
-        "adx_threshold_long": 35, "adx_threshold_short": 35,
-        "sl_atr_mult": 3.5, "tp_atr_mult": 3.0,
-        "rsi_long_max": 100, "rsi_short_min": 0, "rsi_short_max": 100,
-        "volume_mult_long": 1.0, "volume_mult_short": 0,
-        "wae_strength_mult": 1.0, "enable_longs": True,
-        "partial_close_pct": 2.2, "max_bars": 48,
-        "min_consecutive_red": 1, "min_consecutive_green": 0,
-        "atr_spike_max": 0, "atr_ratio_max_long": 1.5, "adx_slope_max_short": 0,
-        "risk_per_trade": 0.2, "stale_timeout_bars": 12, "stale_min_profit": 0.01,
-    },
-
-    "J1_entry_deneme": {
-        "adx_threshold_long": 20, "adx_threshold_short": 20,
-        "sl_atr_mult": 3.5, "tp_atr_mult": 2.8,
-        "rsi_long_max": 100, "rsi_short_min": 0, "rsi_short_max": 100,
-        "volume_mult_long": 1.5, "volume_mult_short": 0,
-        "wae_strength_mult": 0.9, "enable_longs": True,
-        "partial_close_pct": 2.0, "max_bars": 56,
-        "min_consecutive_red": 0, "min_consecutive_green": 0,
-        "atr_spike_max": 0, "atr_ratio_max_long": 1.8, "adx_slope_max_short": 0,
-        "risk_per_trade": 0.2,"stale_timeout_bars": 18, "stale_min_profit": 0.01,
-        "partial_size": 0.6, "breakeven_trigger": 3.0,
-    },
-
-    "J2_entry_optimize": {
-        "adx_threshold_long": 15, "adx_threshold_short": 15,
-        "sl_atr_mult": 3.5, "tp_atr_mult": 2.8,
-        "rsi_long_max": 100, "rsi_short_min": 0, "rsi_short_max": 100,
-        "volume_mult_long": 1.5, "volume_mult_short": 0,
-        "wae_strength_mult": 0.9, "enable_longs": True,
-        "partial_close_pct": 2.0, "max_bars": 20,
-        "min_consecutive_red": 0, "min_consecutive_green": 0,
-        "atr_spike_max": 0, "atr_ratio_max_long": 1.8, "adx_slope_max_short": 0,
-        "risk_per_trade": 0.2,"stale_timeout_bars": 18, "stale_min_profit": 0.01,
-        "partial_size": 0.6, "breakeven_trigger": 3.0,
-        "early_pnl_threshold": -0.9,     
-    }, 
 
     "J2_entry_optimizenin_optimizesi": {
         "adx_threshold_long": 15, "adx_threshold_short": 15,
         "sl_atr_mult": 3.5, "tp_atr_mult": 2.8,
         "rsi_long_max": 100, "rsi_short_min": 0, "rsi_short_max": 100,
-        "volume_mult_long": 1.5, "volume_mult_short": 0,
+        "volume_mult_long": 1.0, "volume_mult_short": 0.5,
         "wae_strength_mult": 0.9, "enable_longs": True,
         "partial_close_pct": 2.0, "max_bars": 20,
         "min_consecutive_red": 0, "min_consecutive_green": 0,
@@ -601,7 +549,7 @@ OPTIMIZATION_PRESETS = {
         "risk_per_trade": 0.2,"stale_timeout_bars": 18, "stale_min_profit": 0.01,
         "partial_size": 0.6, "breakeven_trigger": 3.0,
         "early_bars": 6,
-        "early_pnl_threshold": -1.30
+        "early_pnl_threshold": -1.3
     }, 
 
 
@@ -880,8 +828,6 @@ if __name__ == "__main__":
     losses_file = f'analysis/losses_{best_preset}.csv'
     with open(losses_file, 'w') as f:
         f.write("entry_time,exit_time,side,entry_price,exit_price,size,pnl,pnl_pct,reason,capital_after\n")
-        for t in sorted(losses, key=lambda x: x['pnl']):
+        for t in sorted(losses, key=lambda x: x['entry_time']):
             f.write(f"{t['entry_time']},{t['exit_time']},{t['side']},{t['entry_price']:.4f},{t['exit_price']:.4f},{t['size']:.4f},{t['pnl']:.2f},{t['pnl_pct']:.2f}%,{t['reason']},{t['capital_after']:.2f}\n")
     print(f"Exported {len(losses)} losses to: {losses_file}")
-
-

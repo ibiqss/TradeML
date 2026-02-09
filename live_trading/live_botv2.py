@@ -73,7 +73,13 @@ class BotConfig:
     profit_protection_pct: float = 0.09  # Auto-close at +9% profit
     
     # J2_ENTRY_OPTIMIZENIN_OPTIMIZESI (backtest: +694,835% PnL, 63.9% WR, 22.6% DD)
-    # entry: adx=15, vol=1.5, wae=0.9, atr_ratio=1.8, cons_red=0
+    # J2_ENTRY_OPTIMIZENIN_OPTIMIZESI (backtest: +5,966,797% PnL)
+    # entry: adx=15, vol_long=1.0, vol_short=0.5, wae=0.9, atr_ratio=1.8, cons_red=0
+    volume_mult_long: float = 1.0   # UPDATED: Matches 5.9M% backtest (was 1.5)
+    volume_mult_short: float = 0.5  # Matches server/backtest
+    wae_strength_mult: float = 0.9
+    atr_ratio_max_long: float = 1.8
+    atr_ratio_max_short: float = 1.8
     
     # Dynamic Position Management (J2 OPTIMIZED)
     adx_exit_threshold: float = 12.0  # Exit when trend weakens
@@ -399,28 +405,49 @@ class SignalEngine:
         # LONG filter: Volume > avg(20) * 1.5 (momentum confirmation, was 1.0)
         vol_avg = volume.rolling(20).mean().iloc[idx]
         curr_vol = volume.iloc[idx]
-        long_vol_ok = curr_vol > (vol_avg * 1.5) if not pd.isna(vol_avg) else True
-
-        # LONG filter: ATR ratio < 1.8 (avoid high volatility entries, was 1.5)
-        atr_avg_50 = atr_series.rolling(50).mean().iloc[idx]
+        
+        # LONG filter: Volume > avg(20) * volume_mult_long
+        vol_avg = volume.rolling(20).mean().iloc[idx]
+        curr_vol = volume.iloc[idx]
+        
+        # --- LONG FILTERS ---
+        is_green_candle = df['close'].iloc[idx] > df['open'].iloc[idx]
+        # Use Config Variable (default 1.0 if missing, but we added it)
+        vol_mult_long = getattr(c, 'volume_mult_long', 1.0)
+        long_vol_ok = (curr_vol > (vol_avg * vol_mult_long)) if not pd.isna(vol_avg) else True
         long_atr_ok = (curr_atr / atr_avg_50) < 1.8 if (not pd.isna(atr_avg_50) and atr_avg_50 > 0) else True
+        
+        # Combine: Volume OK + Green Candle
+        long_entry_ok = long_vol_ok and is_green_candle
+
+        # --- SHORT FILTERS ---
+        is_red_candle = df['close'].iloc[idx] < df['open'].iloc[idx]
+        # Short volume mult from server (0.5)
+        # Note: If config doesn't have it, default to 0.5 as per server logic
+        vol_mult_short = getattr(c, 'volume_mult_short', 0.5)
+        short_vol_ok = (curr_vol > (vol_avg * vol_mult_short)) if (vol_mult_short > 0 and not pd.isna(vol_avg)) else True
+        atr_ratio_max_short = getattr(c, 'atr_ratio_max_short', 1.8)
+        short_atr_ok = (curr_atr / atr_avg_50) < atr_ratio_max_short if (not pd.isna(atr_avg_50) and atr_avg_50 > 0) else True
+        
+        # Combine: Volume OK + Red Candle
+        short_entry_ok = short_vol_ok and is_red_candle
 
         # Volume & ATR log
         vol_ratio = curr_vol / vol_avg if vol_avg > 0 else 0
         atr_ratio = curr_atr / atr_avg_50 if atr_avg_50 > 0 else 0
-        vol_status = "✅" if long_vol_ok else "❌"
-        atr_status = "✅" if long_atr_ok else "❌"
-        logger.info(f"📈 FILTERS | Vol: {vol_ratio:.2f}x ({vol_status} need 1.5x) | ATR: {atr_ratio:.2f} ({atr_status} need <1.8)")
+        
+        logger.info(f"📈 LONG FILTERS | Vol: {vol_ratio:.2f}x ({'✅' if long_vol_ok else '❌'}) Green:{'✅' if is_green_candle else '❌'} | ATR: {atr_ratio:.2f} ({'✅' if long_atr_ok else '❌'})")
+        logger.info(f"� SHORT FILTERS | Vol: {vol_ratio:.2f}x ({'✅' if short_vol_ok else '❌'}) Red:{'✅' if is_red_candle else '❌'} | ATR: {atr_ratio:.2f} ({'✅' if short_atr_ok else '❌'})")
 
         # LONG: All layers + volume + ATR ratio filters (4H neutral OK, only bearish blocks)
-        if trend_up and wae_green and wae_exploding and adx_strong and h1_trend_up and (not h4_trend_down) and di_bullish and long_vol_ok and long_atr_ok:
+        if trend_up and wae_green and wae_exploding and adx_strong and h1_trend_up and (not h4_trend_down) and di_bullish and long_entry_ok and long_atr_ok:
             signal = Signal.LONG
-            logger.info(f"📈 LONG SIGNAL | T3↑ + WAE💥 + ADX{curr_adx:.0f} + 1H↑ + 4H✓ + DI↑ + Vol✓ + ATR✓")
+            logger.info(f"📈 LONG SIGNAL | T3↑ + WAE💥 + ADX{curr_adx:.0f} + 1H↑ + 4H✓ + DI↑ + Vol✓ + ATR✓ + GreenCandle✓")
 
         # SHORT: All layers (4H neutral OK, only bullish blocks)
-        elif trend_down and wae_red and wae_exploding and adx_strong and h1_trend_down and (not h4_trend_up) and di_bearish:
+        elif trend_down and wae_red and wae_exploding and adx_strong and h1_trend_down and (not h4_trend_up) and di_bearish and short_entry_ok and short_atr_ok:
             signal = Signal.SHORT
-            logger.info(f"📉 SHORT SIGNAL | T3↓ + WAE💥 + ADX{curr_adx:.0f} + 1H↓ + 4H✓ + DI↓")
+            logger.info(f"📉 SHORT SIGNAL | T3↓ + WAE💥 + ADX{curr_adx:.0f} + 1H↓ + 4H✓ + DI↓ + Vol✓ + ATR✓ + RedCandle✓")
         
         if signal == Signal.NONE:
             # Detailed logging for debugging
@@ -433,8 +460,15 @@ class SignalEngine:
                 reasons.append("15m↑ but 1H↓")
             if trend_down and not h1_trend_down:
                 reasons.append("15m↓ but 1H↑")
-            if trend_up and not long_vol_ok:
-                reasons.append("LONG vol low")
+            
+            # Revised reasons for new logic
+            if trend_up and not long_entry_ok:
+                if not is_green_candle: reasons.append("LONG: Red candle 📉")
+                else: reasons.append("LONG: Low Vol")
+            if trend_down and not short_entry_ok:
+                if not is_red_candle: reasons.append("SHORT: Green candle 📈")
+                else: reasons.append("SHORT: Low Vol")
+
             if trend_up and not long_atr_ok:
                 reasons.append("LONG ATR ratio high")
             logger.debug(f"❌ NO SIGNAL | {', '.join(reasons) if reasons else 'No trend'}")
