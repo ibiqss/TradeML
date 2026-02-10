@@ -1,0 +1,38 @@
+{
+    "timestamp": "2026-02-11T02:07:47.967290",
+    "best_params": {
+        "adx_threshold_long": 11,
+        "adx_threshold_short": 37.6991,
+        "sl_atr_mult": 2.1671,
+        "tp_atr_mult": 1.0,
+        "wae_strength_mult": 0.5,
+        "volume_mult_long": 1.6983,
+        "volume_mult_short": 0.5668,
+        "partial_close_pct": 1.296,
+        "max_bars": 21,
+        "rsi_long_max": 97.4668,
+        "rsi_short_min": 0.9365,
+        "rsi_short_max": 60.2869,
+        "enable_longs": 1,
+        "min_consecutive_red": 0,
+        "min_consecutive_green": 3,
+        "atr_spike_max": 3.0,
+        "atr_ratio_max_long": 3.0,
+        "adx_slope_max_short": 10.0,
+        "risk_per_trade": 0.2112,
+        "stale_timeout_bars": 2,
+        "stale_min_profit": 0.0034,
+        "partial_size": 1.0,
+        "breakeven_trigger": 2.9278,
+        "early_bars": 4,
+        "early_pnl_threshold": -5.0
+    },
+    "metrics": {
+        "total_pnl_pct": 14211.330555374945,
+        "win_rate": 68.25396825396825,
+        "max_drawdown": 6.683867029592265,
+        "total_trades": 189,
+        "sharpe_ratio": 15.45904020570072,
+        "profit_factor": 11.99580124188438
+    }
+}

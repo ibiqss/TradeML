@@ -1,71 +1,100 @@
 # TradeBOTU - Project Guide
 
 ## Project Overview
-Binance Futures üzerinde SOL/USDT scalping botu. WAE + T3 + ADX stratejisi, 15m timeframe, 10x kaldıraç.
+Binance Futures üzerinde SOL/USDT scalping botu. WAE + T3 + ADX + DI stratejisi, 15m timeframe, 10x kaldıraç.
+Multi-timeframe (15m + 1H + 4H) analiz ile trend filtresi. Genetic algorithm ile parametre optimizasyonu.
 
-**I_COMBO Backtest Sonuçları:** +9001% PnL, %61.8 win rate, 204 trade (89 gün)
+**En İyi Backtest (GENETIC_V2):** +14,211% PnL | %68.3 win rate | 189 trade | %6.7 max DD | 15.46 Sharpe (89 gün, compound growth)
 
 ## Tech Stack
 - Python 3.12, CCXT, Pandas, NumPy
 - Telegram Bot API (alerts/commands)
+- Multiprocessing (16 core genetic optimizer)
 
 ## Project Structure
 ```
 TradeBOTU/
 ├── analysis/
-│   └── optimized_backtest.py   # A/B test & optimization
+│   ├── optimized_backtest.py      # Standalone backtest engine + presets
+│   ├── genetic_optimizer.py       # 16-core parallel genetic optimizer
+│   └── optimization_results.json  # Latest optimizer output
 ├── config/
 │   ├── settings.yaml
 │   ├── risk.yaml
 │   └── exchanges.yaml
 ├── data/
-│   ├── historical/
-│   │   └── SOLUSDT_15m.csv
-│   └── update_historical.py    # Binance data fetcher
+│   └── historical/
+│       └── SOLUSDT_15m.csv        # 89 gün, 8640 bar
+├── deploy/
+│   ├── QUICKSTART.md
+│   ├── setup.sh
+│   └── update.sh
 ├── live_trading/
-│   └── live_botv2.py           # Ana trading bot
-├── logs/                       # Daily log files
-├── start_bot.py                # Entry point
-└── requirements.txt
+│   └── live_botv2.py              # Ana trading bot
+├── logs/                          # Daily log files
+├── requirements.txt
+├── CLAUDE.md                      # Bu dosya
+└── README.md
 ```
 
 ## Commands
 ```bash
-# Bot çalıştırma
-python start_bot.py --live
+# Backtest çalıştır (preset karşılaştırma)
+python analysis/optimized_backtest.py
+
+# Genetic optimizer (hızlı test)
+python analysis/genetic_optimizer.py --pop 10 --gen 5
+
+# Genetic optimizer (full run, ~1 saat)
+python analysis/genetic_optimizer.py --pop 100 --gen 150
 
 # Historical data güncelle
 python data/update_historical.py
 
-# Backtest çalıştır
-python analysis/optimized_backtest.py
+# Bot çalıştırma (live)
+python live_trading/live_botv2.py
 ```
 
-## Strategy: WAE + T3 + ADX (6-layer)
+## Strategy: WAE + T3 + ADX (7-layer)
 1. T3 Direction (Close vs T3 MA)
-2. WAE Explosion (histogram + explosion line)
-3. ADX Strength (>= 35)
-4. DI Direction (+DI vs -DI)
-5. 1H Trend Filter
-6. 4H Trend Filter
+2. WAE Explosion (histogram + explosion line × wae_strength_mult)
+3. ADX Strength (configurable threshold per side)
+4. DI Direction (+DI vs -DI) + DI spread filter
+5. 1H Trend Filter (1H close vs 1H T3)
+6. 4H Trend Filter (4H close vs 4H T3) — veto only
+7. Volume + Candle Color confirmation
 
-## I_COMBO Parameters (Optimized)
+## GENETIC_V2 Parameters (Optimized, 2026-02-11)
 ```python
-risk_per_trade = 0.12       # %12 risk
-stale_timeout_bars = 12     # 3 saat stale timeout
-max_bars_in_trade = 48      # 12 saat max tutma
-sl_atr_mult = 3.5           # SL mesafesi
-tp_atr_mult = 3.0           # TP mesafesi
-adx_threshold = 35          # Min ADX
+adx_threshold_long = 11          # LONG ADX minimum
+adx_threshold_short = 37.70      # SHORT ADX minimum  
+sl_atr_mult = 2.17               # SL mesafesi (ATR çarpanı)
+tp_atr_mult = 1.0                # TP mesafesi (ATR çarpanı)
+risk_per_trade = 0.21            # %21 risk per trade
+stale_timeout_bars = 2           # Hızlı stale exit
+breakeven_trigger = 2.93         # BE trigger (% PnL)
+partial_close_pct = 1.30         # Partial close trigger (% PnL)
+partial_size = 1.0               # %100 partial (full close at trigger)
+wae_strength_mult = 0.5          # WAE sensitivity (düşük = daha hassas)
+min_consecutive_green = 3        # LONG için 3 ardışık yeşil mum
 ```
 
-## Risk Management
-- Stop Loss: 3.5 × ATR
-- Take Profit: 3.0 × ATR
-- Stale Exit: 12 bar sonra <%1 kar = çık
-- Max Time: 48 bar (~12 saat)
-- Daily loss limit: %10
-- 3 ardışık kayıp = 24h pause
+## Exit Management
+- **SL:** ATR × 2.17 (market order, slippage var)
+- **TP:** ATR × 1.0 (limit order, slippage yok)
+- **Stale Exit:** 2 bar sonra < %0.34 kâr = çık
+- **Max Time:** 21 bar (~5.25 saat)
+- **Early Exit:** 4 bar altında -5% → çık
+- **Partial Close:** +1.3% → %100 kapat
+- **Breakeven:** +2.93% → SL'yi entry'ye çek
+- **Trailing:** Close-based (look-ahead yok), 3 kademe
+
+## Backtest Engine Notes
+- Trailing stop: `bar['close']` bazlı (look-ahead yok)
+- TP: limit order → slippage uygulanmaz
+- SL/market exits: slippage uygulanır
+- `fixed_size_mode=True` ile compound growth kapatılabilir
+- Partial close PnL trade log'a kaydedilir
 
 ## Configuration
 - `config/settings.yaml` - Trading ayarları

@@ -1,4 +1,4 @@
-# ⚡ Oracle Cloud - Hızlı Deploy
+# ⚡ Oracle Cloud — Hızlı Deploy
 
 ## 🖥️ Sunucu Bilgileri
 ```
@@ -20,14 +20,14 @@ scp -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" "c:\Users\ibiş\Deskt
 ### 2️⃣ Bot'u Başlat (tmux)
 ```powershell
 ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 "tmux kill-session -t bot 2>/dev/null; tmux new-session -d -s bot 'cd ~/live_trading && python3 live_botv2.py'; sleep 8; tmux capture-pane -pt bot | tail -25"
-``` 
+```
 
 ### 3️⃣ Bot Durumunu Kontrol Et
 ```powershell
 ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 "tmux capture-pane -pt bot | tail -30"
+```
 
-
-### 4️⃣ Botu sürekli canlı izleme
+### 4️⃣ Botu Sürekli Canlı İzle
 ```powershell
 ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 -t "tmux attach -t bot"
 ```
@@ -41,21 +41,25 @@ ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 "tm
 
 ## 📊 Aktif Strateji (Şubat 2026)
 
-**Pure 3-Layer + 1H HTF Filter**
+**WAE + T3 + ADX + DI — 7-Layer Multi-Timeframe**
 ```
-LONG:  T3↑ + WAE� + ADX>35 + 1H↑
-SHORT: T3↓ + WAE💥 + ADX>35 + 1H↓
+LONG:  T3↑ + WAE💥×0.5 + ADX>11 + DI+ + 1H↑ + !4H↓ + Green Vol↑ + 3 cons green
+SHORT: T3↓ + WAE💥×0.5 + ADX>37.7 + DI- + 1H↓ + !4H↑ + Red Vol↑
 ```
 
 | Parametre | Değer |
 |-----------|-------|
-| ADX Threshold | 35 |
-| SL | 3.5x ATR |
-| TP | 3.0x ATR |
-| Trailing Start | 3% |
-| Breakeven | 5% |
+| ADX Threshold (L/S) | 11 / 37.70 |
+| SL | 2.17× ATR |
+| TP | 1.0× ATR |
+| Risk per Trade | %21 |
+| Trailing Start | 2% (close-based) |
+| Breakeven | 2.93% |
+| Partial Close | 1.3% → %100 close |
+| Stale Exit | 2 bar < %0.34 kâr |
+| Max Time | 21 bar (~5.25 saat) |
 
-**Backtest Sonucu:** 61.9% Win Rate, +56.9% PnL
+**Backtest (GENETIC_V2):** 68.3% Win Rate | +14,211% PnL | 6.7% DD | 15.46 Sharpe | 189 trades
 
 ---
 
