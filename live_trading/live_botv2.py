@@ -115,7 +115,6 @@ class BotConfig:
     max_daily_trades: int = 5  # Max trades per day (whipsaw protection)
     cooldown_bars: int = 2  # Bars to wait after a loss before new entry
     max_funding_rate: float = 0.001  # Max funding rate (0.1%) — skip if against us
-    heartbeat_interval: int = 1800  # Seconds between heartbeat pings (30 min)
     dry_run: bool = False  # Paper trading mode — no real orders placed
     
     # Polling
@@ -143,9 +142,12 @@ console_handler = logging.StreamHandler()
 console_handler.setLevel(logging.INFO)
 console_handler.setFormatter(logging.Formatter('%(levelname)s: %(message)s'))
 
-# Logger
-logging.basicConfig(level=logging.DEBUG, handlers=[file_handler, console_handler])
+# Logger — use named logger with propagate=False to avoid duplicate output
 logger = logging.getLogger('LiveBotV2')
+logger.setLevel(logging.DEBUG)
+logger.addHandler(file_handler)
+logger.addHandler(console_handler)
+logger.propagate = False
 
 # Trade logger (separate file)
 trade_logger = logging.getLogger('TradeLogV2')
@@ -1051,7 +1053,7 @@ class LiveTradingBot:
     - Bot places entry order + SL/TP orders on Binance
     - Binance executes SL/TP when price hits
     - Bot monitors position status via API
-    - v5.0: Spread check, daily trade limit, cooldown, heartbeat, funding rate
+    - v5.0: Spread check, daily trade limit, cooldown, funding rate
     """
     
     def __init__(
@@ -1082,7 +1084,6 @@ class LiveTradingBot:
         self._last_balance_snapshot = 0.0
         self._last_reset_date = datetime.utcnow().date()
         self._is_entering = False  # v5.0: Duplicate entry protection
-        self._last_heartbeat = datetime.utcnow()  # v5.0: Heartbeat tracking
         self._consecutive_errors = 0  # v5.0: Network reconnection counter
         
         # Stats
@@ -1184,7 +1185,7 @@ class LiveTradingBot:
             f"Symbol: {self.config.symbol}\n"
             f"Min Notional: ${self.config.min_notional}\n"
             f"Strategy: WAE + T3 + ADX (GENETIC_V2)\n"
-            f"Safety: Spread✓ DailyLimit✓ Cooldown✓ Heartbeat✓"
+            f"Safety: Spread✓ DailyLimit✓ Cooldown✓ FundingRate✓"
         )
         
         # Main loop
@@ -1343,12 +1344,6 @@ class LiveTradingBot:
                     else:
                         logger.debug(f"⏳ Waiting for candle close... (polling)")
                 
-                # v5.0: Heartbeat check
-                now = datetime.utcnow()
-                if (now - self._last_heartbeat).total_seconds() >= self.config.heartbeat_interval:
-                    await self._send_heartbeat()
-                    self._last_heartbeat = now
-                
                 await asyncio.sleep(self.config.poll_interval)
                 
             except Exception as e:
@@ -1505,24 +1500,6 @@ class LiveTradingBot:
         except Exception as e:
             logger.debug(f"Funding check skipped: {e}")
             return True
-    
-    async def _send_heartbeat(self):
-        """v5.0: Send periodic heartbeat to Telegram."""
-        pos_status = "📊 In position" if self.position_manager.has_position() else "⏳ Waiting for signal"
-        
-        daily_trades = self.risk_engine.daily_trades
-        max_trades = self.config.max_daily_trades
-        mode_tag = "🟡 DRY-RUN | " if self.config.dry_run else ""
-        
-        self._notify(
-            f"💓 <b>{mode_tag}HEARTBEAT</b>\n"
-            f"━━━━━━━━━━━━━━\n"
-            f"💰 Balance: ${self.balance:.2f}\n"
-            f"📈 ATH: ${self.risk_engine.highest_balance:.2f}\n"
-            f"{pos_status}\n"
-            f"📊 Today: {daily_trades}/{max_trades} trades\n"
-            f"⏰ {datetime.utcnow().strftime('%H:%M UTC')}"
-        )
     
     async def _reconnect_exchange(self):
         """v5.0: Reconnect to exchange after consecutive errors."""
