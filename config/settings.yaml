@@ -1,9 +1,12 @@
-# General Trading Settings
+# General Trading Settings — OPTIMIZED 2026-02-12
 
 trading:
-  initial_capital: 10000.0
+  initial_capital: 100.0
   base_currency: "USDT"
-  default_timeframe: 5m
+  default_timeframe: 15m
+  symbol: "SOL/USDT"
+  leverage: 10
+  dry_run: true  # 🧪 Paper trading mode
   
 # Data Settings
 data:
@@ -17,17 +20,12 @@ logging:
   file_path: "logs/trading.log"
   console_output: true
 
-# Strategy Defaults
-strategies:
-  ma_crossover:
-    fast_period: 10
-    slow_period: 30
-  rsi_strategy:
-    period: 14
-    overbought: 70
-    oversold: 30
-  breakout:
-    lookback_period: 20
+# Strategy — Optimized params from genetic optimizer
+strategy:
+  name: "WAE_T3_ADX_Scalping"
+  version: "v5.1_optimized"
+  # All strategy params are in live_trading/live_botv2.py BotConfig
+  params_source: "analysis/optimization_results.json"
     
 # Dashboard Settings
 dashboard:

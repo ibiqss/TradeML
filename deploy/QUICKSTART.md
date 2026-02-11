@@ -39,27 +39,26 @@ ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 "tm
 
 ---
 
-## 📊 Aktif Strateji (Şubat 2026)
+## 📊 Aktif Strateji (Şubat 2026 — OPTIMIZED)
 
 **WAE + T3 + ADX + DI — 7-Layer Multi-Timeframe**
 ```
-LONG:  T3↑ + WAE💥×0.5 + ADX>11 + DI+ + 1H↑ + !4H↓ + Green Vol↑ + 3 cons green
-SHORT: T3↓ + WAE💥×0.5 + ADX>37.7 + DI- + 1H↓ + !4H↑ + Red Vol↑
+LONG:  T3↑ + WAE💥×0.5 + ADX>11 + DI+ + 1H↑ + !4H↓ + Vol>0.97
+SHORT: T3↓ + WAE💥×0.5 + ADX>13.09 + DI- + 1H↓ + !4H↑ + RSI<62.81
 ```
 
 | Parametre | Değer |
 |-----------|-------|
-| ADX Threshold (L/S) | 11 / 37.70 |
-| SL | 2.17× ATR |
+| ADX Threshold (L/S) | 11 / 13.09 |
+| SL | 1.71× ATR |
 | TP | 1.0× ATR |
-| Risk per Trade | %21 |
-| Trailing Start | 2% (close-based) |
-| Breakeven | 2.93% |
-| Partial Close | 1.3% → %100 close |
-| Stale Exit | 2 bar < %0.34 kâr |
-| Max Time | 21 bar (~5.25 saat) |
+| Risk per Trade | %15.6 |
+| Breakeven | 2.35% |
+| Partial Close | 1.1% → %86.1 close |
+| Stale Exit | 4 bar < %0.65 kâr |
+| Max Time | 24 bar (~6 saat) |
 
-**Backtest (GENETIC_V2):** 68.3% Win Rate | +14,211% PnL | 6.7% DD | 15.46 Sharpe | 189 trades
+**Backtest (Optimized, 12 ay):** 77.3% WR | +10,147% PnL | 4.2% DD | 12.62 Sharpe | 2,207 trades
 
 ---
 

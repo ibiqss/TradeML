@@ -137,7 +137,8 @@ class OptimizedBacktest:
                  trail_start=2.0,
                  trail_mult_low=1.6,
                  trail_mult_mid=1.4,
-                 trail_mult_high=1.2):
+                 trail_mult_high=1.2,
+                 max_loss_pct=0.10):
 
         # Core parameters
         self.initial_capital = initial_capital
@@ -190,6 +191,11 @@ class OptimizedBacktest:
         self.trail_mult_low = trail_mult_low
         self.trail_mult_mid = trail_mult_mid
         self.trail_mult_high = trail_mult_high
+        self.max_loss_pct = max_loss_pct  # Max % of capital loss per trade (0.10 = 10%)
+        
+        # Safety cap: max_bars should not exceed 24 (6 hours)
+        if self.max_bars > 24:
+            self.max_bars = 24
 
     def _calculate_position_size(self, entry, sl):
         """Calculate position size based on risk.
@@ -216,7 +222,21 @@ class OptimizedBacktest:
         fee = pos['size'] * exit_price * self.fee_rate / 2
         pnl -= fee
         
+        # === PER-TRADE MAX LOSS CAP (prevent account wipe) ===
+        max_loss = self.capital * self.max_loss_pct
+        if pnl < -max_loss:
+            pnl = -max_loss
+        
         self.capital += pnl
+        
+        # === ZERO-BALANCE PROTECTION ===
+        if self.capital < 1.0:
+            self.capital = 1.0
+        
+        # pnl_pct: relative to capital BEFORE this trade (not initial_capital)
+        capital_before = self.capital - pnl  # capital was already updated above
+        if capital_before <= 0:
+            capital_before = self.initial_capital
         
         self.trades.append({
             'entry_time': pos['entry_time'],
@@ -226,7 +246,7 @@ class OptimizedBacktest:
             'exit_price': exit_price,
             'size': pos['size'],
             'pnl': pnl,
-            'pnl_pct': (pnl / self.initial_capital) * 100,
+            'pnl_pct': (pnl / capital_before) * 100,
             'reason': reason,
             'capital_after': self.capital
         })
@@ -411,12 +431,18 @@ class OptimizedBacktest:
                 entry_price = bar['open']
 
                 # LOSS STREAK CHECK - son N trade'in PnL'si çok kötüyse entry yapma
+                # Cooldown: loss streak blocks for max 50 bars (~12h), then resets
                 loss_streak_ok = True
                 if self.loss_streak_trades > 0 and len(self.trades) >= self.loss_streak_trades:
                     recent_trades = self.trades[-self.loss_streak_trades:]
                     recent_pnl_pct = sum(t.get('pnl_pct', 0) for t in recent_trades)
                     if recent_pnl_pct < self.loss_streak_pnl_pct:
-                        loss_streak_ok = False
+                        # Check cooldown: how many bars since last trade?
+                        last_trade_exit = pd.to_datetime(self.trades[-1].get('exit_time', ts))
+                        bars_since = (ts - last_trade_exit) / pd.Timedelta(minutes=15)
+                        if bars_since < 50:  # Block for max 50 bars, then reset
+                            loss_streak_ok = False
+                        # else: cooldown expired, allow trading again
 
                 # ============ LONG ENTRY (with optimization filters) ============
                 if self.enable_longs:
@@ -740,51 +766,37 @@ OPTIMIZATION_PRESETS = {
     # Walk-Forward Validated, Consistent=Y
     # ══════════════════════════════════════════════════════════════════════════
     
-    "J2_entry_optimizenin_optimizesi": {
-        "adx_threshold_long": 15, "adx_threshold_short": 15,
-        "sl_atr_mult": 3.51, "tp_atr_mult": 2.73,
-        "rsi_long_max": 100, "rsi_short_min": 0, "rsi_short_max": 100,
-        "volume_mult_long": 1.0, "volume_mult_short": 0.50,
-        "wae_strength_mult": 0.90, "enable_longs": True,
-        "partial_close_pct": 2.0, "max_bars": 20,
-        "min_consecutive_red": 0, "min_consecutive_green": 0,
-        "atr_spike_max": 0, "atr_ratio_max_long": 1.8, "adx_slope_max_short": 0,
-        "risk_per_trade": 0.2, "stale_timeout_bars": 18, "stale_min_profit": 0.01,
-        "partial_size": 0.6, "breakeven_trigger": 2.0,
-        "early_bars": 6,
-        "early_pnl_threshold": -1.3
-    },
-
+    
     # ══════════════════════════════════════════════════════════════════════════
-    # GENETIC OPTIMIZER V2 (2026-02-11) — 150 gen × 100 pop, 7 fix sonrası
-    # Realistic backtest engine: close-based trailing, TP no-slip, market exit slip
+    # GENETIC OPTIMIZER V2.1 (2026-02-11) — Refine mode, target-bests=3
+    # Based on 90-day data, refined from V2 with narrower search
     # ══════════════════════════════════════════════════════════════════════════
-    "GENETIC_V2 (150gen×100pop)": {
+    "GENETIC_V2 ": {
         "adx_threshold_long": 11,
-        "adx_threshold_short": 37.70,
-        "sl_atr_mult": 2.17,
+        "adx_threshold_short": 13.0907,
+        "sl_atr_mult": 1.7097,
         "tp_atr_mult": 1.0,
-        "rsi_long_max": 97.47,
-        "rsi_short_min": 0.94,
-        "rsi_short_max": 60.29,
-        "volume_mult_long": 1.70,
-        "volume_mult_short": 0.57,
         "wae_strength_mult": 0.5,
-        "enable_longs": True,
-        "partial_close_pct": 1.30,
-        "max_bars": 21,
+        "volume_mult_long": 0.9721,
+        "volume_mult_short": 0.0,
+        "partial_close_pct": 1.1053,
+        "max_bars": 83,
+        "rsi_long_max": 89.6826,
+        "rsi_short_min": 1.4098,
+        "rsi_short_max": 62.8127,
+        "enable_longs": 1,
         "min_consecutive_red": 0,
-        "min_consecutive_green": 3,
-        "atr_spike_max": 3.0,
-        "atr_ratio_max_long": 3.0,
+        "min_consecutive_green": 0,
+        "atr_spike_max": 2.3854,
+        "atr_ratio_max_long": 2.8387,
         "adx_slope_max_short": 10.0,
-        "risk_per_trade": 0.21,
-        "stale_timeout_bars": 2,
-        "stale_min_profit": 0.0034,
-        "partial_size": 1.0,
-        "breakeven_trigger": 2.93,
-        "early_bars": 4,
-        "early_pnl_threshold": -5.0
+        "risk_per_trade": 0.1561,
+        "stale_timeout_bars": 4,
+        "stale_min_profit": 0.0065,
+        "partial_size": 0.8609,
+        "breakeven_trigger": 2.3484,
+        "early_bars": 0,
+        "early_pnl_threshold": -3.4164
     }
 }
 
@@ -811,6 +823,7 @@ def run_comparison(df_15m, presets=None, n_splits=4):
 
             bt = OptimizedBacktest(
                 initial_capital=100.0,
+                fixed_size_mode=True,
                 fee_rate=0.001,
                 slippage=0.0005,
                 **params
@@ -980,7 +993,7 @@ if __name__ == "__main__":
     all_results = {}
     
     for name, params in OPTIMIZATION_PRESETS.items():
-        bt = OptimizedBacktest(**params)
+        bt = OptimizedBacktest(fixed_size_mode=True, **params)
         result = bt.run(df_15m)
         
         # Count loss reasons

@@ -1,31 +1,34 @@
-# Risk Management Configuration
+# Risk Management Configuration — OPTIMIZED 2026-02-12
+# Aligned with backtest safety caps in optimized_backtest.py
 
 position_limits:
-  max_position_size: 0.1        # Max 10% of portfolio per position
-  max_positions: 5              # Maximum concurrent positions
-  max_portfolio_risk: 0.02      # Max 2% portfolio risk per trade
+  max_position_size: 0.156      # 15.6% of portfolio per position (optimized)
+  max_positions: 1              # Single position at a time (scalping strategy)
+  max_portfolio_risk: 0.10      # Max 10% portfolio risk per trade
 
 stop_loss:
   enabled: true
-  default_pct: 0.02             # 2% stop loss
-  trailing_enabled: false
-  trailing_pct: 0.01
+  sl_atr_mult: 1.71             # 1.71x ATR stop loss (optimized)
+  trailing_enabled: true
+  trailing_atr_mult: 1.5        # ATR-based trailing distance
 
 take_profit:
   enabled: true
-  default_pct: 0.04             # 4% take profit (2:1 R:R)
+  tp_atr_mult: 1.0              # 1.0x ATR take profit (optimized)
+  partial_close_pct: 0.011      # Partial close at 1.1% profit
+  partial_size: 0.861           # Close 86.1% at partial target
 
 drawdown:
-  max_daily_drawdown: 0.05      # 5% max daily drawdown
-  max_total_drawdown: 0.15      # 15% max total drawdown
+  max_daily_drawdown: 0.10      # 10% max daily drawdown
+  max_total_drawdown: 0.20      # 20% max total drawdown
+  max_loss_per_trade: 0.10      # 10% max loss per single trade (safety cap)
   pause_on_breach: true
 
 position_sizing:
-  method: "fixed_risk"          # fixed, fixed_risk, kelly
-  fixed_size: 100               # For 'fixed' method
-  risk_per_trade: 0.01          # For 'fixed_risk' method
+  method: "fixed_risk"          # ATR-based risk per trade
+  risk_per_trade: 0.156         # 15.6% per trade (optimized)
 
 exposure:
   max_long_exposure: 1.0        # 100% max long
-  max_short_exposure: 0.5       # 50% max short
-  max_total_exposure: 1.5       # 150% total
+  max_short_exposure: 1.0       # 100% max short (shorts enabled)
+  max_total_exposure: 1.0       # Single position strategy

@@ -53,10 +53,10 @@ class BotConfig:
     t3_period: int = 8  # Faster response for trend changes
     t3_volume_factor: float = 0.7
     
-    # ADX (Trend Strength) - GENETIC_V2
+    # ADX (Trend Strength) - OPTIMIZED 2026-02-12
     adx_period: int = 14
-    adx_threshold_long: int = 11     # GENETIC_V2 (LONG: düşük eşik)
-    adx_threshold_short: float = 37.70  # GENETIC_V2 (SHORT: yüksek eşik)
+    adx_threshold_long: int = 11       # Optimized (low threshold for LONG)
+    adx_threshold_short: float = 13.09  # Optimized (lowered for more SHORT signals)
     
     # Waddah Attar Explosion (WAE)
     wae_sensitivity: int = 150
@@ -65,57 +65,57 @@ class BotConfig:
     wae_bb_period: int = 20
     wae_bb_mult: float = 2.0
     
-    # SL/TP (ATR Based) - GENETIC_V2
+    # SL/TP (ATR Based) - OPTIMIZED 2026-02-12
     atr_period: int = 14
-    sl_atr_mult: float = 2.17   # GENETIC_V2 optimized
-    tp_atr_mult: float = 1.0    # GENETIC_V2 optimized (hızlı TP)
+    sl_atr_mult: float = 1.71    # Optimized (tighter SL)
+    tp_atr_mult: float = 1.0     # Optimized (fast TP)
     
-    # Risk Management - GENETIC_V2
-    risk_per_trade: float = 0.21  # 21% per trade (GENETIC_V2)
+    # Risk Management - OPTIMIZED 2026-02-12
+    risk_per_trade: float = 0.156   # 15.6% per trade (Optimized)
     daily_loss_limit: float = 0.10  # 10% max daily loss
     min_notional: float = 5.0  # Minimum $5 notional value
     profit_protection_pct: float = 0.09  # Auto-close at +9% profit
     
-    # GENETIC_V2 Entry Filters
-    volume_mult_long: float = 1.70   # GENETIC_V2
-    volume_mult_short: float = 0.57  # GENETIC_V2
-    wae_strength_mult: float = 0.5   # GENETIC_V2 (düşük = hassas)
-    atr_ratio_max_long: float = 3.0  # GENETIC_V2
-    atr_ratio_max_short: float = 3.0 # GENETIC_V2
-    min_consecutive_green: int = 3   # GENETIC_V2: LONG için 3 ardışık yeşil mum
-    rsi_long_max: float = 97.47     # GENETIC_V2: RSI üst limit (LONG)
-    rsi_short_min: float = 0.94     # GENETIC_V2: RSI alt limit (SHORT)
-    rsi_short_max: float = 60.29    # GENETIC_V2: RSI üst limit (SHORT)
-    atr_spike_max: float = 3.0      # GENETIC_V2: Max ATR spike
-    adx_slope_max_short: float = 10.0  # GENETIC_V2: ADX slope limit (SHORT)
+    # Entry Filters - OPTIMIZED 2026-02-12
+    volume_mult_long: float = 0.97    # Optimized (relaxed)
+    volume_mult_short: float = 0.0    # Optimized (disabled for SHORT)
+    wae_strength_mult: float = 0.5    # Optimized (low = sensitive)
+    atr_ratio_max_long: float = 2.84  # Optimized
+    atr_ratio_max_short: float = 3.0  # Default
+    min_consecutive_green: int = 0    # Optimized (disabled)
+    rsi_long_max: float = 89.68      # Optimized
+    rsi_short_min: float = 1.41      # Optimized
+    rsi_short_max: float = 62.81     # Optimized
+    atr_spike_max: float = 2.39      # Optimized
+    adx_slope_max_short: float = 10.0  # Optimized
     
-    # Dynamic Position Management - GENETIC_V2
+    # Dynamic Position Management - OPTIMIZED 2026-02-12
     adx_exit_threshold: float = 12.0  # (DISABLED - not in backtest)
     enable_trailing_stop: bool = True
     trailing_atr_mult: float = 1.5  # ATR-based trailing distance
     trailing_start_pct: float = 0.02  # Start trailing at 2% profit
-    breakeven_trigger_pct: float = 0.0293  # GENETIC_V2: Breakeven at 2.93%
+    breakeven_trigger_pct: float = 0.0235  # Optimized: Breakeven at 2.35%
     enable_profit_protection: bool = False  # Trailing handles this
-    partial_close_pct: float = 0.013  # GENETIC_V2: Partial close at 1.3% profit
-    partial_size: float = 1.0  # GENETIC_V2: 100% close at partial target
+    partial_close_pct: float = 0.011  # Optimized: Partial close at 1.1% profit
+    partial_size: float = 0.861  # Optimized: 86.1% close at partial target
     
-    # Early Exit for Fake Moves - GENETIC_V2
-    early_exit_bars: int = 4  # GENETIC_V2: Check first 4 bars
-    early_exit_loss_pct: float = 0.05  # GENETIC_V2: Exit if losing > 5%
+    # Early Exit for Fake Moves - OPTIMIZED 2026-02-12
+    early_exit_bars: int = 0  # Optimized: disabled (was 4)
+    early_exit_loss_pct: float = 0.034  # Optimized (3.4%)
     
-    # MAX_TIME and RETRACE Exit Rules - GENETIC_V2
-    max_bars_in_trade: int = 21  # GENETIC_V2: Close after 21 bars (~5.25 hours)
-    stale_timeout_bars: int = 2  # GENETIC_V2: Exit if <0.34% profit after 2 bars
-    stale_min_profit: float = 0.0034  # GENETIC_V2: 0.34% minimum profit
+    # MAX_TIME and RETRACE Exit Rules - OPTIMIZED 2026-02-12
+    max_bars_in_trade: int = 24  # Optimized: Close after 24 bars (~6 hours, capped)
+    stale_timeout_bars: int = 4  # Optimized: Exit if <0.65% profit after 4 bars
+    stale_min_profit: float = 0.0065  # Optimized: 0.65% minimum profit
     retrace_trigger_pct: float = 0.03  # Start tracking after 3% profit
     retrace_exit_pct: float = 0.05  # Exit if price retraces 5% from peak
     
     # Production Safety — v5.0
     max_spread_pct: float = 0.0005  # Max bid-ask spread (0.05%) before entry
-    max_daily_trades: int = 5  # Max trades per day (whipsaw protection)
+    max_daily_trades: int = 50  # Raised: strategy does ~6 trades/day
     cooldown_bars: int = 2  # Bars to wait after a loss before new entry
-    max_funding_rate: float = 0.001  # Max funding rate (0.1%) — skip if against us
-    dry_run: bool = False  # Paper trading mode — no real orders placed
+    max_funding_rate: float = 0.001  # Max funding rate (0.1%)
+    dry_run: bool = True  # 🧪 DRY RUN — Paper trading mode
     
     # Polling
     poll_interval: int = 30  # seconds
