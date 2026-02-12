@@ -86,6 +86,66 @@ def resample_to_4h(df_15m):
     }).dropna()
 
 
+def precompute_indicators(df_15m):
+    """Pre-compute ALL indicators and merge into a single DataFrame.
+    
+    Call this ONCE before optimization, then pass the result to workers.
+    Saves ~2-3 seconds per backtest evaluation.
+    
+    Returns: DataFrame with all original + indicator columns
+    """
+    df = df_15m.copy()
+    
+    c15 = df['close']
+    h15 = df['high']
+    l15 = df['low']
+    v15 = df['volume']
+    
+    # 15m indicators
+    df['t3'] = calc_t3(c15)
+    adx, pdi, mdi = calc_adx(h15, l15, c15)
+    df['adx'] = adx
+    df['pdi'] = pdi
+    df['mdi'] = mdi
+    wae, exp = calc_wae(c15)
+    df['wae'] = wae
+    df['wae_exp'] = exp
+    df['atr'] = calc_atr(h15, l15, c15)
+    df['rsi'] = calc_rsi(c15)
+    df['vol_avg'] = v15.rolling(20).mean()
+    
+    # ATR rolling average (used in composite/spike filters)
+    df['atr_avg_50'] = df['atr'].rolling(50, min_periods=1).mean()
+    
+    # HTF indicators
+    df_1h = resample_to_1h(df_15m)
+    df_4h = resample_to_4h(df_15m)
+    t3_1h = calc_t3(df_1h['close'])
+    t3_4h = calc_t3(df_4h['close'])
+    
+    # Map HTF data to 15m index (strictly previous completed candle)
+    h1_close_list = []
+    h1_t3_list = []
+    h4_close_list = []
+    h4_t3_list = []
+    
+    for ts in df.index:
+        h1_idx = (ts - pd.Timedelta(minutes=1)).floor('h') - pd.Timedelta(hours=1)
+        h4_idx = (ts - pd.Timedelta(minutes=1)).floor('4h') - pd.Timedelta(hours=4)
+        
+        h1_close_list.append(df_1h.loc[h1_idx, 'close'] if h1_idx in df_1h.index else np.nan)
+        h1_t3_list.append(t3_1h.loc[h1_idx] if h1_idx in t3_1h.index else np.nan)
+        h4_close_list.append(df_4h.loc[h4_idx, 'close'] if h4_idx in df_4h.index else np.nan)
+        h4_t3_list.append(t3_4h.loc[h4_idx] if h4_idx in t3_4h.index else np.nan)
+    
+    df['h1_close'] = h1_close_list
+    df['h1_t3'] = h1_t3_list
+    df['h4_close'] = h4_close_list
+    df['h4_t3'] = h4_t3_list
+    
+    return df
+
+
 # =============================================================================
 # OPTIMIZED BACKTEST ENGINE (Standalone)
 # =============================================================================
@@ -307,52 +367,86 @@ class OptimizedBacktest:
     def run(self, df_15m):
         """Optimized run with additional filters"""
 
-        # Create 1H and 4H data for HTF filters
-        df_1h = resample_to_1h(df_15m)
-        df_4h = resample_to_4h(df_15m)
+        precomputed = 't3' in df_15m.columns and 'adx' in df_15m.columns
 
-        # Calculate 15m indicators
-        c15 = df_15m['close']
-        h15 = df_15m['high']
-        l15 = df_15m['low']
-        v15 = df_15m['volume']
+        if precomputed:
+            # FAST PATH: indicators already computed
+            t3_arr = df_15m['t3'].values
+            adx_arr = df_15m['adx'].values
+            pdi_arr = df_15m['pdi'].values
+            mdi_arr = df_15m['mdi'].values
+            wae_arr = df_15m['wae'].values
+            exp_arr = df_15m['wae_exp'].values
+            atr_arr = df_15m['atr'].values
+            rsi_arr = df_15m['rsi'].values
+            vol_avg_arr = df_15m['vol_avg'].values
+            atr_avg_arr = df_15m['atr_avg_50'].values
+            h1_close_arr = df_15m['h1_close'].values
+            h1_t3_arr = df_15m['h1_t3'].values
+            h4_close_arr = df_15m['h4_close'].values
+            h4_t3_arr = df_15m['h4_t3'].values
+        else:
+            # SLOW PATH: compute indicators from scratch
+            df_1h = resample_to_1h(df_15m)
+            df_4h = resample_to_4h(df_15m)
+            c15 = df_15m['close']
+            h15 = df_15m['high']
+            l15 = df_15m['low']
+            v15 = df_15m['volume']
+            t3_s = calc_t3(c15)
+            adx_s, pdi_s, mdi_s = calc_adx(h15, l15, c15)
+            wae_s, exp_s = calc_wae(c15)
+            atr_s = calc_atr(h15, l15, c15)
+            rsi_s = calc_rsi(c15)
+            vol_avg_s = v15.rolling(20).mean()
+            atr_avg_s = atr_s.rolling(50, min_periods=1).mean()
+            t3_1h = calc_t3(df_1h['close'])
+            t3_4h = calc_t3(df_4h['close'])
+            # Convert to numpy
+            t3_arr = t3_s.values
+            adx_arr = adx_s.values
+            pdi_arr = pdi_s.values
+            mdi_arr = mdi_s.values
+            wae_arr = wae_s.values
+            exp_arr = exp_s.values
+            atr_arr = atr_s.values
+            rsi_arr = rsi_s.values
+            vol_avg_arr = vol_avg_s.values
+            atr_avg_arr = atr_avg_s.values
 
-        t3_15m = calc_t3(c15)
-        adx_15m, pdi_15m, mdi_15m = calc_adx(h15, l15, c15)
-        wae_15m, exp_15m = calc_wae(c15)
-        atr_15m = calc_atr(h15, l15, c15)
-        rsi_15m = calc_rsi(c15)
-        vol_avg_15m = v15.rolling(20).mean()
+        # Pre-extract OHLCV numpy arrays for fast loop access
+        open_arr = df_15m['open'].values
+        close_arr = df_15m['close'].values
+        high_arr = df_15m['high'].values
+        low_arr = df_15m['low'].values
+        vol_arr = df_15m['volume'].values
+        ts_arr = df_15m.index
 
-        # Calculate 1H and 4H indicators
-        t3_1h = calc_t3(df_1h['close'])
-        t3_4h = calc_t3(df_4h['close'])
+        n_bars = len(df_15m)
 
         # Main loop
-        for i in range(60, len(df_15m)):
-            bar = df_15m.iloc[i]
-            ts = df_15m.index[i]
+        for i in range(60, n_bars):
+            ts = ts_arr[i]
 
-            # Get 1H bar (STRICTLY PREVIOUS completed hour - no look-ahead)
-            # Example: 10:00 -> 09:00 bar (closed). 10:15 -> 09:00 bar (closed).
-            h1_idx = (ts - pd.Timedelta(minutes=1)).floor('h') - pd.Timedelta(hours=1)
-            
-            if h1_idx not in df_1h.index:
-                continue
-            
-            h1_close = df_1h.loc[h1_idx, 'close']
-            h1_t3_val = t3_1h.loc[h1_idx] if h1_idx in t3_1h.index else np.nan
-            
-            # Get 4H bar (STRICTLY PREVIOUS completed 4H - no look-ahead)
-            h4_idx = (ts - pd.Timedelta(minutes=1)).floor('4h') - pd.Timedelta(hours=4)
-            
-            if h4_idx not in df_4h.index:
-                continue
-            
-            h4_close = df_4h.loc[h4_idx, 'close']
-            h4_t3_val = t3_4h.loc[h4_idx] if h4_idx in t3_4h.index else np.nan
+            if precomputed:
+                h1_close = h1_close_arr[i]
+                h1_t3_val = h1_t3_arr[i]
+                h4_close = h4_close_arr[i]
+                h4_t3_val = h4_t3_arr[i]
+            else:
+                # HTF lookup (slow path)
+                h1_idx = (ts - pd.Timedelta(minutes=1)).floor('h') - pd.Timedelta(hours=1)
+                if h1_idx not in df_1h.index:
+                    continue
+                h1_close = df_1h.loc[h1_idx, 'close']
+                h1_t3_val = t3_1h.loc[h1_idx] if h1_idx in t3_1h.index else np.nan
+                h4_idx = (ts - pd.Timedelta(minutes=1)).floor('4h') - pd.Timedelta(hours=4)
+                if h4_idx not in df_4h.index:
+                    continue
+                h4_close = df_4h.loc[h4_idx, 'close']
+                h4_t3_val = t3_4h.loc[h4_idx] if h4_idx in t3_4h.index else np.nan
 
-            if pd.isna(h1_t3_val) or pd.isna(h4_t3_val):
+            if np.isnan(h1_t3_val) or np.isnan(h4_t3_val):
                 continue
 
             # HTF trend direction
@@ -367,29 +461,30 @@ class OptimizedBacktest:
                 'equity': self.capital
             })
 
-            # Check position exit
+            # Check position exit — use numpy-backed bar dict
             if self.position:
+                bar = {'open': open_arr[i], 'high': high_arr[i], 'low': low_arr[i], 'close': close_arr[i]}
                 self._check_exit(bar, ts)
 
             # Check entry (only if no position)
             if self.position is None:
                 idx = i - 1  # CLOSED candle (no look-ahead)
-                if idx < 50: # This check is redundant if i < 60 is already handled
+                if idx < 50:
                     continue
 
-                adx = adx_15m.iloc[idx]
-                pdi = pdi_15m.iloc[idx]
-                mdi = mdi_15m.iloc[idx]
-                wae = wae_15m.iloc[idx]
-                exp = exp_15m.iloc[idx]
-                t3 = t3_15m.iloc[idx]
-                close = c15.iloc[idx]
-                atr = atr_15m.iloc[idx]
-                rsi = rsi_15m.iloc[idx]
-                vol = v15.iloc[idx]
-                vol_avg = vol_avg_15m.iloc[idx]
+                adx = adx_arr[idx]
+                pdi = pdi_arr[idx]
+                mdi = mdi_arr[idx]
+                wae = wae_arr[idx]
+                exp = exp_arr[idx]
+                t3 = t3_arr[idx]
+                close = close_arr[idx]
+                atr = atr_arr[idx]
+                rsi = rsi_arr[idx]
+                vol = vol_arr[idx]
+                vol_avg = vol_avg_arr[idx]
 
-                if pd.isna(adx) or pd.isna(atr) or pd.isna(t3) or pd.isna(rsi):
+                if np.isnan(adx) or np.isnan(atr) or np.isnan(t3) or np.isnan(rsi):
                     continue
 
                 # Core layers
@@ -418,8 +513,8 @@ class OptimizedBacktest:
                 # Multi-factor composite (TREND_BITTI prevention)
                 composite_ok = True
                 if self.weak_signal_max > 0:
-                    atr_avg_comp = atr_15m.iloc[max(0, idx-50):idx].mean()
-                    atr_ratio_comp = (atr / atr_avg_comp) if (not pd.isna(atr_avg_comp) and atr_avg_comp > 0) else 1.0
+                    atr_avg_comp = atr_avg_arr[idx]
+                    atr_ratio_comp = (atr / atr_avg_comp) if (not np.isnan(atr_avg_comp) and atr_avg_comp > 0) else 1.0
                     weak_count = 0
                     if rsi < 20 or rsi > 80: weak_count += 1
                     if atr_ratio_comp > 1.5: weak_count += 1
@@ -428,7 +523,7 @@ class OptimizedBacktest:
                     composite_ok = weak_count < self.weak_signal_max
 
                 # Entry price = NEXT bar open
-                entry_price = bar['open']
+                entry_price = open_arr[i]
 
                 # LOSS STREAK CHECK - son N trade'in PnL'si çok kötüyse entry yapma
                 # Cooldown: loss streak blocks for max 50 bars (~12h), then resets
@@ -449,8 +544,8 @@ class OptimizedBacktest:
                     adx_long_ok = adx >= self.adx_threshold_long
                     rsi_ok = rsi < self.rsi_long_max
                     # Volume Filter: Must be higher than average
-                    is_green_candle = (bar['close'] > bar['open'])
-                    long_vol_ok = (vol > vol_avg * self.volume_mult_long) if (self.volume_mult_long > 0 and not pd.isna(vol_avg)) else True
+                    is_green_candle = (close_arr[i] > open_arr[i])
+                    long_vol_ok = (vol > vol_avg * self.volume_mult_long) if (self.volume_mult_long > 0 and not np.isnan(vol_avg)) else True
                     
                     # Exact Server Logic: Entry matches Color AND Volume
                     vol_ok = long_vol_ok and is_green_candle
@@ -458,8 +553,8 @@ class OptimizedBacktest:
                     # ATR ratio filter for LONG (avoid high volatility entries)
                     atr_long_ok = True
                     if self.atr_ratio_max_long > 0:
-                        atr_avg_val = atr_15m.iloc[max(0, idx-50):idx].mean()
-                        if not pd.isna(atr_avg_val) and atr_avg_val > 0:
+                        atr_avg_val = atr_avg_arr[idx]
+                        if not np.isnan(atr_avg_val) and atr_avg_val > 0:
                             atr_long_ok = (atr / atr_avg_val) < self.atr_ratio_max_long
 
                     # Consecutive green candles for LONG momentum
@@ -467,7 +562,7 @@ class OptimizedBacktest:
                     if self.min_consecutive_green > 0:
                         cg = 0
                         for j in range(idx, max(idx - 10, 0), -1):
-                            if c15.iloc[j] > df_15m['open'].iloc[j]:
+                            if close_arr[j] > open_arr[j]:
                                 cg += 1
                             else:
                                 break
@@ -502,8 +597,8 @@ class OptimizedBacktest:
                     rsi_short_not_high = (rsi < self.rsi_short_max) if self.rsi_short_max < 100 else True
                     
                     # Volume Filter: Must be higher than average
-                    is_red_candle = (bar['close'] < bar['open'])
-                    short_vol_ok = (vol > vol_avg * self.volume_mult_short) if (self.volume_mult_short > 0 and not pd.isna(vol_avg)) else True
+                    is_red_candle = (close_arr[i] < open_arr[i])
+                    short_vol_ok = (vol > vol_avg * self.volume_mult_short) if (self.volume_mult_short > 0 and not np.isnan(vol_avg)) else True
                     
                     # Exact Server Logic: Entry matches Color AND Volume
                     vol_short_final_ok = short_vol_ok and is_red_candle
@@ -513,7 +608,7 @@ class OptimizedBacktest:
                     if self.min_consecutive_red > 0:
                         cons_red = 0
                         for j in range(idx, max(idx - 10, 0), -1):
-                            if c15.iloc[j] < df_15m['open'].iloc[j]:
+                            if close_arr[j] < open_arr[j]:
                                 cons_red += 1
                             else:
                                 break
@@ -522,14 +617,14 @@ class OptimizedBacktest:
                     # ATR spike filter (avoid high volatility bounces)
                     atr_spike_ok = True
                     if self.atr_spike_max > 0:
-                        atr_avg_val = atr_15m.iloc[max(0, idx-50):idx].mean()
-                        if not pd.isna(atr_avg_val) and atr_avg_val > 0:
+                        atr_avg_val = atr_avg_arr[idx]
+                        if not np.isnan(atr_avg_val) and atr_avg_val > 0:
                             atr_spike_ok = (atr / atr_avg_val) < self.atr_spike_max
 
                     # ADX slope filter (avoid entering when ADX rising too fast = trend exhaustion)
                     adx_slope_ok = True
                     if self.adx_slope_max_short > 0 and idx >= 3:
-                        adx_slope = adx - adx_15m.iloc[idx - 3]
+                        adx_slope = adx - adx_arr[idx - 3]
                         adx_slope_ok = adx_slope < self.adx_slope_max_short
 
                     # Oversold RSI filter (avoid SHORT when RSI extremely low = bounce risk)
@@ -540,8 +635,8 @@ class OptimizedBacktest:
                     # ATR ratio filter for SHORT (avoid trend exhaustion = high volatility)
                     atr_short_ok = True
                     if self.atr_ratio_max_short > 0:
-                        atr_avg_val = atr_15m.iloc[max(0, idx-50):idx].mean()
-                        if not pd.isna(atr_avg_val) and atr_avg_val > 0:
+                        atr_avg_val = atr_avg_arr[idx]
+                        if not np.isnan(atr_avg_val) and atr_avg_val > 0:
                             atr_short_ok = (atr / atr_avg_val) < self.atr_ratio_max_short
 
                     if (trend_down and wae_bearish and wae_exploding and adx_short_ok
