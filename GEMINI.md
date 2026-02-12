@@ -1,5 +1,7 @@
 # TradeBOTU — Proje Kuralları
 
+## .agent/workflow okumadan iş yapma
+
 ## Proje Bağlamı
 Bu proje bir kripto/trading bot ve ML tabanlı analiz sistemidir. Python, pandas, numpy ve finansal veri API'leri kullanılmaktadır.
 
