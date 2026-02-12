@@ -338,7 +338,7 @@ class HybridOptimizer:
     def __init__(self, df_path: str, population_size: int = 60,
                  n_workers: Optional[int] = None, refine: bool = False,
                  train_split: float = 0.0, n_islands: int = 3,
-                 migration_interval: int = 5):
+                 migration_interval: int = 5, sigma: Optional[float] = None):
         self.df_path = df_path
         self.train_split = train_split
         self.n_workers = n_workers or max(cpu_count() - 2, 1)
@@ -358,7 +358,7 @@ class HybridOptimizer:
 
         # Create islands with different starting points
         self.islands: list[Island] = []
-        sigma = 0.15 if refine else 0.3
+        sigma = sigma if sigma is not None else (0.15 if refine else 0.3)
 
         for i in range(n_islands):
             initial_mean = self._get_initial_mean(i)
@@ -677,6 +677,7 @@ if __name__ == "__main__":
                         help='Train/test split (e.g. 0.7 = 70%% train)')
     parser.add_argument('--islands', type=int, default=3, help='Number of islands')
     parser.add_argument('--migration', type=int, default=5, help='Migration interval (generations)')
+    parser.add_argument('--sigma', type=float, default=None, help='CMA-ES sigma (default: 0.15 refine, 0.3 normal)')
     args = parser.parse_args()
 
     mode_str = '🔬 REFINE' if args.refine else '🧬 NORMAL'
@@ -711,6 +712,7 @@ if __name__ == "__main__":
         train_split=args.train_split,
         n_islands=args.islands,
         migration_interval=args.migration,
+        sigma=args.sigma,
     )
 
     best_params, best_metrics = optimizer.evolve(
