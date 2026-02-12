@@ -7,8 +7,8 @@ recovery rate, worst trades, exit reason breakdown.
 import pandas as pd
 import streamlit as st
 
-from ..data_loader import load_backtest_trades
-from ..components.charts import (
+from dashboard.data_loader import load_backtest_trades
+from dashboard.components.charts import (
     pnl_scatter, drawdown_chart, hourly_heatmap, streak_analysis,
     reason_stats_table,
 )

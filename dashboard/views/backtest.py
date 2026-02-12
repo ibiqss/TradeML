@@ -4,9 +4,9 @@ Backtest Results page — equity curve, metrics, daily PnL, exit reasons, params
 """
 import streamlit as st
 
-from ..data_loader import load_optimization_results, load_backtest_trades
-from ..components.metrics import hero_metric, param_table
-from ..components.charts import (
+from dashboard.data_loader import load_optimization_results, load_backtest_trades
+from dashboard.components.metrics import hero_metric, param_table
+from dashboard.components.charts import (
     equity_curve, daily_pnl_bars, exit_reason_donut, side_stats_table,
 )
 

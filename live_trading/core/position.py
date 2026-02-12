@@ -75,6 +75,11 @@ class TradeHistoryManager:
         self._path = history_path
         self._trades: List[dict] = self._load()
     
+    @property
+    def trades(self) -> List[dict]:
+        """Public read-only access to trade list."""
+        return self._trades
+    
     def _load(self) -> List[dict]:
         """Load existing trade history."""
         if self._path.exists():

@@ -3,12 +3,19 @@
 TradeBOTU Dashboard — Entry point.
 Run: streamlit run dashboard/app.py
 """
+import sys
+from pathlib import Path
 from datetime import datetime
+
+# Ensure project root is in sys.path for absolute imports
+_PROJECT_ROOT = str(Path(__file__).parent.parent)
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
 
 import streamlit as st
 
-from .components.styles import inject_styles
-from .pages import backtest, live, analysis
+from dashboard.components.styles import inject_styles
+from dashboard.views import backtest, live, analysis
 
 # =============================================================================
 # PAGE CONFIG

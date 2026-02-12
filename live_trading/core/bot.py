@@ -273,7 +273,13 @@ class LiveTradingBot:
             logger.error(f"Position sync failed: {e}")
     
     async def _sync_position_with_exchange(self):
-        """Sync internal state with Binance - detect manual closes."""
+        """Sync internal state with Binance - detect manual closes.
+        
+        Skipped in dry-run mode because no real orders exist on exchange.
+        """
+        if self.config.dry_run:
+            return
+        
         try:
             internal_has_pos = self.position_manager.has_position()
             positions = self.exchange.fetch_positions([self.config.symbol])

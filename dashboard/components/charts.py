@@ -11,11 +11,20 @@ import plotly.graph_objects as go
 import plotly.express as px
 import streamlit as st
 
-from ..config import (
+from dashboard.config import (
     CHART_LAYOUT, CHART_PALETTE,
     EMERALD, EMERALD_GLOW, ROSE, INDIGO, AMBER,
     ZINC_400, ZINC_500, ZINC_800, ZINC_50,
 )
+
+# Streamlit 1.52+ uses width='stretch' instead of use_container_width
+_CHART_KWARGS = dict(use_container_width=True)
+
+
+def _chart_layout(**overrides):
+    """Merge CHART_LAYOUT with overrides (overrides win)."""
+    merged = {**CHART_LAYOUT, **overrides}
+    return merged
 
 
 def equity_curve(df: pd.DataFrame, height: int = 340) -> None:
@@ -29,8 +38,8 @@ def equity_curve(df: pd.DataFrame, height: int = 340) -> None:
         fillcolor="rgba(16, 185, 129, 0.06)",
         hovertemplate="<b>$%{y:,.0f}</b><br>%{x}<extra></extra>",
     ))
-    fig.update_layout(height=height, **CHART_LAYOUT, yaxis_title="Capital ($)")
-    st.plotly_chart(fig, use_container_width=True)
+    fig.update_layout(**_chart_layout(height=height, yaxis_title="Capital ($)"))
+    st.plotly_chart(fig, **_CHART_KWARGS)
 
 
 def daily_pnl_bars(df: pd.DataFrame, height: int = 280) -> None:
@@ -42,8 +51,8 @@ def daily_pnl_bars(df: pd.DataFrame, height: int = 280) -> None:
         marker_color=colors,
         hovertemplate="<b>$%{y:,.0f}</b><br>%{x}<extra></extra>",
     ))
-    fig.update_layout(height=height, **CHART_LAYOUT, yaxis_title="PnL ($)")
-    st.plotly_chart(fig, use_container_width=True)
+    fig.update_layout(**_chart_layout(height=height, yaxis_title="PnL ($)"))
+    st.plotly_chart(fig, **_CHART_KWARGS)
 
 
 def exit_reason_donut(df: pd.DataFrame, height: int = 280) -> None:
@@ -57,9 +66,14 @@ def exit_reason_donut(df: pd.DataFrame, height: int = 280) -> None:
         textfont=dict(size=11, color=ZINC_400),
         hovertemplate="<b>%{label}</b><br>%{value} trades (%{percent})<extra></extra>",
     ))
-    layout = {k: v for k, v in CHART_LAYOUT.items() if k not in ("xaxis", "yaxis")}
-    fig.update_layout(height=height, showlegend=False, **layout, margin=dict(l=10, r=10, t=10, b=10))
-    st.plotly_chart(fig, use_container_width=True)
+    # Pie chart needs no xaxis/yaxis, and custom margin
+    pie_layout = {k: v for k, v in CHART_LAYOUT.items() if k not in ("xaxis", "yaxis", "margin")}
+    fig.update_layout(
+        height=height, showlegend=False,
+        margin=dict(l=10, r=10, t=10, b=10),
+        **pie_layout,
+    )
+    st.plotly_chart(fig, **_CHART_KWARGS)
 
 
 def pnl_scatter(df: pd.DataFrame, height: int = 320) -> None:
@@ -71,8 +85,8 @@ def pnl_scatter(df: pd.DataFrame, height: int = 320) -> None:
         opacity=0.55,
     )
     fig.add_hline(y=0, line_dash="dot", line_color="rgba(255,255,255,0.15)")
-    fig.update_layout(height=height, **CHART_LAYOUT, yaxis_title="Return %")
-    st.plotly_chart(fig, use_container_width=True)
+    fig.update_layout(**_chart_layout(height=height, yaxis_title="Return %"))
+    st.plotly_chart(fig, **_CHART_KWARGS)
 
 
 def drawdown_chart(df: pd.DataFrame, height: int = 320) -> None:
@@ -90,8 +104,8 @@ def drawdown_chart(df: pd.DataFrame, height: int = 320) -> None:
         fillcolor="rgba(248,113,113,0.08)",
         hovertemplate="<b>%{y:.2f}%</b><br>%{x}<extra></extra>",
     ))
-    fig.update_layout(height=height, **CHART_LAYOUT, yaxis_title="Drawdown %")
-    st.plotly_chart(fig, use_container_width=True)
+    fig.update_layout(**_chart_layout(height=height, yaxis_title="Drawdown %"))
+    st.plotly_chart(fig, **_CHART_KWARGS)
 
 
 def hourly_heatmap(df: pd.DataFrame) -> None:
@@ -177,7 +191,6 @@ def streak_analysis(df: pd.DataFrame) -> None:
         st.info("No streaks of 2+ found")
         return
 
-    # Top loss streaks
     loss_streaks = sorted(
         [s for s in streaks if s["type"] == "loss"],
         key=lambda s: s["pnl"],
@@ -223,7 +236,7 @@ def side_stats_table(df: pd.DataFrame) -> None:
     side_data["Total PnL"] = side_data["Total PnL"].map(lambda x: f"${x:,.0f}")
     side_data["Win Rate %"] = side_data["Win Rate %"].map(lambda x: f"{x:.1f}%")
     side_data["Avg Return %"] = side_data["Avg Return %"].map(lambda x: f"{x:.2f}%")
-    st.dataframe(side_data, use_container_width=True, hide_index=True)
+    st.dataframe(side_data, **_CHART_KWARGS, hide_index=True)
 
 
 def reason_stats_table(df: pd.DataFrame) -> None:
@@ -238,4 +251,4 @@ def reason_stats_table(df: pd.DataFrame) -> None:
     stats["Total PnL"] = stats["Total PnL"].map(lambda x: f"${x:,.0f}")
     stats["Avg Return %"] = stats["Avg Return %"].map(lambda x: f"{x:.2f}%")
     stats["Win Rate %"] = stats["Win Rate %"].map(lambda x: f"{x:.1f}%")
-    st.dataframe(stats, use_container_width=True, hide_index=True)
+    st.dataframe(stats, **_CHART_KWARGS, hide_index=True)

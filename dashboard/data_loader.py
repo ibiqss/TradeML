@@ -7,7 +7,7 @@ import json
 import pandas as pd
 import streamlit as st
 
-from .config import RESULTS_PATH, TRADES_CSV, LIVE_HISTORY
+from dashboard.config import RESULTS_PATH, TRADES_CSV, LIVE_HISTORY
 
 
 @st.cache_data(ttl=30)
