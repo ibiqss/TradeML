@@ -118,7 +118,7 @@ class BotConfig:
     dry_run: bool = True  # 🧪 DRY RUN — Paper trading mode
     
     # Polling
-    poll_interval: int = 30  # seconds
+    poll_interval: int = 15  # seconds (fast polling for better exit timing)
 
 
 # =============================================================================
@@ -1543,8 +1543,12 @@ class LiveTradingBot:
     async def _check_position_status(self):
         """Check if position was closed by exchange."""
         try:
-            positions = self.exchange.fetch_positions([self.config.symbol])
-            is_open = any(abs(float(p['contracts'])) > 0 for p in positions)
+            # In dry-run mode, use internal state (exchange has no real position)
+            if self.config.dry_run:
+                is_open = self.position_manager.has_position()
+            else:
+                positions = self.exchange.fetch_positions([self.config.symbol])
+                is_open = any(abs(float(p['contracts'])) > 0 for p in positions)
             
             logger.debug(f"🔍 Position check: exchange_open={is_open}, internal_has_position={self.position_manager.has_position()}")
             
@@ -1959,6 +1963,51 @@ class LiveTradingBot:
                         )
                         trade_logger.info(f"PROFIT_CLOSE | {pnl_pct*100:.1f}% | PnL: {pnl:+.2f}")
                         return
+            
+            # --- DRY-RUN: Simulate SL/TP fills by checking price vs levels ---
+            if self.config.dry_run and self.position_manager.has_position():
+                pos = self.position_manager.position
+                curr_price = self.data_fetcher.get_last_price()
+                hit_sl = False
+                hit_tp = False
+                
+                if pos.side == 'buy':
+                    hit_sl = curr_price <= pos.stop_loss
+                    hit_tp = curr_price >= pos.take_profit
+                else:
+                    hit_sl = curr_price >= pos.stop_loss
+                    hit_tp = curr_price <= pos.take_profit
+                
+                if hit_sl or hit_tp:
+                    exit_price = pos.stop_loss if hit_sl else pos.take_profit
+                    if pos.side == 'buy':
+                        pnl_pct = (exit_price - pos.entry_price) / pos.entry_price * self.config.leverage
+                    else:
+                        pnl_pct = (pos.entry_price - exit_price) / pos.entry_price * self.config.leverage
+                    
+                    pnl = pos.size * pos.entry_price * pnl_pct / self.config.leverage
+                    self.balance += pnl
+                    
+                    exit_type = "SL" if hit_sl else "TP"
+                    emoji = "❌" if hit_sl else "✅"
+                    
+                    if pnl > 0:
+                        self.stats['wins'] += 1
+                    else:
+                        self.stats['losses'] += 1
+                    self.stats['total_pnl'] += pnl
+                    
+                    self._notify(
+                        f"{emoji} 📝 [DRY-RUN] {exit_type} HIT\n"
+                        f"Entry: ${pos.entry_price:.2f} → Exit: ${exit_price:.2f}\n"
+                        f"PnL: {pnl:+.2f} USDT ({pnl_pct*100:+.1f}%)\n"
+                        f"Balance: ${self.balance:.2f}"
+                    )
+                    trade_logger.info(f"DRY_{exit_type} | Entry ${pos.entry_price:.2f} | Exit ${exit_price:.2f} | PnL: {pnl:+.2f}")
+                    
+                    pause_msg = self.risk_engine.record_pnl(pnl)
+                    self.position_manager.close_position()
+                    return
             
             if not is_open and self.position_manager.has_position():
                 pos = self.position_manager.close_position()
