@@ -2031,14 +2031,20 @@ async def main():
         env_path = script_dir.parent / ".env"
     load_dotenv(env_path)
     
-    # v5.0: Paper trading mode via CLI arg or env var
-    dry_run = '--dry-run' in sys.argv or os.getenv('DRY_RUN', '').lower() in ('true', '1', 'yes')
-    config = BotConfig(dry_run=dry_run)
+    # v5.0: Paper trading mode — DEFAULT is DRY RUN (safe)
+    # Use --live flag or LIVE_MODE=true env var to trade with real money
+    live_mode = '--live' in sys.argv or os.getenv('LIVE_MODE', '').lower() in ('true', '1', 'yes')
+    config = BotConfig(dry_run=not live_mode)
     
-    if dry_run:
+    if config.dry_run:
         logger.info("\n" + "🟡" * 20)
         logger.info("📝 PAPER TRADING MODE — No real orders will be placed")
+        logger.info("   To go live: python3 live_botv2.py --live")
         logger.info("🟡" * 20 + "\n")
+    else:
+        logger.info("\n" + "🔴" * 20)
+        logger.info("⚠️  LIVE TRADING MODE — REAL MONEY AT RISK")
+        logger.info("🔴" * 20 + "\n")
     
     bot = LiveTradingBot(
         api_key=os.getenv("BINANCE_API_KEY"),
