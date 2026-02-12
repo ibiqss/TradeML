@@ -82,7 +82,7 @@ class EntryEngine:
             logger.info(f"Executing {side.upper()} | Size: {size} | Notional: ${notional:.2f}")
         
             # Market order
-            order = self.order_executor.place_market_order(side, size)
+            order = self.order_executor.place_market_order(side, size, expected_price=setup.entry_price)
             if not order:
                 return balance
             
@@ -116,9 +116,11 @@ class EntryEngine:
             # Record position (with entry_atr for trailing stop parity)
             self.position_manager.open_position(side, fill_price, size, sl, tp, candle_time, entry_volume=avg_volume)
             self.position_manager.set_order_ids(sl_id, tp_id)
-            # Store entry ATR in position
+            # Store entry ATR in position (immutable update)
             if self.position_manager.position:
-                self.position_manager.position.entry_atr = atr
+                from dataclasses import replace as _replace
+                updated = _replace(self.position_manager.position, entry_atr=atr)
+                self.position_manager.update_position(updated)
             
             stats['trades'] += 1
             

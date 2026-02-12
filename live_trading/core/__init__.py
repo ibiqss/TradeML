@@ -13,6 +13,7 @@ Public API:
     PositionManager — open position tracker
     DataFetcher     — OHLCV candle data
     TelegramNotifier— Telegram messages
+    MetricsExporter — JSON metrics for dashboard
     TradeResult     — immutable trade record
     TradeHistoryManager — persistent JSON trade log
     Signal, TradeSetup, Position — shared data models
@@ -26,6 +27,7 @@ from .order_executor import OrderExecutor
 from .position import PositionManager, TradeResult, TradeHistoryManager
 from .data_fetcher import DataFetcher
 from .telegram import TelegramNotifier
+from .metrics import MetricsExporter
 from .entry_engine import EntryEngine
 from .exit_engine import ExitEngine
 from .bot import LiveTradingBot
@@ -43,6 +45,7 @@ __all__ = [
     "TradeHistoryManager",
     "DataFetcher",
     "TelegramNotifier",
+    "MetricsExporter",
     "Signal",
     "TradeSetup",
     "Position",

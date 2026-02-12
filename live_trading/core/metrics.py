@@ -1,0 +1,90 @@
+# -*- coding: utf-8 -*-
+"""
+Metrics exporter: writes bot metrics to JSON file for dashboard consumption.
+"""
+import json
+from pathlib import Path
+from datetime import datetime
+from typing import Optional
+
+from .config import logger
+
+
+class MetricsExporter:
+    """Export bot metrics to a JSON file for external dashboards."""
+    
+    DEFAULT_PATH = Path(__file__).parent.parent / "metrics.json"
+    
+    def __init__(self, path: Optional[Path] = None):
+        self._path = path or self.DEFAULT_PATH
+    
+    def export(
+        self,
+        balance: float,
+        position: Optional[dict],
+        stats: dict,
+        risk_state: dict,
+        config_summary: dict,
+    ) -> None:
+        """Write current metrics snapshot to JSON file.
+        
+        Args:
+            balance: Current account balance
+            position: Active position info dict or None
+            stats: Bot stats (trades, wins, losses, pnl)
+            risk_state: Risk engine state
+            config_summary: Active config parameters
+        """
+        try:
+            metrics = {
+                "updated_at": datetime.utcnow().isoformat(),
+                "balance": balance,
+                "has_position": position is not None,
+                "position": position,
+                "stats": stats,
+                "risk": risk_state,
+                "config": config_summary,
+            }
+            with open(self._path, 'w', encoding='utf-8') as f:
+                json.dump(metrics, f, indent=2, default=str, ensure_ascii=False)
+        except Exception as e:
+            logger.debug(f"Metrics export failed: {e}")
+    
+    def build_position_dict(self, pos) -> Optional[dict]:
+        """Convert Position dataclass to serializable dict."""
+        if pos is None:
+            return None
+        return {
+            "side": pos.side,
+            "entry_price": pos.entry_price,
+            "size": pos.size,
+            "stop_loss": pos.stop_loss,
+            "take_profit": pos.take_profit,
+            "entry_time": pos.entry_time.isoformat() if pos.entry_time else None,
+            "bars_in_trade": pos.bars_in_trade,
+            "highest_pnl": pos.highest_pnl,
+            "breakeven_done": pos.breakeven_done,
+        }
+    
+    def build_risk_dict(self, risk_engine) -> dict:
+        """Extract risk engine state."""
+        return {
+            "daily_pnl": risk_engine.daily_pnl,
+            "daily_trades": risk_engine.daily_trades,
+            "consecutive_losses": risk_engine.consecutive_losses,
+            "highest_balance": risk_engine.highest_balance,
+            "paused": risk_engine.pause_until is not None,
+            "pause_until": risk_engine.pause_until.isoformat() if risk_engine.pause_until else None,
+        }
+    
+    def build_config_dict(self, config) -> dict:
+        """Extract key config parameters."""
+        return {
+            "symbol": config.symbol,
+            "timeframe": config.timeframe,
+            "leverage": config.leverage,
+            "risk_per_trade": config.risk_per_trade,
+            "dry_run": config.dry_run,
+            "sl_atr_mult": config.sl_atr_mult,
+            "tp_atr_mult": config.tp_atr_mult,
+        }

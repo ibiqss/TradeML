@@ -48,8 +48,10 @@ class BotConfig:
     """All bot configuration in one place."""
     # Exchange
     symbol: str = "SOL/USDT"
+    symbols: tuple = ("SOL/USDT",)  # Multi-symbol prep (future)
     timeframe: str = "15m"
     leverage: int = 5  # Reduced from 10 for safety
+    signal_reversal_exit: bool = True  # Exit on opposing signal
     
     # T3 Moving Average (Trend Direction)
     t3_period: int = 8
@@ -189,7 +191,7 @@ class BotConfig:
 LOG_DIR = Path(__file__).parent.parent.parent / "logs"
 LOG_DIR.mkdir(exist_ok=True)
 
-# File handler
+# File handler (human-readable)
 file_handler = logging.FileHandler(
     LOG_DIR / f"botv2_{datetime.now().strftime('%Y%m%d')}.log",
     encoding='utf-8'
@@ -198,6 +200,26 @@ file_handler.setLevel(logging.DEBUG)
 file_handler.setFormatter(logging.Formatter(
     '%(asctime)s | %(levelname)s | %(message)s'
 ))
+
+# JSON structured log handler (machine-parseable for dashboard)
+class JSONFormatter(logging.Formatter):
+    """Format log records as JSON for structured log parsing."""
+    def format(self, record):
+        import json as _json
+        entry = {
+            "ts": self.formatTime(record),
+            "level": record.levelname,
+            "msg": record.getMessage(),
+            "module": record.module,
+        }
+        return _json.dumps(entry, ensure_ascii=False)
+
+json_handler = logging.FileHandler(
+    LOG_DIR / f"botv2_{datetime.now().strftime('%Y%m%d')}.jsonl",
+    encoding='utf-8'
+)
+json_handler.setLevel(logging.INFO)
+json_handler.setFormatter(JSONFormatter())
 
 # Console handler
 console_handler = logging.StreamHandler()
@@ -209,6 +231,7 @@ logger = logging.getLogger('LiveBotV2')
 logger.setLevel(logging.DEBUG)
 if not logger.handlers:
     logger.addHandler(file_handler)
+    logger.addHandler(json_handler)
     logger.addHandler(console_handler)
 logger.propagate = False
 
@@ -222,3 +245,4 @@ if not trade_logger.handlers:
     trade_handler.setFormatter(logging.Formatter('%(asctime)s | %(message)s'))
     trade_logger.addHandler(trade_handler)
 trade_logger.setLevel(logging.INFO)
+

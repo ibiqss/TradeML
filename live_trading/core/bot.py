@@ -21,6 +21,7 @@ from .data_fetcher import DataFetcher
 from .telegram import TelegramNotifier
 from .entry_engine import EntryEngine
 from .exit_engine import ExitEngine
+from .metrics import MetricsExporter
 
 
 class LiveTradingBot:
@@ -68,6 +69,8 @@ class LiveTradingBot:
         self._last_balance_snapshot = 0.0
         self._last_reset_date = datetime.utcnow().date()
         self._consecutive_errors = 0
+        self._last_heartbeat = datetime.utcnow()
+        self._heartbeat_interval = 1800  # 30 minutes
         
         # Stats
         self.stats = {
@@ -85,6 +88,9 @@ class LiveTradingBot:
         # Trade History
         history_path = Path(__file__).parent.parent / "trade_history.json"
         self.trade_history = TradeHistoryManager(history_path)
+        
+        # Metrics exporter
+        self.metrics = MetricsExporter()
         
         logger.info("\n" + "=" * 60)
         logger.info("Live Trading Bot v5.0 (WAE Strategy + Production Hardening)")
@@ -178,8 +184,14 @@ class LiveTradingBot:
         
         await self._sync_existing_position()
         await self._sync_balance()
+        
+        # Recover dry-run position from saved state
+        if self.config.dry_run:
+            self._load_position_state()
+        
         self.risk_engine.reset_daily(self.balance)
         self._last_balance_snapshot = self.balance
+        self._heartbeat_interval = 1800  # 30 minutes
         
         # Sync initial balance to exit engine
         self.exit_engine.balance = self.balance
@@ -314,6 +326,49 @@ class LiveTradingBot:
         except Exception as e:
             logger.debug(f"Balance sync error: {e}")
     
+    async def _heartbeat(self):
+        """Send periodic heartbeat status via Telegram (every 30 min)."""
+        now = datetime.utcnow()
+        elapsed = (now - self._last_heartbeat).total_seconds()
+        if elapsed < self._heartbeat_interval:
+            return
+        
+        self._last_heartbeat = now
+        
+        # Also save position state periodically
+        self._save_position_state()
+        
+        uptime = now - self.stats.get("start_time", now)
+        uptime_str = f"{uptime.seconds // 3600}h {(uptime.seconds % 3600) // 60}m"
+        
+        pos = self.position_manager.position
+        pos_str = "None"
+        if pos:
+            price = self.data_fetcher.get_last_price()
+            if pos.side == "LONG":
+                pnl_pct = ((price - pos.entry_price) / pos.entry_price) * 100 * self.config.leverage
+            else:
+                pnl_pct = ((pos.entry_price - price) / pos.entry_price) * 100 * self.config.leverage
+            pos_str = f"{pos.side} @ {pos.entry_price:.2f} ({pnl_pct:+.1f}%)"
+        
+        mode_label = "DRY" if self.config.dry_run else "LIVE"
+        self._notify(
+            f"💓 <b>HEARTBEAT</b> [{mode_label}]\n"
+            f"Balance: ${self.balance:.2f}\n"
+            f"Position: {pos_str}\n"
+            f"Uptime: {uptime_str}\n"
+            f"Errors: {self._consecutive_errors}"
+        )
+        
+        # Export metrics for dashboard
+        self.metrics.export(
+            balance=self.balance,
+            position=self.metrics.build_position_dict(pos),
+            stats=self.stats,
+            risk_state=self.metrics.build_risk_dict(self.risk_engine),
+            config_summary=self.metrics.build_config_dict(self.config),
+        )
+    
     # =========================================================================
     # MAIN LOOP
     # =========================================================================
@@ -330,6 +385,9 @@ class LiveTradingBot:
                 curr_time = self.data_fetcher.get_last_candle_time()
                 self._consecutive_errors = 0
                 await self._sync_balance()
+                
+                # Heartbeat check
+                await self._heartbeat()
                 
                 # Daily reset check
                 today = datetime.utcnow().date()
@@ -443,7 +501,7 @@ class LiveTradingBot:
         """Reconnect to exchange after consecutive errors."""
         try:
             logger.info("Reconnecting to Binance...")
-            self._notify("<b>RECONNECTING</b>\nMultiple errors detected, refreshing connection...")
+            self._notify("<b>RECONNECTING</b>\nMultiple errors detected, refreshing connection...", critical=True)
             
             try:
                 self.exchange.close()
@@ -479,15 +537,99 @@ class LiveTradingBot:
     # =========================================================================
     # NOTIFICATIONS & STOP
     # =========================================================================
-    def _notify(self, msg: str):
+    def _notify(self, msg: str, critical: bool = False):
         """Send notification via Telegram and log."""
         if self.telegram:
-            self.telegram.send(msg)
+            if critical:
+                self.telegram.send_critical(msg)
+            else:
+                self.telegram.send(msg)
         clean_msg = msg.replace('<b>', '').replace('</b>', '').split('\n')[0]
         logger.info(f"Telegram: {clean_msg}")
     
+    # =========================================================================
+    # POSITION STATE PERSIST
+    # =========================================================================
+    _POSITION_STATE_FILE = Path(__file__).parent.parent / "position_state.json"
+    
+    def _save_position_state(self):
+        """Save current position and balance to disk for crash recovery."""
+        import json
+        try:
+            pos = self.position_manager.position
+            state = {
+                "balance": self.balance,
+                "stats": self.stats,
+                "has_position": pos is not None,
+            }
+            if pos:
+                state["position"] = {
+                    "side": pos.side,
+                    "entry_price": pos.entry_price,
+                    "size": pos.size,
+                    "stop_loss": pos.stop_loss,
+                    "take_profit": pos.take_profit,
+                    "entry_time": pos.entry_time.isoformat(),
+                    "sl_order_id": pos.sl_order_id,
+                    "tp_order_id": pos.tp_order_id,
+                    "breakeven_done": pos.breakeven_done,
+                    "partial_close_done": pos.partial_close_done,
+                    "entry_volume": pos.entry_volume,
+                    "entry_atr": pos.entry_atr,
+                    "bars_in_trade": pos.bars_in_trade,
+                    "highest_pnl": pos.highest_pnl,
+                    "highest_price": pos.highest_price,
+                }
+            with open(self._POSITION_STATE_FILE, 'w') as f:
+                json.dump(state, f, indent=2, default=str)
+            logger.info("Position state saved to disk")
+        except Exception as e:
+            logger.error(f"Failed to save position state: {e}")
+    
+    def _load_position_state(self):
+        """Restore position state from disk (dry-run recovery)."""
+        import json
+        if not self._POSITION_STATE_FILE.exists():
+            return
+        try:
+            with open(self._POSITION_STATE_FILE, 'r') as f:
+                state = json.load(f)
+            
+            if state.get("has_position") and "position" in state:
+                p = state["position"]
+                pos = Position(
+                    side=p["side"],
+                    entry_price=p["entry_price"],
+                    size=p["size"],
+                    stop_loss=p["stop_loss"],
+                    take_profit=p["take_profit"],
+                    entry_time=datetime.fromisoformat(p["entry_time"]),
+                    sl_order_id=p.get("sl_order_id"),
+                    tp_order_id=p.get("tp_order_id"),
+                    breakeven_done=p.get("breakeven_done", False),
+                    partial_close_done=p.get("partial_close_done", False),
+                    entry_volume=p.get("entry_volume", 0.0),
+                    entry_atr=p.get("entry_atr", 0.0),
+                    bars_in_trade=p.get("bars_in_trade", 0),
+                    highest_pnl=p.get("highest_pnl", 0.0),
+                    highest_price=p.get("highest_price", 0.0),
+                )
+                self.position_manager.position = pos
+                logger.info(f"Position recovered from state file: {pos.side} @ {pos.entry_price}")
+            
+            if "balance" in state and state["balance"] > 0:
+                self.balance = state["balance"]
+            
+            # Cleanup state file after successful load
+            self._POSITION_STATE_FILE.unlink(missing_ok=True)
+        except Exception as e:
+            logger.warning(f"Could not restore position state: {e}")
+    
     async def stop(self):
-        """Stop the bot."""
+        """Stop the bot gracefully — save all state."""
         self.running = False
+        self._save_position_state()
+        self.risk_engine._save_state()
         self._notify("<b>BOT STOPPED</b>")
-        logger.info("Bot stopped")
+        logger.info("Bot stopped (state saved)")
+

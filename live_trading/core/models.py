@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-Shared data models: Signal, TradeSetup, Position.
+Shared data models: Signal, TradeSetup, Position (immutable).
 """
 from datetime import datetime
 from typing import Optional
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 
 
@@ -24,8 +24,9 @@ class TradeSetup:
     reason: str = ""
 
 
-@dataclass
+@dataclass(frozen=True)
 class Position:
+    """Immutable position record. Use dataclasses.replace() to create updated copies."""
     side: str
     entry_price: float
     size: float

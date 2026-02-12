@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
 """
 Exit engine: position monitoring, exit condition checks, PnL calculation.
+Uses immutable Position — all updates via dataclasses.replace().
 """
+from dataclasses import replace as _replace
 from datetime import datetime
 
 from .config import BotConfig, logger, trade_logger
@@ -18,7 +20,7 @@ class ExitEngine:
     
     Responsible for:
     - Position status checking (exchange sync)
-    - 8 exit condition handlers (stale, max_time, retrace, early, partial, profit_prot, breakeven, trailing)
+    - 9 exit condition handlers (stale, max_time, retrace, early, partial, profit_prot, breakeven, trailing, reversal)
     - Dry-run SL/TP simulation
     - Exchange-side close detection
     - Standardized PnL calculation
@@ -55,6 +57,15 @@ class ExitEngine:
         self.stats = {"trades": 0, "wins": 0, "losses": 0, "total_pnl": 0.0}
     
     # =========================================================================
+    # HELPERS
+    # =========================================================================
+    def _update_pos(self, pos: Position, **kwargs) -> Position:
+        """Create updated Position copy and persist to position manager."""
+        new_pos = _replace(pos, **kwargs)
+        self.position_manager.update_position(new_pos)
+        return new_pos
+    
+    # =========================================================================
     # POSITION STATUS DISPATCHER
     # =========================================================================
     async def check_position_status(self):
@@ -74,7 +85,7 @@ class ExitEngine:
                 curr_price = self.data_fetcher.get_last_price()
                 _, pnl_pct = self.calculate_trade_pnl(pos, curr_price)
                 
-                self._update_position_tracking(pos, curr_price, pnl_pct)
+                pos = self._update_position_tracking(pos, curr_price, pnl_pct)
                 
                 # Check exit conditions (most urgent first)
                 if self._check_early_exit(pos, curr_price, pnl_pct):
@@ -88,6 +99,8 @@ class ExitEngine:
                 if self._check_partial_close(pos, curr_price, pnl_pct):
                     return
                 if self._check_profit_protection(pos, curr_price, pnl_pct):
+                    return
+                if self._check_signal_reversal(pos, curr_price, pnl_pct):
                     return
                 
                 # Non-exit management actions
@@ -108,32 +121,46 @@ class ExitEngine:
     # =========================================================================
     # TRACKING
     # =========================================================================
-    def _update_position_tracking(self, pos: Position, curr_price: float, pnl_pct: float):
-        """Update bar count, highest PnL, and highest/lowest price tracking."""
+    def _update_position_tracking(self, pos: Position, curr_price: float, pnl_pct: float) -> Position:
+        """Update bar count, highest PnL, and highest/lowest price tracking.
+        
+        Returns updated (new) Position instance.
+        """
+        updates = {}
+        
         if pos.highest_price == 0.0:
-            pos.highest_price = pos.entry_price
+            updates['highest_price'] = pos.entry_price
         
         curr_candle_time = self.data_fetcher.get_last_candle_time()
         if pos.last_bar_time != curr_candle_time:
-            pos.bars_in_trade += 1
-            pos.last_bar_time = curr_candle_time
-            logger.debug(f"Bar {pos.bars_in_trade} | PnL: {pnl_pct*100:+.1f}%")
+            updates['bars_in_trade'] = pos.bars_in_trade + 1
+            updates['last_bar_time'] = curr_candle_time
+            logger.debug(f"Bar {pos.bars_in_trade + 1} | PnL: {pnl_pct*100:+.1f}%")
         
-        pos.highest_pnl = max(pos.highest_pnl, pnl_pct)
+        updates['highest_pnl'] = max(pos.highest_pnl, pnl_pct)
         
         # Use high/low for peak tracking (matches backtest wick behavior)
+        current_highest = updates.get('highest_price', pos.highest_price)
         df = self.data_fetcher.candles
         if df is not None and len(df) > 0:
             last_candle = df.iloc[-1]
             if pos.side == 'buy':
-                pos.highest_price = max(pos.highest_price, float(last_candle['high']))
+                updates['highest_price'] = max(current_highest, float(last_candle['high']))
             else:
-                pos.highest_price = min(pos.highest_price, float(last_candle['low']))
+                updates['highest_price'] = min(
+                    current_highest if current_highest > 0 else float('inf'),
+                    float(last_candle['low'])
+                )
         else:
             if pos.side == 'buy':
-                pos.highest_price = max(pos.highest_price, curr_price)
+                updates['highest_price'] = max(current_highest, curr_price)
             else:
-                pos.highest_price = min(pos.highest_price, curr_price)
+                updates['highest_price'] = min(
+                    current_highest if current_highest > 0 else float('inf'),
+                    curr_price
+                )
+        
+        return self._update_pos(pos, **updates)
     
     # =========================================================================
     # EXIT CONDITION HANDLERS
@@ -205,12 +232,11 @@ class ExitEngine:
             
             if partial_notional < self.config.min_notional:
                 logger.debug(f"Partial close skipped: ${partial_notional:.2f} < ${self.config.min_notional}")
-                pos.partial_close_done = True
+                self._update_pos(pos, partial_close_done=True)
                 return False
             
             order = self.order_executor.place_market_order(close_side, partial_amount)
             if order:
-                pos.partial_close_done = True
                 exit_price = float(order.get('average', 0)) or curr_price
                 
                 if self.config.partial_size >= 1.0:
@@ -218,21 +244,26 @@ class ExitEngine:
                     return True
                 else:
                     remaining_size = pos.size * (1.0 - self.config.partial_size)
-                    pos.size = remaining_size
-                    
                     old_sl_id, old_tp_id = pos.sl_order_id, pos.tp_order_id
                     new_sl_id = self.order_executor.place_sl_order(close_side, remaining_size, pos.stop_loss)
                     new_tp_id = self.order_executor.place_tp_order(close_side, remaining_size, pos.take_profit)
                     
+                    update_kwargs = {
+                        'partial_close_done': True,
+                        'size': remaining_size,
+                    }
+                    
                     if new_sl_id:
                         if old_sl_id:
                             self.order_executor.cancel_order(old_sl_id)
-                        pos.sl_order_id = new_sl_id
+                        update_kwargs['sl_order_id'] = new_sl_id
                     
                     if new_tp_id:
                         if old_tp_id:
                             self.order_executor.cancel_order(old_tp_id)
-                        pos.tp_order_id = new_tp_id
+                        update_kwargs['tp_order_id'] = new_tp_id
+                    
+                    self._update_pos(pos, **update_kwargs)
                     
                     self._notify(
                         f"PARTIAL CLOSE <b>{self.config.partial_size*100:.0f}%</b>\n"
@@ -270,9 +301,7 @@ class ExitEngine:
             if new_sl_id:
                 if old_sl_id:
                     self.order_executor.cancel_order(old_sl_id)
-                pos.sl_order_id = new_sl_id
-                pos.stop_loss = be_price
-                pos.breakeven_done = True
+                self._update_pos(pos, sl_order_id=new_sl_id, stop_loss=be_price, breakeven_done=True)
                 
                 logger.info(f"BREAKEVEN | SL -> ${be_price:.2f} | Profit: +{pnl_pct*100:.1f}%")
                 self._notify(
@@ -324,11 +353,51 @@ class ExitEngine:
             if new_sl_id:
                 if old_sl_id:
                     self.order_executor.cancel_order(old_sl_id)
-                pos.sl_order_id = new_sl_id
-                pos.stop_loss = trailing_sl
+                self._update_pos(pos, sl_order_id=new_sl_id, stop_loss=trailing_sl)
                 trade_logger.info(f"TRAILING_UPDATE | New SL: ${trailing_sl:.2f}")
             else:
                 logger.error("Trailing SL failed, keeping existing SL")
+    
+    def _check_signal_reversal(self, pos: Position, curr_price: float, pnl_pct: float) -> bool:
+        """Exit if an opposing signal is detected while in position.
+        
+        E.g., SHORT signal while LONG → close LONG and allow new SHORT entry.
+        Only triggers after 3+ bars to avoid premature exits.
+        """
+        if not self.config.signal_reversal_exit:
+            return False
+        
+        # Don't check too early — give the trade at least a few bars
+        if pos.bars_in_trade < 3:
+            return False
+        
+        try:
+            setup = self.signal_engine.analyze(self.data_fetcher.candles)
+            if not setup:
+                return False
+            
+            from .models import Signal
+            # Check for opposing signal
+            is_long = pos.side == 'buy'
+            is_short_signal = setup.signal == Signal.SHORT
+            is_long_signal = setup.signal == Signal.LONG
+            
+            if (is_long and is_short_signal) or (not is_long and is_long_signal):
+                reversal_type = "SHORT" if is_short_signal else "LONG"
+                logger.warning(
+                    f"SIGNAL REVERSAL | {pos.side.upper()} -> {reversal_type} | "
+                    f"Bar {pos.bars_in_trade} | PnL: {pnl_pct*100:+.1f}%"
+                )
+                close_side = 'sell' if pos.side == 'buy' else 'buy'
+                order = self.order_executor.place_market_order(close_side, pos.size)
+                if order:
+                    exit_price = float(order.get('average', 0)) or curr_price
+                    self.close_position_with_pnl(pos, exit_price, "REVERSAL")
+                    return True
+        except Exception as e:
+            logger.debug(f"Signal reversal check failed: {e}")
+        
+        return False
     
     # =========================================================================
     # DRY-RUN & EXCHANGE CLOSE

@@ -11,9 +11,11 @@ from dataclasses import dataclass, asdict
 from .config import logger
 from .models import Position
 
+from dataclasses import replace as _replace
+
 
 class PositionManager:
-    """Track and manage open position."""
+    """Track and manage open position (immutable Position objects)."""
     
     def __init__(self):
         self.position: Optional[Position] = None
@@ -36,10 +38,13 @@ class PositionManager:
         self.last_trade_candle_time = candle_time
     
     def set_order_ids(self, sl_id: Optional[str], tp_id: Optional[str]):
-        """Store SL/TP order IDs."""
+        """Store SL/TP order IDs (creates new immutable Position)."""
         if self.position:
-            self.position.sl_order_id = sl_id
-            self.position.tp_order_id = tp_id
+            self.position = _replace(self.position, sl_order_id=sl_id, tp_order_id=tp_id)
+    
+    def update_position(self, new_pos: Position):
+        """Replace current position with an updated copy."""
+        self.position = new_pos
     
     def close_position(self) -> Optional[Position]:
         """Clear position and return it."""

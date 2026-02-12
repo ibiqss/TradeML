@@ -75,11 +75,12 @@ class RiskEngine:
         self.exchange = exchange
     
     def reset_daily(self, balance: float):
-        """Reset daily tracking."""
+        """Reset daily tracking. ATH (highest_balance) is NEVER reset."""
         self.daily_pnl = 0.0
         self.daily_start_balance = balance
         self.daily_trades = 0
-        self.highest_balance = balance
+        # NOTE: highest_balance intentionally NOT reset here
+        self.update_highest_balance(balance)
         self._save_state()
     
     def record_pnl(self, pnl: float) -> Optional[str]:
