@@ -36,7 +36,7 @@ def _run_ssh(command: str, timeout: int = 15) -> SSHResult:
     try:
         result = subprocess.run(
             [*_SSH_BASE, command],
-            capture_output=True, text=True, timeout=timeout,
+            capture_output=True, text=True, timeout=timeout, encoding='utf-8', errors='replace',
         )
         if result.returncode == 0:
             return SSHResult(success=True, output=result.stdout.strip())
@@ -112,7 +112,7 @@ def deploy_bot_file() -> SSHResult:
         result = subprocess.run(
             ["scp", "-i", SSH_KEY, "-o", "StrictHostKeyChecking=no",
              local_file, remote_path],
-            capture_output=True, text=True, timeout=30,
+            capture_output=True, text=True, timeout=30, encoding='utf-8', errors='replace',
         )
         if result.returncode == 0:
             return SSHResult(success=True, output="live_botv2.py başarıyla yüklendi")

@@ -537,9 +537,9 @@ class ExitEngine:
     ) -> str:
         """Build enhanced Telegram exit message with duration, R:R, daily stats."""
         win = pnl_usdt > 0
-        emoji = "WIN" if win else "LOSS"
+        emoji = "✅ WIN" if win else "❌ LOSS"
         mode_tag = "[DRY] " if self.config.dry_run else ""
-        side_arrow = "LONG" if pos.side == 'buy' else "SHORT"
+        side_arrow = "📈 LONG" if pos.side == 'buy' else "📉 SHORT"
         
         if duration_minutes < 60:
             duration_str = f"{duration_minutes:.0f} min"
@@ -551,15 +551,17 @@ class ExitEngine:
         today = self.trade_history.get_today_stats()
         today_line = f"{today['wins']}W/{today['losses']}L | ${today['total_pnl']:+.2f}"
         
+        pnl_emoji = "💰" if win else "💸"
+        
         msg = (
             f"{emoji} <b>{mode_tag}{side_arrow} EXIT ({exit_type})</b>\n"
-            f"{'='*24}\n"
-            f"Entry: ${pos.entry_price:.2f} -> Exit: ${exit_price:.2f}\n"
-            f"Duration: {pos.bars_in_trade} bars ({duration_str})\n"
-            f"PnL: {pnl_usdt:+.4f} USDT ({pnl_pct*100:+.1f}%)\n"
-            f"R:R: {rr_ratio:.1f}:1\n"
-            f"{'='*24}\n"
-            f"Today: {today_line}\n"
-            f"Balance: ${self.balance:.2f}"
+            f"{'─'*24}\n"
+            f"📊 Entry: ${pos.entry_price:.2f} → Exit: ${exit_price:.2f}\n"
+            f"⏱ Duration: {pos.bars_in_trade} bars ({duration_str})\n"
+            f"{pnl_emoji} PnL: {pnl_usdt:+.4f} USDT ({pnl_pct*100:+.1f}%)\n"
+            f"⚖️ R:R: {rr_ratio:.1f}:1\n"
+            f"{'─'*24}\n"
+            f"📅 Today: {today_line}\n"
+            f"💼 Balance: ${self.balance:.2f}"
         )
         return msg

@@ -118,7 +118,7 @@ def _render_bot_controls():
                 is_live = "LIVE" in mode
 
                 if is_live:
-                    if st.button("🚀 Başlat (LIVE)", type="primary", use_container_width=True):
+                    if st.button("🚀 Başlat (LIVE)", type="primary"):
                         st.session_state["_confirm_live"] = True
 
                     if st.session_state.get("_confirm_live"):
@@ -143,7 +143,7 @@ def _render_bot_controls():
                                 st.session_state["_confirm_live"] = False
                                 st.rerun()
                 else:
-                    if st.button("🚀 Başlat", type="primary", use_container_width=True):
+                    if st.button("🚀 Başlat", type="primary"):
                         with st.spinner("Oracle'a bağlanılıyor..."):
                             result = start_bot(
                                 live_mode=False,
@@ -156,11 +156,11 @@ def _render_bot_controls():
                         else:
                             st.error(f"Hata: {result.error}")
             else:
-                st.button("🚀 Başlat", disabled=True, use_container_width=True)
+                st.button("🚀 Başlat", disabled=True)
 
         with a2:
             if is_running:
-                if st.button("⏹️ Durdur", type="secondary", use_container_width=True):
+                if st.button("⏹️ Durdur", type="secondary"):
                     with st.spinner("Durduruluyor..."):
                         result = stop_bot()
                     if result.success:
@@ -169,11 +169,11 @@ def _render_bot_controls():
                     else:
                         st.error(f"Hata: {result.error}")
             else:
-                st.button("⏹️ Durdur", disabled=True, use_container_width=True)
+                st.button("⏹️ Durdur", disabled=True)
 
     with col_deploy:
         st.markdown("")  # alignment
-        if st.button("📤 Deploy", use_container_width=True, disabled=is_running,
+        if st.button("📤 Deploy", disabled=is_running,
                       help="Yerel live_botv2.py'ı Oracle'a yükle"):
             with st.spinner("SCP ile yükleniyor..."):
                 result = deploy_bot_file()

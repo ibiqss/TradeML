@@ -204,7 +204,7 @@ class RiskEngine:
         position_notional = raw_size * entry
         
         if position_notional < self.config.min_notional:
-            raw_size = (self.config.min_notional + 0.1) / entry
+            raw_size = (self.config.min_notional + 0.5) / entry
         
         # Apply exchange precision
         try:
@@ -216,6 +216,16 @@ class RiskEngine:
             final_size = float(int(raw_size / 0.001) * 0.001)
         
         final_notional = final_size * entry
+        
+        # Re-check min_notional AFTER precision rounding
+        if final_notional < self.config.min_notional:
+            bump_size = (self.config.min_notional + 0.5) / entry
+            try:
+                final_size = float(self.exchange.amount_to_precision(symbol, bump_size))
+            except Exception:
+                final_size = float(int(bump_size / 0.01) * 0.01) + 0.01
+            final_notional = final_size * entry
+            logger.info(f"Size re-bumped after precision: {final_size} (${final_notional:.2f})")
         
         # Check wallet capacity
         max_wallet_capacity = balance * self.config.leverage * 0.85

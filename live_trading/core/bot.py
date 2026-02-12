@@ -22,6 +22,7 @@ from .telegram import TelegramNotifier
 from .entry_engine import EntryEngine
 from .exit_engine import ExitEngine
 from .metrics import MetricsExporter
+from .metrics_server import MetricsServer
 
 
 class LiveTradingBot:
@@ -198,6 +199,10 @@ class LiveTradingBot:
         self.exit_engine.stats = self.stats
         
         self.running = True
+        
+        # Start metrics HTTP server
+        self._metrics_server = MetricsServer()
+        await self._metrics_server.start()
         self.stats["start_time"] = datetime.now()
         
         # Startup notification
@@ -402,7 +407,7 @@ class LiveTradingBot:
                 
                 is_new_candle = (curr_time != self.last_candle_time)
                 if is_new_candle:
-                    logger.info(f"New Candle: {curr_time} | Balance: ${self.balance:.2f}")
+                    logger.info(f"🕯 New Candle: {curr_time} | Balance: ${self.balance:.2f}")
                     self.last_candle_time = curr_time
                     self._signal_pending = True  # Mark: new candle needs signal check
                 
@@ -630,6 +635,9 @@ class LiveTradingBot:
         self.running = False
         self._save_position_state()
         self.risk_engine._save_state()
-        self._notify("<b>BOT STOPPED</b>")
+        if hasattr(self, '_metrics_server'):
+            await self._metrics_server.stop()
+        self._notify("<b>BOT STOPPED</b>", critical=True)
         logger.info("Bot stopped (state saved)")
+
 

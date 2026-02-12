@@ -77,6 +77,17 @@ class EntryEngine:
                 logger.warning("Position size is 0, skipping")
                 return balance
             
+            # Enforce Binance min_notional ($5)
+            min_notional = self.config.min_notional
+            if notional < min_notional:
+                old_size = size
+                size = round(min_notional / setup.entry_price, self.config.size_precision)
+                # Extra safety: make sure bumped notional is truly >= min
+                if size * setup.entry_price < min_notional:
+                    size = round((min_notional * 1.02) / setup.entry_price, self.config.size_precision)
+                notional = size * setup.entry_price
+                logger.info(f"Size bumped for min_notional: {old_size} → {size} (${notional:.2f})")
+            
             close_side = "sell" if side == "buy" else "buy"
             
             logger.info(f"Executing {side.upper()} | Size: {size} | Notional: ${notional:.2f}")

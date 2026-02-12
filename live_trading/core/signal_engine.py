@@ -162,7 +162,7 @@ class SignalEngine:
         di_dir = "+DI" if curr_pdi > curr_mdi else "-DI"
         
         logger.info(
-            f"SCAN | ${live_price:.2f} | T3: {trend_dir} | ADX: {curr_adx:.1f} | WAE: {wae_color} Explode:{wae_explosive} | {di_dir}"
+            f"🔍 SCAN | ${live_price:.2f} | T3: {trend_dir} | ADX: {curr_adx:.1f} | WAE: {wae_color} Explode:{wae_explosive} | {di_dir}"
         )
         
         # 1H TREND FILTER
@@ -170,7 +170,7 @@ class SignalEngine:
         # 4H TREND FILTER
         h4_trend_up, h4_trend_down = self._calc_htf_trend(df, '4h', min_bars=200)
         
-        logger.info(f"HTF: 1H {'UP' if h1_trend_up else ('DOWN' if h1_trend_down else 'NEUTRAL')} | 4H {'UP' if h4_trend_up else ('DOWN' if h4_trend_down else 'NEUTRAL')}")
+        logger.info(f"📊 HTF: 1H {'UP' if h1_trend_up else ('DOWN' if h1_trend_down else 'NEUTRAL')} | 4H {'UP' if h4_trend_up else ('DOWN' if h4_trend_down else 'NEUTRAL')}")
         
         # SIGNAL GENERATION
         signal = Signal.NONE
@@ -213,12 +213,12 @@ class SignalEngine:
         # LONG
         if trend_up and wae_green and wae_exploding and adx_strong_long and h1_trend_up and (not h4_trend_down) and di_bullish and long_entry_ok and long_atr_ok and shared_ok:
             signal = Signal.LONG
-            logger.info(f"LONG SIGNAL | T3 + WAE + ADX{curr_adx:.0f}>={c.adx_threshold_long} + 1H + 4H + DI")
+            logger.info(f"🟢 LONG SIGNAL | T3 + WAE + ADX{curr_adx:.0f}>={c.adx_threshold_long} + 1H + 4H + DI")
         
         # SHORT
         elif trend_down and wae_red and wae_exploding and adx_strong_short and h1_trend_down and (not h4_trend_up) and di_bearish and short_entry_ok and short_atr_ok and shared_ok:
             signal = Signal.SHORT
-            logger.info(f"SHORT SIGNAL | T3 + WAE + ADX{curr_adx:.0f}>={c.adx_threshold_short} + 1H + 4H + DI")
+            logger.info(f"🔴 SHORT SIGNAL | T3 + WAE + ADX{curr_adx:.0f}>={c.adx_threshold_short} + 1H + 4H + DI")
         
         if signal == Signal.NONE:
             self._log_no_signal(curr_adx, curr_close, curr_t3, wae_exploding, h1_trend_up, h1_trend_down, long_entry_ok, short_entry_ok, long_atr_ok, trend_up, trend_down)
@@ -236,7 +236,7 @@ class SignalEngine:
             sl = entry_price + sl_distance
             tp = entry_price - tp_distance
         
-        logger.info(f"SIGNAL: {signal.value.upper()} | Entry: ${entry_price:.2f} | SL: ${sl:.2f} | TP: ${tp:.2f}")
+        logger.info(f"🎯 SIGNAL: {signal.value.upper()} | Entry: ${entry_price:.2f} | SL: ${sl:.2f} | TP: ${tp:.2f}")
         
         return TradeSetup(signal, entry_price, sl, tp, curr_atr, "ATR_PULLBACK_ENTRY")
     
