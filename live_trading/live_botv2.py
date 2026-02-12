@@ -55,8 +55,8 @@ class BotConfig:
     
     # ADX (Trend Strength) - OPTIMIZED 2026-02-12
     adx_period: int = 14
-    adx_threshold_long: int = 11       # Optimized (low threshold for LONG)
-    adx_threshold_short: float = 13.09  # Optimized (lowered for more SHORT signals)
+    adx_threshold_long: int = 10       # Optimized v2 (lowered from 11)
+    adx_threshold_short: float = 10.95  # Optimized v2 (lowered from 13.09)
     
     # Waddah Attar Explosion (WAE)
     wae_sensitivity: int = 150
@@ -67,46 +67,46 @@ class BotConfig:
     
     # SL/TP (ATR Based) - OPTIMIZED 2026-02-12
     atr_period: int = 14
-    sl_atr_mult: float = 1.71    # Optimized (tighter SL)
-    tp_atr_mult: float = 1.0     # Optimized (fast TP)
+    sl_atr_mult: float = 1.5     # Optimized v2 (tighter SL)
+    tp_atr_mult: float = 1.0     # Optimized v2 (fast TP)
     
     # Risk Management - OPTIMIZED 2026-02-12
-    risk_per_trade: float = 0.156   # 15.6% per trade (Optimized)
+    risk_per_trade: float = 0.20    # 20% per trade (Optimized v2)
     daily_loss_limit: float = 0.10  # 10% max daily loss
     min_notional: float = 5.0  # Minimum $5 notional value
     profit_protection_pct: float = 0.09  # Auto-close at +9% profit
     
     # Entry Filters - OPTIMIZED 2026-02-12
-    volume_mult_long: float = 0.97    # Optimized (relaxed)
-    volume_mult_short: float = 0.0    # Optimized (disabled for SHORT)
-    wae_strength_mult: float = 0.5    # Optimized (low = sensitive)
-    atr_ratio_max_long: float = 2.84  # Optimized
+    volume_mult_long: float = 0.43    # Optimized v2 (more relaxed)
+    volume_mult_short: float = 0.26   # Optimized v2
+    wae_strength_mult: float = 0.53   # Optimized v2
+    atr_ratio_max_long: float = 2.83  # Optimized v2
     atr_ratio_max_short: float = 3.0  # Default
     min_consecutive_green: int = 0    # Optimized (disabled)
-    rsi_long_max: float = 89.68      # Optimized
-    rsi_short_min: float = 1.41      # Optimized
-    rsi_short_max: float = 62.81     # Optimized
-    atr_spike_max: float = 2.39      # Optimized
-    adx_slope_max_short: float = 10.0  # Optimized
+    rsi_long_max: float = 95.85      # Optimized v2
+    rsi_short_min: float = 6.52      # Optimized v2
+    rsi_short_max: float = 72.28     # Optimized v2
+    atr_spike_max: float = 2.48      # Optimized v2
+    adx_slope_max_short: float = 10.0  # Optimized v2
     
     # Dynamic Position Management - OPTIMIZED 2026-02-12
     adx_exit_threshold: float = 12.0  # (DISABLED - not in backtest)
     enable_trailing_stop: bool = True
     trailing_atr_mult: float = 1.5  # ATR-based trailing distance
     trailing_start_pct: float = 0.02  # Start trailing at 2% profit
-    breakeven_trigger_pct: float = 0.0235  # Optimized: Breakeven at 2.35%
+    breakeven_trigger_pct: float = 0.0191  # Optimized v2: Breakeven at 1.91%
     enable_profit_protection: bool = False  # Trailing handles this
-    partial_close_pct: float = 0.011  # Optimized: Partial close at 1.1% profit
-    partial_size: float = 0.861  # Optimized: 86.1% close at partial target
+    partial_close_pct: float = 1.0    # Optimized v2: Partial close at 100% profit (disabled)
+    partial_size: float = 1.0    # Optimized v2: 100% close at partial target
     
     # Early Exit for Fake Moves - OPTIMIZED 2026-02-12
-    early_exit_bars: int = 0  # Optimized: disabled (was 4)
-    early_exit_loss_pct: float = 0.034  # Optimized (3.4%)
+    early_exit_bars: int = 0  # Optimized v2: disabled
+    early_exit_loss_pct: float = 0.039  # Optimized v2 (3.9%)
     
     # MAX_TIME and RETRACE Exit Rules - OPTIMIZED 2026-02-12
-    max_bars_in_trade: int = 24  # Optimized: Close after 24 bars (~6 hours, capped)
-    stale_timeout_bars: int = 4  # Optimized: Exit if <0.65% profit after 4 bars
-    stale_min_profit: float = 0.0065  # Optimized: 0.65% minimum profit
+    max_bars_in_trade: int = 24  # Optimized v2: capped at 24 (optimizer said 80)
+    stale_timeout_bars: int = 3  # Optimized v2: Exit if <0.61% profit after 3 bars
+    stale_min_profit: float = 0.0061  # Optimized v2: 0.61% minimum profit
     retrace_trigger_pct: float = 0.03  # Start tracking after 3% profit
     retrace_exit_pct: float = 0.05  # Exit if price retraces 5% from peak
     
@@ -602,6 +602,8 @@ class RiskEngine:
         self.daily_pnl = 0.0
         self.daily_start_balance = balance
         self.daily_trades = 0  # v5.0: Reset daily trade counter
+        self.highest_balance = balance  # Reset ATH daily — prevents permanent lockout
+        self._save_state()
     
     def record_pnl(self, pnl: float) -> Optional[str]:
         """Record trade PnL. Returns pause message if triggered."""
@@ -672,11 +674,11 @@ class RiskEngine:
             self._save_state()
             logger.info("✅ Loss streak pause expired, trading resumed")
         
-        # ATH Drawdown protection (>15% from highest balance STOP)
+        # ATH Drawdown protection (>20% from highest balance STOP)
         if self.highest_balance > 0:
             ath_drawdown_pct = (self.highest_balance - balance) / self.highest_balance
-            if ath_drawdown_pct >= 0.15:
-                return False, f"ATH drawdown limit: {ath_drawdown_pct*100:.1f}% (max 15% from ${self.highest_balance:.2f})"
+            if ath_drawdown_pct >= 0.20:
+                return False, f"ATH drawdown limit: {ath_drawdown_pct*100:.1f}% (max 20% from ${self.highest_balance:.2f})"
         
         # Daily Drawdown protection (>10% stop)
         if self.daily_start_balance > 0:
