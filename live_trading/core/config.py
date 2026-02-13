@@ -20,6 +20,8 @@ PARAM_MAP = {
     "wae_strength_mult": ("wae_strength_mult", None),
     "volume_mult_long": ("volume_mult_long", None),
     "volume_mult_short": ("volume_mult_short", None),
+    # Unified volume_mult from optimizer → split into long/short
+    "volume_mult": None,  # Handled specially in load_optimized_params
     "rsi_long_max": ("rsi_long_max", None),
     "rsi_short_min": ("rsi_short_min", None),
     "rsi_short_max": ("rsi_short_max", None),
@@ -61,42 +63,42 @@ class BotConfig:
     t3_period: int = 8
     t3_volume_factor: float = 0.7
     
-    # ADX (Trend Strength) — OPTIMIZED GENETIC_V2 (+190K%)
+    # ADX (Trend Strength) — defaults from optimizer, overridden by optimization_results.json
     adx_period: int = 14
-    adx_threshold_long: int = 10
-    adx_threshold_short: float = 10.2259
-    
+    adx_threshold_long: int = 23
+    adx_threshold_short: float = 22.2723
+
     # Waddah Attar Explosion (WAE)
     wae_sensitivity: int = 150
     wae_fast_ma: int = 20
     wae_slow_ma: int = 40
     wae_bb_period: int = 20
     wae_bb_mult: float = 2.0
-    
-    # SL/TP (ATR Based) — OPTIMIZED GENETIC_V2 (+190K%)
+
+    # SL/TP (ATR Based) — from optimizer
     atr_period: int = 14
-    sl_atr_mult: float = 0.5000
-    tp_atr_mult: float = 0.5354
-    
-    # Risk Management — SAFE TESTING MODE
-    risk_per_trade: float = 0.001   # 0.1% per trade (SAFE — override with --risk)
+    sl_atr_mult: float = 1.5097
+    tp_atr_mult: float = 1.7143
+
+    # Risk Management
+    risk_per_trade: float = 0.05    # 5% per trade (fixed, not optimized)
     daily_loss_limit: float = 0.10  # 10% max daily loss
     min_notional: float = 5.0
     size_precision: int = 3  # SOL/USDT decimal places (fetched from exchange at startup if available)
     profit_protection_pct: float = 0.09
-    
-    # Entry Filters — OPTIMIZED GENETIC_V2 (+190K%)
-    volume_mult_long: float = 0.0113
-    volume_mult_short: float = 0.1473
-    wae_strength_mult: float = 0.1039
-    atr_ratio_max_long: float = 4.6913
+
+    # Entry Filters — from optimizer + fixed params
+    volume_mult_long: float = 0.9138
+    volume_mult_short: float = 0.9138
+    wae_strength_mult: float = 0.6065
+    atr_ratio_max_long: float = 2.9406
     atr_ratio_max_short: float = 3.0
     min_consecutive_green: int = 0
-    rsi_long_max: float = 98.5447
-    rsi_short_min: float = 0.5435
-    rsi_short_max: float = 62.7284
-    atr_spike_max: float = 4.8757
-    adx_slope_max_short: float = 9.9964
+    rsi_long_max: float = 82.7905
+    rsi_short_min: float = 15.0654
+    rsi_short_max: float = 67.4313
+    atr_spike_max: float = 3.0
+    adx_slope_max_short: float = 10.0
     
     # Shared filters (backtest parity)
     min_di_spread: float = 0.0
@@ -108,7 +110,7 @@ class BotConfig:
     loss_streak_trades: int = 5
     loss_streak_pnl_pct: float = -22.0
     
-    # Dynamic Position Management — OPTIMIZED GENETIC_V2 (+190K%)
+    # Dynamic Position Management — from optimizer + fixed params
     adx_exit_threshold: float = 12.0
     enable_trailing_stop: bool = True
     trailing_atr_mult: float = 1.5
@@ -116,20 +118,20 @@ class BotConfig:
     trail_mult_low: float = 1.6
     trail_mult_mid: float = 1.4
     trail_mult_high: float = 1.2
-    breakeven_trigger_pct: float = 0.025073
+    breakeven_trigger_pct: float = 0.03    # 3% (fixed param)
     breakeven_buffer: float = 0.001
     enable_profit_protection: bool = False
-    partial_close_pct: float = 0.3000
-    partial_size: float = 0.9997
-    
-    # Early Exit — OPTIMIZED GENETIC_V2 (+190K%)
-    early_exit_bars: int = 3
-    early_exit_loss_pct: float = 0.041281
-    
-    # MAX_TIME and RETRACE Exit Rules — OPTIMIZED GENETIC_V2 (+190K%)
-    max_bars_in_trade: int = 60
-    stale_timeout_bars: int = 6
-    stale_min_profit: float = 0.0014
+    partial_close_pct: float = 0.015018    # 1.5018% → decimal (from optimizer)
+    partial_size: float = 0.5              # 50% partial (fixed param)
+
+    # Early Exit — fixed params
+    early_exit_bars: int = 4               # 4 bars (fixed)
+    early_exit_loss_pct: float = 0.05      # 5% (fixed)
+
+    # MAX_TIME and RETRACE Exit Rules — from optimizer + fixed
+    max_bars_in_trade: int = 9             # 9 bars (from optimizer)
+    stale_timeout_bars: int = 5            # 5 bars (from optimizer)
+    stale_min_profit: float = 0.01         # 1% (fixed param)
     retrace_trigger_pct: float = 0.03
     retrace_exit_pct: float = 0.05
     
@@ -165,14 +167,25 @@ class BotConfig:
             count = 0
             
             for bt_name, value in params.items():
+                # Special: unified volume_mult → split into long/short
+                if bt_name == 'volume_mult':
+                    for vname in ('volume_mult_long', 'volume_mult_short'):
+                        if vname in valid_fields:
+                            setattr(config_instance, vname, float(value))
+                            count += 1
+                    continue
+
                 if bt_name in PARAM_MAP:
-                    config_name, transform = PARAM_MAP[bt_name]
+                    mapping = PARAM_MAP[bt_name]
+                    if mapping is None:
+                        continue  # Handled specially above
+                    config_name, transform = mapping
                 else:
                     config_name, transform = bt_name, None
-                
+
                 if config_name not in valid_fields:
                     continue
-                
+
                 final_value = transform(value) if transform else value
                 
                 # Type cast to match dataclass field type

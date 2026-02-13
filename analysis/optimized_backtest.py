@@ -867,32 +867,34 @@ OPTIMIZATION_PRESETS = {
     # GENETIC OPTIMIZER V2.1 (2026-02-11) — Refine mode, target-bests=3
     # Based on 90-day data, refined from V2 with narrower search
     # ══════════════════════════════════════════════════════════════════════════
-    "GENETIC_V2 ": {
-        "adx_threshold_long": 10,
-        "adx_threshold_short": 10.2259,
-        "sl_atr_mult": 0.5,
-        "tp_atr_mult": 0.5354,
-        "wae_strength_mult": 0.1039,
-        "volume_mult_long": 0.0113,
-        "volume_mult_short": 0.1473,
-        "partial_close_pct": 0.3,
-        "max_bars": 60,
-        "rsi_long_max": 98.5447,
-        "rsi_short_min": 0.5435,
-        "rsi_short_max": 62.7284,
-        "enable_longs": 1,
+    "GENETIC_V2": {
+        # Optimizer sonuclari (13 optimized param)
+        "adx_threshold_long": 23,
+        "adx_threshold_short": 22.2723,
+        "wae_strength_mult": 0.6065,
+        "volume_mult_long": 0.9138,     # unified volume_mult → long/short
+        "volume_mult_short": 0.9138,    # unified volume_mult → long/short
+        "sl_atr_mult": 1.5097,
+        "tp_atr_mult": 1.7143,
+        "partial_close_pct": 1.5018,
+        "max_bars": 9,
+        "stale_timeout_bars": 5,
+        "rsi_long_max": 82.7905,
+        "rsi_short_min": 15.0654,
+        "rsi_short_max": 67.4313,
+        "atr_ratio_max_long": 2.9406,
+        # Sabit parametreler (FIXED_PARAMS)
+        "enable_longs": True,
+        "risk_per_trade": 0.05,
+        "partial_size": 0.5,
+        "breakeven_trigger": 3.0,
+        "stale_min_profit": 0.01,
+        "early_bars": 4,
+        "early_pnl_threshold": -5.0,
         "min_consecutive_red": 0,
         "min_consecutive_green": 0,
-        "atr_spike_max": 4.8757,
-        "atr_ratio_max_long": 4.6913,
-        "adx_slope_max_short": 9.9964,
-        "risk_per_trade": 0.4984,
-        "stale_timeout_bars": 6,
-        "stale_min_profit": 0.0014,
-        "partial_size": 0.9997,
-        "breakeven_trigger": 2.5073,
-        "early_bars": 3,
-        "early_pnl_threshold": -4.1281
+        "atr_spike_max": 3.0,
+        "adx_slope_max_short": 10.0,
     }
 }
 

@@ -1,36 +1,38 @@
 {
-    "timestamp": "2026-02-13T15:27:40.948386",
+    "timestamp": "2026-02-13T16:58:51.588697",
     "best_params": {
         "adx_threshold_long": 20,
-        "adx_threshold_short": 20.0383,
-        "wae_strength_mult": 0.9284,
-        "volume_mult": 1.4039,
-        "sl_atr_mult": 1.848,
-        "tp_atr_mult": 2.5666,
-        "partial_close_pct": 1.7063,
+        "adx_threshold_short": 21.3725,
+        "wae_strength_mult": 0.5019,
+        "volume_mult": 0.8027,
+        "sl_atr_mult": 1.5,
+        "tp_atr_mult": 1.5041,
+        "partial_close_pct": 1.5049,
         "max_bars": 22,
-        "stale_timeout_bars": 9,
-        "rsi_long_max": 74.5608,
-        "rsi_short_min": 17.9895,
-        "rsi_short_max": 56.2472,
-        "atr_ratio_max_long": 2.2689
+        "stale_timeout_bars": 4,
+        "rsi_long_max": 80.6701,
+        "rsi_short_min": 15.0974,
+        "rsi_short_max": 63.2907,
+        "atr_ratio_max_long": 2.0947
     },
     "metrics": {
-        "total_pnl_pct": 685.0268153221385,
-        "win_rate": 67.97752808988764,
-        "max_drawdown": 12.173749236870714,
-        "total_trades": 356,
-        "sharpe_ratio": 5.5879147847547115,
-        "profit_factor": 2.6404150287873605,
-        "trades_per_day": 1.42
+        "total_pnl_pct": 176.03778557467075,
+        "win_rate": 67.94,
+        "max_drawdown": 11.36,
+        "total_trades": 1020,
+        "sharpe_ratio": 10.75,
+        "profit_factor": 3.02,
+        "trades_per_day": 3.52,
+        "wf_windows": 10,
+        "wf_consistency": 1.0
     },
     "oos_metrics": {
-        "total_pnl_pct": 820.7663281675868,
-        "win_rate": 66.66666666666666,
-        "max_drawdown": 12.173749236870714,
-        "total_trades": 492,
-        "sharpe_ratio": 4.930589653723827,
-        "profit_factor": 2.355931370912122,
-        "trades_per_day": 1.37
+        "total_pnl_pct": 2330.4333894861225,
+        "win_rate": 67.85150078988941,
+        "max_drawdown": 8.623577956767996,
+        "total_trades": 1266,
+        "sharpe_ratio": 7.31775156972693,
+        "profit_factor": 2.9372962290192546,
+        "trades_per_day": 3.53
     }
 }

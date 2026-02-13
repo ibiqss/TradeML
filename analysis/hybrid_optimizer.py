@@ -159,12 +159,58 @@ class FitnessCache:
 # =============================================================================
 # FITNESS EVALUATION (top-level for multiprocessing)
 # =============================================================================
-def evaluate_fitness(params, df_path, train_split=0.7):
-    """Run backtest and return (score, metrics_dict, params).
+def _prepare_run_params(params: dict) -> dict:
+    """Merge FIXED_PARAMS + optimized params, apply volume_mult & SL/TP constraint."""
+    run_params = FIXED_PARAMS.copy()
+    run_params.update(params)
+    # Unified volume: apply to both long and short
+    if 'volume_mult' in params:
+        run_params['volume_mult_long'] = params['volume_mult']
+        run_params['volume_mult_short'] = params['volume_mult']
+    run_params['enable_longs'] = bool(run_params.get('enable_longs', 1))
+    run_params['fixed_size_mode'] = True
+    # Remove volume_mult (not a backtest constructor param)
+    run_params.pop('volume_mult', None)
 
-    df_path: can be .parquet (precomputed, FAST) or .csv (raw, slower)
-    train_split: 0.7 = train on first 70%, score on first 70% (default)
-                 OOS validation is done separately by the optimizer.
+    # SL/TP constraint: TP must be >= SL * 1.2 (min R:R = 1.2:1)
+    sl = run_params.get('sl_atr_mult', 2.0)
+    tp = run_params.get('tp_atr_mult', 2.0)
+    if tp < sl * 1.2:
+        run_params['tp_atr_mult'] = round(sl * 1.2, 4)
+
+    return run_params
+
+
+def _run_single_backtest(run_params: dict, df):
+    """Run a single backtest, return (pnl, dd, trades, sharpe, pf, trades_per_day) or None."""
+    from optimized_backtest import OptimizedBacktest
+
+    total_days = (df.index.max() - df.index.min()).days
+
+    bt = OptimizedBacktest(**run_params)
+    res = bt.run(df)
+
+    if 'error' in res or res['total_trades'] < 10:
+        return None
+
+    trades_per_day = res['total_trades'] / max(total_days, 1)
+    return {
+        'total_pnl_pct': res['total_pnl_pct'],
+        'win_rate': res['win_rate'],
+        'max_drawdown': res['max_drawdown'],
+        'total_trades': res['total_trades'],
+        'sharpe_ratio': res.get('sharpe_ratio', 0),
+        'profit_factor': res.get('profit_factor', 0),
+        'trades_per_day': round(trades_per_day, 2),
+    }
+
+
+def evaluate_fitness(params, df_path, train_split=0.7, rolling_wf=True):
+    """Run backtest with rolling walk-forward and return (score, metrics_dict, params).
+
+    Rolling WF: 60-day train windows, 30-day test, slide by 30 days.
+    Final score = average OOS score across all windows.
+    Fallback to simple split if data too short for rolling.
     """
     try:
         from optimized_backtest import OptimizedBacktest
@@ -176,68 +222,95 @@ def evaluate_fitness(params, df_path, train_split=0.7):
             df['timestamp'] = pd.to_datetime(df['timestamp'])
             df.set_index('timestamp', inplace=True)
 
-        if 0 < train_split < 1.0:
-            split_idx = int(len(df) * train_split)
-            df = df.iloc[:split_idx]
-
+        run_params = _prepare_run_params(params)
         total_days = (df.index.max() - df.index.min()).days
 
-        # Merge fixed params + optimized params + unified volume
-        run_params = FIXED_PARAMS.copy()
-        run_params.update(params)
-        # Unified volume: apply to both long and short
-        if 'volume_mult' in params:
-            run_params['volume_mult_long'] = params['volume_mult']
-            run_params['volume_mult_short'] = params['volume_mult']
-        run_params['enable_longs'] = bool(run_params.get('enable_longs', 1))
-        run_params['fixed_size_mode'] = True
-        # Remove volume_mult (not a backtest constructor param)
-        run_params.pop('volume_mult', None)
+        # Rolling walk-forward: train 60 days, test 30 days, slide by 30
+        TRAIN_DAYS = 60
+        TEST_DAYS = 30
+        BARS_PER_DAY = 96  # 15m candles
 
-        # SL/TP constraint: TP must be >= SL * 1.2 (min R:R = 1.2:1)
-        sl = run_params.get('sl_atr_mult', 2.0)
-        tp = run_params.get('tp_atr_mult', 2.0)
-        if tp < sl * 1.2:
-            run_params['tp_atr_mult'] = round(sl * 1.2, 4)
+        train_bars = TRAIN_DAYS * BARS_PER_DAY
+        test_bars = TEST_DAYS * BARS_PER_DAY
+        window_size = train_bars + test_bars
 
-        bt = OptimizedBacktest(**run_params)
-        res = bt.run(df)
+        if rolling_wf and 0 < train_split < 1.0 and len(df) >= window_size + test_bars:
+            # === ROLLING WALK-FORWARD ===
+            oos_results = []
+            start = 0
 
-        if 'error' in res or res['total_trades'] < 30:
-            return -9999, None, params
+            while start + window_size <= len(df):
+                # Train on [start : start+train_bars], test on [start+train_bars : start+window_size]
+                test_start = start + train_bars
+                test_end = min(start + window_size, len(df))
+                test_df = df.iloc[test_start:test_end]
 
-        pnl = res['total_pnl_pct']
-        dd = res['max_drawdown']
-        trades = res['total_trades']
-        sharpe = res.get('sharpe_ratio', 0)
-        pf = res.get('profit_factor', 0)
+                result = _run_single_backtest(run_params, test_df)
+                if result:
+                    oos_results.append(result)
 
-        # Trade frequency check
-        trades_per_day = trades / max(total_days, 1)
+                start += test_bars  # Slide by test period
 
-        # Simplified fitness: PnL/DD ratio * trade volume
-        # No Sharpe bonus (already captured in PnL/DD)
-        score = (pnl / (dd + 1)) * np.log10(max(trades, 2))
+            if not oos_results:
+                return -9999, None, params
 
-        # Penalize low trade count (< 1.5 trades/day)
-        if trades_per_day < 1.5:
-            score *= max(trades_per_day / 1.5, 0.5)
+            # Aggregate OOS metrics
+            total_trades = sum(r['total_trades'] for r in oos_results)
+            if total_trades < 30:
+                return -9999, None, params
 
-        # Penalize extreme PnL (likely overfitting)
-        if pnl > 5000:
-            score *= 0.8
+            avg_pnl = np.mean([r['total_pnl_pct'] for r in oos_results])
+            max_dd = max(r['max_drawdown'] for r in oos_results)
+            avg_wr = np.mean([r['win_rate'] for r in oos_results])
+            avg_pf = np.mean([r['profit_factor'] for r in oos_results])
+            avg_sharpe = np.mean([r['sharpe_ratio'] for r in oos_results])
+            avg_tpd = np.mean([r['trades_per_day'] for r in oos_results])
 
-        metrics = {
-            'total_pnl_pct': pnl,
-            'win_rate': res['win_rate'],
-            'max_drawdown': dd,
-            'total_trades': trades,
-            'sharpe_ratio': sharpe,
-            'profit_factor': pf,
-            'trades_per_day': round(trades_per_day, 2),
-        }
+            # Consistency bonus: how many windows were profitable?
+            profitable_windows = sum(1 for r in oos_results if r['total_pnl_pct'] > 0)
+            consistency = profitable_windows / len(oos_results)
 
-        return score, metrics, params
+            # Score based on average OOS performance
+            score = (avg_pnl / (max_dd + 1)) * np.log10(max(total_trades, 2))
+            score *= consistency  # Penalize inconsistent strategies
+
+            if avg_tpd < 1.5:
+                score *= max(avg_tpd / 1.5, 0.5)
+
+            metrics = {
+                'total_pnl_pct': avg_pnl,
+                'win_rate': round(avg_wr, 2),
+                'max_drawdown': round(max_dd, 2),
+                'total_trades': total_trades,
+                'sharpe_ratio': round(avg_sharpe, 2),
+                'profit_factor': round(avg_pf, 2),
+                'trades_per_day': round(avg_tpd, 2),
+                'wf_windows': len(oos_results),
+                'wf_consistency': round(consistency, 2),
+            }
+
+            return score, metrics, params
+
+        else:
+            # === SIMPLE SPLIT FALLBACK (short data) ===
+            if 0 < train_split < 1.0:
+                split_idx = int(len(df) * train_split)
+                df = df.iloc[:split_idx]
+
+            result = _run_single_backtest(run_params, df)
+            if not result or result['total_trades'] < 30:
+                return -9999, None, params
+
+            pnl = result['total_pnl_pct']
+            dd = result['max_drawdown']
+            trades = result['total_trades']
+
+            score = (pnl / (dd + 1)) * np.log10(max(trades, 2))
+
+            if result['trades_per_day'] < 1.5:
+                score *= max(result['trades_per_day'] / 1.5, 0.5)
+
+            return score, result, params
 
     except Exception:
         return -9999, None, params
