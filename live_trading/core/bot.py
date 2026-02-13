@@ -386,7 +386,7 @@ class LiveTradingBot:
         
         while self.running:
             try:
-                await asyncio.to_thread(self.data_fetcher.fetch_candles)
+                await asyncio.to_thread(self.data_fetcher.fetch_candles, limit=2000)
                 curr_time = self.data_fetcher.get_last_candle_time()
                 self._consecutive_errors = 0
                 await self._sync_balance()

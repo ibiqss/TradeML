@@ -119,3 +119,30 @@ def deploy_bot_file() -> SSHResult:
         return SSHResult(success=False, output="", error=result.stderr.strip())
     except Exception as e:
         return SSHResult(success=False, output="", error=str(e))
+
+def sync_trade_history(local_path: str) -> SSHResult:
+    """Download trade_history.json from Oracle to local path."""
+    remote_path = f"{ORACLE_USER}@{ORACLE_IP}:{REMOTE_BOT_DIR}/trade_history.json"
+    
+    cmd = [
+        "scp", "-i", SSH_KEY,
+        "-o", "StrictHostKeyChecking=no",
+        "-o", "ConnectTimeout=10",
+        remote_path,
+        str(local_path)
+    ]
+    
+    try:
+        result = subprocess.run(
+            cmd,
+            capture_output=True, text=True, timeout=30, encoding='utf-8', errors='replace',
+        )
+        if result.returncode == 0:
+            return SSHResult(success=True, output="Trade history synced")
+        return SSHResult(
+            success=False,
+            output=result.stdout.strip(),
+            error=result.stderr.strip() or "SCP failed",
+        )
+    except Exception as e:
+        return SSHResult(success=False, output="", error=str(e))

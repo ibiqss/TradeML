@@ -57,7 +57,7 @@ def render():
             filtered[["entry_time", "exit_time", "side", "entry_price",
                        "exit_price", "pnl", "pnl_pct", "reason", "capital_after"
                        ]].sort_index(ascending=False),
-            use_container_width=True, hide_index=True, height=500,
+            hide_index=True, height=500,
         )
 
 
@@ -166,7 +166,7 @@ def _render_loss_analysis(df: pd.DataFrame) -> None:
             / worst["entry_price"] * 100
         ).round(2)
         worst["move_against"] = worst["move_against"].map(lambda x: f"{x:.2f}%")
-        st.dataframe(worst, use_container_width=True, hide_index=True)
+        st.dataframe(worst, hide_index=True)
 
 
 def _render_best_worst(df: pd.DataFrame) -> None:
@@ -178,12 +178,12 @@ def _render_best_worst(df: pd.DataFrame) -> None:
         st.markdown("### 🏆 Top 10 Trades")
         st.dataframe(
             df.nlargest(10, "pnl")[show],
-            use_container_width=True, hide_index=True,
+            hide_index=True,
         )
 
     with col_worst:
         st.markdown("### 💀 Bottom 10 Trades")
         st.dataframe(
             df.nsmallest(10, "pnl")[show],
-            use_container_width=True, hide_index=True,
+            hide_index=True,
         )

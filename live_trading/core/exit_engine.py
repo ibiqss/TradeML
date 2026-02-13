@@ -516,9 +516,22 @@ class ExitEngine:
         )
         self.trade_history.record_trade(trade_result)
         
-        msg = self._build_exit_message(pos, exit_price, exit_type, pnl_usdt, pnl_pct, rr_ratio, duration_minutes)
-        self._notify(msg)
+        # 1. Console Log (visible in tmux)
+        emoji = "✅" if pnl_usdt > 0 else "❌"
+        logger.info(
+            f"{emoji} TRADE CLOSED | {pos.side.upper()} | {exit_type} | "
+            f"PnL: ${pnl_usdt:+.2f} ({pnl_pct*100:+.1f}%) | "
+            f"${pos.entry_price:.2f} -> ${exit_price:.2f}"
+        )
+
+        # 2. Telegram Notification (robust)
+        try:
+            msg = self._build_exit_message(pos, exit_price, exit_type, pnl_usdt, pnl_pct, rr_ratio, duration_minutes)
+            self._notify(msg, critical=True)
+        except Exception as e:
+            logger.error(f"Failed to send exit notification: {e}")
         
+        # 3. File Log (detailed)
         trade_logger.info(
             f"{exit_type} | {pos.side.upper()} | "
             f"Entry ${pos.entry_price:.2f} -> Exit ${exit_price:.2f} | "

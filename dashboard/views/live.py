@@ -6,11 +6,12 @@ Uses @st.fragment for log auto-refresh without full page reload.
 import streamlit as st
 import plotly.graph_objects as go
 
-from dashboard.config import CHART_LAYOUT, EMERALD
+from dashboard.config import CHART_LAYOUT, EMERALD, LIVE_HISTORY
 from dashboard.data_loader import load_optimization_results, load_live_trades
 from dashboard.components.metrics import param_table
 from dashboard.bot_manager import (
     check_bot_status, start_bot, stop_bot, get_bot_log, deploy_bot_file,
+    sync_trade_history,
 )
 
 
@@ -182,6 +183,16 @@ def _render_bot_controls():
             else:
                 st.error(f"Hata: {result.error}")
 
+        st.markdown("")
+        if st.button("🔄 Sync PnL", help="Oracle'dan trade geçmişini indir"):
+            with st.spinner("Geçmiş indiriliyor..."):
+                result = sync_trade_history(LIVE_HISTORY)
+            if result.success:
+                st.toast("Geçmiş güncellendi!", icon="✅")
+                st.rerun()
+            else:
+                st.error(f"Sync Hatası: {result.error}")
+
 
 @st.fragment(run_every=5)
 def _render_live_log():
@@ -256,7 +267,7 @@ def _render_equity(df):
         hovertemplate="<b>$%{y:,.2f}</b><br>%{x}<extra></extra>",
     ))
     fig.update_layout(height=300, **CHART_LAYOUT)
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig)
 
 
 def _render_recent_trades(df):
@@ -269,5 +280,5 @@ def _render_recent_trades(df):
     ]
     st.dataframe(
         df[show_cols].tail(25).sort_index(ascending=False),
-        use_container_width=True, hide_index=True,
+        hide_index=True,
     )

@@ -18,7 +18,7 @@ from dashboard.config import (
 )
 
 # Streamlit 1.52+ uses width='stretch' instead of use_container_width
-_CHART_KWARGS = dict(use_container_width=True)
+_CHART_KWARGS = dict()
 
 
 def _chart_layout(**overrides):

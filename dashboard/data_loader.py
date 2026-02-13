@@ -48,8 +48,11 @@ def load_live_trades() -> pd.DataFrame:
             return pd.DataFrame()
         df = pd.DataFrame(trades)
         for col in ("entry_time", "exit_time"):
-            if col in df.columns:
-                df[col] = pd.to_datetime(df[col])
+                try:
+                    df[col] = pd.to_datetime(df[col], format="mixed", errors="coerce")
+                except Exception:
+                    # Fallback for older pandas versions
+                    df[col] = pd.to_datetime(df[col], errors="coerce")
         if "pnl" in df.columns:
             df["pnl"] = pd.to_numeric(df["pnl"], errors="coerce")
         return df
