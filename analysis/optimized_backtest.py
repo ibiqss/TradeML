@@ -198,7 +198,7 @@ class OptimizedBacktest:
                  trail_mult_low=1.6,
                  trail_mult_mid=1.4,
                  trail_mult_high=1.2,
-                 max_loss_pct=0.10):
+                 max_loss_pct=0.25):
 
         # Core parameters
         self.initial_capital = initial_capital
@@ -340,13 +340,14 @@ class OptimizedBacktest:
         gross_loss = abs(losses['pnl'].sum()) if len(losses) > 0 else 0.01
         profit_factor = gross_profit / gross_loss
         
-        # Sharpe Ratio (annualized from 15m equity curve)
+        # Sharpe Ratio (annualized from DAILY returns — not 15m bars)
         sharpe_ratio = 0.0
         if not equity_df.empty and len(equity_df) > 1:
-            returns = equity_df['equity'].pct_change().dropna()
-            if len(returns) > 0 and returns.std() > 0:
-                # 96 bars/day × 365 days = 35040 bars/year
-                sharpe_ratio = (returns.mean() / returns.std()) * np.sqrt(35040)
+            equity_df['date'] = pd.to_datetime(equity_df['timestamp']).dt.date
+            daily_equity = equity_df.groupby('date')['equity'].last()
+            daily_returns = daily_equity.pct_change().dropna()
+            if len(daily_returns) > 5 and daily_returns.std() > 0:
+                sharpe_ratio = (daily_returns.mean() / daily_returns.std()) * np.sqrt(365)
         
         return {
             'total_trades': len(trades_df),

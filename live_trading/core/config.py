@@ -32,7 +32,7 @@ PARAM_MAP = {
     "stale_timeout_bars": ("stale_timeout_bars", None),
     "stale_min_profit": ("stale_min_profit", None),
     # Renamed / scaled params
-    "max_bars": ("max_bars_in_trade", None),
+    "max_bars": ("max_bars_in_trade", lambda v: min(int(v), 24)),  # Cap at 24 (backtest limit)
     "early_bars": ("early_exit_bars", None),
     "early_pnl_threshold": ("early_exit_loss_pct", lambda v: abs(v) / 100),
     "partial_close_pct": ("partial_close_pct", lambda v: v / 100),  # Always pct->decimal

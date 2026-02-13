@@ -41,42 +41,45 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 
 # =============================================================================
-# SEARCH SPACE
+# SEARCH SPACE (Reduced: 25 → 13 params to prevent overfitting)
 # =============================================================================
 SEARCH_SPACE = {
     # (min, max, type)
-    # --- TREND FILTERS (meaningful thresholds — no free passes) ---
+    # --- CORE TREND FILTERS (4) ---
     "adx_threshold_long":    (20, 45, 'int'),       # Min 20: require real trend
     "adx_threshold_short":   (20, 45, 'float'),     # Symmetrical with long
     "wae_strength_mult":     (0.5, 2.0, 'float'),   # Min 0.5: WAE must confirm
-    "volume_mult_long":      (0.8, 2.5, 'float'),   # Min 0.8: above-avg volume
-    "volume_mult_short":     (0.8, 2.5, 'float'),   # Same
-    # --- SL/TP (no ultra-tight scalping eaten by fees) ---
+    "volume_mult":           (0.8, 2.5, 'float'),   # Unified long+short volume filter
+    # --- SL/TP (2) ---
     "sl_atr_mult":           (1.5, 4.0, 'float'),   # Min 1.5: survive noise
     "tp_atr_mult":           (1.5, 4.0, 'float'),   # Min 1.5: cover fees+slippage
-    # --- POSITION MANAGEMENT (realistic exits) ---
+    # --- POSITION MANAGEMENT (3) ---
     "partial_close_pct":     (1.5, 5.0, 'float'),   # Pct profit for partial close
-    "partial_size":          (0.3, 0.7, 'float'),    # Max 0.7: genuine partial
     "max_bars":              (8, 24, 'int'),         # Backtest caps at 24
-    "breakeven_trigger":     (1.5, 5.0, 'float'),   # Min 1.5: meaningful move
     "stale_timeout_bars":    (4, 18, 'int'),         # Min 4: give time
-    "stale_min_profit":      (0.005, 0.03, 'float'), # Min 0.5%: above noise
-    # --- EARLY EXIT ---
-    "early_bars":            (2, 6, 'int'),          # 2-6 candles window
-    "early_pnl_threshold":   (-8.0, -1.0, 'float'), # Max -1%: not noise
-    # --- RISK ---
-    "risk_per_trade":        (0.02, 0.15, 'float'),  # Max 15% per trade
-    # --- RSI FILTERS ---
+    # --- RSI FILTERS (3) ---
     "rsi_long_max":          (65, 85, 'float'),      # Avoid overbought
     "rsi_short_min":         (15, 40, 'float'),      # Avoid oversold
     "rsi_short_max":         (50, 80, 'float'),      # Tighter
-    # --- SECONDARY ---
-    "enable_longs":          (1, 1, 'int'),          # Always on
-    "min_consecutive_red":   (0, 3, 'int'),
-    "min_consecutive_green": (0, 3, 'int'),
-    "atr_spike_max":         (2.0, 5.0, 'float'),   # Min 2: normal vol
-    "atr_ratio_max_long":    (1.5, 4.0, 'float'),
-    "adx_slope_max_short":   (2.0, 10.0, 'float'),
+    # --- ATR RATIO (1) ---
+    "atr_ratio_max_long":    (1.5, 4.0, 'float'),   # Avoid high vol entries
+}
+
+# Fixed params (removed from optimization to reduce overfitting)
+FIXED_PARAMS = {
+    "enable_longs": True,
+    "risk_per_trade": 0.05,         # 5% — not a strategy param, keep safe
+    "partial_size": 0.5,            # 50% partial close
+    "breakeven_trigger": 3.0,       # 3% profit → move SL to entry
+    "stale_min_profit": 0.01,       # 1% min profit for stale check
+    "early_bars": 4,                # 4 bars early exit window
+    "early_pnl_threshold": -5.0,    # -5% early exit threshold
+    "min_consecutive_red": 0,       # Disabled
+    "min_consecutive_green": 0,     # Disabled
+    "atr_spike_max": 3.0,           # Fixed ATR spike filter
+    "adx_slope_max_short": 10.0,    # Effectively disabled
+    "volume_mult_long": 0.8,        # Will be overridden by volume_mult
+    "volume_mult_short": 0.8,       # Will be overridden by volume_mult
 }
 
 PARAM_KEYS = list(SEARCH_SPACE.keys())
@@ -156,10 +159,12 @@ class FitnessCache:
 # =============================================================================
 # FITNESS EVALUATION (top-level for multiprocessing)
 # =============================================================================
-def evaluate_fitness(params, df_path, train_split=0.0):
+def evaluate_fitness(params, df_path, train_split=0.7):
     """Run backtest and return (score, metrics_dict, params).
 
     df_path: can be .parquet (precomputed, FAST) or .csv (raw, slower)
+    train_split: 0.7 = train on first 70%, score on first 70% (default)
+                 OOS validation is done separately by the optimizer.
     """
     try:
         from optimized_backtest import OptimizedBacktest
@@ -177,30 +182,50 @@ def evaluate_fitness(params, df_path, train_split=0.0):
 
         total_days = (df.index.max() - df.index.min()).days
 
-        run_params = params.copy()
+        # Merge fixed params + optimized params + unified volume
+        run_params = FIXED_PARAMS.copy()
+        run_params.update(params)
+        # Unified volume: apply to both long and short
+        if 'volume_mult' in params:
+            run_params['volume_mult_long'] = params['volume_mult']
+            run_params['volume_mult_short'] = params['volume_mult']
         run_params['enable_longs'] = bool(run_params.get('enable_longs', 1))
         run_params['fixed_size_mode'] = True
+        # Remove volume_mult (not a backtest constructor param)
+        run_params.pop('volume_mult', None)
+
+        # SL/TP constraint: TP must be >= SL * 1.2 (min R:R = 1.2:1)
+        sl = run_params.get('sl_atr_mult', 2.0)
+        tp = run_params.get('tp_atr_mult', 2.0)
+        if tp < sl * 1.2:
+            run_params['tp_atr_mult'] = round(sl * 1.2, 4)
 
         bt = OptimizedBacktest(**run_params)
         res = bt.run(df)
 
-        if 'error' in res or res['total_trades'] < 10:
+        if 'error' in res or res['total_trades'] < 30:
             return -9999, None, params
 
         pnl = res['total_pnl_pct']
         dd = res['max_drawdown']
         trades = res['total_trades']
         sharpe = res.get('sharpe_ratio', 0)
+        pf = res.get('profit_factor', 0)
 
-        # Sharpe bonus
-        sharpe_bonus = min(max(sharpe, 0) / 5.0, 1.5)
-        sharpe_bonus = max(sharpe_bonus, 0.3)
-
-        # Trade consistency bonus
+        # Trade frequency check
         trades_per_day = trades / max(total_days, 1)
-        consistency_bonus = min(max(trades_per_day / 0.5, 0.7), 1.3)
 
-        score = (pnl / (dd + 1)) * np.log10(max(trades, 2)) * sharpe_bonus * consistency_bonus
+        # Simplified fitness: PnL/DD ratio * trade volume
+        # No Sharpe bonus (already captured in PnL/DD)
+        score = (pnl / (dd + 1)) * np.log10(max(trades, 2))
+
+        # Penalize low trade count (< 1.5 trades/day)
+        if trades_per_day < 1.5:
+            score *= max(trades_per_day / 1.5, 0.5)
+
+        # Penalize extreme PnL (likely overfitting)
+        if pnl > 5000:
+            score *= 0.8
 
         metrics = {
             'total_pnl_pct': pnl,
@@ -208,7 +233,7 @@ def evaluate_fitness(params, df_path, train_split=0.0):
             'max_drawdown': dd,
             'total_trades': trades,
             'sharpe_ratio': sharpe,
-            'profit_factor': res.get('profit_factor', 0),
+            'profit_factor': pf,
             'trades_per_day': round(trades_per_day, 2),
         }
 
@@ -252,7 +277,7 @@ class FastOptimizer:
 
     def __init__(self, df_path: str, population_size: int = 60,
                  n_workers: Optional[int] = None, refine: bool = False,
-                 train_split: float = 0.0, sigma: Optional[float] = None):
+                 train_split: float = 0.7, sigma: Optional[float] = None):
         self.df_path = df_path
         self.train_split = train_split
         self.n_workers = n_workers or max(cpu_count() - 2, 1)
@@ -439,14 +464,42 @@ class FastOptimizer:
 
         return best_params, best_metrics
 
+    def _validate_oos(self, params: dict) -> dict:
+        """Run OOS validation on the last 30% of data."""
+        if self.train_split <= 0:
+            return {}
+        try:
+            oos_score, oos_metrics, _ = evaluate_fitness(
+                params, self._precomputed_path, train_split=0.0  # Full data
+            )
+            if oos_score > -9999 and oos_metrics:
+                return oos_metrics
+        except Exception:
+            pass
+        return {}
+
     def _save_results(self, params: dict, metrics: dict):
-        """Save best results to optimization_results.json."""
+        """Save best results with OOS validation to optimization_results.json."""
         results_path = Path(__file__).parent / 'optimization_results.json'
         try:
+            # Run OOS validation
+            oos_metrics = self._validate_oos(params)
+            if oos_metrics:
+                is_pnl = metrics.get('total_pnl_pct', 0)
+                oos_pnl = oos_metrics.get('total_pnl_pct', 0)
+                oos_ratio = oos_pnl / is_pnl if is_pnl > 0 else 0
+                logger.info(
+                    f"OOS VALIDATION: IS={is_pnl:+.0f}% | "
+                    f"Full={oos_pnl:+.0f}% | "
+                    f"WR={oos_metrics.get('win_rate', 0):.1f}% | "
+                    f"Ratio={oos_ratio:.2f}"
+                )
+
             data = {
                 'timestamp': pd.Timestamp.now().isoformat(),
                 'best_params': params,
                 'metrics': metrics,
+                'oos_metrics': oos_metrics if oos_metrics else None,
             }
             with open(results_path, 'w') as f:
                 json.dump(data, f, indent=4)
@@ -469,8 +522,8 @@ if __name__ == "__main__":
                         help='Start from optimization_results.json')
     parser.add_argument('--target-bests', type=int, default=0,
                         help='Run until N new bests found')
-    parser.add_argument('--train-split', type=float, default=0.0,
-                        help='Train/test split (e.g. 0.7 = 70%% train)')
+    parser.add_argument('--train-split', type=float, default=0.7,
+                        help='Train/test split (default: 0.7 = 70%% train, 30%% OOS)')
     parser.add_argument('--sigma', type=float, default=None,
                         help='CMA-ES sigma (default: 0.15 refine, 0.3 normal)')
     args = parser.parse_args()

@@ -61,31 +61,32 @@ class SignalEngine:
     
     def _calc_adx(self, high: pd.Series, low: pd.Series, close: pd.Series, period: int) -> tuple:
         """
-        Average Directional Index (ADX) - Correct Wilder calculation
-        Returns: (ADX, +DI, -DI) for directional momentum analysis
-        >20 = trending, <20 = ranging/choppy
+        Average Directional Index (ADX) — SMA-based (backtest parity).
+        Returns: (ADX, +DI, -DI) for directional momentum analysis.
+        Uses rolling SMA to match optimized_backtest.py calc_adx().
         """
         up_move = high - high.shift(1)
         down_move = low.shift(1) - low
-        
+
         plus_dm = pd.Series(np.where((up_move > down_move) & (up_move > 0), up_move, 0), index=high.index)
         minus_dm = pd.Series(np.where((down_move > up_move) & (down_move > 0), down_move, 0), index=high.index)
-        
+
         tr1 = high - low
         tr2 = (high - close.shift(1)).abs()
         tr3 = (low - close.shift(1)).abs()
         tr = pd.concat([tr1, tr2, tr3], axis=1).max(axis=1)
-        
-        atr = tr.ewm(alpha=1/period, adjust=False).mean()
-        smoothed_plus_dm = plus_dm.ewm(alpha=1/period, adjust=False).mean()
-        smoothed_minus_dm = minus_dm.ewm(alpha=1/period, adjust=False).mean()
-        
+
+        # SMA-based smoothing (matches backtest — was Wilder EMA before)
+        atr = tr.rolling(period).mean()
+        smoothed_plus_dm = plus_dm.rolling(period).mean()
+        smoothed_minus_dm = minus_dm.rolling(period).mean()
+
         plus_di = 100 * (smoothed_plus_dm / (atr + 1e-10))
         minus_di = 100 * (smoothed_minus_dm / (atr + 1e-10))
-        
+
         dx = (abs(plus_di - minus_di) / (plus_di + minus_di + 1e-10)) * 100
-        adx = dx.ewm(alpha=1/period, adjust=False).mean()
-        
+        adx = dx.rolling(period).mean()
+
         return adx, plus_di, minus_di
     
     def _calc_wae(self, close: pd.Series) -> tuple:
