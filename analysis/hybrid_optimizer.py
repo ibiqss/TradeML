@@ -45,31 +45,38 @@ sys.path.insert(0, str(Path(__file__).parent))
 # =============================================================================
 SEARCH_SPACE = {
     # (min, max, type)
-    "adx_threshold_long":    (10, 40, 'int'),
-    "adx_threshold_short":   (10, 40, 'float'),
-    "sl_atr_mult":           (0.5, 3.0, 'float'),
-    "tp_atr_mult":           (0.5, 4.0, 'float'),
-    "wae_strength_mult":     (0.1, 2.0, 'float'),
-    "volume_mult_long":      (0.001, 2.0, 'float'),
-    "volume_mult_short":     (0.001, 2.0, 'float'),
-    "partial_close_pct":     (0.3, 1.0, 'float'),
-    "max_bars":              (10, 120, 'int'),
-    "rsi_long_max":          (60, 100, 'float'),
-    "rsi_short_min":         (0, 40, 'float'),
-    "rsi_short_max":         (50, 100, 'float'),
-    "enable_longs":          (0, 1, 'int'),
-    "min_consecutive_red":   (0, 5, 'int'),
-    "min_consecutive_green": (0, 5, 'int'),
-    "atr_spike_max":         (1.0, 5.0, 'float'),
-    "atr_ratio_max_long":    (1.0, 5.0, 'float'),
-    "adx_slope_max_short":   (1.0, 10.0, 'float'),
-    "risk_per_trade":        (0.05, 0.50, 'float'),
-    "stale_timeout_bars":    (1, 10, 'int'),
-    "stale_min_profit":      (0.001, 0.05, 'float'),
-    "partial_size":          (0.3, 1.0, 'float'),
-    "breakeven_trigger":     (1.0, 5.0, 'float'),
-    "early_bars":            (0, 10, 'int'),
-    "early_pnl_threshold":   (-5.0, 0.0, 'float'),
+    # --- TREND FILTERS (meaningful thresholds — no free passes) ---
+    "adx_threshold_long":    (20, 45, 'int'),       # Min 20: require real trend
+    "adx_threshold_short":   (20, 45, 'float'),     # Symmetrical with long
+    "wae_strength_mult":     (0.5, 2.0, 'float'),   # Min 0.5: WAE must confirm
+    "volume_mult_long":      (0.8, 2.5, 'float'),   # Min 0.8: above-avg volume
+    "volume_mult_short":     (0.8, 2.5, 'float'),   # Same
+    # --- SL/TP (no ultra-tight scalping eaten by fees) ---
+    "sl_atr_mult":           (1.5, 4.0, 'float'),   # Min 1.5: survive noise
+    "tp_atr_mult":           (1.5, 4.0, 'float'),   # Min 1.5: cover fees+slippage
+    # --- POSITION MANAGEMENT (realistic exits) ---
+    "partial_close_pct":     (1.5, 5.0, 'float'),   # Pct profit for partial close
+    "partial_size":          (0.3, 0.7, 'float'),    # Max 0.7: genuine partial
+    "max_bars":              (8, 24, 'int'),         # Backtest caps at 24
+    "breakeven_trigger":     (1.5, 5.0, 'float'),   # Min 1.5: meaningful move
+    "stale_timeout_bars":    (4, 18, 'int'),         # Min 4: give time
+    "stale_min_profit":      (0.005, 0.03, 'float'), # Min 0.5%: above noise
+    # --- EARLY EXIT ---
+    "early_bars":            (2, 6, 'int'),          # 2-6 candles window
+    "early_pnl_threshold":   (-8.0, -1.0, 'float'), # Max -1%: not noise
+    # --- RISK ---
+    "risk_per_trade":        (0.02, 0.15, 'float'),  # Max 15% per trade
+    # --- RSI FILTERS ---
+    "rsi_long_max":          (65, 85, 'float'),      # Avoid overbought
+    "rsi_short_min":         (15, 40, 'float'),      # Avoid oversold
+    "rsi_short_max":         (50, 80, 'float'),      # Tighter
+    # --- SECONDARY ---
+    "enable_longs":          (1, 1, 'int'),          # Always on
+    "min_consecutive_red":   (0, 3, 'int'),
+    "min_consecutive_green": (0, 3, 'int'),
+    "atr_spike_max":         (2.0, 5.0, 'float'),   # Min 2: normal vol
+    "atr_ratio_max_long":    (1.5, 4.0, 'float'),
+    "adx_slope_max_short":   (2.0, 10.0, 'float'),
 }
 
 PARAM_KEYS = list(SEARCH_SPACE.keys())

@@ -35,8 +35,12 @@ PARAM_MAP = {
     "max_bars": ("max_bars_in_trade", None),
     "early_bars": ("early_exit_bars", None),
     "early_pnl_threshold": ("early_exit_loss_pct", lambda v: abs(v) / 100),
-    "partial_close_pct": ("partial_close_pct", lambda v: v / 100 if v > 1 else v),
+    "partial_close_pct": ("partial_close_pct", lambda v: v / 100),  # Always pct->decimal
     "breakeven_trigger": ("breakeven_trigger_pct", lambda v: v / 100),
+    # Params not yet in optimizer but map names differ — prevent silent ignore
+    "retrace_trigger": ("retrace_trigger_pct", lambda v: v / 100),
+    "retrace_exit_pct": ("retrace_exit_pct", lambda v: v / 100),
+    "trail_start": ("trailing_start_pct", lambda v: v / 100),
 }
 
 
@@ -78,6 +82,7 @@ class BotConfig:
     risk_per_trade: float = 0.001   # 0.1% per trade (SAFE — override with --risk)
     daily_loss_limit: float = 0.10  # 10% max daily loss
     min_notional: float = 5.0
+    size_precision: int = 3  # SOL/USDT decimal places (fetched from exchange at startup if available)
     profit_protection_pct: float = 0.09
     
     # Entry Filters — OPTIMIZED GENETIC_V2 (+190K%)
@@ -177,6 +182,20 @@ class BotConfig:
                 elif field_type == 'float':
                     final_value = float(final_value)
                 
+                # Safety bounds for dangerous params (prevent optimizer from blowing up live)
+                SAFE_BOUNDS = {
+                    'risk_per_trade': (0.001, 0.15),   # Max 15% per trade
+                    'leverage': (1, 10),
+                }
+                if config_name in SAFE_BOUNDS:
+                    lo, hi = SAFE_BOUNDS[config_name]
+                    if final_value < lo or final_value > hi:
+                        capped = max(lo, min(hi, final_value))
+                        logging.getLogger('LiveBotV2').warning(
+                            f"SAFETY CAP: {config_name} = {final_value} -> {capped} (bounds: {lo}-{hi})"
+                        )
+                        final_value = capped
+
                 setattr(config_instance, config_name, final_value)
                 count += 1
             
