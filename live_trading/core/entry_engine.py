@@ -114,6 +114,8 @@ class EntryEngine:
             
             if not sl_id:
                 logger.error("SL order failed, closing position")
+                if tp_id:
+                    self.order_executor.cancel_order(tp_id)
                 self.order_executor.place_market_order(close_side, size)
                 return balance
             

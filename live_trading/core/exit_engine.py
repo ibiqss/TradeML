@@ -87,20 +87,18 @@ class ExitEngine:
                 
                 pos = self._update_position_tracking(pos, curr_price, pnl_pct)
                 
-                # Check exit conditions (most urgent first)
-                if self._check_early_exit(pos, curr_price, pnl_pct):
-                    return
+                # Check exit conditions (backtest priority order)
                 if self._check_stale_exit(pos, pnl_pct):
                     return
                 if self._check_max_time_exit(pos, curr_price, pnl_pct):
                     return
                 if self._check_retrace_exit(pos, curr_price, pnl_pct):
                     return
+                if self._check_early_exit(pos, curr_price, pnl_pct):
+                    return
                 if self._check_partial_close(pos, curr_price, pnl_pct):
                     return
                 if self._check_profit_protection(pos, curr_price, pnl_pct):
-                    return
-                if self._check_signal_reversal(pos, curr_price, pnl_pct):
                     return
                 
                 # Non-exit management actions
@@ -168,6 +166,8 @@ class ExitEngine:
     def _check_stale_exit(self, pos: Position, pnl_pct: float) -> bool:
         """Exit if trade going nowhere after N bars."""
         if pos.bars_in_trade >= self.config.stale_timeout_bars:
+            # highest_pnl is decimal (0.025 = 2.5%), stale_min_profit is decimal (0.0014)
+            # Compare both in decimal form (backtest multiplies by 100 because it uses pct form)
             if pos.highest_pnl < self.config.stale_min_profit:
                 logger.warning(f"STALE EXIT | Bar {pos.bars_in_trade} | Best PnL: {pos.highest_pnl*100:.1f}%")
                 close_side = 'sell' if pos.side == 'buy' else 'buy'
@@ -192,7 +192,7 @@ class ExitEngine:
     
     def _check_retrace_exit(self, pos: Position, curr_price: float, pnl_pct: float) -> bool:
         """Exit if made profit but gave too much back."""
-        if pos.highest_pnl >= self.config.retrace_trigger_pct * 100:
+        if pos.highest_pnl >= self.config.retrace_trigger_pct:
             if pos.side == 'buy':
                 retrace_pct = (pos.highest_price - curr_price) / pos.highest_price
             else:
@@ -245,23 +245,23 @@ class ExitEngine:
                 else:
                     remaining_size = pos.size * (1.0 - self.config.partial_size)
                     old_sl_id, old_tp_id = pos.sl_order_id, pos.tp_order_id
+
+                    # Cancel old orders FIRST to avoid race condition (old TP filling mid-update)
+                    if old_sl_id:
+                        self.order_executor.cancel_order(old_sl_id)
+                    if old_tp_id:
+                        self.order_executor.cancel_order(old_tp_id)
+
+                    # Place new SL/TP for remaining size
                     new_sl_id = self.order_executor.place_sl_order(close_side, remaining_size, pos.stop_loss)
                     new_tp_id = self.order_executor.place_tp_order(close_side, remaining_size, pos.take_profit)
-                    
+
                     update_kwargs = {
                         'partial_close_done': True,
                         'size': remaining_size,
+                        'sl_order_id': new_sl_id,
+                        'tp_order_id': new_tp_id,
                     }
-                    
-                    if new_sl_id:
-                        if old_sl_id:
-                            self.order_executor.cancel_order(old_sl_id)
-                        update_kwargs['sl_order_id'] = new_sl_id
-                    
-                    if new_tp_id:
-                        if old_tp_id:
-                            self.order_executor.cancel_order(old_tp_id)
-                        update_kwargs['tp_order_id'] = new_tp_id
                     
                     self._update_pos(pos, **update_kwargs)
                     
@@ -289,18 +289,20 @@ class ExitEngine:
         if pnl_pct >= self.config.breakeven_trigger_pct and not pos.breakeven_done:
             close_side = 'sell' if pos.side == 'buy' else 'buy'
             old_sl_id = pos.sl_order_id
-            
+
             # Breakeven with buffer (backtest: entry * 1.001 for LONG, entry * 0.999 for SHORT)
             buffer = self.config.breakeven_buffer
             if pos.side == 'buy':
                 be_price = pos.entry_price * (1 + buffer)
             else:
                 be_price = pos.entry_price * (1 - buffer)
-            
+
+            # Cancel old SL first, then place new (cancel-before-place)
+            if old_sl_id:
+                self.order_executor.cancel_order(old_sl_id)
+
             new_sl_id = self.order_executor.place_sl_order(close_side, pos.size, be_price)
             if new_sl_id:
-                if old_sl_id:
-                    self.order_executor.cancel_order(old_sl_id)
                 self._update_pos(pos, sl_order_id=new_sl_id, stop_loss=be_price, breakeven_done=True)
                 
                 logger.info(f"BREAKEVEN | SL -> ${be_price:.2f} | Profit: +{pnl_pct*100:.1f}%")
@@ -348,11 +350,13 @@ class ExitEngine:
             logger.info(f"TRAILING | ${pos.stop_loss:.2f} -> ${trailing_sl:.2f} | PnL: {pnl_pct*100:+.1f}%")
             close_side = 'sell' if pos.side == 'buy' else 'buy'
             old_sl_id = pos.sl_order_id
-            
+
+            # Cancel old SL first, then place new (cancel-before-place)
+            if old_sl_id:
+                self.order_executor.cancel_order(old_sl_id)
+
             new_sl_id = self.order_executor.place_sl_order(close_side, pos.size, trailing_sl)
             if new_sl_id:
-                if old_sl_id:
-                    self.order_executor.cancel_order(old_sl_id)
                 self._update_pos(pos, sl_order_id=new_sl_id, stop_loss=trailing_sl)
                 trade_logger.info(f"TRAILING_UPDATE | New SL: ${trailing_sl:.2f}")
             else:

@@ -350,7 +350,7 @@ class LiveTradingBot:
         pos_str = "None"
         if pos:
             price = self.data_fetcher.get_last_price()
-            if pos.side == "LONG":
+            if pos.side == "buy":
                 pnl_pct = ((price - pos.entry_price) / pos.entry_price) * 100 * self.config.leverage
             else:
                 pnl_pct = ((pos.entry_price - price) / pos.entry_price) * 100 * self.config.leverage

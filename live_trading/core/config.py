@@ -57,10 +57,10 @@ class BotConfig:
     t3_period: int = 8
     t3_volume_factor: float = 0.7
     
-    # ADX (Trend Strength) — OPTIMIZED 2026-02-12 (188K PnL)
+    # ADX (Trend Strength) — OPTIMIZED GENETIC_V2 (+190K%)
     adx_period: int = 14
-    adx_threshold_long: int = 12
-    adx_threshold_short: float = 10.0753
+    adx_threshold_long: int = 10
+    adx_threshold_short: float = 10.2259
     
     # Waddah Attar Explosion (WAE)
     wae_sensitivity: int = 150
@@ -69,10 +69,10 @@ class BotConfig:
     wae_bb_period: int = 20
     wae_bb_mult: float = 2.0
     
-    # SL/TP (ATR Based) — OPTIMIZED 2026-02-12 (188K PnL)
+    # SL/TP (ATR Based) — OPTIMIZED GENETIC_V2 (+190K%)
     atr_period: int = 14
-    sl_atr_mult: float = 0.5018
-    tp_atr_mult: float = 0.5028
+    sl_atr_mult: float = 0.5000
+    tp_atr_mult: float = 0.5354
     
     # Risk Management — SAFE TESTING MODE
     risk_per_trade: float = 0.001   # 0.1% per trade (SAFE — override with --risk)
@@ -80,51 +80,51 @@ class BotConfig:
     min_notional: float = 5.0
     profit_protection_pct: float = 0.09
     
-    # Entry Filters — OPTIMIZED 2026-02-12 (188K PnL)
-    volume_mult_long: float = 0.1219
-    volume_mult_short: float = 0.184
-    wae_strength_mult: float = 0.105
-    atr_ratio_max_long: float = 4.6199
+    # Entry Filters — OPTIMIZED GENETIC_V2 (+190K%)
+    volume_mult_long: float = 0.0113
+    volume_mult_short: float = 0.1473
+    wae_strength_mult: float = 0.1039
+    atr_ratio_max_long: float = 4.6913
     atr_ratio_max_short: float = 3.0
     min_consecutive_green: int = 0
-    rsi_long_max: float = 94.1583
-    rsi_short_min: float = 0.1742
-    rsi_short_max: float = 61.592
-    atr_spike_max: float = 4.293
-    adx_slope_max_short: float = 9.9759
+    rsi_long_max: float = 98.5447
+    rsi_short_min: float = 0.5435
+    rsi_short_max: float = 62.7284
+    atr_spike_max: float = 4.8757
+    adx_slope_max_short: float = 9.9964
     
     # Shared filters (backtest parity)
-    min_di_spread: float = 0.0          # Min DI spread to enter (0=disabled)
-    adx_max: float = 0.0                # Max ADX to enter (0=disabled)
-    weak_signal_max: int = 0            # Max weak-signal count (0=disabled)
-    rsi_short_min_oversold: float = 0.0 # Min RSI for SHORT (bounce protection)
+    min_di_spread: float = 0.0
+    adx_max: float = 0.0
+    weak_signal_max: int = 0
+    rsi_short_min_oversold: float = 0.0
     
     # Loss streak protection
-    loss_streak_trades: int = 5         # Check last N trades
-    loss_streak_pnl_pct: float = -22.0  # Block if sum PnL% < this
+    loss_streak_trades: int = 5
+    loss_streak_pnl_pct: float = -22.0
     
-    # Dynamic Position Management — OPTIMIZED 2026-02-12 (188K PnL)
-    adx_exit_threshold: float = 12.0  # (DISABLED — not in backtest)
+    # Dynamic Position Management — OPTIMIZED GENETIC_V2 (+190K%)
+    adx_exit_threshold: float = 12.0
     enable_trailing_stop: bool = True
     trailing_atr_mult: float = 1.5
     trailing_start_pct: float = 0.02
-    trail_mult_low: float = 1.6         # Trail mult when PnL < 3%
-    trail_mult_mid: float = 1.4         # Trail mult when PnL 3-5%
-    trail_mult_high: float = 1.2        # Trail mult when PnL >= 5%
-    breakeven_trigger_pct: float = 0.027585
-    breakeven_buffer: float = 0.001     # SL offset from entry (backtest: 0.1%)
+    trail_mult_low: float = 1.6
+    trail_mult_mid: float = 1.4
+    trail_mult_high: float = 1.2
+    breakeven_trigger_pct: float = 0.025073
+    breakeven_buffer: float = 0.001
     enable_profit_protection: bool = False
-    partial_close_pct: float = 0.3525
-    partial_size: float = 0.9927
+    partial_close_pct: float = 0.3000
+    partial_size: float = 0.9997
     
-    # Early Exit — OPTIMIZED 2026-02-12 (188K PnL)
-    early_exit_bars: int = 2
-    early_exit_loss_pct: float = 0.031726
+    # Early Exit — OPTIMIZED GENETIC_V2 (+190K%)
+    early_exit_bars: int = 3
+    early_exit_loss_pct: float = 0.041281
     
-    # MAX_TIME and RETRACE Exit Rules — OPTIMIZED 2026-02-12 (188K PnL)
-    max_bars_in_trade: int = 100
-    stale_timeout_bars: int = 5
-    stale_min_profit: float = 0.0115
+    # MAX_TIME and RETRACE Exit Rules — OPTIMIZED GENETIC_V2 (+190K%)
+    max_bars_in_trade: int = 60
+    stale_timeout_bars: int = 6
+    stale_min_profit: float = 0.0014
     retrace_trigger_pct: float = 0.03
     retrace_exit_pct: float = 0.05
     
