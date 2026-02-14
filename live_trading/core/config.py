@@ -12,34 +12,26 @@ from dataclasses import dataclass, fields
 # Backtest param name → live config field name + optional transform
 # Format: backtest_name → (config_name, transform_fn or None)
 PARAM_MAP = {
-    # Direct matches (same name)
-    "adx_threshold_long": ("adx_threshold_long", None),
-    "adx_threshold_short": ("adx_threshold_short", None),
+    # Indicator params (NEW — optimizable)
+    "ema_period": ("ema_period", lambda v: int(v)),
+    "t3_period": ("t3_period", lambda v: int(v)),
+    "t3_vfactor": ("t3_volume_factor", None),
+    "wae_fast": ("wae_fast_ma", lambda v: int(v)),
+    "wae_slow": ("wae_slow_ma", lambda v: int(v)),
+    "wae_strength_mult": ("wae_strength_mult", None),
+    # SL/TP
     "sl_atr_mult": ("sl_atr_mult", None),
     "tp_atr_mult": ("tp_atr_mult", None),
-    "wae_strength_mult": ("wae_strength_mult", None),
-    "volume_mult_long": ("volume_mult_long", None),
-    "volume_mult_short": ("volume_mult_short", None),
-    # Unified volume_mult from optimizer → split into long/short
-    "volume_mult": None,  # Handled specially in load_optimized_params
-    "rsi_long_max": ("rsi_long_max", None),
-    "rsi_short_min": ("rsi_short_min", None),
-    "rsi_short_max": ("rsi_short_max", None),
-    "min_consecutive_red": ("min_consecutive_red", None),
-    "min_consecutive_green": ("min_consecutive_green", None),
-    "atr_spike_max": ("atr_spike_max", None),
-    "atr_ratio_max_long": ("atr_ratio_max_long", None),
-    "adx_slope_max_short": ("adx_slope_max_short", None),
+    # Position management
+    "partial_close_pct": ("partial_close_pct", lambda v: v / 100),
     "partial_size": ("partial_size", None),
-    "stale_timeout_bars": ("stale_timeout_bars", None),
-    "stale_min_profit": ("stale_min_profit", None),
-    # Renamed / scaled params
-    "max_bars": ("max_bars_in_trade", lambda v: min(int(v), 24)),  # Cap at 24 (backtest limit)
-    "early_bars": ("early_exit_bars", None),
-    "early_pnl_threshold": ("early_exit_loss_pct", lambda v: abs(v) / 100),
-    "partial_close_pct": ("partial_close_pct", lambda v: v / 100),  # Always pct->decimal
     "breakeven_trigger": ("breakeven_trigger_pct", lambda v: v / 100),
-    # Params not yet in optimizer but map names differ — prevent silent ignore
+    "stale_min_profit": ("stale_min_profit", None),
+    "max_bars": ("max_bars_in_trade", lambda v: min(int(v), 48)),
+    "stale_timeout_bars": ("stale_timeout_bars", lambda v: int(v)),
+    "early_bars": ("early_exit_bars", lambda v: int(v)),
+    "early_pnl_threshold": ("early_exit_loss_pct", lambda v: abs(v) / 100),
+    # Params not yet in optimizer but map names differ
     "retrace_trigger": ("retrace_trigger_pct", lambda v: v / 100),
     "retrace_exit_pct": ("retrace_exit_pct", lambda v: v / 100),
     "trail_start": ("trailing_start_pct", lambda v: v / 100),
@@ -62,11 +54,9 @@ class BotConfig:
     # T3 Moving Average (Trend Direction)
     t3_period: int = 8
     t3_volume_factor: float = 0.7
-    
-    # ADX (Trend Strength) — defaults from optimizer, overridden by optimization_results.json
-    adx_period: int = 14
-    adx_threshold_long: int = 23
-    adx_threshold_short: float = 22.2723
+
+    # EMA Trend Filter
+    ema_period: int = 200
 
     # Waddah Attar Explosion (WAE)
     wae_sensitivity: int = 150
@@ -74,38 +64,20 @@ class BotConfig:
     wae_slow_ma: int = 40
     wae_bb_period: int = 20
     wae_bb_mult: float = 2.0
+    wae_strength_mult: float = 1.0
 
-    # SL/TP (ATR Based) — from optimizer
+    # SL/TP (ATR Based)
     atr_period: int = 14
-    sl_atr_mult: float = 1.5097
-    tp_atr_mult: float = 1.7143
+    sl_atr_mult: float = 2.0
+    tp_atr_mult: float = 3.0
 
     # Risk Management
-    risk_per_trade: float = 0.05    # 5% per trade (fixed, not optimized)
+    risk_per_trade: float = 0.05    # 5% per trade
     daily_loss_limit: float = 0.10  # 10% max daily loss
     min_notional: float = 5.0
-    size_precision: int = 3  # SOL/USDT decimal places (fetched from exchange at startup if available)
+    size_precision: int = 3
     profit_protection_pct: float = 0.09
 
-    # Entry Filters — from optimizer + fixed params
-    volume_mult_long: float = 0.9138
-    volume_mult_short: float = 0.9138
-    wae_strength_mult: float = 0.6065
-    atr_ratio_max_long: float = 2.9406
-    atr_ratio_max_short: float = 3.0
-    min_consecutive_green: int = 0
-    rsi_long_max: float = 82.7905
-    rsi_short_min: float = 15.0654
-    rsi_short_max: float = 67.4313
-    atr_spike_max: float = 3.0
-    adx_slope_max_short: float = 10.0
-    
-    # Shared filters (backtest parity)
-    min_di_spread: float = 0.0
-    adx_max: float = 0.0
-    weak_signal_max: int = 0
-    rsi_short_min_oversold: float = 0.0
-    
     # Loss streak protection
     loss_streak_trades: int = 5
     loss_streak_pnl_pct: float = -22.0

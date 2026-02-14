@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-Historical Data Updater — Multi-Symbol
-========================================
-Binance Futures'tan 15m verilerini çeker.
+Historical Data Updater — Multi-Symbol, Multi-Timeframe
+========================================================
+Binance Futures'tan OHLCV verilerini çeker.
 
 Usage:
-    python data/update_historical.py              # SOL + BTC (default)
+    python data/update_historical.py                      # SOL+BTC 15m (default)
     python data/update_historical.py --symbol SOL
-    python data/update_historical.py --symbol BTC
+    python data/update_historical.py --timeframe 1m       # 1m data for intra-bar resolution
     python data/update_historical.py --days 180
 """
 
@@ -27,13 +27,14 @@ SYMBOLS = {
 }
 
 
-def update_symbol(symbol_key: str, days: int = 360) -> pd.DataFrame | None:
+def update_symbol(symbol_key: str, days: int = 360, timeframe: str = '15m') -> pd.DataFrame | None:
     """
-    Belirtilen sembolün 15m verilerini Binance Futures'tan çeker.
+    Belirtilen sembolün verilerini Binance Futures'tan çeker.
     
     Args:
         symbol_key: 'SOL' veya 'BTC'
         days: Kaç günlük veri çekilecek (default: 360)
+        timeframe: '15m' veya '1m' (default: '15m')
     """
     ccxt_symbol = SYMBOLS.get(symbol_key.upper())
     if not ccxt_symbol:
@@ -51,7 +52,7 @@ def update_symbol(symbol_key: str, days: int = 360) -> pd.DataFrame | None:
     
     since = int((datetime.now() - timedelta(days=days)).timestamp() * 1000)
     
-    logger.info(f"📡 {symbol_key}USDT 15m verileri çekiliyor ({days} gün)...")
+    logger.info(f"📡 {symbol_key}USDT {timeframe} verileri çekiliyor ({days} gün)...")
     
     all_candles = []
     current_since = since
@@ -60,7 +61,7 @@ def update_symbol(symbol_key: str, days: int = 360) -> pd.DataFrame | None:
         try:
             candles = exchange.fetch_ohlcv(
                 ccxt_symbol,
-                timeframe='15m',
+                timeframe=timeframe,
                 since=current_since,
                 limit=1000
             )
@@ -74,7 +75,8 @@ def update_symbol(symbol_key: str, days: int = 360) -> pd.DataFrame | None:
             if len(candles) < 1000:
                 break
                 
-            logger.info(f"  ✓ {len(all_candles)} mum çekildi...")
+            if len(all_candles) % 10000 < 1000:
+                logger.info(f"  ✓ {len(all_candles):,} mum çekildi...")
             
         except Exception as e:
             logger.error(f"❌ API hatası: {e}")
@@ -90,12 +92,12 @@ def update_symbol(symbol_key: str, days: int = 360) -> pd.DataFrame | None:
     df = df.drop_duplicates(subset=['timestamp']).sort_values('timestamp').reset_index(drop=True)
     
     # Kaydet
-    filename = f"{symbol_key.upper()}USDT_15m.csv"
+    filename = f"{symbol_key.upper()}USDT_{timeframe}.csv"
     filepath = output_path / filename
     df.to_csv(filepath, index=False)
     
     logger.info(f"\n{'='*60}")
-    logger.info(f"✅ {symbol_key}USDT 15m verileri güncellendi!")
+    logger.info(f"✅ {symbol_key}USDT {timeframe} verileri güncellendi!")
     logger.info(f"   Dosya: {filepath}")
     logger.info(f"   Mum sayısı: {len(df):,}")
     logger.info(f"   Başlangıç: {df['timestamp'].iloc[0]}")
@@ -112,10 +114,12 @@ if __name__ == "__main__":
                         help='Symbol to update: SOL, BTC, or ALL (default)')
     parser.add_argument('--days', type=int, default=360,
                         help='Days of historical data (default: 360)')
+    parser.add_argument('--timeframe', type=str, default='15m',
+                        help='Timeframe: 15m or 1m (default: 15m)')
     args = parser.parse_args()
     
     if args.symbol.upper() == 'ALL':
         for sym in SYMBOLS:
-            update_symbol(sym, days=args.days)
+            update_symbol(sym, days=args.days, timeframe=args.timeframe)
     else:
-        update_symbol(args.symbol, days=args.days)
+        update_symbol(args.symbol, days=args.days, timeframe=args.timeframe)
