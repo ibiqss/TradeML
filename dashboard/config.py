@@ -2,6 +2,7 @@
 """
 Dashboard configuration — paths, colors, chart template.
 """
+
 from pathlib import Path
 
 # =============================================================================
@@ -10,7 +11,8 @@ from pathlib import Path
 BASE_DIR = Path(__file__).parent.parent
 RESULTS_PATH = BASE_DIR / "analysis" / "optimization_results.json"
 TRADES_CSV = BASE_DIR / "analysis" / "all_trades_GENETIC_V2 .csv"
-LIVE_HISTORY = BASE_DIR / "live_trading" / "trade_history.json"
+LIVE_HISTORY = BASE_DIR / "logs" / "runtime" / "trade_history.json"
+LIVE_HISTORY_LEGACY = BASE_DIR / "live_trading" / "trade_history.json"
 
 # =============================================================================
 # COLOR PALETTE — Emerald dominant + rose danger + indigo accent
@@ -30,7 +32,16 @@ ZINC_800 = "#27272a"
 ZINC_900 = "#18181b"
 ZINC_950 = "#09090b"
 
-CHART_PALETTE = [EMERALD, INDIGO, AMBER, ROSE, "#a78bfa", "#38bdf8", "#fb923c", "#34d399"]
+CHART_PALETTE = [
+    EMERALD,
+    INDIGO,
+    AMBER,
+    ROSE,
+    "#a78bfa",
+    "#38bdf8",
+    "#fb923c",
+    "#34d399",
+]
 
 # =============================================================================
 # PLOTLY CHART TEMPLATE

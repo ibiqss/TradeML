@@ -13,6 +13,9 @@ data:
   historical_path: "data/historical"
   cache_enabled: true
   cache_path: "data/cache"
+  ws_stale_seconds: 90
+  rest_refresh_seconds: 45
+  candle_fetch_limit: 500
 
 # Logging Settings
 logging:
@@ -22,10 +25,25 @@ logging:
 
 # Strategy — Optimized params from genetic optimizer
 strategy:
-  name: "WAE_T3_ADX_Scalping"
+  name: "WAE_T3_EMA_Scalping"
   version: "v5.1_optimized"
   # All strategy params are in live_trading/live_botv2.py BotConfig
   params_source: "analysis/optimization_results.json"
+  mode: "t3_wae_ema"
+  strategy_rules_path: "analysis/strategy_rules.json"
+  auto_discovery: true
+  discovery_interval_minutes: 360
+  discovery_initial_delay_seconds: 60
+  discovery_min_bars: 3000
+  discovery_train_days: 90
+  discovery_test_days: 30
+  discovery_forward_bars: 6
+  discovery_threshold_pct: 0.3
+  discovery_top_n_features: 8
+  discovery_min_rules: 3
+  ml_shadow_mode: true
+  ml_shadow_strategy: "ml_rules"
+  ml_min_confidence: 0.55
     
 # Dashboard Settings
 dashboard:

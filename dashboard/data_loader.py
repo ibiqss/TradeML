@@ -2,12 +2,13 @@
 """
 Cached data loading for dashboard.
 """
+
 import json
 
 import pandas as pd
 import streamlit as st
 
-from dashboard.config import RESULTS_PATH, TRADES_CSV, LIVE_HISTORY
+from dashboard.config import RESULTS_PATH, TRADES_CSV, LIVE_HISTORY, LIVE_HISTORY_LEGACY
 
 
 @st.cache_data(ttl=30)
@@ -39,20 +40,21 @@ def load_backtest_trades() -> pd.DataFrame:
 @st.cache_data(ttl=10)
 def load_live_trades() -> pd.DataFrame:
     """Load live trade history JSON."""
-    if not LIVE_HISTORY.exists():
+    history_path = LIVE_HISTORY if LIVE_HISTORY.exists() else LIVE_HISTORY_LEGACY
+    if not history_path.exists():
         return pd.DataFrame()
     try:
-        data = json.loads(LIVE_HISTORY.read_text(encoding="utf-8"))
+        data = json.loads(history_path.read_text(encoding="utf-8"))
         trades = data if isinstance(data, list) else data.get("trades", [])
         if not trades:
             return pd.DataFrame()
         df = pd.DataFrame(trades)
         for col in ("entry_time", "exit_time"):
-                try:
-                    df[col] = pd.to_datetime(df[col], format="mixed", errors="coerce")
-                except Exception:
-                    # Fallback for older pandas versions
-                    df[col] = pd.to_datetime(df[col], errors="coerce")
+            try:
+                df[col] = pd.to_datetime(df[col], format="mixed", errors="coerce")
+            except Exception:
+                # Fallback for older pandas versions
+                df[col] = pd.to_datetime(df[col], errors="coerce")
         if "pnl" in df.columns:
             df["pnl"] = pd.to_numeric(df["pnl"], errors="coerce")
         return df

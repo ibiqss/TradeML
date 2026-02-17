@@ -1,151 +1,145 @@
 # -*- coding: utf-8 -*-
-"""
-T3 + WAE + EMA Strategy Signal Engine.
+"""Signal engine with pluggable strategy routing."""
 
-Uses shared strategy module for indicator calculation and signal generation.
-EXACT SAME LOGIC as backtest — "write once, run everywhere".
-"""
+from __future__ import annotations
+
 import sys
 from pathlib import Path
 from typing import Optional
 
 import pandas as pd
 
-# Ensure project root is on sys.path for strategy imports
+# Ensure project root is on sys.path for strategy imports.
 _PROJECT_ROOT = str(Path(__file__).resolve().parent.parent.parent)
 if _PROJECT_ROOT not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT)
 
-from strategy.indicators import calc_ema, calc_t3, calc_wae, calc_atr  # noqa: E402
-from strategy.signal import generate_signal  # noqa: E402
+from live_trading.strategies import StrategyDecision, build_strategy  # noqa: E402
 
 from .config import BotConfig, logger
 from .models import Signal, TradeSetup
 
 
 class SignalEngine:
-    """
-    T3 + WAE + EMA Strategy Engine (Simplified)
+    """Strategy-aware signal engine.
 
-    Entry Conditions (IDENTICAL to backtest):
-    LONG:
-        1. Close > 200 EMA (Uptrend)
-        2. Close > T3 (Momentum up)
-        3. WAE > 0 AND |WAE| > Explosion (Bullish explosion)
-
-    SHORT:
-        1. Close < 200 EMA (Downtrend)
-        2. Close < T3 (Momentum down)
-        3. WAE < 0 AND |WAE| > Explosion (Bearish explosion)
+    - Primary strategy: configured by ``strategy_mode``
+    - Optional shadow strategy: ML signal observation without execution
     """
 
     def __init__(self, config: BotConfig):
         self.config = config
+        self.primary_strategy = build_strategy(config.strategy_mode, config)
+        self.shadow_strategy = None
+        if config.ml_shadow_mode and config.ml_shadow_strategy:
+            shadow = build_strategy(config.ml_shadow_strategy, config)
+            if shadow.name != self.primary_strategy.name:
+                self.shadow_strategy = shadow
 
-    # =========================================================================
-    # MAIN ANALYSIS
-    # =========================================================================
-    def analyze(self, df: pd.DataFrame) -> Optional[TradeSetup]:
-        """
-        Analyze latest candle for trade signal.
-        Uses CLOSED candle (-2 index) for signal, current price for entry.
-        """
-        if len(df) < 100:
-            return None
-
-        c = self.config
-        close = df["close"]
-        high = df["high"]
-        low = df["low"]
-
-        # Calculate indicators — SAME functions as backtest
-        t3 = calc_t3(close, p=c.t3_period, v=c.t3_volume_factor)
-        wae_trend, wae_explosion = calc_wae(
-            close, f=c.wae_fast_ma, s=c.wae_slow_ma,
-            bp=c.wae_bb_period, bm=c.wae_bb_mult,
-        )
-        ema = calc_ema(close, c.ema_period)
-        atr_series = calc_atr(high, low, close, c.atr_period)
-
-        # Use PREVIOUS CLOSED candle for signal (matches backtest idx = i-1)
-        idx = -2
-
-        curr_close = close.iloc[idx]
-        curr_t3 = t3.iloc[idx]
-        curr_ema = ema.iloc[idx]
-        curr_wae = wae_trend.iloc[idx]
-        curr_explosion = wae_explosion.iloc[idx]
-        curr_atr = atr_series.iloc[idx]
-        live_price = close.iloc[-1]
-
-        # Debug logging
-        trend_dir = "UP" if curr_close > curr_t3 else "DOWN"
-        ema_dir = "ABOVE" if curr_close > curr_ema else "BELOW"
-        wae_color = "GREEN" if curr_wae > 0 else "RED"
-        wae_explosive = abs(curr_wae) > (curr_explosion * c.wae_strength_mult)
+        self.shadow_stats = {
+            "samples": 0,
+            "agreements": 0,
+            "primary_only": 0,
+            "shadow_only": 0,
+        }
 
         logger.info(
-            f"🔍 SCAN | ${live_price:.2f} | T3: {trend_dir} | "
-            f"EMA{c.ema_period}: {ema_dir} | WAE: {wae_color} "
-            f"Explode:{'YES' if wae_explosive else 'NO'}"
+            f"Strategy engine initialized: primary={self.primary_strategy.name}"
         )
+        if self.shadow_strategy:
+            logger.info(f"Strategy shadow mode enabled: {self.shadow_strategy.name}")
 
-        # SIGNAL GENERATION — SAME function as backtest
-        signal_str = generate_signal(
-            close=curr_close,
-            t3=curr_t3,
-            ema=curr_ema,
-            wae=curr_wae,
-            explosion=curr_explosion,
-            wae_strength_mult=c.wae_strength_mult,
-        )
+    def get_status(self) -> dict:
+        """Return strategy runtime status for metrics/dashboard."""
+        return {
+            "primary": self.primary_strategy.name,
+            "shadow": self.shadow_strategy.name if self.shadow_strategy else None,
+            "shadow_stats": dict(self.shadow_stats),
+        }
 
-        if signal_str is None:
-            self._log_no_signal(
-                curr_close, curr_t3, curr_ema, wae_explosive
+    def _record_shadow(
+        self,
+        primary: Optional[StrategyDecision],
+        shadow: Optional[StrategyDecision],
+    ) -> None:
+        if self.shadow_strategy is None:
+            return
+
+        self.shadow_stats["samples"] += 1
+        if (
+            primary is not None
+            and shadow is not None
+            and primary.signal == shadow.signal
+        ):
+            self.shadow_stats["agreements"] += 1
+        elif primary is not None and shadow is None:
+            self.shadow_stats["primary_only"] += 1
+        elif primary is None and shadow is not None:
+            self.shadow_stats["shadow_only"] += 1
+
+        if self.shadow_stats["samples"] % 20 == 0:
+            samples = max(self.shadow_stats["samples"], 1)
+            agreement = (self.shadow_stats["agreements"] / samples) * 100
+            logger.info(
+                f"SHADOW STATS | Samples: {samples} | Agreement: {agreement:.1f}% | "
+                f"Primary-only: {self.shadow_stats['primary_only']} | "
+                f"Shadow-only: {self.shadow_stats['shadow_only']}"
             )
+
+    def analyze(self, df: pd.DataFrame) -> Optional[TradeSetup]:
+        """Analyze latest data and generate executable trade setup."""
+        if df is None or len(df) < 100:
             return None
 
-        signal = Signal.LONG if signal_str == "LONG" else Signal.SHORT
+        primary_decision = self.primary_strategy.analyze(df)
+        shadow_decision = None
+        if self.shadow_strategy is not None:
+            try:
+                shadow_decision = self.shadow_strategy.analyze(df)
+            except Exception as e:
+                logger.debug(f"Shadow strategy failed: {e}")
 
-        # CALCULATE SL/TP
-        entry_price = live_price
-        sl_distance = curr_atr * c.sl_atr_mult
-        tp_distance = curr_atr * c.tp_atr_mult
+        self._record_shadow(primary_decision, shadow_decision)
+
+        if shadow_decision is not None:
+            shadow_side = str(shadow_decision.signal).upper()
+            logger.debug(
+                f"SHADOW SIGNAL | {shadow_side} | conf={shadow_decision.confidence:.2f} "
+                f"| reason={shadow_decision.reason}"
+            )
+
+        if primary_decision is None:
+            return None
+
+        live_price = float(df["close"].iloc[-1])
+        atr = float(primary_decision.atr)
+        if atr <= 0:
+            return None
+
+        decision_signal = str(primary_decision.signal).upper()
+        signal = Signal.LONG if decision_signal == "LONG" else Signal.SHORT
 
         if signal == Signal.LONG:
-            sl = entry_price - sl_distance
-            tp = entry_price + tp_distance
+            sl = live_price - (atr * self.config.sl_atr_mult)
+            tp = live_price + (atr * self.config.tp_atr_mult)
+            side_text = "LONG"
         else:
-            sl = entry_price + sl_distance
-            tp = entry_price - tp_distance
+            sl = live_price + (atr * self.config.sl_atr_mult)
+            tp = live_price - (atr * self.config.tp_atr_mult)
+            side_text = "SHORT"
 
         logger.info(
-            f"🎯 {'🟢 LONG' if signal == Signal.LONG else '🔴 SHORT'} SIGNAL | "
-            f"Entry: ${entry_price:.2f} | SL: ${sl:.2f} | TP: ${tp:.2f}"
+            f"SIGNAL | {side_text} | price={live_price:.2f} | conf={primary_decision.confidence:.2f} "
+            f"| strategy={self.primary_strategy.name}"
         )
 
-        return TradeSetup(signal, entry_price, sl, tp, curr_atr, "T3_WAE_EMA")
-
-    def _log_no_signal(
-        self, close: float, t3: float, ema: float, wae_explosive: bool
-    ) -> None:
-        """Log reasons why no signal was generated."""
-        reasons = []
-        above_ema = close > ema
-        above_t3 = close > t3
-
-        if above_ema and not above_t3:
-            reasons.append("Above EMA but below T3")
-        elif not above_ema and above_t3:
-            reasons.append("Above T3 but below EMA")
-        elif above_ema == above_t3 and not wae_explosive:
-            reasons.append("WAE not exploding")
-        elif not above_ema and not above_t3:
-            reasons.append("Below both EMA and T3 (no WAE green)")
-        elif above_ema and above_t3:
-            reasons.append("Above both but WAE red")
-
-        logger.debug(
-            f"NO SIGNAL | {', '.join(reasons) if reasons else 'Mixed conditions'}"
+        return TradeSetup(
+            signal=signal,
+            entry_price=live_price,
+            stop_loss=sl,
+            take_profit=tp,
+            atr=atr,
+            reason=primary_decision.reason or self.primary_strategy.name,
+            confidence=primary_decision.confidence,
+            metadata=primary_decision.metadata,
         )

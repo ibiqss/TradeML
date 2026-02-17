@@ -2,6 +2,10 @@
 """
 Entry engine: pre-entry checks and trade execution.
 """
+
+import asyncio
+from typing import Optional
+
 from .config import BotConfig, logger, trade_logger
 from .models import Signal, TradeSetup, Position
 from .risk_engine import RiskEngine
@@ -12,11 +16,11 @@ from .data_fetcher import DataFetcher
 
 class EntryEngine:
     """Execute trade entries with production safety checks.
-    
+
     Handles spread validation, funding rate check, position sizing,
     market order placement, and SL/TP order placement.
     """
-    
+
     def __init__(
         self,
         config: BotConfig,
@@ -25,7 +29,7 @@ class EntryEngine:
         risk_engine: RiskEngine,
         position_manager: PositionManager,
         data_fetcher: DataFetcher,
-        trade_history: TradeHistoryManager = None,
+        trade_history: Optional[TradeHistoryManager] = None,
         notify_fn=None,
     ):
         self.config = config
@@ -35,18 +39,20 @@ class EntryEngine:
         self.position_manager = position_manager
         self.data_fetcher = data_fetcher
         self.trade_history = trade_history
-        self._notify = notify_fn or (lambda msg: None)
+        self._notify = notify_fn or (lambda msg, **kwargs: None)
         self._is_entering = False
-    
-    async def execute_entry(self, setup: TradeSetup, candle_time, balance: float, stats: dict) -> float:
+
+    async def execute_entry(
+        self, setup: TradeSetup, candle_time, balance: float, stats: dict
+    ) -> float:
         """Execute trade entry. Returns updated balance (unchanged if entry skipped).
-        
+
         Args:
             setup: Signal with entry price, SL, TP, ATR
             candle_time: Current candle timestamp
             balance: Current account balance
             stats: Bot stats dict (mutated on success)
-        
+
         Returns:
             Updated balance value
         """
@@ -54,51 +60,79 @@ class EntryEngine:
             logger.warning("Entry already in progress, skipping (duplicate protection)")
             return balance
         self._is_entering = True
-        
+
         try:
             # Pre-entry checks
-            if not self.check_spread():
+            spread_ok = await asyncio.to_thread(self.check_spread)
+            if not spread_ok:
                 return balance
-            
+
             side = "buy" if setup.signal == Signal.LONG else "sell"
-            if not self.check_funding_rate(side):
+            funding_ok = await asyncio.to_thread(self.check_funding_rate, side)
+            if not funding_ok:
                 return balance
-            
+
             # Loss streak protection (backtest parity)
             if not self._check_loss_streak():
                 logger.warning("LOSS STREAK — entry blocked")
                 return balance
-            
+
             size, notional = self.risk_engine.calculate_position_size(
                 balance, setup.entry_price, setup.stop_loss
             )
-            
+
             if size == 0:
                 logger.warning("Position size is 0, skipping")
                 return balance
-            
+
             # Enforce Binance min_notional ($5)
             min_notional = self.config.min_notional
             if notional < min_notional:
                 old_size = size
-                size = round(min_notional / setup.entry_price, self.config.size_precision)
+                size = round(
+                    min_notional / setup.entry_price, self.config.size_precision
+                )
                 # Extra safety: make sure bumped notional is truly >= min
                 if size * setup.entry_price < min_notional:
-                    size = round((min_notional * 1.02) / setup.entry_price, self.config.size_precision)
+                    size = round(
+                        (min_notional * 1.02) / setup.entry_price,
+                        self.config.size_precision,
+                    )
                 notional = size * setup.entry_price
-                logger.info(f"Size bumped for min_notional: {old_size} → {size} (${notional:.2f})")
-            
+                logger.info(
+                    f"Size bumped for min_notional: {old_size} → {size} (${notional:.2f})"
+                )
+
             close_side = "sell" if side == "buy" else "buy"
-            
-            logger.info(f"Executing {side.upper()} | Size: {size} | Notional: ${notional:.2f}")
-        
+
+            # Portfolio exposure guardrails (phase-5)
+            exposure_ok, exposure_msg = self.risk_engine.can_open_exposure(
+                self.config.symbol,
+                side,
+                notional,
+                balance,
+            )
+            if not exposure_ok:
+                logger.warning(f"Portfolio risk blocked: {exposure_msg}")
+                return balance
+
+            logger.info(
+                f"Executing {side.upper()} | Size: {size} | Notional: ${notional:.2f} | "
+                f"Confidence: {setup.confidence:.2f}"
+            )
+
             # Market order
-            order = self.order_executor.place_market_order(side, size, expected_price=setup.entry_price)
+            order = await asyncio.to_thread(
+                self.order_executor.place_market_order,
+                side,
+                size,
+                setup.entry_price,
+            )
             if not order:
                 return balance
-            
-            fill_price = float(order.get('average', setup.entry_price))
-            
+
+            fill_price = float(order.get("average", setup.entry_price))
+
             # Recalculate SL/TP based on actual fill
             atr = setup.atr
             if side == "buy":
@@ -107,36 +141,53 @@ class EntryEngine:
             else:
                 sl = fill_price + (atr * self.config.sl_atr_mult)
                 tp = fill_price - (atr * self.config.tp_atr_mult)
-            
+
             # Place SL/TP
-            sl_id = self.order_executor.place_sl_order(close_side, size, sl)
-            tp_id = self.order_executor.place_tp_order(close_side, size, tp)
-            
+            sl_id = await asyncio.to_thread(
+                self.order_executor.place_sl_order,
+                close_side,
+                size,
+                sl,
+            )
+            tp_id = await asyncio.to_thread(
+                self.order_executor.place_tp_order,
+                close_side,
+                size,
+                tp,
+            )
+
             if not sl_id:
                 logger.error("SL order failed, closing position")
                 if tp_id:
-                    self.order_executor.cancel_order(tp_id)
-                self.order_executor.place_market_order(close_side, size)
+                    await asyncio.to_thread(self.order_executor.cancel_order, tp_id)
+                await asyncio.to_thread(
+                    self.order_executor.place_market_order, close_side, size
+                )
                 return balance
-            
+
             # Entry volume for volume-exit detection
             df = self.data_fetcher.candles
-            if 'volume' in df.columns and len(df) >= 20:
-                avg_volume = df['volume'].iloc[-20:].mean()
+            if df is not None and "volume" in df.columns and len(df) >= 20:
+                avg_volume = df["volume"].iloc[-20:].mean()
             else:
                 avg_volume = 0.0
-            
+
             # Record position (with entry_atr for trailing stop parity)
-            self.position_manager.open_position(side, fill_price, size, sl, tp, candle_time, entry_volume=avg_volume)
+            self.position_manager.open_position(
+                side, fill_price, size, sl, tp, candle_time, entry_volume=avg_volume
+            )
             self.position_manager.set_order_ids(sl_id, tp_id)
             # Store entry ATR in position (immutable update)
             if self.position_manager.position:
                 from dataclasses import replace as _replace
+
                 updated = _replace(self.position_manager.position, entry_atr=atr)
                 self.position_manager.update_position(updated)
-            
-            stats['trades'] += 1
-            
+
+            self.risk_engine.register_open_exposure(self.config.symbol, side, notional)
+
+            # Trade counter updates on CLOSE, not on entry.
+
             # Liquidation awareness
             liq_distance_pct = 100.0 / self.config.leverage
             if side == "buy":
@@ -144,10 +195,12 @@ class EntryEngine:
             else:
                 liq_price = fill_price * (1 + liq_distance_pct / 100)
             sl_to_liq_pct = abs(sl - liq_price) / fill_price * 100
-            
+
             if sl_to_liq_pct < 2.0:
-                logger.warning(f"SL is only {sl_to_liq_pct:.1f}% from liquidation! Liq: ${liq_price:.2f}")
-            
+                logger.warning(
+                    f"SL is only {sl_to_liq_pct:.1f}% from liquidation! Liq: ${liq_price:.2f}"
+                )
+
             # Notify
             mode_tag = "[DRY-RUN] " if self.config.dry_run else ""
             self._notify(
@@ -158,12 +211,14 @@ class EntryEngine:
                 f"Size: {size}\n"
                 f"Liq: ~${liq_price:.2f} ({liq_distance_pct:.0f}% away)"
             )
-            trade_logger.info(f"OPEN | {side.upper()} | {fill_price} | {size} | SL:{sl:.2f} | TP:{tp:.2f} | Liq:{liq_price:.2f}")
-            
+            trade_logger.info(
+                f"OPEN | {side.upper()} | {fill_price} | {size} | SL:{sl:.2f} | TP:{tp:.2f} | Liq:{liq_price:.2f}"
+            )
+
             return balance
         finally:
             self._is_entering = False
-    
+
     # =========================================================================
     # PRE-ENTRY CHECKS
     # =========================================================================
@@ -171,43 +226,49 @@ class EntryEngine:
         """Check bid-ask spread before entry. Returns True if acceptable."""
         try:
             ticker = self.exchange.fetch_ticker(self.config.symbol)
-            bid = ticker.get('bid', 0)
-            ask = ticker.get('ask', 0)
+            bid = ticker.get("bid", 0)
+            ask = ticker.get("ask", 0)
             if bid and ask and bid > 0:
                 spread_pct = (ask - bid) / bid
                 if spread_pct > self.config.max_spread_pct:
-                    logger.warning(f"SPREAD TOO WIDE: {spread_pct*100:.4f}% — skipping entry")
+                    logger.warning(
+                        f"SPREAD TOO WIDE: {spread_pct * 100:.4f}% — skipping entry"
+                    )
                     return False
-                logger.debug(f"Spread OK: {spread_pct*100:.4f}%")
+                logger.debug(f"Spread OK: {spread_pct * 100:.4f}%")
             return True
         except Exception as e:
             logger.warning(f"Spread check failed: {e} — allowing entry")
             return True
-    
+
     def check_funding_rate(self, side: str) -> bool:
         """Check funding rate before entry. Skip if against our direction."""
         try:
             funding = self.exchange.fetch_funding_rate(self.config.symbol)
-            rate = funding.get('fundingRate', 0)
+            rate = funding.get("fundingRate", 0)
             if rate is None:
                 return True
-            
-            is_paying = (side == 'buy' and rate > 0) or (side == 'sell' and rate < 0)
+
+            is_paying = (side == "buy" and rate > 0) or (side == "sell" and rate < 0)
             abs_rate = abs(rate)
-            
+
             if is_paying and abs_rate > self.config.max_funding_rate:
-                logger.warning(f"FUNDING RATE: {rate*100:.4f}% — {side.upper()} would pay — skipping")
+                logger.warning(
+                    f"FUNDING RATE: {rate * 100:.4f}% — {side.upper()} would pay — skipping"
+                )
                 return False
-            
-            logger.debug(f"Funding OK: {rate*100:.4f}% ({'paying' if is_paying else 'receiving'})")
+
+            logger.debug(
+                f"Funding OK: {rate * 100:.4f}% ({'paying' if is_paying else 'receiving'})"
+            )
             return True
         except Exception as e:
             logger.debug(f"Funding check skipped: {e}")
             return True
-    
+
     def _check_loss_streak(self) -> bool:
         """Check if recent trades have excessive losses. Returns True if OK to trade.
-        
+
         Matches backtest logic:
         - Look at last N trades (loss_streak_trades)
         - If their sum PnL% < threshold, block for up to 50 bars (~12.5h on 15m)
@@ -215,31 +276,35 @@ class EntryEngine:
         c = self.config
         if c.loss_streak_trades <= 0 or self.trade_history is None:
             return True
-        
+
         trades = self.trade_history.trades
         if len(trades) < c.loss_streak_trades:
             return True
-        
-        recent = trades[-c.loss_streak_trades:]
-        sum_pnl_pct = sum(t.get('pnl_pct', 0) for t in recent)
-        
+
+        recent = trades[-c.loss_streak_trades :]
+        sum_pnl_pct = sum(t.get("pnl_pct", 0) for t in recent)
+
         if sum_pnl_pct < c.loss_streak_pnl_pct:
             # Check cooldown: how long since last trade exit?
             from datetime import datetime
-            last_exit_str = trades[-1].get('exit_time', '')
+
+            last_exit_str = trades[-1].get("exit_time", "")
             if last_exit_str:
                 try:
                     import pandas as pd
+
                     last_exit = pd.to_datetime(last_exit_str)
                     now = pd.Timestamp.now(tz=last_exit.tzinfo)
                     bars_since = (now - last_exit) / pd.Timedelta(minutes=15)
                     if bars_since < 50:
-                        logger.info(f"Loss streak: {sum_pnl_pct:.1f}% over {c.loss_streak_trades} trades, cooldown {bars_since:.0f}/50 bars")
+                        logger.info(
+                            f"Loss streak: {sum_pnl_pct:.1f}% over {c.loss_streak_trades} trades, cooldown {bars_since:.0f}/50 bars"
+                        )
                         return False
                     # Cooldown expired, allow trading
                 except Exception:
                     return False
             else:
                 return False
-        
+
         return True

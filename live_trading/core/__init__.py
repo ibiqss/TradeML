@@ -5,11 +5,12 @@ live_trading.core — modular trading bot components.
 Public API:
     LiveTradingBot  — main orchestrator
     BotConfig       — configuration dataclass
-    SignalEngine    — WAE + T3 + ADX signal generation
+    SignalEngine    — strategy-routed signal generation
     RiskEngine      — position sizing & risk management
     OrderExecutor   — market / SL / TP orders
     EntryEngine     — entry execution & pre-entry checks
     ExitEngine      — exit conditions, PnL, trade recording
+    AutoStrategyBuilder — periodic ML strategy reconstruction
     PositionManager — open position tracker
     DataFetcher     — OHLCV candle data
     TelegramNotifier— Telegram messages
@@ -31,6 +32,7 @@ from .metrics import MetricsExporter
 from .entry_engine import EntryEngine
 from .exit_engine import ExitEngine
 from .bot import LiveTradingBot
+from .strategy_builder import AutoStrategyBuilder
 
 __all__ = [
     "LiveTradingBot",
@@ -40,6 +42,7 @@ __all__ = [
     "OrderExecutor",
     "EntryEngine",
     "ExitEngine",
+    "AutoStrategyBuilder",
     "PositionManager",
     "TradeResult",
     "TradeHistoryManager",

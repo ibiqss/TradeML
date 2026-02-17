@@ -3,6 +3,7 @@
 Bot process manager — SSH-based Oracle Cloud bot control.
 Uses tmux sessions on remote server for start/stop/log.
 """
+
 import subprocess
 from dataclasses import dataclass
 
@@ -16,9 +17,13 @@ REMOTE_BOT_DIR = "~/live_trading"
 TMUX_SESSION = "bot"
 
 _SSH_BASE = [
-    "ssh", "-i", SSH_KEY,
-    "-o", "StrictHostKeyChecking=no",
-    "-o", "ConnectTimeout=10",
+    "ssh",
+    "-i",
+    SSH_KEY,
+    "-o",
+    "StrictHostKeyChecking=no",
+    "-o",
+    "ConnectTimeout=10",
     f"{ORACLE_USER}@{ORACLE_IP}",
 ]
 
@@ -26,6 +31,7 @@ _SSH_BASE = [
 @dataclass(frozen=True)
 class SSHResult:
     """Immutable result of an SSH command."""
+
     success: bool
     output: str
     error: str = ""
@@ -36,7 +42,11 @@ def _run_ssh(command: str, timeout: int = 15) -> SSHResult:
     try:
         result = subprocess.run(
             [*_SSH_BASE, command],
-            capture_output=True, text=True, timeout=timeout, encoding='utf-8', errors='replace',
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            encoding="utf-8",
+            errors="replace",
         )
         if result.returncode == 0:
             return SSHResult(success=True, output=result.stdout.strip())
@@ -46,7 +56,9 @@ def _run_ssh(command: str, timeout: int = 15) -> SSHResult:
             error=result.stderr.strip(),
         )
     except subprocess.TimeoutExpired:
-        return SSHResult(success=False, output="", error="SSH bağlantı zaman aşımı (timeout)")
+        return SSHResult(
+            success=False, output="", error="SSH bağlantı zaman aşımı (timeout)"
+        )
     except FileNotFoundError:
         return SSHResult(success=False, output="", error="SSH client bulunamadı")
     except Exception as e:
@@ -55,7 +67,9 @@ def _run_ssh(command: str, timeout: int = 15) -> SSHResult:
 
 def check_bot_status() -> SSHResult:
     """Check if tmux 'bot' session is running on Oracle."""
-    return _run_ssh(f"tmux has-session -t {TMUX_SESSION} 2>/dev/null && echo 'RUNNING' || echo 'STOPPED'")
+    return _run_ssh(
+        f"tmux has-session -t {TMUX_SESSION} 2>/dev/null && echo 'RUNNING' || echo 'STOPPED'"
+    )
 
 
 def start_bot(
@@ -84,6 +98,7 @@ def start_bot(
 
     # Wait a moment and check if bot actually started
     import time
+
     time.sleep(3)
     log = get_bot_log(lines=15)
     return SSHResult(success=True, output=log.output or "Bot başlatıldı")
@@ -105,14 +120,26 @@ def get_bot_log(lines: int = 40) -> SSHResult:
 def deploy_bot_file() -> SSHResult:
     """Upload the local live_botv2.py to Oracle via SCP."""
     from dashboard.config import BASE_DIR
+
     local_file = str(BASE_DIR / "live_trading" / "live_botv2.py")
     remote_path = f"{ORACLE_USER}@{ORACLE_IP}:{REMOTE_BOT_DIR}/"
 
     try:
         result = subprocess.run(
-            ["scp", "-i", SSH_KEY, "-o", "StrictHostKeyChecking=no",
-             local_file, remote_path],
-            capture_output=True, text=True, timeout=30, encoding='utf-8', errors='replace',
+            [
+                "scp",
+                "-i",
+                SSH_KEY,
+                "-o",
+                "StrictHostKeyChecking=no",
+                local_file,
+                remote_path,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            encoding="utf-8",
+            errors="replace",
         )
         if result.returncode == 0:
             return SSHResult(success=True, output="live_botv2.py başarıyla yüklendi")
@@ -120,29 +147,41 @@ def deploy_bot_file() -> SSHResult:
     except Exception as e:
         return SSHResult(success=False, output="", error=str(e))
 
+
 def sync_trade_history(local_path: str) -> SSHResult:
     """Download trade_history.json from Oracle to local path."""
-    remote_path = f"{ORACLE_USER}@{ORACLE_IP}:{REMOTE_BOT_DIR}/trade_history.json"
-    
-    cmd = [
-        "scp", "-i", SSH_KEY,
-        "-o", "StrictHostKeyChecking=no",
-        "-o", "ConnectTimeout=10",
-        remote_path,
-        str(local_path)
+    remote_candidates = [
+        f"{ORACLE_USER}@{ORACLE_IP}:{REMOTE_BOT_DIR}/logs/runtime/trade_history.json",
+        f"{ORACLE_USER}@{ORACLE_IP}:{REMOTE_BOT_DIR}/trade_history.json",
     ]
-    
-    try:
-        result = subprocess.run(
-            cmd,
-            capture_output=True, text=True, timeout=30, encoding='utf-8', errors='replace',
-        )
-        if result.returncode == 0:
-            return SSHResult(success=True, output="Trade history synced")
-        return SSHResult(
-            success=False,
-            output=result.stdout.strip(),
-            error=result.stderr.strip() or "SCP failed",
-        )
-    except Exception as e:
-        return SSHResult(success=False, output="", error=str(e))
+
+    last_error = "SCP failed"
+    for remote_path in remote_candidates:
+        cmd = [
+            "scp",
+            "-i",
+            SSH_KEY,
+            "-o",
+            "StrictHostKeyChecking=no",
+            "-o",
+            "ConnectTimeout=10",
+            remote_path,
+            str(local_path),
+        ]
+
+        try:
+            result = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                timeout=30,
+                encoding="utf-8",
+                errors="replace",
+            )
+            if result.returncode == 0:
+                return SSHResult(success=True, output="Trade history synced")
+            last_error = result.stderr.strip() or result.stdout.strip() or last_error
+        except Exception as e:
+            last_error = str(e)
+
+    return SSHResult(success=False, output="", error=last_error)

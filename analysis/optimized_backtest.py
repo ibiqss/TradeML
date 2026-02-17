@@ -11,6 +11,7 @@ Features:
 - Walk-forward validation
 - Sharpe Ratio, Profit Factor, Max Drawdown metrics
 """
+
 import sys
 from pathlib import Path
 
@@ -162,7 +163,11 @@ class OptimizedBacktest:
 
         # Execution model
         self.dual_hit_policy = str(dual_hit_policy).lower()
-        if self.dual_hit_policy not in {"conservative", "distance_from_open", "optimistic"}:
+        if self.dual_hit_policy not in {
+            "conservative",
+            "distance_from_open",
+            "optimistic",
+        }:
             self.dual_hit_policy = "conservative"
         self.slippage_model = str(slippage_model).lower()
         self.slippage_atr_factor = slippage_atr_factor
@@ -180,6 +185,9 @@ class OptimizedBacktest:
         self.tp_fill_buffer_bps = max(0.0, float(tp_fill_buffer_bps))
         self.pending_entry = None
         self._wae_arr = None  # Set during run() for WAE exit checks
+        self._external_signals = None  # {timestamp: 'LONG'/'SHORT'}
+        self._strategy_rules = None  # ML-discovered strategy rules dict
+        self._rule_param_overrides = None  # Optimizer threshold overrides
 
     def _calculate_position_size(self, entry, sl):
         """Calculate position size based on risk.
@@ -493,13 +501,25 @@ class OptimizedBacktest:
         h15 = df_15m["high"]
         l15 = df_15m["low"]
 
-        t3_arr = calc_t3(c15, p=self.t3_period, v=self.t3_vfactor).values
-        wae_raw, exp_raw = calc_wae(
-            c15, f=self.wae_fast, s=self.wae_slow,
-            bp=self.wae_bb_period, bm=self.wae_bb_mult,
-        )
-        wae_arr = wae_raw.values
-        exp_arr = exp_raw.values
+        if "t3" in df_15m.columns:
+            t3_arr = df_15m["t3"].values
+        else:
+            t3_arr = calc_t3(c15, p=self.t3_period, v=self.t3_vfactor).values
+
+        if "wae" in df_15m.columns and "wae_exp" in df_15m.columns:
+            wae_arr = df_15m["wae"].values
+            exp_arr = df_15m["wae_exp"].values
+        else:
+            wae_raw, exp_raw = calc_wae(
+                c15,
+                f=self.wae_fast,
+                s=self.wae_slow,
+                bp=self.wae_bb_period,
+                bm=self.wae_bb_mult,
+            )
+            wae_arr = wae_raw.values
+            exp_arr = exp_raw.values
+
         self._wae_arr = wae_arr  # For WAE exit checks in _check_exit
         ema_arr = calc_ema(c15, self.ema_period).values
 
@@ -517,8 +537,48 @@ class OptimizedBacktest:
         ts_arr = df_15m.index
         n_bars = len(df_15m)
 
-        # Start after longest indicator warmup
-        start_idx = max(60, self.ema_period + 10)
+        # Start after warmup. Keep 60-bar minimum to preserve historical behavior.
+        valid_mask = (
+            ~np.isnan(atr_arr)
+            & ~np.isnan(t3_arr)
+            & ~np.isnan(ema_arr)
+            & ~np.isnan(wae_arr)
+            & ~np.isnan(exp_arr)
+        )
+        if valid_mask.any():
+            first_valid_idx = int(np.argmax(valid_mask))
+            start_idx = max(60, first_valid_idx + 1)
+        else:
+            start_idx = max(60, self.ema_period + 10)
+
+        # Pre-compute signals for rule-based strategy mode
+        self._precomputed_signals = None
+        if self._strategy_rules is not None:
+            from ml.feature_engine import generate_features
+            from ml.rule_signal import generate_rule_signal
+
+            features = generate_features(df_15m)
+            features = features.ffill().fillna(0)
+
+            # Pre-compute all signals into a dict for fast lookup
+            precomp = {}
+            long_rules = self._strategy_rules["long_rules"]
+            short_rules = self._strategy_rules["short_rules"]
+            min_match = self._strategy_rules.get("min_rules_match", 3)
+
+            for j in range(start_idx, n_bars):
+                feat_dict = features.iloc[j].to_dict()
+                sig = generate_rule_signal(
+                    feat_dict,
+                    long_rules,
+                    short_rules,
+                    min_rules_match=min_match,
+                    param_overrides=self._rule_param_overrides,
+                )
+                if sig is not None:
+                    precomp[ts_arr[j]] = sig
+
+            self._precomputed_signals = precomp
 
         for i in range(start_idx, n_bars):
             ts = ts_arr[i]
@@ -556,45 +616,67 @@ class OptimizedBacktest:
 
             # === SIGNAL GENERATION (closed candle, no look-ahead) ===
             idx = i - 1
-            if idx < start_idx:
+            if idx < (start_idx - 1):
                 continue
 
-            close = close_arr[idx]
-            t3 = t3_arr[idx]
-            ema = ema_arr[idx]
-            wae = wae_arr[idx]
-            exp = exp_arr[idx]
             atr = atr_arr[idx]
-
-            if np.isnan(t3) or np.isnan(ema) or np.isnan(atr):
+            if np.isnan(atr):
                 continue
 
-            wae_exploding = abs(wae) > (exp * self.wae_strength_mult)
+            # === RULE-BASED SIGNALS (ML-discovered strategy) ===
+            if self._strategy_rules is not None:
+                prev_ts = ts_arr[idx]
+                if (
+                    hasattr(self, "_precomputed_signals")
+                    and self._precomputed_signals is not None
+                ):
+                    signal_side = self._precomputed_signals.get(prev_ts)
+                else:
+                    signal_side = None
 
-            # Loss streak protection (keep as safety)
-            loss_streak_ok = True
-            if (
-                self.loss_streak_trades > 0
-                and len(self.trades) >= self.loss_streak_trades
-            ):
-                recent_trades = self.trades[-self.loss_streak_trades :]
-                recent_pnl_pct = sum(
-                    t.get("pnl_pct_leveraged", t.get("pnl_pct", 0))
-                    for t in recent_trades
+            # External signals mode (legacy ML-generated)
+            elif self._external_signals is not None:
+                prev_ts = ts_arr[idx]
+                signal_side = self._external_signals.get(prev_ts)
+            else:
+                close = close_arr[idx]
+                t3 = t3_arr[idx]
+                ema = ema_arr[idx]
+                wae = wae_arr[idx]
+                exp = exp_arr[idx]
+
+                if np.isnan(t3) or np.isnan(ema):
+                    continue
+
+                wae_exploding = abs(wae) > (exp * self.wae_strength_mult)
+
+                # Loss streak protection
+                loss_streak_ok = True
+                if (
+                    self.loss_streak_trades > 0
+                    and len(self.trades) >= self.loss_streak_trades
+                ):
+                    recent_trades = self.trades[-self.loss_streak_trades :]
+                    recent_pnl_pct = sum(
+                        t.get("pnl_pct_leveraged", t.get("pnl_pct", 0))
+                        for t in recent_trades
+                    )
+                    if recent_pnl_pct < self.loss_streak_pnl_pct:
+                        last_exit = pd.to_datetime(self.trades[-1].get("exit_time", ts))
+                        if (ts - last_exit) / pd.Timedelta(minutes=15) < 50:
+                            loss_streak_ok = False
+
+                if not loss_streak_ok:
+                    continue
+
+                signal_side = generate_signal(
+                    close=close,
+                    t3=t3,
+                    ema=ema,
+                    wae=wae,
+                    explosion=exp,
+                    wae_strength_mult=self.wae_strength_mult,
                 )
-                if recent_pnl_pct < self.loss_streak_pnl_pct:
-                    last_exit = pd.to_datetime(self.trades[-1].get("exit_time", ts))
-                    if (ts - last_exit) / pd.Timedelta(minutes=15) < 50:
-                        loss_streak_ok = False
-
-            if not loss_streak_ok:
-                continue
-
-            signal_side = generate_signal(
-                close=close, t3=t3, ema=ema,
-                wae=wae, explosion=exp,
-                wae_strength_mult=self.wae_strength_mult,
-            )
 
             if signal_side is None:
                 continue
@@ -607,7 +689,7 @@ class OptimizedBacktest:
                 self._open_position(signal_side, open_arr[i], atr, ts)
                 if self.position is not None:
                     self._apply_funding_cost(ts)
-                    self._check_exit(bar, ts)
+                    self._check_exit(bar, ts, i)
             else:
                 self.pending_entry = {
                     "side": signal_side,
@@ -714,9 +796,13 @@ class OptimizedBacktest:
                     bar["close"], market_exit_side, pos["atr"], is_limit=False
                 )
                 if pos["side"] == "LONG":
-                    pnl = (exit_price - pos["entry_price"]) * pos["size"] * self.leverage
+                    pnl = (
+                        (exit_price - pos["entry_price"]) * pos["size"] * self.leverage
+                    )
                 else:
-                    pnl = (pos["entry_price"] - exit_price) * pos["size"] * self.leverage
+                    pnl = (
+                        (pos["entry_price"] - exit_price) * pos["size"] * self.leverage
+                    )
                 self._close_position(exit_price, pnl, "WAE_EXIT", ts)
                 return
 
@@ -901,7 +987,7 @@ OPTIMIZATION_PRESETS = {
         "partial_close_pct": 5.0,
         "max_bars": 36,
         "stale_timeout_bars": 18,
-        "early_bars": 0,            # Disabled — let the trade play out
+        "early_bars": 0,  # Disabled — let the trade play out
         "early_pnl_threshold": -5.0,
     },
 }
@@ -1214,5 +1300,3 @@ if __name__ == "__main__":
                 f"{t['entry_time']},{t['exit_time']},{t['side']},{t['entry_price']:.4f},{t['exit_price']:.4f},{t['size']:.4f},{t['pnl']:.2f},{t['pnl_pct']:.2f}%,{t['reason']},{t['capital_after']:.2f}\n"
             )
     print(f"\nExported ALL {len(trades)} trades to: {all_trades_file}")
-
-   

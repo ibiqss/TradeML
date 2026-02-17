@@ -8,4 +8,4 @@ binance:
   api_key: "${BINANCE_API_KEY}"
   api_secret: "${BINANCE_API_SECRET}"
   base_url: "https://api.binance.com"
-  ws_url: "wss://stream.binance.com:9443/ws"
+  ws_url: "wss://fstream.binance.com/ws"

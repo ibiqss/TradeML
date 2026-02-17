@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-import sys, io
+import sys, io, os
 
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 """
@@ -39,6 +39,29 @@ logging.basicConfig(
 
 # Add analysis/ to path for importing optimized_backtest
 sys.path.insert(0, str(Path(__file__).parent))
+
+# Module-level ML signals (loaded once, shared across workers)
+_ML_SIGNALS = None  # dict | None — loaded once, shared across workers
+_STRATEGY_RULES = None  # dict | None — loaded from strategy_rules.json
+
+
+def _init_worker(signals_dict, strategy_rules_dict):
+    """Initialize worker process with shared ML signals or strategy rules."""
+    global _ML_SIGNALS, _STRATEGY_RULES
+    _ML_SIGNALS = signals_dict
+    _STRATEGY_RULES = strategy_rules_dict
+
+
+def load_ml_signals(path: str):
+    """Load ML signals CSV into module-level dict."""
+    global _ML_SIGNALS
+    sig_df = pd.read_csv(path)
+    sig_df["timestamp"] = pd.to_datetime(sig_df["timestamp"])
+    _ML_SIGNALS = {}
+    for _, row in sig_df.iterrows():
+        side = "LONG" if row["signal"] == 1 else "SHORT"
+        _ML_SIGNALS[row["timestamp"]] = side
+    return len(_ML_SIGNALS)
 
 
 # =============================================================================
@@ -183,7 +206,21 @@ def _run_single_backtest(run_params: dict, df):
 
     total_days = (df.index.max() - df.index.min()).days
 
-    bt = OptimizedBacktest(**run_params)
+    # Separate indicator threshold params from backtest params
+    backtest_params = {}
+    threshold_overrides = {}
+    for k, v in run_params.items():
+        if k.endswith("_thresh") or k == "min_rules_match":
+            threshold_overrides[k] = v
+        else:
+            backtest_params[k] = v
+
+    bt = OptimizedBacktest(**backtest_params)
+    if _STRATEGY_RULES is not None:
+        bt._strategy_rules = _STRATEGY_RULES
+        bt._rule_param_overrides = threshold_overrides if threshold_overrides else None
+    elif _ML_SIGNALS is not None:
+        bt._external_signals = _ML_SIGNALS
     res = bt.run(df)
 
     if "error" in res:
@@ -631,7 +668,7 @@ def evaluate_batch(
             train_split=train_split,
             stage=stage,
         )
-        with Pool(n_workers) as pool:
+        with Pool(n_workers, initializer=_init_worker, initargs=(_ML_SIGNALS, _STRATEGY_RULES)) as pool:
             batch_results = pool.map(eval_fn, [p for _, p in to_eval])
 
         for (orig_idx, params), result in zip(to_eval, batch_results):
@@ -725,7 +762,7 @@ class FastOptimizer:
             seed = self._load_seed()
             if seed is not None:
                 return self.normalizer.to_vector(seed)
-        return np.random.uniform(0.2, 0.8, N_PARAMS)
+        return np.random.uniform(0.2, 0.8, len(PARAM_KEYS))
 
     def _load_seed(self) -> Optional[dict]:
         """Load params from optimization_results.json."""
@@ -939,6 +976,25 @@ class FastOptimizer:
             logger.warning(f"Save error: {e}")
 
 
+def _load_strategy_rules_cli(path: str):
+    """Load strategy rules JSON and override search space. Called from __main__."""
+    global _STRATEGY_RULES, SEARCH_SPACE, PARAM_KEYS, N_PARAMS
+
+    with open(path, "r", encoding="utf-8") as f:
+        _STRATEGY_RULES = json.load(f)
+
+    # Override search space with ML-discovered param_ranges
+    new_space = {}
+    for k, v in _STRATEGY_RULES.get("param_ranges", {}).items():
+        new_space[k] = (v[0], v[1], v[2])
+
+    SEARCH_SPACE = new_space
+    PARAM_KEYS = list(SEARCH_SPACE.keys())
+    N_PARAMS = len(PARAM_KEYS)
+    print(f"ML strateji yuklendi: {len(_STRATEGY_RULES['long_rules'])} kural | "
+          f"Search space: {len(SEARCH_SPACE)} param ({path})")
+
+
 # =============================================================================
 # MAIN
 # =============================================================================
@@ -979,7 +1035,34 @@ if __name__ == "__main__":
         choices=["realistic", "ideal", "both"],
         help="Scoring stage: realistic, ideal, or both",
     )
+    parser.add_argument(
+        "--signals",
+        type=str,
+        default=None,
+        help="Path to ML signals CSV (timestamp,signal columns). When set, optimizer tunes trade management around ML signals.",
+    )
+    parser.add_argument(
+        "--strategy-rules",
+        type=str,
+        default=None,
+        help="Path to strategy_rules.json (ML-discovered rules). Overrides search space with indicator thresholds + trade management.",
+    )
     args = parser.parse_args()
+
+    # Load strategy rules if provided (takes priority over signals)
+    if args.strategy_rules:
+        if not os.path.exists(args.strategy_rules):
+            print(f"HATA: Strateji dosyasi bulunamadi: {args.strategy_rules}")
+            sys.exit(1)
+        _load_strategy_rules_cli(args.strategy_rules)
+
+    # Load ML signals if provided
+    elif args.signals:
+        if not os.path.exists(args.signals):
+            print(f"HATA: Sinyal dosyasi bulunamadi: {args.signals}")
+            sys.exit(1)
+        n_signals = load_ml_signals(args.signals)
+        print(f"ML sinyalleri yuklendi: {n_signals} sinyal ({args.signals})")
 
     mode_str = "REFINE" if args.refine else "NORMAL"
     split_str = f" | TRAIN {args.train_split:.0%}" if args.train_split > 0 else ""

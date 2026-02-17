@@ -1,6 +1,6 @@
-# 🤖 TradeBOTU — WAE + T3 + ADX Scalping Bot
+# 🤖 TradeBOTU — WAE + T3 + EMA Scalping Bot
 
-Production-grade cryptocurrency trading bot for Binance Futures with multi-timeframe analysis (15m + 1H + 4H), genetic parameter optimization, and Telegram remote control.
+Production-grade cryptocurrency trading bot for Binance Futures with websocket-first live data, hybrid optimization, pluggable strategies, and Telegram remote control.
 
 ## ⚡ Quick Start
 
@@ -19,18 +19,20 @@ python analysis/optimized_backtest.py
 python live_trading/live_botv2.py
 ```
 
-## 🎯 Strategy: WAE + T3 + ADX + DI (7-Layer)
+## 🎯 Strategy: WAE + T3 + EMA
 
-### Entry Conditions
+### Entry Conditions (default strategy: `t3_wae_ema`)
 | Layer | Indicator | LONG | SHORT |
 |-------|-----------|------|-------|
-| 1 | T3 Direction | Close > T3 | Close < T3 |
-| 2 | WAE Explosion | Histogram > 0 & > Explosion × mult | Histogram < 0 & > Explosion × mult |
-| 3 | ADX Strength | ADX ≥ threshold_long | ADX ≥ threshold_short |
-| 4 | DI Direction | +DI > -DI | -DI > +DI |
-| 5 | 1H Trend | 1H Close > 1H T3 | 1H Close < 1H T3 |
-| 6 | 4H Trend | Not 4H bearish (veto) | Not 4H bullish (veto) |
-| 7 | Volume + Color | Green candle + volume > avg × mult | Red candle + volume > avg × mult |
+| 1 | Trend Filter | Close > EMA | Close < EMA |
+| 2 | Momentum | Close > T3 | Close < T3 |
+| 3 | WAE Explosion | WAE > 0 and abs(WAE) > explosion × mult | WAE < 0 and abs(WAE) > explosion × mult |
+
+### Strategy Modes
+- `t3_wae_ema`: Primary production strategy (default)
+- `ml_rules`: Rule-based ML strategy from `analysis/strategy_rules.json`
+- Shadow mode: optional ML observation without opening trades (`ml_shadow_mode=true`)
+- Auto-discovery: model periodically rebuilds `analysis/strategy_rules.json` from latest data
 
 ### Position Management
 | Exit Rule | Condition | Order Type |
@@ -62,25 +64,23 @@ Optimized via: 150 gen × 100 pop genetic algorithm
 Engine: 7-fix realistic backtest (no look-ahead)
 ```
 
-## 🧬 Genetic Optimizer
+## 🧬 Hybrid Optimizer
 
-16-core parallel genetic optimization using `multiprocessing.Pool`:
+Fast CMA-ES optimization with caching + optional ML rule search:
 
 ```bash
 # Quick smoke test
-python analysis/genetic_optimizer.py --pop 10 --gen 5
+python analysis/hybrid_optimizer.py --pop 10 --gen 5
 
-# Full optimization (~1 hour)
-python analysis/genetic_optimizer.py --pop 100 --gen 150
+# Full optimization
+python analysis/hybrid_optimizer.py --pop 100 --gen 150
 ```
 
 Features:
-- **Parallel fitness evaluation** (14 workers on 16-core CPU)
-- **Elitism** (top 2 preserved each generation)
-- **Tournament selection** (k=3)
-- **Adaptive mutation** (30% → 10% over generations)
-- **Type-aware mutation** (int: ±step, float: Gaussian, binary: flip)
-- **Sharpe-weighted fitness** function
+- **CMA-ES search** for continuous parameter optimization
+- **Walk-forward/scoring aware objective** with robustness penalties
+- **Optional ML rule discovery** and export to `strategy_rules.json`
+- **Cached evaluations** for faster iterative tuning
 
 ## 📁 Project Structure
 
@@ -88,15 +88,17 @@ Features:
 TradeBOTU/
 ├── analysis/
 │   ├── optimized_backtest.py      # Standalone backtest engine + presets
-│   ├── genetic_optimizer.py       # 16-core parallel genetic optimizer
+│   ├── hybrid_optimizer.py        # CMA-ES + ML/rule optimization
 │   └── optimization_results.json  # Latest optimizer output
 ├── config/                        # API & risk configuration
 ├── data/historical/               # SOLUSDT_15m.csv (8640 bars)
 ├── deploy/                        # Oracle Cloud deployment
 │   └── QUICKSTART.md              # Deploy commands
 ├── live_trading/
-│   └── live_botv2.py              # Production trading bot
-├── logs/                          # Daily bot logs
+│   ├── live_botv2.py              # Production trading bot entrypoint
+│   └── strategies/                # Pluggable strategy implementations
+├── logs/
+│   └── runtime/                   # metrics.json, trade_history.json, state files
 └── requirements.txt
 ```
 

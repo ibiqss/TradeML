@@ -1,10 +1,10 @@
-# Risk Management Configuration — OPTIMIZED 2026-02-12
-# Aligned with backtest safety caps in optimized_backtest.py
+# Risk Management Configuration — SAFE DEFAULTS 2026-02-17
+# ⚠️ Previous config used 15.6% risk_per_trade — reduced to 2% for safety
 
 position_limits:
-  max_position_size: 0.156      # 15.6% of portfolio per position (optimized)
-  max_positions: 1              # Single position at a time (scalping strategy)
-  max_portfolio_risk: 0.10      # Max 10% portfolio risk per trade
+  max_position_size: 0.05       # 5% of portfolio per position (safe)
+  max_positions: 3              # Up to 3 concurrent positions (multi-pair ready)
+  max_portfolio_risk: 0.06      # Max 6% total portfolio risk across all positions
 
 stop_loss:
   enabled: true
@@ -19,16 +19,17 @@ take_profit:
   partial_size: 0.861           # Close 86.1% at partial target
 
 drawdown:
-  max_daily_drawdown: 0.10      # 10% max daily drawdown
-  max_total_drawdown: 0.20      # 20% max total drawdown
-  max_loss_per_trade: 0.10      # 10% max loss per single trade (safety cap)
+  max_daily_drawdown: 0.05      # 5% max daily drawdown
+  max_weekly_drawdown: 0.10     # 10% max weekly drawdown (NEW)
+  max_total_drawdown: 0.15      # 15% max total drawdown (was 20%)
+  max_loss_per_trade: 0.03      # 3% max loss per single trade (was 10%)
   pause_on_breach: true
 
 position_sizing:
   method: "fixed_risk"          # ATR-based risk per trade
-  risk_per_trade: 0.156         # 15.6% per trade (optimized)
+  risk_per_trade: 0.02          # 2% per trade ← FIXED from 15.6%
 
 exposure:
-  max_long_exposure: 1.0        # 100% max long
-  max_short_exposure: 1.0       # 100% max short (shorts enabled)
-  max_total_exposure: 1.0       # Single position strategy
+  max_long_exposure: 0.5        # 50% max long (multi-pair safe)
+  max_short_exposure: 0.5       # 50% max short
+  max_total_exposure: 0.6       # 60% total (leaves 40% cash buffer)
