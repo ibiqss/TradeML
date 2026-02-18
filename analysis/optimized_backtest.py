@@ -2,8 +2,8 @@
 """
 Optimized Backtest Engine
 =========================
-Strategy: T3 + WAE + EMA (TradingLab original)
-Indicators imported from strategy/ (shared with live bot).
+Signal-agnostic execution engine.  Signals come from ML rules
+(``_strategy_rules``) or external signal dict (``_external_signals``).
 
 Features:
 - Exit management: SL/TP, trailing stop, breakeven, partial close
@@ -24,19 +24,14 @@ _PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
 if _PROJECT_ROOT not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT)
 
-from strategy.indicators import calc_ema, calc_t3, calc_atr, calc_wae  # noqa: E402
-from strategy.signal import generate_signal, check_wae_exit  # noqa: E402
+from strategy.indicators import calc_atr  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logger = logging.getLogger(__name__)
 
 
 def precompute_indicators(df_15m):
-    """Pre-compute ATR (fixed period=14) for fast parquet loading.
-
-    T3, WAE, EMA are computed per-backtest run since their
-    parameters are optimizable.
-    """
+    """Pre-compute ATR (fixed period=14) for fast parquet loading."""
     df = df_15m.copy()
     c15 = df["close"]
     h15 = df["high"]
@@ -53,15 +48,6 @@ class OptimizedBacktest:
         self,
         initial_capital=100.0,
         fixed_size_mode=False,
-        # --- Indicator parameters (optimizable) ---
-        ema_period=200,
-        t3_period=8,
-        t3_vfactor=0.7,
-        wae_fast=20,
-        wae_slow=40,
-        wae_bb_period=20,
-        wae_bb_mult=2.0,
-        wae_strength_mult=1.0,
         # --- SL/TP ---
         sl_atr_mult=3.5,
         tp_atr_mult=3.0,
@@ -114,16 +100,7 @@ class OptimizedBacktest:
         self.trades = []
         self.equity_curve = []
 
-        # Indicator parameters
-        self.ema_period = int(ema_period)
-        self.t3_period = int(t3_period)
-        self.t3_vfactor = float(t3_vfactor)
-        self.wae_fast = int(wae_fast)
-        self.wae_slow = int(wae_slow)
-        self.wae_bb_period = int(wae_bb_period)
-        self.wae_bb_mult = float(wae_bb_mult)
-        self.wae_strength_mult = float(wae_strength_mult)
-        self.wae_exit_enabled = bool(kwargs.get("wae_exit_enabled", True))
+        # Indicator params removed — signals come from ML rules
 
         # SL/TP & fees
         self.sl_atr_mult = sl_atr_mult
@@ -184,7 +161,7 @@ class OptimizedBacktest:
             self.tp_fill_mode = "touch"
         self.tp_fill_buffer_bps = max(0.0, float(tp_fill_buffer_bps))
         self.pending_entry = None
-        self._wae_arr = None  # Set during run() for WAE exit checks
+
         self._external_signals = None  # {timestamp: 'LONG'/'SHORT'}
         self._strategy_rules = None  # ML-discovered strategy rules dict
         self._rule_param_overrides = None  # Optimizer threshold overrides
@@ -192,6 +169,10 @@ class OptimizedBacktest:
     def _calculate_position_size(self, entry, sl):
         """Calculate position size based on risk.
         fixed_size_mode: uses initial_capital (no compound growth)
+
+        FIX #1: Leverage is applied in position sizing, NOT in PnL.
+        size = risk_amount / sl_distance is the leveraged notional in coins.
+        PnL = price_move * size (no extra leverage multiplier).
         """
         sizing_capital = self.initial_capital if self.fixed_size_mode else self.capital
         risk_amount = sizing_capital * self.risk_per_trade
@@ -199,11 +180,12 @@ class OptimizedBacktest:
         if sl_distance == 0:
             return 0
 
-        # Position size in units
-        size = (risk_amount / sl_distance) / self.leverage
+        # Position size in units (leveraged)
+        size = risk_amount / sl_distance
 
-        # Cap at 50% of current capital
-        max_size = (self.capital * 0.5) / entry
+        # Cap: max notional = capital * leverage * 50%
+        max_notional = self.capital * self.leverage * 0.5
+        max_size = max_notional / entry
         return min(size, max_size)
 
     def _round_down_step(self, value, step):
@@ -363,28 +345,27 @@ class OptimizedBacktest:
         }
 
     def _close_position(self, exit_price, pnl, reason, ts, is_maker_exit=False):
-        """Close position and record trade"""
+        """Close position and record trade.
+
+        FIX #4: Removed artificial max_loss_pct cap — real losses are recorded.
+        FIX #5: Capital floor at 0, not $1 — stops trading when broke.
+        """
         pos = self.position
 
         # Apply exit fee
         fee = self._fee_amount(pos["size"], exit_price, is_maker=is_maker_exit)
         pnl -= fee
 
-        # === PER-TRADE MAX LOSS CAP (prevent account wipe) ===
-        max_loss = self.capital * self.max_loss_pct
-        if pnl < -max_loss:
-            pnl = -max_loss
+        # Capital before this trade for pnl_pct calculation
+        capital_before = self.capital
+        if capital_before <= 0:
+            capital_before = self.initial_capital
 
         self.capital += pnl
 
-        # === ZERO-BALANCE PROTECTION ===
-        if self.capital < 1.0:
-            self.capital = 1.0
-
-        # pnl_pct: relative to capital BEFORE this trade (not initial_capital)
-        capital_before = self.capital - pnl  # capital was already updated above
-        if capital_before <= 0:
-            capital_before = self.initial_capital
+        # FIX #5: Capital cannot go negative, but NO $1 floor
+        if self.capital < 0:
+            self.capital = 0.0
 
         self.trades.append(
             {
@@ -437,6 +418,7 @@ class OptimizedBacktest:
         profit_factor = gross_profit / gross_loss
 
         # Sharpe Ratio (annualized from DAILY returns — not 15m bars)
+        # FIX #7: Sharpe cannot be positive when total PnL is negative
         sharpe_ratio = 0.0
         if not equity_df.empty and len(equity_df) > 1:
             equity_df["date"] = pd.to_datetime(equity_df["timestamp"]).dt.date
@@ -446,6 +428,9 @@ class OptimizedBacktest:
                 sharpe_ratio = (daily_returns.mean() / daily_returns.std()) * np.sqrt(
                     365
                 )
+                # Sharpe can't be positive if we lost money overall
+                if total_pnl < 0 and sharpe_ratio > 0:
+                    sharpe_ratio = 0.0
 
         # Exit quality metrics
         reason_counts = (
@@ -493,41 +478,14 @@ class OptimizedBacktest:
         }
 
     def run(self, df_15m):
-        """Run backtest with original T3 + WAE + EMA strategy."""
+        """Run backtest — signals come from _strategy_rules or _external_signals."""
         self.pending_entry = None
-
-        # Compute indicators with instance parameters
-        c15 = df_15m["close"]
-        h15 = df_15m["high"]
-        l15 = df_15m["low"]
-
-        if "t3" in df_15m.columns:
-            t3_arr = df_15m["t3"].values
-        else:
-            t3_arr = calc_t3(c15, p=self.t3_period, v=self.t3_vfactor).values
-
-        if "wae" in df_15m.columns and "wae_exp" in df_15m.columns:
-            wae_arr = df_15m["wae"].values
-            exp_arr = df_15m["wae_exp"].values
-        else:
-            wae_raw, exp_raw = calc_wae(
-                c15,
-                f=self.wae_fast,
-                s=self.wae_slow,
-                bp=self.wae_bb_period,
-                bm=self.wae_bb_mult,
-            )
-            wae_arr = wae_raw.values
-            exp_arr = exp_raw.values
-
-        self._wae_arr = wae_arr  # For WAE exit checks in _check_exit
-        ema_arr = calc_ema(c15, self.ema_period).values
 
         # ATR — use precomputed if available, else compute fresh
         if "atr" in df_15m.columns:
             atr_arr = df_15m["atr"].values
         else:
-            atr_arr = calc_atr(h15, l15, c15).values
+            atr_arr = calc_atr(df_15m["high"], df_15m["low"], df_15m["close"]).values
 
         # OHLCV arrays
         open_arr = df_15m["open"].values
@@ -537,48 +495,46 @@ class OptimizedBacktest:
         ts_arr = df_15m.index
         n_bars = len(df_15m)
 
-        # Start after warmup. Keep 60-bar minimum to preserve historical behavior.
-        valid_mask = (
-            ~np.isnan(atr_arr)
-            & ~np.isnan(t3_arr)
-            & ~np.isnan(ema_arr)
-            & ~np.isnan(wae_arr)
-            & ~np.isnan(exp_arr)
-        )
+        # Start after warmup — only ATR needs warmup
+        valid_mask = ~np.isnan(atr_arr)
         if valid_mask.any():
             first_valid_idx = int(np.argmax(valid_mask))
             start_idx = max(60, first_valid_idx + 1)
         else:
-            start_idx = max(60, self.ema_period + 10)
+            start_idx = 60
 
         # Pre-compute signals for rule-based strategy mode
+        # FIX #2: Guard deleted module import — rule_signal was removed
         self._precomputed_signals = None
         if self._strategy_rules is not None:
-            from ml.feature_engine import generate_features
-            from ml.rule_signal import generate_rule_signal
+            try:
+                from ml.feature_engine import generate_features
+                from ml.rule_signal import generate_rule_signal
 
-            features = generate_features(df_15m)
-            features = features.ffill().fillna(0)
+                features = generate_features(df_15m)
+                features = features.ffill().fillna(0)
 
-            # Pre-compute all signals into a dict for fast lookup
-            precomp = {}
-            long_rules = self._strategy_rules["long_rules"]
-            short_rules = self._strategy_rules["short_rules"]
-            min_match = self._strategy_rules.get("min_rules_match", 3)
+                precomp = {}
+                long_rules = self._strategy_rules["long_rules"]
+                short_rules = self._strategy_rules["short_rules"]
+                min_match = self._strategy_rules.get("min_rules_match", 3)
 
-            for j in range(start_idx, n_bars):
-                feat_dict = features.iloc[j].to_dict()
-                sig = generate_rule_signal(
-                    feat_dict,
-                    long_rules,
-                    short_rules,
-                    min_rules_match=min_match,
-                    param_overrides=self._rule_param_overrides,
-                )
-                if sig is not None:
-                    precomp[ts_arr[j]] = sig
+                for j in range(start_idx, n_bars):
+                    feat_dict = features.iloc[j].to_dict()
+                    sig = generate_rule_signal(
+                        feat_dict,
+                        long_rules,
+                        short_rules,
+                        min_rules_match=min_match,
+                        param_overrides=self._rule_param_overrides,
+                    )
+                    if sig is not None:
+                        precomp[ts_arr[j]] = sig
 
-            self._precomputed_signals = precomp
+                self._precomputed_signals = precomp
+            except ImportError:
+                logger.warning("rule_signal module not found — skipping rule precomputation")
+                self._precomputed_signals = {}
 
         for i in range(start_idx, n_bars):
             ts = ts_arr[i]
@@ -592,13 +548,21 @@ class OptimizedBacktest:
 
             self.equity_curve.append({"timestamp": ts, "equity": self.capital})
 
+            # FIX #5: Stop trading if capital is depleted
+            if self.capital <= 0:
+                break
+
             # Check exit for open position
             if self.position is not None:
                 self._apply_funding_cost(ts)
                 self._check_exit(bar, ts, i)
 
+            # FIX #6: After exit, do NOT re-enter on same bar
+            if self.position is not None or self.pending_entry is not None:
+                continue
+
             # Check pending entry
-            if self.position is None and self.pending_entry is not None:
+            if self.pending_entry is not None:
                 if i >= self.pending_entry["entry_idx"]:
                     self._open_position(
                         self.pending_entry["side"],
@@ -607,11 +571,6 @@ class OptimizedBacktest:
                         ts,
                     )
                     self.pending_entry = None
-                    if self.position is not None:
-                        self._apply_funding_cost(ts)
-                        self._check_exit(bar, ts, i)
-
-            if self.position is not None or self.pending_entry is not None:
                 continue
 
             # === SIGNAL GENERATION (closed candle, no look-ahead) ===
@@ -623,7 +582,7 @@ class OptimizedBacktest:
             if np.isnan(atr):
                 continue
 
-            # === RULE-BASED SIGNALS (ML-discovered strategy) ===
+            # === SIGNAL LOOKUP (ML rules or external signals) ===
             if self._strategy_rules is not None:
                 prev_ts = ts_arr[idx]
                 if (
@@ -634,49 +593,12 @@ class OptimizedBacktest:
                 else:
                     signal_side = None
 
-            # External signals mode (legacy ML-generated)
             elif self._external_signals is not None:
                 prev_ts = ts_arr[idx]
                 signal_side = self._external_signals.get(prev_ts)
             else:
-                close = close_arr[idx]
-                t3 = t3_arr[idx]
-                ema = ema_arr[idx]
-                wae = wae_arr[idx]
-                exp = exp_arr[idx]
-
-                if np.isnan(t3) or np.isnan(ema):
-                    continue
-
-                wae_exploding = abs(wae) > (exp * self.wae_strength_mult)
-
-                # Loss streak protection
-                loss_streak_ok = True
-                if (
-                    self.loss_streak_trades > 0
-                    and len(self.trades) >= self.loss_streak_trades
-                ):
-                    recent_trades = self.trades[-self.loss_streak_trades :]
-                    recent_pnl_pct = sum(
-                        t.get("pnl_pct_leveraged", t.get("pnl_pct", 0))
-                        for t in recent_trades
-                    )
-                    if recent_pnl_pct < self.loss_streak_pnl_pct:
-                        last_exit = pd.to_datetime(self.trades[-1].get("exit_time", ts))
-                        if (ts - last_exit) / pd.Timedelta(minutes=15) < 50:
-                            loss_streak_ok = False
-
-                if not loss_streak_ok:
-                    continue
-
-                signal_side = generate_signal(
-                    close=close,
-                    t3=t3,
-                    ema=ema,
-                    wae=wae,
-                    explosion=exp,
-                    wae_strength_mult=self.wae_strength_mult,
-                )
+                # No signal source configured
+                signal_side = None
 
             if signal_side is None:
                 continue
@@ -687,9 +609,7 @@ class OptimizedBacktest:
 
             if entry_idx == i:
                 self._open_position(signal_side, open_arr[i], atr, ts)
-                if self.position is not None:
-                    self._apply_funding_cost(ts)
-                    self._check_exit(bar, ts, i)
+                # FIX #6: Do NOT check exit on same bar as entry
             else:
                 self.pending_entry = {
                     "side": signal_side,
@@ -711,13 +631,11 @@ class OptimizedBacktest:
                 pnl = (
                     (exit_price - self.position["entry_price"])
                     * self.position["size"]
-                    * self.leverage
                 )
             else:
                 pnl = (
                     (self.position["entry_price"] - exit_price)
                     * self.position["size"]
-                    * self.leverage
                 )
             self._close_position(exit_price, pnl, "EOD", final_ts)
 
@@ -759,11 +677,11 @@ class OptimizedBacktest:
                 )
                 if pos["side"] == "LONG":
                     pnl = (
-                        (exit_price - pos["entry_price"]) * pos["size"] * self.leverage
+                        (exit_price - pos["entry_price"]) * pos["size"]
                     )
                 else:
                     pnl = (
-                        (pos["entry_price"] - exit_price) * pos["size"] * self.leverage
+                        (pos["entry_price"] - exit_price) * pos["size"]
                     )
                 self._close_position(exit_price, pnl, "STALE", ts)
                 return
@@ -773,38 +691,12 @@ class OptimizedBacktest:
                 bar["close"], market_exit_side, pos["atr"], is_limit=False
             )
             if pos["side"] == "LONG":
-                pnl = (exit_price - pos["entry_price"]) * pos["size"] * self.leverage
+                pnl = (exit_price - pos["entry_price"]) * pos["size"]
             else:
-                pnl = (pos["entry_price"] - exit_price) * pos["size"] * self.leverage
+                pnl = (pos["entry_price"] - exit_price) * pos["size"]
             self._close_position(exit_price, pnl, "MAX_TIME", ts)
             return
 
-        # WAE momentum exit: trend crossed zero against position
-        # Only exit if position is at least breakeven — losing trades
-        # should be managed by SL, not abandoned by WAE weakness
-        if (
-            self.wae_exit_enabled
-            and self._wae_arr is not None
-            and bar_idx >= 1
-            and pos["bars_in_trade"] >= 2
-            and current_pnl_pct >= 0  # Don't exit losers via WAE
-        ):
-            wae_cur = float(self._wae_arr[bar_idx])
-            wae_prev = float(self._wae_arr[bar_idx - 1])
-            if check_wae_exit(pos["side"], wae_cur, wae_prev):
-                exit_price = self._fill_price(
-                    bar["close"], market_exit_side, pos["atr"], is_limit=False
-                )
-                if pos["side"] == "LONG":
-                    pnl = (
-                        (exit_price - pos["entry_price"]) * pos["size"] * self.leverage
-                    )
-                else:
-                    pnl = (
-                        (pos["entry_price"] - exit_price) * pos["size"] * self.leverage
-                    )
-                self._close_position(exit_price, pnl, "WAE_EXIT", ts)
-                return
 
         if pos["highest_pnl"] >= self.retrace_trigger:
             if pos["side"] == "LONG":
@@ -822,11 +714,11 @@ class OptimizedBacktest:
                 )
                 if pos["side"] == "LONG":
                     pnl = (
-                        (exit_price - pos["entry_price"]) * pos["size"] * self.leverage
+                        (exit_price - pos["entry_price"]) * pos["size"]
                     )
                 else:
                     pnl = (
-                        (pos["entry_price"] - exit_price) * pos["size"] * self.leverage
+                        (pos["entry_price"] - exit_price) * pos["size"]
                     )
                 self._close_position(exit_price, pnl, "RETRACE", ts)
                 return
@@ -839,9 +731,9 @@ class OptimizedBacktest:
                 bar["close"], market_exit_side, pos["atr"], is_limit=False
             )
             if pos["side"] == "LONG":
-                pnl = (exit_price - pos["entry_price"]) * pos["size"] * self.leverage
+                pnl = (exit_price - pos["entry_price"]) * pos["size"]
             else:
-                pnl = (pos["entry_price"] - exit_price) * pos["size"] * self.leverage
+                pnl = (pos["entry_price"] - exit_price) * pos["size"]
             self._close_position(exit_price, pnl, "EARLY", ts)
             return
 
@@ -855,11 +747,11 @@ class OptimizedBacktest:
 
             if pos["side"] == "LONG":
                 partial_pnl = (
-                    (exit_price - pos["entry_price"]) * partial_size * self.leverage
+                    (exit_price - pos["entry_price"]) * partial_size
                 )
             else:
                 partial_pnl = (
-                    (pos["entry_price"] - exit_price) * partial_size * self.leverage
+                    (pos["entry_price"] - exit_price) * partial_size
                 )
 
             partial_pnl -= self._fee_amount(partial_size, exit_price, is_maker=False)
@@ -923,48 +815,38 @@ class OptimizedBacktest:
         if sl_hit and tp_hit:
             first_hit = self._resolve_dual_hit(pos, bar)
             if first_hit == "SL":
-                exit_price = self._fill_price(
-                    pos["sl"], market_exit_side, pos["atr"], is_limit=False
-                )
+                # FIX #3: SL uses limit fill — no extra slippage on stop price
+                exit_price = pos["sl"]
                 if pos["side"] == "LONG":
-                    pnl = (
-                        (exit_price - pos["entry_price"]) * pos["size"] * self.leverage
-                    )
+                    pnl = (exit_price - pos["entry_price"]) * pos["size"]
                 else:
-                    pnl = (
-                        (pos["entry_price"] - exit_price) * pos["size"] * self.leverage
-                    )
+                    pnl = (pos["entry_price"] - exit_price) * pos["size"]
                 self._close_position(exit_price, pnl, sl_reason, ts)
             else:
                 exit_price = pos["tp"]
                 if pos["side"] == "LONG":
-                    pnl = (
-                        (exit_price - pos["entry_price"]) * pos["size"] * self.leverage
-                    )
+                    pnl = (exit_price - pos["entry_price"]) * pos["size"]
                 else:
-                    pnl = (
-                        (pos["entry_price"] - exit_price) * pos["size"] * self.leverage
-                    )
+                    pnl = (pos["entry_price"] - exit_price) * pos["size"]
                 self._close_position(exit_price, pnl, "TP", ts, is_maker_exit=True)
             return
 
         if sl_hit:
-            exit_price = self._fill_price(
-                pos["sl"], market_exit_side, pos["atr"], is_limit=False
-            )
+            # FIX #3: SL uses direct price — no extra slippage
+            exit_price = pos["sl"]
             if pos["side"] == "LONG":
-                pnl = (exit_price - pos["entry_price"]) * pos["size"] * self.leverage
+                pnl = (exit_price - pos["entry_price"]) * pos["size"]
             else:
-                pnl = (pos["entry_price"] - exit_price) * pos["size"] * self.leverage
+                pnl = (pos["entry_price"] - exit_price) * pos["size"]
             self._close_position(exit_price, pnl, sl_reason, ts)
             return
 
         if tp_hit:
             exit_price = pos["tp"]
             if pos["side"] == "LONG":
-                pnl = (exit_price - pos["entry_price"]) * pos["size"] * self.leverage
+                pnl = (exit_price - pos["entry_price"]) * pos["size"]
             else:
-                pnl = (pos["entry_price"] - exit_price) * pos["size"] * self.leverage
+                pnl = (pos["entry_price"] - exit_price) * pos["size"]
             self._close_position(exit_price, pnl, "TP", ts, is_maker_exit=True)
 
 

@@ -99,7 +99,7 @@ class MetricsExporter:
             "dry_run": config.dry_run,
             "sl_atr_mult": config.sl_atr_mult,
             "tp_atr_mult": config.tp_atr_mult,
-            "strategy_mode": getattr(config, "strategy_mode", "t3_wae_ema"),
+            "strategy_mode": getattr(config, "strategy_mode", "ml_rules"),
             "ml_shadow_mode": getattr(config, "ml_shadow_mode", False),
             "auto_strategy_discovery": getattr(
                 config, "auto_strategy_discovery", False

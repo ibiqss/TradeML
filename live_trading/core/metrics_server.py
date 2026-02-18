@@ -5,6 +5,7 @@ Lightweight async HTTP metrics server for dashboard consumption.
 Runs alongside the bot on a configurable port and serves:
   GET /metrics  → JSON snapshot of bot state
   GET /health   → Simple health check
+  GET /events   → SSE stream of real-time metrics updates
 """
 
 import asyncio
@@ -17,12 +18,13 @@ from .config import logger
 
 
 class MetricsServer:
-    """Async HTTP server that serves bot metrics as JSON.
+    """Async HTTP server that serves bot metrics as JSON + SSE.
 
     Uses raw asyncio.start_server (no external deps required).
     """
 
     DEFAULT_PORT = 8787
+    SSE_HEARTBEAT_SECONDS = 2
 
     def __init__(self, port: int = DEFAULT_PORT, metrics_path: Optional[Path] = None):
         self._port = port
@@ -32,6 +34,9 @@ class MetricsServer:
         )
         self._server = None
         self._start_time = datetime.now(timezone.utc)
+
+        # SSE subscribers: list of asyncio.Queue for each connected client
+        self._sse_subscribers: list[asyncio.Queue] = []
 
     async def start(self):
         """Start the metrics server in background."""
@@ -50,10 +55,32 @@ class MetricsServer:
             await self._server.wait_closed()
             logger.info("Metrics server stopped")
 
+    async def push_metrics(self, data: dict) -> None:
+        """Push metrics to all SSE subscribers.
+
+        Call this from the bot's main loop to push real-time updates.
+        Dead subscribers are cleaned up automatically.
+        """
+        payload = f"data: {json.dumps(data)}\n\n"
+        dead: list[asyncio.Queue] = []
+
+        for queue in self._sse_subscribers:
+            try:
+                queue.put_nowait(payload)
+            except asyncio.QueueFull:
+                dead.append(queue)
+
+        # Cleanup dead subscribers
+        for q in dead:
+            try:
+                self._sse_subscribers.remove(q)
+            except ValueError:
+                pass
+
     async def _handle_request(
         self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
     ):
-        """Handle incoming HTTP request."""
+        """Handle incoming HTTP request — routes to endpoints."""
         try:
             data = await asyncio.wait_for(reader.read(1024), timeout=5.0)
             request_line = data.decode("utf-8", errors="ignore").split("\r\n")[0]
@@ -64,35 +91,87 @@ class MetricsServer:
 
             if path == "/metrics":
                 body = self._read_metrics()
-                status = "200 OK"
+                await self._send_json_response(writer, body, "200 OK")
             elif path == "/health":
                 uptime = (datetime.now(timezone.utc) - self._start_time).total_seconds()
-                body = json.dumps(
-                    {
-                        "status": "ok",
-                        "uptime_seconds": int(uptime),
-                    }
-                )
-                status = "200 OK"
+                body = json.dumps({"status": "ok", "uptime_seconds": int(uptime)})
+                await self._send_json_response(writer, body, "200 OK")
+            elif path == "/events":
+                await self._handle_sse(writer)
+                return  # SSE keeps connection open, no close here
             else:
-                body = json.dumps(
-                    {"error": "not found", "endpoints": ["/metrics", "/health"]}
-                )
-                status = "404 Not Found"
-
-            response = (
-                f"HTTP/1.1 {status}\r\n"
-                f"Content-Type: application/json\r\n"
-                f"Access-Control-Allow-Origin: *\r\n"
-                f"Content-Length: {len(body.encode())}\r\n"
-                f"\r\n"
-                f"{body}"
-            )
-            writer.write(response.encode())
-            await writer.drain()
+                body = json.dumps({
+                    "error": "not found",
+                    "endpoints": ["/metrics", "/health", "/events"],
+                })
+                await self._send_json_response(writer, body, "404 Not Found")
         except Exception as e:
             logger.debug(f"Metrics server request error: {e}")
         finally:
+            writer.close()
+            try:
+                await writer.wait_closed()
+            except Exception:
+                pass
+
+    async def _send_json_response(
+        self, writer: asyncio.StreamWriter, body: str, status: str
+    ) -> None:
+        """Send a standard JSON HTTP response."""
+        response = (
+            f"HTTP/1.1 {status}\r\n"
+            f"Content-Type: application/json\r\n"
+            f"Access-Control-Allow-Origin: *\r\n"
+            f"Content-Length: {len(body.encode())}\r\n"
+            f"\r\n"
+            f"{body}"
+        )
+        writer.write(response.encode())
+        await writer.drain()
+
+    async def _handle_sse(self, writer: asyncio.StreamWriter) -> None:
+        """Handle SSE (Server-Sent Events) connection with heartbeat.
+
+        Sends real-time metrics as they arrive via push_metrics().
+        Sends heartbeat comments every SSE_HEARTBEAT_SECONDS to keep alive.
+        """
+        # Send SSE headers
+        headers = (
+            "HTTP/1.1 200 OK\r\n"
+            "Content-Type: text/event-stream\r\n"
+            "Cache-Control: no-cache\r\n"
+            "Connection: keep-alive\r\n"
+            "Access-Control-Allow-Origin: *\r\n"
+            "\r\n"
+        )
+        writer.write(headers.encode())
+        await writer.drain()
+
+        # Create subscriber queue
+        queue: asyncio.Queue = asyncio.Queue(maxsize=100)
+        self._sse_subscribers.append(queue)
+        logger.info("SSE client connected")
+
+        try:
+            while True:
+                try:
+                    # Wait for data or heartbeat timeout
+                    payload = await asyncio.wait_for(
+                        queue.get(), timeout=self.SSE_HEARTBEAT_SECONDS
+                    )
+                    writer.write(payload.encode())
+                    await writer.drain()
+                except asyncio.TimeoutError:
+                    # Send heartbeat comment to keep connection alive
+                    writer.write(b": heartbeat\n\n")
+                    await writer.drain()
+        except (ConnectionResetError, BrokenPipeError, Exception):
+            logger.info("SSE client disconnected")
+        finally:
+            try:
+                self._sse_subscribers.remove(queue)
+            except ValueError:
+                pass
             writer.close()
             try:
                 await writer.wait_closed()

@@ -10,7 +10,7 @@ Public API:
     OrderExecutor   — market / SL / TP orders
     EntryEngine     — entry execution & pre-entry checks
     ExitEngine      — exit conditions, PnL, trade recording
-    AutoStrategyBuilder — periodic ML strategy reconstruction
+    StrategyRulesLoader — readonly ML rules loader (replaces AutoStrategyBuilder)
     PositionManager — open position tracker
     DataFetcher     — OHLCV candle data
     TelegramNotifier— Telegram messages
@@ -32,7 +32,7 @@ from .metrics import MetricsExporter
 from .entry_engine import EntryEngine
 from .exit_engine import ExitEngine
 from .bot import LiveTradingBot
-from .strategy_builder import AutoStrategyBuilder
+from .strategy_builder import StrategyRulesLoader, AutoStrategyBuilder
 
 __all__ = [
     "LiveTradingBot",
@@ -42,7 +42,8 @@ __all__ = [
     "OrderExecutor",
     "EntryEngine",
     "ExitEngine",
-    "AutoStrategyBuilder",
+    "StrategyRulesLoader",
+    "AutoStrategyBuilder",  # backward compat alias
     "PositionManager",
     "TradeResult",
     "TradeHistoryManager",

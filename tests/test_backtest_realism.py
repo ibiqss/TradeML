@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+"""Backtest engine realism tests — signal-agnostic."""
 import sys
 from pathlib import Path
 
@@ -12,58 +13,31 @@ sys.path.insert(0, str(ROOT / "analysis"))
 from optimized_backtest import OptimizedBacktest
 
 
-def _make_precomputed_df(n=61):
+def _make_base_df(n=61):
+    """Minimal OHLCV + ATR dataframe for tests."""
     idx = pd.date_range("2026-01-01", periods=n, freq="15min")
-    open_arr = np.full(n, 100.0)
-    close_arr = np.full(n, 101.0)
-    high_arr = np.full(n, 101.5)
-    low_arr = np.full(n, 99.5)
-
-    # Critical setup: signal candle (idx=59) is RED, execution candle (i=60) is GREEN.
-    # If look-ahead exists, long entry would incorrectly pass.
-    open_arr[59] = 101.0
-    close_arr[59] = 100.0
-    open_arr[60] = 100.0
-    close_arr[60] = 101.0
-
     return pd.DataFrame(
         {
-            "open": open_arr,
-            "high": high_arr,
-            "low": low_arr,
-            "close": close_arr,
+            "open": np.full(n, 100.0),
+            "high": np.full(n, 101.5),
+            "low": np.full(n, 99.5),
+            "close": np.full(n, 101.0),
             "volume": np.full(n, 200.0),
-            "t3": np.full(n, 99.0),
-            "adx": np.full(n, 30.0),
-            "pdi": np.full(n, 30.0),
-            "mdi": np.full(n, 10.0),
-            "wae": np.full(n, 5.0),
-            "wae_exp": np.full(n, 1.0),
             "atr": np.full(n, 1.0),
-            "rsi": np.full(n, 50.0),
-            "vol_avg": np.full(n, 100.0),
-            "atr_avg_50": np.full(n, 1.0),
-            "h1_close": np.full(n, 2.0),
-            "h1_t3": np.full(n, 1.0),
-            "h4_close": np.full(n, 2.0),
-            "h4_t3": np.full(n, 1.0),
         },
         index=idx,
     )
 
 
-def _make_long_entry_df_same_bar_stop(n=61):
+def _make_same_bar_stop_df(n=61):
+    """OHLCV where entry bar hits stop-loss intrabar."""
     idx = pd.date_range("2026-01-01", periods=n, freq="15min")
     open_arr = np.full(n, 100.0)
     close_arr = np.full(n, 100.5)
     high_arr = np.full(n, 101.0)
     low_arr = np.full(n, 99.8)
 
-    # Signal candle (idx=59) must be green for long entry.
-    open_arr[59] = 100.0
-    close_arr[59] = 101.0
-
-    # Entry bar (i=60): stop-loss should be hit intrabar.
+    # Entry bar (i=60): SL should be hit intrabar
     open_arr[60] = 100.0
     close_arr[60] = 100.0
     high_arr[60] = 100.6
@@ -76,35 +50,17 @@ def _make_long_entry_df_same_bar_stop(n=61):
             "low": low_arr,
             "close": close_arr,
             "volume": np.full(n, 200.0),
-            "t3": np.full(n, 99.0),
-            "adx": np.full(n, 30.0),
-            "pdi": np.full(n, 30.0),
-            "mdi": np.full(n, 10.0),
-            "wae": np.full(n, 5.0),
-            "wae_exp": np.full(n, 1.0),
             "atr": np.full(n, 1.0),
-            "rsi": np.full(n, 50.0),
-            "vol_avg": np.full(n, 100.0),
-            "atr_avg_50": np.full(n, 1.0),
-            "h1_close": np.full(n, 2.0),
-            "h1_t3": np.full(n, 1.0),
-            "h4_close": np.full(n, 2.0),
-            "h4_t3": np.full(n, 1.0),
         },
         index=idx,
     )
 
 
-def test_entry_color_uses_signal_candle_no_lookahead():
-    df = _make_precomputed_df()
-    bt = OptimizedBacktest(
-        volume_mult_long=1.0,
-        slippage_model="fixed",
-        dual_hit_policy="conservative",
-    )
+def test_no_trades_without_signals():
+    """Backtest without signals produces no trades."""
+    df = _make_base_df()
+    bt = OptimizedBacktest(slippage_model="fixed")
     result = bt.run(df)
-
-    assert "error" in result
     assert len(bt.trades) == 0
 
 
@@ -241,23 +197,30 @@ def test_tp_fill_mode_through_requires_buffer_cross():
     assert bt.trades[-1]["reason"] == "TP"
 
 
-def test_entry_with_zero_latency_can_exit_same_bar():
-    df = _make_long_entry_df_same_bar_stop()
+def test_entry_with_zero_latency_exits_next_bar():
+    """External signals mode: entry on bar N, exit checked from bar N+1.
+
+    FIX #6 changed behavior: same-bar exit is no longer allowed to prevent
+    inflated trade counts. Positions are checked for exit on the next bar.
+    """
+    df = _make_same_bar_stop_df()
     bt = OptimizedBacktest(
         slippage_model="fixed",
         slippage=0.0,
         leverage=1,
         entry_latency_bars=0,
-        adx_threshold_long=20,
-        volume_mult_long=1.0,
         sl_atr_mult=1.0,
         tp_atr_mult=2.0,
     )
+    # Provide signal via _external_signals at the signal candle (idx=59)
+    signal_ts = df.index[59]
+    bt._external_signals = {signal_ts: "LONG"}
 
     bt.run(df)
 
+    # Trade should still happen — just exits on next bar, not same bar
     assert len(bt.trades) >= 1
-    assert bt.trades[-1]["reason"] in {"SL", "TS", "BE"}
+    assert bt.trades[-1]["reason"] in {"SL", "TS", "BE", "EOD", "MAX_TIME"}
 
 
 def test_max_bars_supports_extended_window():

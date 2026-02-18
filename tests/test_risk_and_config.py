@@ -143,15 +143,20 @@ class TestWeeklyDrawdown:
     def test_blocks_on_weekly_loss_limit(self, engine):
         engine.reset_weekly(1000.0)
         engine.reset_daily(1000.0)
-        # Day 1: lose 4% (under 5% daily limit)
-        engine.record_pnl(-40.0)
-        engine.reset_daily(960.0)  # New day resets daily
-        # Day 2: lose 4%
-        engine.record_pnl(-40.0)
-        engine.reset_daily(920.0)  # New day
-        # Day 3: lose 2%
+        # Day 1: lose $45 then win $5 (net -40, avoids 3 consecutive losses)
+        engine.record_pnl(-25.0)
         engine.record_pnl(-20.0)
-        # Total weekly loss = $100 = 10% of $1000 → should block
+        engine.record_pnl(5.0)  # Break loss streak
+        engine.reset_daily(960.0)  # New day
+        # Day 2: lose $45 then win $5 (net -40)
+        engine.record_pnl(-25.0)
+        engine.record_pnl(-20.0)
+        engine.record_pnl(5.0)  # Break loss streak
+        engine.reset_daily(920.0)  # New day
+        # Day 3: lose $25 win $5 (net -20)
+        engine.record_pnl(-25.0)
+        engine.record_pnl(5.0)
+        # Total weekly loss = -40 + -40 + -20 = -100 = 10% of $1000
         allowed, reason = engine.can_trade(900.0)
         assert not allowed
         assert "Weekly drawdown" in reason

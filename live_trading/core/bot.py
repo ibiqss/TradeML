@@ -24,7 +24,8 @@ from .entry_engine import EntryEngine
 from .exit_engine import ExitEngine
 from .metrics import MetricsExporter
 from .metrics_server import MetricsServer
-from .strategy_builder import AutoStrategyBuilder
+from .strategy_builder import StrategyRulesLoader
+from .symbol_context import SymbolContext, create_symbol_context
 
 
 class LiveTradingBot:
@@ -64,7 +65,7 @@ class LiveTradingBot:
         self.telegram: Optional[TelegramNotifier] = None
         self.entry_engine: Optional[EntryEngine] = None
         self.exit_engine: Optional[ExitEngine] = None
-        self.strategy_builder: Optional[AutoStrategyBuilder] = None
+        self.strategy_builder: Optional[StrategyRulesLoader] = None
 
         # State
         self.running = False
@@ -78,6 +79,10 @@ class LiveTradingBot:
         self._consecutive_errors = 0
         self._last_heartbeat = datetime.utcnow()
         self._heartbeat_interval = 1800  # 30 minutes
+
+        # Multi-pair contexts
+        self.contexts: dict[str, SymbolContext] = {}
+        self._last_weekly_reset = datetime.utcnow().isocalendar()[1]
 
         # Stats
         self.stats = {
@@ -210,17 +215,54 @@ class LiveTradingBot:
             sync_balance_fn=self._sync_balance,
         )
 
-        self.strategy_builder = AutoStrategyBuilder(self.config, self.data_fetcher)
+        # Multi-pair: create SymbolContexts for all configured symbols
+        active_symbols = self.config.symbols or [self.config.symbol]
+        for sym in active_symbols:
+            if sym == self.config.symbol:
+                # Primary symbol uses already-initialized components
+                ctx = SymbolContext(
+                    symbol=sym,
+                    data_fetcher=self.data_fetcher,
+                    signal_engine=self.signal_engine,
+                    entry_engine=self.entry_engine,
+                    exit_engine=self.exit_engine,
+                    position_manager=self.position_manager,
+                )
+            else:
+                ctx = create_symbol_context(
+                    exchange=self.exchange,
+                    base_config=self.config,
+                    symbol=sym,
+                    risk_engine=self.risk_engine,
+                    trade_history=self.trade_history,
+                    notify_fn=self._notify,
+                    sync_balance_fn=self._sync_balance,
+                )
+            self.contexts[sym] = ctx
 
-        # Start websocket (if enabled) + initial candle bootstrap
-        await self.data_fetcher.start_websocket()
-        await asyncio.to_thread(
-            self.data_fetcher.fetch_candles,
-            self.config.candle_fetch_limit,
-        )
+        self.strategy_builder = StrategyRulesLoader(self.config)
+        self.strategy_builder.load()
 
-        if self.strategy_builder:
-            await self.strategy_builder.start()
+        # Start websocket + initial candle bootstrap for ALL symbols
+        for sym, ctx in self.contexts.items():
+            await ctx.data_fetcher.start_websocket()
+            await asyncio.to_thread(
+                ctx.data_fetcher.fetch_candles,
+                self.config.candle_fetch_limit,
+            )
+            # Set leverage per symbol (primary already set above)
+            if sym != self.config.symbol:
+                try:
+                    await asyncio.to_thread(
+                        self.exchange.set_leverage,
+                        self.config.leverage,
+                        sym.replace("/", ""),
+                    )
+                    logger.info(f"Leverage set to {self.config.leverage}x for {sym}")
+                except Exception as e:
+                    logger.warning(f"Leverage setting for {sym} failed: {e}")
+
+        # Strategy rules loaded synchronously above (readonly)
 
         await self._sync_existing_position()
         await self._sync_balance()
@@ -237,9 +279,10 @@ class LiveTradingBot:
         self._last_position_sync = now
         self._last_rest_refresh = now
 
-        # Sync initial balance to exit engine
-        self.exit_engine.balance = self.balance
-        self.exit_engine.stats = self.stats
+        # Sync initial balance to all exit engines
+        for ctx in self.contexts.values():
+            ctx.exit_engine.balance = self.balance
+            ctx.exit_engine.stats = self.stats
 
         self.running = True
 
@@ -255,6 +298,7 @@ class LiveTradingBot:
             pause_status = f"Paused ({remaining.seconds // 3600}h remaining)"
 
         mode_label = "DRY-RUN" if self.config.dry_run else "LIVE"
+        symbols_str = ", ".join(self.contexts.keys())
 
         self._notify(
             f"{mode_label} <b>BOT V5 STARTED</b>\n"
@@ -264,9 +308,9 @@ class LiveTradingBot:
             f"Total Trades: {self.risk_engine.total_trades}\n"
             f"{'=' * 24}\n"
             f"Status: {pause_status}\n"
-            f"Symbol: {self.config.symbol}\n"
+            f"Symbols: {symbols_str}\n"
             f"Strategy: {self.config.strategy_mode}\n"
-            f"Safety: Spread + DailyLimit + Cooldown + FundingRate"
+            f"Safety: Spread + DailyLimit + WeeklyLimit + Cooldown"
         )
 
         await self._main_loop()
@@ -514,7 +558,7 @@ class LiveTradingBot:
             config_summary=self.metrics.build_config_dict(self.config),
             strategy_state={
                 **(self.signal_engine.get_status() if self.signal_engine else {}),
-                "auto_builder": self.strategy_builder.get_status()
+                "rules_loader": self.strategy_builder.get_status()
                 if self.strategy_builder
                 else {},
             },
@@ -553,30 +597,24 @@ class LiveTradingBot:
     # MAIN LOOP
     # =========================================================================
     async def _main_loop(self):
-        """Main trading loop with adaptive polling and signal catch-up."""
+        """Main trading loop — iterates all symbols with adaptive polling."""
         logger.info("Entering main loop...")
-
-        # Signal catch-up: track whether we still need to check
-        self._signal_pending = False
 
         while self.running:
             try:
-                await self._refresh_market_data()
-                curr_time = self.data_fetcher.get_last_candle_time()
-                self._consecutive_errors = 0
-
+                # ---- Periodic checks (shared across all symbols) ----
                 now = datetime.utcnow()
-                if (
-                    now - self._last_balance_sync
-                ).total_seconds() >= self.config.balance_sync_interval:
+
+                # Balance sync
+                if (now - self._last_balance_sync).total_seconds() >= self.config.balance_sync_interval:
                     await self._sync_balance()
                     self._last_balance_sync = now
 
-                # Heartbeat check
+                # Heartbeat
                 await self._heartbeat()
 
-                # Daily reset check
-                today = datetime.utcnow().date()
+                # Daily reset
+                today = now.date()
                 if today != self._last_reset_date:
                     summary = self.risk_engine.get_daily_summary(self.balance)
                     self._notify(summary)
@@ -584,71 +622,37 @@ class LiveTradingBot:
                     self._last_reset_date = today
                     logger.info("Daily stats reset + summary sent")
 
-                if (
-                    now - self._last_position_sync
-                ).total_seconds() >= self.config.position_sync_interval:
+                # Weekly reset (ISO week number change)
+                current_week = now.isocalendar()[1]
+                if current_week != self._last_weekly_reset:
+                    self.risk_engine.reset_weekly(self.balance)
+                    self._last_weekly_reset = current_week
+                    logger.info("Weekly stats reset")
+
+                # Position sync
+                if (now - self._last_position_sync).total_seconds() >= self.config.position_sync_interval:
                     await self._sync_position_with_exchange()
                     self._last_position_sync = now
 
-                if curr_time is None:
-                    await asyncio.sleep(self._get_adaptive_interval())
-                    continue
+                # ---- Per-symbol trading loop ----
+                for sym, ctx in self.contexts.items():
+                    try:
+                        await self._process_symbol(ctx)
+                    except Exception as e:
+                        ctx.consecutive_errors += 1
+                        logger.error(f"[{sym}] Loop error ({ctx.consecutive_errors}x): {e}")
+                        if ctx.consecutive_errors >= 5:
+                            logger.warning(f"[{sym}] 5 consecutive errors — reconnecting...")
+                            await self._reconnect_exchange()
+                            ctx.consecutive_errors = 0
 
-                is_new_candle = curr_time != self.last_candle_time
-                if is_new_candle:
-                    logger.info(
-                        f"🕯 New Candle: {curr_time} | Balance: ${self.balance:.2f}"
-                    )
-                    self.last_candle_time = curr_time
-                    self._signal_pending = True  # Mark: new candle needs signal check
-
-                if self.position_manager.has_position():
-                    # Delegate to exit engine
-                    await self.exit_engine.check_position_status()
-                    # Sync balance back from exit engine (may have changed after close)
-                    self.balance = self.exit_engine.balance
-                    self._last_balance_snapshot = self.balance
-                    self._signal_pending = (
-                        False  # No signal check needed while in position
-                    )
-                else:
-                    # Signal check: on new candle OR catch-up from missed signal
-                    should_check = is_new_candle or self._signal_pending
-
-                    if should_check:
-                        if is_new_candle:
-                            self.risk_engine.increment_cooldown_bar()
-
-                        setup = self.signal_engine.analyze(self.data_fetcher.candles)
-
-                        if setup:
-                            can_trade, msg = self.risk_engine.can_trade(self.balance)
-                            if can_trade:
-                                # Delegate to entry engine
-                                self.balance = await self.entry_engine.execute_entry(
-                                    setup, curr_time, self.balance, self.stats
-                                )
-                                self.exit_engine.balance = self.balance
-                                self._signal_pending = False  # Signal consumed
-                            else:
-                                logger.warning(f"Risk blocked: {msg}")
-                                self._signal_pending = (
-                                    False  # Don't retry if risk-blocked
-                                )
-                        else:
-                            self._signal_pending = (
-                                False  # No signal found, stop retrying
-                            )
-                    else:
-                        logger.debug("Waiting for candle close... (polling)")
-
-                # Adaptive polling: faster near candle close
+                # Adaptive polling
                 sleep_time = self._get_adaptive_interval()
                 await asyncio.sleep(sleep_time)
 
             except Exception as e:
                 self._consecutive_errors += 1
-                logger.error(f"Loop error ({self._consecutive_errors}x): {e}")
+                logger.error(f"Main loop error ({self._consecutive_errors}x): {e}")
 
                 if self._consecutive_errors >= 5:
                     logger.warning("5 consecutive errors — attempting reconnection...")
@@ -656,6 +660,83 @@ class LiveTradingBot:
                     self._consecutive_errors = 0
 
                 await asyncio.sleep(10)
+
+    async def _process_symbol(self, ctx: SymbolContext):
+        """Process one trading symbol for current cycle."""
+        await self._refresh_symbol_data(ctx)
+        curr_time = ctx.data_fetcher.get_last_candle_time()
+        ctx.consecutive_errors = 0
+
+        if curr_time is None:
+            return
+
+        is_new_candle = curr_time != ctx.last_candle_time
+        if is_new_candle:
+            logger.info(
+                f"🕯 [{ctx.symbol}] New Candle: {curr_time} | Balance: ${self.balance:.2f}"
+            )
+            ctx.last_candle_time = curr_time
+            ctx.signal_pending = True
+
+        if ctx.position_manager.has_position():
+            await ctx.exit_engine.check_position_status()
+            self.balance = ctx.exit_engine.balance
+            self._last_balance_snapshot = self.balance
+            # Sync balance to all contexts
+            for other_ctx in self.contexts.values():
+                other_ctx.exit_engine.balance = self.balance
+            ctx.signal_pending = False
+        else:
+            should_check = is_new_candle or ctx.signal_pending
+            if should_check:
+                if is_new_candle:
+                    self.risk_engine.increment_cooldown_bar()
+
+                setup = ctx.signal_engine.analyze(ctx.data_fetcher.candles)
+                if setup:
+                    can_trade, msg = self.risk_engine.can_trade(self.balance)
+                    if can_trade:
+                        self.balance = await ctx.entry_engine.execute_entry(
+                            setup, curr_time, self.balance, self.stats
+                        )
+                        for other_ctx in self.contexts.values():
+                            other_ctx.exit_engine.balance = self.balance
+                        ctx.signal_pending = False
+                    else:
+                        logger.warning(f"[{ctx.symbol}] Risk blocked: {msg}")
+                        ctx.signal_pending = False
+                else:
+                    ctx.signal_pending = False
+            else:
+                logger.debug(f"[{ctx.symbol}] Waiting for candle close...")
+
+    async def _refresh_symbol_data(self, ctx: SymbolContext):
+        """Refresh candles for a specific symbol (WS-first + REST fallback)."""
+        if ctx.data_fetcher is None:
+            return
+
+        now = datetime.utcnow()
+        ws_recent = ctx.data_fetcher.has_recent_ws_data(
+            max_age_seconds=max(
+                self.config.ws_stale_seconds, self.config.poll_interval * 3, 30
+            )
+        )
+        needs_rest = (
+            ctx.data_fetcher.candles is None
+            or not ws_recent
+            or (now - self._last_rest_refresh).total_seconds()
+            >= self.config.rest_refresh_seconds
+        )
+
+        if not needs_rest:
+            return
+
+        limit = max(200, int(self.config.candle_fetch_limit))
+        if ctx.data_fetcher.candles is None:
+            await asyncio.to_thread(ctx.data_fetcher.fetch_candles, limit)
+        else:
+            await asyncio.to_thread(ctx.data_fetcher.fetch_candles_incremental, limit)
+        self._last_rest_refresh = now
 
     def _get_adaptive_interval(self) -> float:
         """Return polling interval: faster near candle close, normal otherwise.
@@ -858,8 +939,7 @@ class LiveTradingBot:
             self.risk_engine._save_state()
         if self.data_fetcher:
             await self.data_fetcher.stop_websocket()
-        if self.strategy_builder:
-            await self.strategy_builder.stop()
+        # StrategyRulesLoader is readonly — no stop needed
         if hasattr(self, "_metrics_server"):
             await self._metrics_server.stop()
         self._notify("<b>BOT STOPPED</b>", critical=True)

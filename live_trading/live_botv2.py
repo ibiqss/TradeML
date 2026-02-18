@@ -2,7 +2,7 @@
 """
 PRODUCTION LIVE TRADING BOT v5.0 (GENETIC_V2 + Production Hardening)
 ====================================================================
-15M WAE + T3 + EMA scalping strategy for Binance Futures
+ML-driven signal strategy for Binance Futures
 
 Entry point only — all logic lives in core/ package.
 
@@ -46,7 +46,7 @@ async def main():
         "--strategy",
         type=str,
         default=None,
-        help="Strategy mode (t3_wae_ema | ml_rules)",
+        help="Strategy mode (ml_rules)",
     )
     parser.add_argument(
         "--ml-shadow",

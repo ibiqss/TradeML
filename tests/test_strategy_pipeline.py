@@ -18,6 +18,7 @@ from live_trading.core.models import Signal
 from live_trading.core.signal_engine import SignalEngine
 from live_trading.strategies.base import StrategyDecision
 from live_trading.strategies.factory import build_strategy
+from live_trading.strategies.indicator_combo import IndicatorComboStrategy
 from live_trading.strategies.ml_rules import MLRulesStrategy
 
 
@@ -35,20 +36,22 @@ def _dummy_df(rows: int = 220) -> pd.DataFrame:
     )
 
 
-def test_factory_builds_ml_rules_strategy():
-    config = BotConfig(strategy_mode="ml_rules")
-    strategy = build_strategy("ml_rules", config)
-    assert strategy.name == "ml_rules"
+def test_factory_builds_indicator_combo_strategy():
+    """Factory should return IndicatorComboStrategy by default."""
+    config = BotConfig(strategy_mode="indicator_combo")
+    strategy = build_strategy("indicator_combo", config)
+    assert strategy.name == "indicator_combo"
+    assert isinstance(strategy, IndicatorComboStrategy)
 
 
 def test_signal_engine_uses_primary_strategy_and_records_shadow():
     config = BotConfig(
-        strategy_mode="t3_wae_ema", ml_shadow_mode=True, ml_shadow_strategy="ml_rules"
+        strategy_mode="ml_rules", ml_shadow_mode=True, ml_shadow_strategy="ml_rules"
     )
     engine = SignalEngine(config)
 
     primary = MagicMock()
-    primary.name = "t3_wae_ema"
+    primary.name = "ml_rules"
     primary.analyze.return_value = StrategyDecision(
         signal="LONG", atr=1.0, confidence=0.92, reason="PRIMARY"
     )
@@ -71,12 +74,12 @@ def test_signal_engine_uses_primary_strategy_and_records_shadow():
 
 def test_signal_engine_shadow_only_does_not_open_trade():
     config = BotConfig(
-        strategy_mode="t3_wae_ema", ml_shadow_mode=True, ml_shadow_strategy="ml_rules"
+        strategy_mode="ml_rules", ml_shadow_mode=True, ml_shadow_strategy="ml_rules"
     )
     engine = SignalEngine(config)
 
     primary = MagicMock()
-    primary.name = "t3_wae_ema"
+    primary.name = "ml_rules"
     primary.analyze.return_value = None
     shadow = MagicMock()
     shadow.name = "ml_rules"

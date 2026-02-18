@@ -16,13 +16,6 @@ import yaml
 # Backtest param name → live config field name + optional transform
 # Format: backtest_name → (config_name, transform_fn or None)
 PARAM_MAP = {
-    # Indicator params (NEW — optimizable)
-    "ema_period": ("ema_period", lambda v: int(v)),
-    "t3_period": ("t3_period", lambda v: int(v)),
-    "t3_vfactor": ("t3_volume_factor", None),
-    "wae_fast": ("wae_fast_ma", lambda v: int(v)),
-    "wae_slow": ("wae_slow_ma", lambda v: int(v)),
-    "wae_strength_mult": ("wae_strength_mult", None),
     # SL/TP
     "sl_atr_mult": ("sl_atr_mult", None),
     "tp_atr_mult": ("tp_atr_mult", None),
@@ -51,25 +44,11 @@ class BotConfig:
 
     # Exchange
     symbol: str = "SOL/USDT"
-    symbols: tuple = ("SOL/USDT",)  # Multi-symbol prep (future)
+    symbols: list = None  # Multi-pair list; defaults to [symbol] if None
     timeframe: str = "15m"
     leverage: int = 5  # Reduced from 10 for safety
     signal_reversal_exit: bool = True  # Exit on opposing signal
 
-    # T3 Moving Average (Trend Direction)
-    t3_period: int = 8
-    t3_volume_factor: float = 0.7
-
-    # EMA Trend Filter
-    ema_period: int = 200
-
-    # Waddah Attar Explosion (WAE)
-    wae_sensitivity: int = 150
-    wae_fast_ma: int = 20
-    wae_slow_ma: int = 40
-    wae_bb_period: int = 20
-    wae_bb_mult: float = 2.0
-    wae_strength_mult: float = 1.0
 
     # SL/TP (ATR Based)
     atr_period: int = 14
@@ -134,7 +113,7 @@ class BotConfig:
     position_sync_interval: int = 15
 
     # Strategy routing
-    strategy_mode: str = "t3_wae_ema"
+    strategy_mode: str = "ml_rules"
     strategy_rules_path: str = "analysis/strategy_rules.json"
 
     # ML rollout controls
@@ -271,8 +250,13 @@ class BotConfig:
         position_limits = (
             risk.get("position_limits", {}) if isinstance(risk, dict) else {}
         )
-        if isinstance(position_limits, dict) and "max_positions" in position_limits:
-            cfg.max_positions = int(position_limits["max_positions"])
+        if isinstance(position_limits, dict):
+            if "max_positions" in position_limits:
+                cfg.max_positions = int(position_limits["max_positions"])
+            if "symbols" in position_limits:
+                raw_symbols = position_limits["symbols"]
+                if isinstance(raw_symbols, list) and len(raw_symbols) > 0:
+                    cfg.symbols = [str(s) for s in raw_symbols]
 
         risk_sl = risk.get("stop_loss", {}) if isinstance(risk, dict) else {}
         if isinstance(risk_sl, dict) and "sl_atr_mult" in risk_sl:

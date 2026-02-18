@@ -5,6 +5,10 @@ position_limits:
   max_position_size: 0.05       # 5% of portfolio per position (safe)
   max_positions: 3              # Up to 3 concurrent positions (multi-pair ready)
   max_portfolio_risk: 0.06      # Max 6% total portfolio risk across all positions
+  symbols:                      # Multi-pair trading symbols
+    - "SOL/USDT"
+    - "ETH/USDT"
+    - "BTC/USDT"
 
 stop_loss:
   enabled: true

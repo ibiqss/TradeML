@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""ML-discovered rule strategy with confidence scoring."""
+"""ML-discovered rule strategy (legacy). Prefer IndicatorComboStrategy."""
 
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ import logging
 from pathlib import Path
 from typing import Optional, TYPE_CHECKING
 
+import numpy as np
 import pandas as pd
 
 from ml.feature_engine import generate_features
-from ml.rule_signal import evaluate_rule
 from strategy.indicators import calc_atr
 
 from .base import BaseStrategy, StrategyDecision
@@ -76,6 +76,21 @@ class MLRulesStrategy(BaseStrategy):
             return None
 
     @staticmethod
+    def _evaluate_rule(feature_value: float, op: str, threshold: float) -> bool:
+        """Evaluate a single rule condition."""
+        if np.isnan(feature_value):
+            return False
+        if op == ">":
+            return feature_value > threshold
+        elif op == "<":
+            return feature_value < threshold
+        elif op == ">=":
+            return feature_value >= threshold
+        elif op == "<=":
+            return feature_value <= threshold
+        return False
+
+    @staticmethod
     def _count_matches(feature_row: dict, rules: list[dict]) -> int:
         count = 0
         for rule in rules:
@@ -84,7 +99,8 @@ class MLRulesStrategy(BaseStrategy):
             threshold = rule.get("value", 0.0)
             if feat not in feature_row:
                 continue
-            if evaluate_rule(float(feature_row[feat]), op, float(threshold)):
+            val = feature_row[feat]
+            if MLRulesStrategy._evaluate_rule(float(val), op, float(threshold)):
                 count += 1
         return count
 
