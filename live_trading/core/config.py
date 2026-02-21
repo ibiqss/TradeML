@@ -49,7 +49,6 @@ class BotConfig:
     leverage: int = 5  # Reduced from 10 for safety
     signal_reversal_exit: bool = True  # Exit on opposing signal
 
-
     # SL/TP (ATR Based)
     atr_period: int = 14
     sl_atr_mult: float = 2.0
@@ -109,12 +108,16 @@ class BotConfig:
     ws_stale_seconds: int = 90
     rest_refresh_seconds: int = 45
     candle_fetch_limit: int = 500
+    data_skew_guard_enabled: bool = True
+    data_skew_max_bps: float = 5.0
+    data_skew_max_age_seconds: int = 1800
     balance_sync_interval: int = 30
     position_sync_interval: int = 15
 
     # Strategy routing
     strategy_mode: str = "ml_rules"
-    strategy_rules_path: str = "analysis/strategy_rules.json"
+    strategy_rules_path: str = "analysis/strategy_active.json"
+    strategy_require_active: bool = True
 
     # ML rollout controls
     ml_shadow_mode: bool = True
@@ -199,6 +202,14 @@ class BotConfig:
                 cfg.rest_refresh_seconds = int(data_cfg["rest_refresh_seconds"])
             if "candle_fetch_limit" in data_cfg:
                 cfg.candle_fetch_limit = int(data_cfg["candle_fetch_limit"])
+            if "data_skew_guard_enabled" in data_cfg:
+                cfg.data_skew_guard_enabled = bool(data_cfg["data_skew_guard_enabled"])
+            if "data_skew_max_bps" in data_cfg:
+                cfg.data_skew_max_bps = float(data_cfg["data_skew_max_bps"])
+            if "data_skew_max_age_seconds" in data_cfg:
+                cfg.data_skew_max_age_seconds = int(
+                    data_cfg["data_skew_max_age_seconds"]
+                )
 
         strategy_cfg = (
             settings.get("strategy", {}) if isinstance(settings, dict) else {}
@@ -208,6 +219,10 @@ class BotConfig:
                 cfg.strategy_mode = str(strategy_cfg["mode"])
             if "strategy_rules_path" in strategy_cfg:
                 cfg.strategy_rules_path = str(strategy_cfg["strategy_rules_path"])
+            if "strategy_require_active" in strategy_cfg:
+                cfg.strategy_require_active = bool(
+                    strategy_cfg["strategy_require_active"]
+                )
             if "auto_discovery" in strategy_cfg:
                 cfg.auto_strategy_discovery = bool(strategy_cfg["auto_discovery"])
             if "discovery_interval_minutes" in strategy_cfg:
@@ -306,6 +321,8 @@ class BotConfig:
         cfg.rest_refresh_seconds = max(5, int(cfg.rest_refresh_seconds))
         cfg.ws_stale_seconds = max(15, int(cfg.ws_stale_seconds))
         cfg.candle_fetch_limit = max(200, int(cfg.candle_fetch_limit))
+        cfg.data_skew_max_bps = max(0.1, min(float(cfg.data_skew_max_bps), 100.0))
+        cfg.data_skew_max_age_seconds = max(30, int(cfg.data_skew_max_age_seconds))
         cfg.balance_sync_interval = max(5, int(cfg.balance_sync_interval))
         cfg.position_sync_interval = max(3, int(cfg.position_sync_interval))
         cfg.ml_min_confidence = max(0.0, min(float(cfg.ml_min_confidence), 1.0))

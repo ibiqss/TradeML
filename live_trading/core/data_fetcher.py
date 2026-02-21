@@ -10,6 +10,7 @@ from typing import Optional
 from datetime import datetime, timezone
 from threading import Lock
 
+import numpy as np
 import pandas as pd
 import ccxt
 
@@ -27,6 +28,8 @@ class DataFetcher:
     MAX_RETRIES = 3
     BASE_DELAY = 1.0  # seconds
     MAX_KEEP_CANDLES = 4000
+    CANDLE_CLOSE_GRACE_SECONDS = 2
+    SKEW_ALERT_BPS = 3.0
 
     def __init__(self, exchange: ccxt.Exchange, config: BotConfig):
         self.exchange = exchange
@@ -36,6 +39,62 @@ class DataFetcher:
         self._ws_task: Optional[asyncio.Task] = None
         self._ws_running = False
         self._last_ws_event: Optional[datetime] = None
+        self._skew_events = 0
+        self._skew_max_bps = 0.0
+        self._last_skew_bps = 0.0
+        self._last_skew_ts: Optional[pd.Timestamp] = None
+
+    def _timeframe_delta(self) -> pd.Timedelta:
+        tf = str(self.config.timeframe).lower().strip()
+        if tf.endswith("m"):
+            minutes = int(tf[:-1] or 15)
+            return pd.Timedelta(minutes=minutes)
+        if tf.endswith("h"):
+            hours = int(tf[:-1] or 1)
+            return pd.Timedelta(hours=hours)
+        return pd.Timedelta(minutes=15)
+
+    @staticmethod
+    def _normalize_index(df: pd.DataFrame) -> pd.DataFrame:
+        if df is None or df.empty:
+            return df
+        out = df.sort_index()
+        out = out[~out.index.duplicated(keep="last")]
+        return out
+
+    def _record_overlap_skew(
+        self, existing: pd.DataFrame, incoming: pd.DataFrame
+    ) -> None:
+        """Track close-price skew for overlapping candles (REST vs WS updates)."""
+        if existing is None or incoming is None or existing.empty or incoming.empty:
+            return
+
+        overlap = existing.index.intersection(incoming.index)
+        if overlap.empty:
+            return
+
+        old_close = pd.to_numeric(existing.loc[overlap, "close"], errors="coerce")
+        new_close = pd.to_numeric(incoming.loc[overlap, "close"], errors="coerce")
+        denom = old_close.replace(0, np.nan)
+        bps = ((new_close - old_close).abs() / denom) * 10000.0
+        if bps.empty:
+            return
+
+        max_bps = float(np.nanmax(bps.values)) if np.any(~np.isnan(bps.values)) else 0.0
+        if not np.isfinite(max_bps):
+            return
+
+        self._last_skew_bps = max_bps
+        if len(overlap) > 0:
+            self._last_skew_ts = pd.Timestamp(overlap[-1])
+        self._skew_max_bps = max(self._skew_max_bps, max_bps)
+
+        if max_bps >= self.SKEW_ALERT_BPS:
+            self._skew_events += 1
+            logger.warning(
+                f"Data skew detected on overlap candles: {max_bps:.2f} bps "
+                f"(events={self._skew_events})"
+            )
 
     def _to_dataframe(self, ohlcv: list) -> pd.DataFrame:
         df = pd.DataFrame(
@@ -49,16 +108,45 @@ class DataFetcher:
     def _merge_candles(self, incoming: pd.DataFrame) -> pd.DataFrame:
         with self._candles_lock:
             if self.candles is None or self.candles.empty:
-                merged = incoming.sort_index()
+                merged = self._normalize_index(incoming)
             else:
+                self._record_overlap_skew(self.candles, incoming)
                 merged = pd.concat([self.candles, incoming])
-                merged = merged[~merged.index.duplicated(keep="last")].sort_index()
+                merged = self._normalize_index(merged)
 
             if len(merged) > self.MAX_KEEP_CANDLES:
                 merged = merged.iloc[-self.MAX_KEEP_CANDLES :]
 
             self.candles = merged
             return self.candles
+
+    def get_analysis_candles(
+        self,
+        min_bars: int = 120,
+        closed_only: bool = True,
+    ) -> Optional[pd.DataFrame]:
+        """Return a stable OHLCV frame for signal/feature generation.
+
+        - Sorts and de-duplicates index
+        - Optionally drops in-progress last candle to reduce live/backtest skew
+        """
+        with self._candles_lock:
+            if self.candles is None or self.candles.empty:
+                return None
+            df = self._normalize_index(self.candles.copy())
+
+        if closed_only and len(df) >= 2:
+            delta = self._timeframe_delta()
+            last_ts = pd.Timestamp(df.index[-1]).to_pydatetime()
+            cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - pd.Timedelta(
+                seconds=self.CANDLE_CLOSE_GRACE_SECONDS
+            )
+            if last_ts + delta.to_pytimedelta() > cutoff:
+                df = df.iloc[:-1]
+
+        if len(df) < int(min_bars):
+            return None
+        return df
 
     def fetch_candles(
         self, limit: int = 200, since: Optional[int] = None
@@ -67,7 +155,7 @@ class DataFetcher:
 
         Raises after MAX_RETRIES failures so the main loop can handle it.
         """
-        last_error = None
+        last_error: Optional[BaseException] = None
 
         for attempt in range(self.MAX_RETRIES):
             try:
@@ -100,7 +188,9 @@ class DataFetcher:
 
         # All retries exhausted
         logger.error(f"Data fetch failed after {self.MAX_RETRIES} retries")
-        raise last_error
+        if last_error is not None:
+            raise last_error
+        raise RuntimeError("Data fetch failed with unknown error")
 
     def fetch_candles_incremental(self, limit: int = 500) -> pd.DataFrame:
         """Fetch only missing/latest bars and merge into cache."""
@@ -110,15 +200,7 @@ class DataFetcher:
         if candles is None or candles.empty:
             return self.fetch_candles(limit=limit)
 
-        tf = str(self.config.timeframe).lower().strip()
-        if tf.endswith("m"):
-            minutes = int(tf[:-1] or 15)
-            delta = pd.Timedelta(minutes=minutes)
-        elif tf.endswith("h"):
-            hours = int(tf[:-1] or 1)
-            delta = pd.Timedelta(hours=hours)
-        else:
-            delta = pd.Timedelta(minutes=15)
+        delta = self._timeframe_delta()
 
         # Re-request one previous candle to safely refresh unfinished bar.
         since_ts = candles.index[-1] - delta
@@ -261,10 +343,47 @@ class DataFetcher:
                 return None
             return candles.index[-1]
 
+    def is_skew_safe(
+        self,
+        max_bps: float = 5.0,
+        max_age_seconds: int = 1800,
+    ) -> tuple[bool, str]:
+        """Return whether recent data skew stays within safe bounds."""
+        if self._last_skew_ts is None:
+            return True, "ok"
+
+        last = pd.Timestamp(self._last_skew_ts).to_pydatetime()
+        if last.tzinfo is not None:
+            last = last.astimezone(timezone.utc).replace(tzinfo=None)
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        age_sec = max(0.0, (now - last).total_seconds())
+
+        if age_sec <= float(max_age_seconds) and self._last_skew_bps >= float(max_bps):
+            return (
+                False,
+                f"recent_skew={self._last_skew_bps:.2f}bps age={int(age_sec)}s",
+            )
+        return True, "ok"
+
     def get_status(self) -> dict:
         """Return data pipeline health snapshot."""
         with self._candles_lock:
-            candle_count = 0 if self.candles is None else len(self.candles)
+            candles = (
+                None
+                if self.candles is None
+                else self._normalize_index(self.candles.copy())
+            )
+
+        candle_count = 0 if candles is None else len(candles)
+        analysis_count = candle_count
+        if candles is not None and len(candles) >= 2:
+            delta = self._timeframe_delta()
+            last_ts = pd.Timestamp(candles.index[-1]).to_pydatetime()
+            cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - pd.Timedelta(
+                seconds=self.CANDLE_CLOSE_GRACE_SECONDS
+            )
+            if last_ts + delta.to_pytimedelta() > cutoff:
+                analysis_count = len(candles) - 1
 
         return {
             "use_websocket": bool(self.config.use_websocket),
@@ -274,4 +393,11 @@ class DataFetcher:
             if self._last_ws_event
             else None,
             "candle_count": candle_count,
+            "analysis_candle_count": analysis_count,
+            "skew_events": int(self._skew_events),
+            "last_skew_bps": float(self._last_skew_bps),
+            "max_skew_bps": float(self._skew_max_bps),
+            "last_skew_ts": self._last_skew_ts.isoformat()
+            if self._last_skew_ts is not None
+            else None,
         }

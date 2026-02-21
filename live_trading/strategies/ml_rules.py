@@ -38,9 +38,15 @@ class MLRulesStrategy(BaseStrategy):
         configured = str(self.config.strategy_rules_path).strip()
         candidate = Path(configured)
         if candidate.is_absolute():
-            return candidate
-        project_root = Path(__file__).resolve().parent.parent.parent
-        return project_root / configured
+            path = candidate
+        else:
+            project_root = Path(__file__).resolve().parent.parent.parent
+            path = project_root / configured
+
+        if bool(getattr(self.config, "strategy_require_active", False)):
+            if path.name != "strategy_active.json":
+                path = path.with_name("strategy_active.json")
+        return path
 
     def _load_rules(self) -> Optional[dict]:
         if not self._rules_path.exists():

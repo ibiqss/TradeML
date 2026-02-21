@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Backtest engine realism tests — signal-agnostic."""
+
 import sys
 from pathlib import Path
 
@@ -226,3 +227,148 @@ def test_entry_with_zero_latency_exits_next_bar():
 def test_max_bars_supports_extended_window():
     bt = OptimizedBacktest(max_bars=48)
     assert bt.max_bars == 48
+
+
+def test_pending_entry_with_latency_opens_on_scheduled_bar():
+    """Signal with latency should open on exact scheduled future bar."""
+    df = _make_base_df(n=70)
+    bt = OptimizedBacktest(
+        slippage_model="fixed",
+        slippage=0.0,
+        leverage=1,
+        entry_latency_bars=1,
+        sl_atr_mult=5.0,
+        tp_atr_mult=10.0,
+        max_bars=96,
+        early_bars=0,
+        stale_timeout_bars=0,
+    )
+
+    # Signal generated from candle idx=59 at processing bar i=60.
+    signal_ts = df.index[59]
+    bt._external_signals = {signal_ts: "LONG"}
+
+    bt.run(df)
+
+    assert len(bt.trades) >= 1
+    assert pd.Timestamp(bt.trades[0]["entry_time"]) == df.index[61]
+
+
+def test_hard_exit_priority_over_early_close_exit():
+    """If intrabar SL hits, EARLY close-exit must not override it."""
+    bt = OptimizedBacktest(
+        leverage=10,
+        slippage_model="fixed",
+        early_bars=5,
+        early_pnl_threshold=-1.0,
+    )
+    bt.position = {
+        "side": "LONG",
+        "entry_price": 100.0,
+        "entry_time": pd.Timestamp("2026-01-01 00:00:00"),
+        "sl": 99.0,
+        "tp": 110.0,
+        "size": 1.0,
+        "atr": 1.0,
+        "funding_paid": 0.0,
+        "next_funding_ts": pd.Timestamp("2026-01-01 08:00:00"),
+    }
+
+    bt._check_exit(
+        {"open": 100.0, "high": 100.2, "low": 98.7, "close": 99.2},
+        pd.Timestamp("2026-01-01 00:15:00"),
+    )
+
+    assert bt.position is None
+    assert bt.trades[-1]["reason"] == "SL"
+
+
+def test_hard_exit_priority_over_max_time_close_exit():
+    """If max-time and SL happen on same bar, hard SL should win."""
+    bt = OptimizedBacktest(
+        leverage=1,
+        slippage_model="fixed",
+        max_bars=1,
+    )
+    bt.position = {
+        "side": "LONG",
+        "entry_price": 100.0,
+        "entry_time": pd.Timestamp("2026-01-01 00:00:00"),
+        "sl": 99.5,
+        "tp": 110.0,
+        "size": 1.0,
+        "atr": 1.0,
+        "funding_paid": 0.0,
+        "next_funding_ts": pd.Timestamp("2026-01-01 08:00:00"),
+    }
+
+    bt._check_exit(
+        {"open": 100.0, "high": 100.3, "low": 99.0, "close": 99.9},
+        pd.Timestamp("2026-01-01 00:15:00"),
+    )
+
+    assert bt.position is None
+    assert bt.trades[-1]["reason"] == "SL"
+
+
+def test_stale_requires_no_progress_and_no_current_profit_floor():
+    """STALE should not trigger if close reaches stale profit floor."""
+    bt = OptimizedBacktest(
+        leverage=1,
+        slippage_model="fixed",
+        stale_timeout_bars=2,
+        stale_min_profit=0.005,  # 0.5%
+    )
+    bt.position = {
+        "side": "LONG",
+        "entry_price": 100.0,
+        "entry_time": pd.Timestamp("2026-01-01 00:00:00"),
+        "sl": 90.0,
+        "tp": 130.0,
+        "size": 1.0,
+        "atr": 1.0,
+        "funding_paid": 0.0,
+        "next_funding_ts": pd.Timestamp("2026-01-01 08:00:00"),
+        "bars_in_trade": 1,
+        "highest_pnl": 0.3,
+    }
+
+    bt._check_exit(
+        {"open": 100.0, "high": 100.7, "low": 99.8, "close": 100.6},
+        pd.Timestamp("2026-01-01 00:30:00"),
+    )
+
+    assert bt.position is not None
+    assert not any(t["reason"] == "STALE" for t in bt.trades)
+
+
+def test_early_exit_blocked_when_mfe_guard_reached():
+    """EARLY should not trigger after meaningful positive MFE is seen."""
+    bt = OptimizedBacktest(
+        leverage=10,
+        slippage_model="fixed",
+        early_bars=2,
+        early_pnl_threshold=-1.0,
+        early_mfe_guard=0.25,
+    )
+    bt.position = {
+        "side": "LONG",
+        "entry_price": 100.0,
+        "entry_time": pd.Timestamp("2026-01-01 00:00:00"),
+        "sl": 95.0,
+        "tp": 120.0,
+        "size": 1.0,
+        "atr": 1.0,
+        "funding_paid": 0.0,
+        "next_funding_ts": pd.Timestamp("2026-01-01 08:00:00"),
+        "bars_in_trade": 1,
+        "highest_pnl": 0.6,  # Above guard
+    }
+
+    bt._check_exit(
+        {"open": 100.0, "high": 100.2, "low": 99.7, "close": 99.8},
+        pd.Timestamp("2026-01-01 00:30:00"),
+    )
+
+    assert bt.position is not None
+    assert not any(t["reason"] == "EARLY" for t in bt.trades)

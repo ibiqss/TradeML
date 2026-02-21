@@ -38,12 +38,17 @@ def engine(config, tmp_path):
 # Config safety clamp tests
 # ============================================================
 
+
 class TestConfigSafetyClamps:
     """Verify config clamps dangerous parameters."""
 
     def test_risk_per_trade_capped_at_5pct(self):
         cfg = BotConfig(risk_per_trade=0.20)
-        loaded = BotConfig.from_project_config.__wrapped__(BotConfig) if hasattr(BotConfig.from_project_config, '__wrapped__') else None
+        loaded = (
+            BotConfig.from_project_config.__wrapped__(BotConfig)
+            if hasattr(BotConfig.from_project_config, "__wrapped__")
+            else None
+        )
         # Direct clamp test
         clamped = max(0.001, min(0.05, cfg.risk_per_trade))
         assert clamped <= 0.05
@@ -115,9 +120,54 @@ position_sizing:
         assert cfg.risk_per_trade <= 0.05, "Risk per trade should be clamped to max 5%"
 
 
+class TestDataSkewConfig:
+    """Data skew guard config loading and clamps."""
+
+    def test_loads_data_skew_settings(self, tmp_path):
+        config_dir = tmp_path / "config"
+        config_dir.mkdir()
+
+        (config_dir / "settings.yaml").write_text(
+            """
+data:
+  data_skew_guard_enabled: false
+  data_skew_max_bps: 7.5
+  data_skew_max_age_seconds: 900
+""",
+            encoding="utf-8",
+        )
+        (config_dir / "risk.yaml").write_text("{}", encoding="utf-8")
+        (config_dir / "exchanges.yaml").write_text("{}", encoding="utf-8")
+
+        cfg = BotConfig.from_project_config(project_root=tmp_path)
+        assert cfg.data_skew_guard_enabled is False
+        assert cfg.data_skew_max_bps == 7.5
+        assert cfg.data_skew_max_age_seconds == 900
+
+    def test_clamps_data_skew_values(self, tmp_path):
+        config_dir = tmp_path / "config"
+        config_dir.mkdir()
+
+        (config_dir / "settings.yaml").write_text(
+            """
+data:
+  data_skew_max_bps: 0.0
+  data_skew_max_age_seconds: 1
+""",
+            encoding="utf-8",
+        )
+        (config_dir / "risk.yaml").write_text("{}", encoding="utf-8")
+        (config_dir / "exchanges.yaml").write_text("{}", encoding="utf-8")
+
+        cfg = BotConfig.from_project_config(project_root=tmp_path)
+        assert cfg.data_skew_max_bps >= 0.1
+        assert cfg.data_skew_max_age_seconds >= 30
+
+
 # ============================================================
 # Risk Engine — drawdown tests
 # ============================================================
+
 
 class TestDailyDrawdown:
     """Daily drawdown enforcement."""
@@ -226,6 +276,7 @@ class TestRecordPnl:
 # Risk Engine — exposure checks
 # ============================================================
 
+
 class TestExposureChecks:
     """Portfolio-level exposure enforcement."""
 
@@ -237,23 +288,20 @@ class TestExposureChecks:
 
     def test_can_open_exposure_blocks_over_limit(self, engine):
         engine.config.max_total_exposure_pct = 0.5
-        allowed, reason = engine.can_open_exposure(
-            "SOL/USDT", "buy", 600.0, 1000.0
-        )
+        allowed, reason = engine.can_open_exposure("SOL/USDT", "buy", 600.0, 1000.0)
         assert not allowed
         assert "exposure" in reason.lower()
 
     def test_can_open_exposure_allows_within_limit(self, engine):
         engine.config.max_total_exposure_pct = 0.6
-        allowed, _ = engine.can_open_exposure(
-            "SOL/USDT", "buy", 500.0, 1000.0
-        )
+        allowed, _ = engine.can_open_exposure("SOL/USDT", "buy", 500.0, 1000.0)
         assert allowed
 
 
 # ============================================================
 # State persistence
 # ============================================================
+
 
 class TestStatePersistence:
     """State save/load across restarts."""

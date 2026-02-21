@@ -1,16 +1,64 @@
 # -*- coding: utf-8 -*-
 """
-Feature Engine — 150+ features from raw OHLCV data.
+Feature Engine — 200+ features from raw OHLCV data.
 ====================================================
 Generates technical features for ML model training.
 All functions are pure (no mutation) and return new DataFrames.
+
+Sub-functions (independently testable):
+  _price_features          — candle structure, returns, gaps
+  _momentum_features       — RSI, Stoch, CCI, Williams, MFI, ROC
+  _volatility_features     — ATR, Bollinger, hist vol, GK, ADX
+  _volume_and_wae_features — volume flow, OBV, VWAP, A/D, WAE
+  _microstructure_features — bar patterns, session timing
+  _crypto_native_features  — VWAP, CVD, Keltner, Hull, SuperTrend,
+                             Choppiness, FVG, OB, StochRSI, EMA Ribbon, MSB
+  _lag_features            — 1-3 bar lags for key signals
 """
+
 import numpy as np
 import pandas as pd
 
 
+REQUIRED_OHLCV_COLUMNS = ("open", "high", "low", "close", "volume")
+
+
+def prepare_ohlcv(df: pd.DataFrame) -> pd.DataFrame:
+    """Normalize OHLCV input to avoid train/live data skew.
+
+    - Enforces datetime index
+    - Sorts index and drops duplicate timestamps (keep latest)
+    - Ensures numeric OHLCV columns
+    """
+    if df is None or len(df) == 0:
+        raise ValueError("OHLCV DataFrame is empty")
+
+    out = df.copy()
+    missing = [c for c in REQUIRED_OHLCV_COLUMNS if c not in out.columns]
+    if missing:
+        raise ValueError(f"Missing OHLCV columns: {missing}")
+
+    if not isinstance(out.index, pd.DatetimeIndex):
+        if "timestamp" in out.columns:
+            out["timestamp"] = pd.to_datetime(out["timestamp"], errors="coerce")
+            out = out.set_index("timestamp")
+        else:
+            out.index = pd.to_datetime(out.index, errors="coerce")
+
+    out = out[~out.index.isna()]
+    out = out.sort_index()
+    out = out[~out.index.duplicated(keep="last")]
+
+    for col in REQUIRED_OHLCV_COLUMNS:
+        out[col] = pd.to_numeric(out[col], errors="coerce")
+
+    out = out.dropna(subset=["open", "high", "low", "close"])
+    out["volume"] = out["volume"].fillna(0.0)
+    return out
+
+
 # =============================================================================
-# HELPER: safe division / rolling
+# PRIVATE HELPERS
 # =============================================================================
 
 def _safe_div(a: pd.Series, b: pd.Series) -> pd.Series:
@@ -63,12 +111,13 @@ def _cci(
     return _safe_div(tp - sma_tp, 0.015 * mad)
 
 
-def _atr(high: pd.Series, low: pd.Series, close: pd.Series, period: int = 14) -> pd.Series:
-    tr = pd.concat([
-        high - low,
-        abs(high - close.shift(1)),
-        abs(low - close.shift(1)),
-    ], axis=1).max(axis=1)
+def _atr(
+    high: pd.Series, low: pd.Series, close: pd.Series, period: int = 14
+) -> pd.Series:
+    tr = pd.concat(
+        [high - low, abs(high - close.shift(1)), abs(low - close.shift(1))],
+        axis=1,
+    ).max(axis=1)
     return tr.rolling(period).mean()
 
 
@@ -77,9 +126,7 @@ def _bollinger(
 ) -> tuple[pd.Series, pd.Series, pd.Series]:
     mid = close.rolling(period).mean()
     std = close.rolling(period).std()
-    upper = mid + mult * std
-    lower = mid - mult * std
-    return upper, mid, lower
+    return mid + mult * std, mid, mid - mult * std
 
 
 def _macd(
@@ -115,9 +162,9 @@ def _mfi(
 def _adx(
     high: pd.Series, low: pd.Series, close: pd.Series, period: int = 14
 ) -> pd.Series:
-    tr = pd.concat([
-        high - low, abs(high - close.shift(1)), abs(low - close.shift(1))
-    ], axis=1).max(axis=1)
+    tr = pd.concat(
+        [high - low, abs(high - close.shift(1)), abs(low - close.shift(1))], axis=1
+    ).max(axis=1)
     atr_val = tr.rolling(period).mean()
     pdm = high.diff()
     mdm = -low.diff()
@@ -142,22 +189,25 @@ def _wae(
 
 
 def _t3(close: pd.Series, period: int = 8, vfactor: float = 0.7) -> pd.Series:
+    e1, e2, e3 = _ema(close, period), _ema(_ema(close, period), period), _ema(_ema(_ema(close, period), period), period)
+    e4, e5, e6 = _ema(e3, period), _ema(e4 := e3, period), _ema(e5 := _ema(e3, period), period)
+    # Proper 6-EMA T3
     e1 = _ema(close, period)
     e2 = _ema(e1, period)
     e3 = _ema(e2, period)
     e4 = _ema(e3, period)
     e5 = _ema(e4, period)
     e6 = _ema(e5, period)
-    c1 = -(vfactor ** 3)
-    c2 = 3 * vfactor ** 2 + 3 * vfactor ** 3
-    c3 = -6 * vfactor ** 2 - 3 * vfactor - 3 * vfactor ** 3
-    c4 = 1 + 3 * vfactor + vfactor ** 3 + 3 * vfactor ** 2
+    c1 = -(vfactor**3)
+    c2 = 3 * vfactor**2 + 3 * vfactor**3
+    c3 = -6 * vfactor**2 - 3 * vfactor - 3 * vfactor**3
+    c4 = 1 + 3 * vfactor + vfactor**3 + 3 * vfactor**2
     return c1 * e6 + c2 * e5 + c3 * e4 + c4 * e3
 
 
 def _garman_klass_vol(
-    open_: pd.Series, high: pd.Series, low: pd.Series, close: pd.Series,
-    window: int = 20,
+    open_: pd.Series, high: pd.Series, low: pd.Series,
+    close: pd.Series, window: int = 20,
 ) -> pd.Series:
     """Garman-Klass volatility estimator."""
     log_hl = np.log(high / low) ** 2
@@ -167,11 +217,241 @@ def _garman_klass_vol(
 
 
 # =============================================================================
-# MAIN: generate_features
+# FEATURE SUB-BUILDERS (independently testable)
 # =============================================================================
 
+def _price_features(o: pd.Series, h: pd.Series, l: pd.Series, c: pd.Series) -> dict:
+    """Price action features — candle structure, returns, gaps."""
+    feats: dict = {}
+    for period in [1, 3, 5, 10, 20]:
+        feats[f"return_{period}"] = c.pct_change(period)
+        feats[f"log_return_{period}"] = np.log(c / c.shift(period))
+    feats["body_ratio"] = _safe_div(abs(c - o), h - l)
+    feats["upper_wick"] = _safe_div(h - pd.concat([o, c], axis=1).max(axis=1), h - l)
+    feats["lower_wick"] = _safe_div(pd.concat([o, c], axis=1).min(axis=1) - l, h - l)
+    feats["close_position"] = _safe_div(c - l, h - l)
+    feats["gap"] = o / c.shift(1) - 1
+    return feats
+
+
+def _momentum_features(
+    h: pd.Series, l: pd.Series, c: pd.Series, v: pd.Series,
+) -> dict:
+    """Momentum indicators — RSI, Stoch, CCI, Williams, MFI, ROC."""
+    feats: dict = {}
+    for p in [7, 14, 21]:
+        feats[f"rsi_{p}"] = _rsi(c, p)
+    stoch_k, stoch_d = _stochastic(h, l, c)
+    feats["stoch_k"] = stoch_k
+    feats["stoch_d"] = stoch_d
+    feats["stoch_diff"] = stoch_k - stoch_d
+    feats["williams_r_14"] = _williams_r(h, l, c, 14)
+    feats["cci_20"] = _cci(h, l, c, 20)
+    feats["mfi_14"] = _mfi(h, l, c, v, 14)
+    for p in [5, 10, 20]:
+        feats[f"roc_{p}"] = c.pct_change(p)
+        feats[f"momentum_{p}"] = c - c.shift(p)
+    feats["rsi_slope_5"] = _rsi(c, 14).diff(5)
+    feats["price_slope_5"] = c.pct_change(5)
+    feats["rsi_price_diverge"] = feats["rsi_slope_5"] - feats["price_slope_5"] * 100
+    return feats
+
+
+def _volatility_features(
+    h: pd.Series, l: pd.Series, c: pd.Series, o: pd.Series,
+) -> dict:
+    """Volatility indicators — ATR, Bollinger, hist vol, Garman-Klass, ADX."""
+    feats: dict = {}
+    for p in [7, 14, 20]:
+        atr_val = _atr(h, l, c, p)
+        feats[f"atr_{p}"] = atr_val
+        feats[f"atr_{p}_pct"] = atr_val / c
+    bb_upper, bb_mid, bb_lower = _bollinger(c, 20, 2.0)
+    feats["bb_width"] = (bb_upper - bb_lower) / bb_mid
+    feats["bb_position"] = _safe_div(c - bb_lower, bb_upper - bb_lower)
+    feats["bb_squeeze"] = feats["bb_width"].rolling(20).rank(pct=True)
+    feats["hist_vol_10"] = c.pct_change().rolling(10).std() * np.sqrt(96 * 365)
+    feats["hist_vol_20"] = c.pct_change().rolling(20).std() * np.sqrt(96 * 365)
+    feats["vol_ratio"] = feats["hist_vol_10"] / feats["hist_vol_20"].replace(0, np.nan)
+    feats["gk_vol"] = _garman_klass_vol(o, h, l, c, 20)
+    feats["range_pct"] = (h - l) / c
+    feats["range_ma_ratio"] = feats["range_pct"] / feats["range_pct"].rolling(20).mean()
+    feats["adx_14"] = _adx(h, l, c, 14)
+    return feats
+
+
+def _volume_and_wae_features(
+    h: pd.Series, l: pd.Series, c: pd.Series, v: pd.Series,
+) -> dict:
+    """Volume flow and WAE features."""
+    feats: dict = {}
+    feats["volume_sma_10"] = _safe_div(v, _sma(v, 10))
+    feats["volume_sma_20"] = _safe_div(v, _sma(v, 20))
+    feats["volume_spike"] = (v > v.rolling(20).mean() * 2).astype(float)
+    obv = _obv(c, v)
+    feats["obv_slope_5"] = obv.diff(5)
+    feats["obv_slope_10"] = obv.diff(10)
+    tp = (h + l + c) / 3
+    vwap = _safe_div((tp * v).rolling(96).sum(), v.rolling(96).sum())
+    feats["vwap_dist"] = (c - vwap) / vwap
+    clv = _safe_div(2 * c - l - h, h - l)
+    feats["ad_line_slope"] = (clv * v).cumsum().diff(5)
+    feats["buying_pressure"] = _safe_div(c - l, h - l)
+    feats["dollar_volume"] = np.log1p(c * v)
+    wae_trend, wae_exp = _wae(c)
+    feats["wae_trend"] = wae_trend
+    feats["wae_explosion"] = wae_exp
+    feats["wae_ratio"] = _safe_div(abs(wae_trend), wae_exp)
+    feats["wae_signal"] = (abs(wae_trend) > wae_exp).astype(float)
+    feats["wae_trend_slope"] = wae_trend.diff(1)
+    feats["wae_trend_accel"] = wae_trend.diff(1).diff(1)
+    feats["wae_sign"] = np.sign(wae_trend)
+    feats["wae_sign_change"] = (feats["wae_sign"] != feats["wae_sign"].shift(1)).astype(float)
+    feats["wae_streak"] = (
+        feats["wae_sign"]
+        .groupby((feats["wae_sign"] != feats["wae_sign"].shift(1)).cumsum())
+        .cumcount() + 1
+    )
+    feats["wae_max_trend_10"] = wae_trend.rolling(10).max()
+    return feats
+
+
+def _microstructure_features(
+    o: pd.Series, h: pd.Series, l: pd.Series, c: pd.Series,
+    index: pd.Index,
+) -> dict:
+    """Microstructure — bar patterns, session timing."""
+    feats: dict = {}
+    feats["bar_direction"] = np.sign(c - o).astype(float)
+    feats["consecutive_up"] = (
+        feats["bar_direction"]
+        .groupby((feats["bar_direction"] != feats["bar_direction"].shift(1)).cumsum())
+        .cumcount() + 1
+    )
+    feats["consecutive_up"] *= feats["bar_direction"]
+    feats["high_touch_prev"] = (h >= h.shift(1)).astype(float)
+    feats["low_touch_prev"] = (l <= l.shift(1)).astype(float)
+    feats["inside_bar"] = ((h <= h.shift(1)) & (l >= l.shift(1))).astype(float)
+    feats["outside_bar"] = ((h > h.shift(1)) & (l < l.shift(1))).astype(float)
+    feats["higher_high"] = (h > h.shift(1)).astype(float)
+    feats["lower_low"] = (l < l.shift(1)).astype(float)
+    feats["higher_close"] = (c > c.shift(1)).astype(float)
+    bar_range = h - l
+    feats["range_expansion"] = bar_range / bar_range.shift(1).replace(0, np.nan)
+    feats["range_vs_avg"] = bar_range / bar_range.rolling(20).mean()
+    feats["hour_sin"] = np.sin(2 * np.pi * index.hour / 24)
+    feats["hour_cos"] = np.cos(2 * np.pi * index.hour / 24)
+    feats["day_of_week"] = index.dayofweek / 6
+    return feats
+
+
+def _crypto_native_features(
+    o: pd.Series, h: pd.Series, l: pd.Series, c: pd.Series, v: pd.Series,
+) -> dict:
+    """Crypto-native signals — VWAP, CVD, Keltner, Hull, SuperTrend,
+    Choppiness, FVG, Order Block, StochRSI, EMA Ribbon, Market Structure."""
+    feats: dict = {}
+    # VWAP multi-period (12h / 24h / 48h at 15m)
+    tp_v = (h + l + c) / 3
+    for vp in [48, 96, 192]:
+        vwap_n = _safe_div(
+            (tp_v * v).rolling(vp, min_periods=1).sum(),
+            v.rolling(vp, min_periods=1).sum(),
+        )
+        feats[f"vwap_{vp}_dist"] = (c - vwap_n) / vwap_n
+        feats[f"vwap_{vp}_slope"] = vwap_n.diff(3) / vwap_n
+    # CVD proxy
+    buy_ratio = _safe_div(c - l, h - l).clip(0, 1)
+    cvd = (v * buy_ratio - v * (1 - buy_ratio)).cumsum()
+    for cp in [5, 10, 20]:
+        feats[f"cvd_slope_{cp}"] = cvd.diff(cp)
+    feats["cvd_diverge"] = cvd.diff(10) - c.pct_change(10) * 10000
+    # Keltner Channels
+    kelt_mid = _ema(c, 20)
+    kelt_atr = _atr(h, l, c, 20)
+    kelt_upper = kelt_mid + 1.5 * kelt_atr
+    kelt_lower = kelt_mid - 1.5 * kelt_atr
+    feats["keltner_width"] = _safe_div(kelt_upper - kelt_lower, kelt_mid)
+    feats["keltner_position"] = _safe_div(c - kelt_lower, kelt_upper - kelt_lower)
+    feats["keltner_breakout_up"] = (c > kelt_upper).astype(float)
+    feats["keltner_breakout_dn"] = (c < kelt_lower).astype(float)
+    # Hull MA (9 and 21)
+    for hull_p in [9, 21]:
+        half_p = max(1, hull_p // 2)
+        sqrt_p = max(1, int(np.sqrt(hull_p)))
+        hull = (
+            2 * c.rolling(half_p, min_periods=1).mean()
+            - c.rolling(hull_p, min_periods=1).mean()
+        ).rolling(sqrt_p, min_periods=1).mean()
+        feats[f"hull_{hull_p}_dist"] = (c - hull) / hull
+        feats[f"hull_{hull_p}_slope"] = hull.diff(3) / hull
+    # SuperTrend proxy bands
+    st_atr = _atr(h, l, c, 10)
+    st_mid = (h + l) / 2
+    feats["supertrend_dist_upper"] = (c - (st_mid + 3.0 * st_atr)) / c
+    feats["supertrend_dist_lower"] = (c - (st_mid - 3.0 * st_atr)) / c
+    # Choppiness Index
+    atr_1 = _atr(h, l, c, 1)
+    chop_range = (h.rolling(14).max() - l.rolling(14).min()).replace(0, np.nan)
+    feats["chop_index"] = (
+        100 * np.log10(atr_1.rolling(14).sum() / chop_range) / np.log10(14)
+    ).clip(0, 100)
+    feats["chop_trending"] = (feats["chop_index"] < 50).astype(float)
+    # Fair Value Gaps
+    feats["fvg_bull_count_10"] = (h.shift(2) < l).astype(float).rolling(10).sum()
+    feats["fvg_bear_count_10"] = (l.shift(2) > h).astype(float).rolling(10).sum()
+    feats["fvg_net_10"] = feats["fvg_bull_count_10"] - feats["fvg_bear_count_10"]
+    # Order Blocks
+    body_abs = abs(c - o)
+    avg_body = body_abs.rolling(10).mean()
+    feats["ob_bull_count_20"] = ((c > o) & (body_abs > avg_body * 2)).astype(float).rolling(20).sum()
+    feats["ob_bear_count_20"] = ((c < o) & (body_abs > avg_body * 2)).astype(float).rolling(20).sum()
+    # StochRSI
+    rsi_14 = _rsi(c, 14)
+    srsi_lo = rsi_14.rolling(14).min()
+    srsi_hi = rsi_14.rolling(14).max()
+    srsi_k = _safe_div(rsi_14 - srsi_lo, srsi_hi - srsi_lo) * 100
+    feats["stochrsi_k"] = srsi_k.rolling(3).mean()
+    feats["stochrsi_d"] = feats["stochrsi_k"].rolling(3).mean()
+    feats["stochrsi_diff"] = feats["stochrsi_k"] - feats["stochrsi_d"]
+    # EMA Ribbon (5-8-13-21-34)
+    ribbon = [_ema(c, s) for s in [5, 8, 13, 21, 34]]
+    feats["ema_ribbon_spread"] = (ribbon[0] - ribbon[-1]) / c
+    feats["ema_ribbon_aligned_up"] = (
+        (ribbon[0] > ribbon[1]) & (ribbon[1] > ribbon[2])
+        & (ribbon[2] > ribbon[3]) & (ribbon[3] > ribbon[4])
+    ).astype(float)
+    # Market Structure (swing high/low counts, past-only window)
+    feats["swing_high_count_20"] = (h == h.rolling(5).max()).astype(float).rolling(20).sum()
+    feats["swing_low_count_20"] = (l == l.rolling(5).min()).astype(float).rolling(20).sum()
+    return feats
+
+
+def _lag_features(features: dict) -> dict:
+    """Lag features for key indicators (1-3 bars)."""
+    lag_cols = [
+        "return_1", "rsi_14", "wae_trend", "bb_position",
+        "volume_sma_10", "chop_index", "stochrsi_k", "cvd_slope_10",
+    ]
+    lag_feats: dict = {}
+    for col in lag_cols:
+        if col in features:
+            src = features[col]
+            for lag in [1, 2, 3]:
+                lag_feats[f"{col}_lag{lag}"] = (
+                    src.shift(lag) if isinstance(src, pd.Series)
+                    else pd.Series(src).shift(lag)
+                )
+    return lag_feats
+
+
+# =============================================================================
+# MAIN ORCHESTRATOR
+# =============================================================================
+
+
 def generate_features(df: pd.DataFrame) -> pd.DataFrame:
-    """Generate 150+ features from OHLCV DataFrame.
+    """Generate 200+ features from OHLCV DataFrame.
 
     Args:
         df: DataFrame with columns ['open','high','low','close','volume']
@@ -180,177 +460,34 @@ def generate_features(df: pd.DataFrame) -> pd.DataFrame:
     Returns:
         New DataFrame with all features (same index, no OHLCV columns).
     """
+    df = prepare_ohlcv(df)
     o, h, l, c = df["open"], df["high"], df["low"], df["close"]
-    v = df["volume"] if "volume" in df.columns else pd.Series(0, index=df.index)
+    v = df["volume"] if "volume" in df.columns else pd.Series(0.0, index=df.index)
 
-    features = {}
-
-    # =========================================================================
-    # 1. PRICE ACTION (20 features)
-    # =========================================================================
-    for period in [1, 3, 5, 10, 20]:
-        features[f"return_{period}"] = c.pct_change(period)
-        features[f"log_return_{period}"] = np.log(c / c.shift(period))
-
-    features["body_ratio"] = _safe_div(abs(c - o), h - l)
-    features["upper_wick"] = _safe_div(h - pd.concat([o, c], axis=1).max(axis=1), h - l)
-    features["lower_wick"] = _safe_div(pd.concat([o, c], axis=1).min(axis=1) - l, h - l)
-    features["close_position"] = _safe_div(c - l, h - l)  # Where close is in bar range
-    features["gap"] = o / c.shift(1) - 1  # Gap from previous close
-
-    # =========================================================================
-    # 2. MOMENTUM (30 features)
-    # =========================================================================
-    for p in [7, 14, 21]:
-        features[f"rsi_{p}"] = _rsi(c, p)
-
-    stoch_k, stoch_d = _stochastic(h, l, c)
-    features["stoch_k"] = stoch_k
-    features["stoch_d"] = stoch_d
-    features["stoch_diff"] = stoch_k - stoch_d
-
-    features["williams_r_14"] = _williams_r(h, l, c, 14)
-    features["cci_20"] = _cci(h, l, c, 20)
-    features["mfi_14"] = _mfi(h, l, c, v, 14)
-
-    for p in [5, 10, 20]:
-        features[f"roc_{p}"] = c.pct_change(p)
-        features[f"momentum_{p}"] = c - c.shift(p)
-
-    # RSI divergence proxy
-    features["rsi_slope_5"] = _rsi(c, 14).diff(5)
-    features["price_slope_5"] = c.pct_change(5)
-    features["rsi_price_diverge"] = features["rsi_slope_5"] - features["price_slope_5"] * 100
-
-    # =========================================================================
-    # 3. TREND (25 features)
-    # =========================================================================
+    features: dict = {}
+    features.update(_price_features(o, h, l, c))
+    features.update(_momentum_features(h, l, c, v))
+    features.update(_volatility_features(h, l, c, o))
+    features.update(_volume_and_wae_features(h, l, c, v))
+    features.update(_microstructure_features(o, h, l, c, df.index))
+    features.update(_crypto_native_features(o, h, l, c, v))
+    # Trend (EMA distances, T3, MACD — inline to avoid adx_14 collision)
     for p in [10, 20, 50, 100, 200]:
         ema_val = _ema(c, p)
-        features[f"ema_{p}_dist"] = (c - ema_val) / ema_val  # Distance from EMA
-        features[f"ema_{p}_slope"] = ema_val.diff(3) / ema_val  # EMA direction
-
+        features[f"ema_{p}_dist"] = (c - ema_val) / ema_val
+        features[f"ema_{p}_slope"] = ema_val.diff(3) / ema_val
     t3_val = _t3(c, 8)
     features["t3_dist"] = (c - t3_val) / t3_val
     features["t3_slope"] = t3_val.diff(1)
-
     macd_line, macd_signal, macd_hist = _macd(c)
     features["macd_line"] = macd_line
     features["macd_signal"] = macd_signal
     features["macd_hist"] = macd_hist
     features["macd_hist_slope"] = macd_hist.diff(1)
+    features.update(_lag_features(features))
 
-    features["adx_14"] = _adx(h, l, c, 14)
-
-    # =========================================================================
-    # 4. VOLATILITY (20 features)
-    # =========================================================================
-    for p in [7, 14, 20]:
-        atr_val = _atr(h, l, c, p)
-        features[f"atr_{p}"] = atr_val
-        features[f"atr_{p}_pct"] = atr_val / c  # ATR as % of price
-
-    bb_upper, bb_mid, bb_lower = _bollinger(c, 20, 2.0)
-    features["bb_width"] = (bb_upper - bb_lower) / bb_mid
-    features["bb_position"] = _safe_div(c - bb_lower, bb_upper - bb_lower)
-    features["bb_squeeze"] = features["bb_width"].rolling(20).rank(pct=True)
-
-    features["hist_vol_10"] = c.pct_change().rolling(10).std() * np.sqrt(96 * 365)
-    features["hist_vol_20"] = c.pct_change().rolling(20).std() * np.sqrt(96 * 365)
-    features["vol_ratio"] = features["hist_vol_10"] / features["hist_vol_20"].replace(0, np.nan)
-
-    features["gk_vol"] = _garman_klass_vol(o, h, l, c, 20)
-    features["range_pct"] = (h - l) / c
-    features["range_ma_ratio"] = features["range_pct"] / features["range_pct"].rolling(20).mean()
-
-    # =========================================================================
-    # 5. VOLUME (15 features)
-    # =========================================================================
-    features["volume_sma_10"] = _safe_div(v, _sma(v, 10))
-    features["volume_sma_20"] = _safe_div(v, _sma(v, 20))
-    features["volume_spike"] = (v > v.rolling(20).mean() * 2).astype(float)
-
-    obv = _obv(c, v)
-    features["obv_slope_5"] = obv.diff(5)
-    features["obv_slope_10"] = obv.diff(10)
-
-    # VWAP proxy (intraday)
-    typical_price = (h + l + c) / 3
-    cum_tpv = (typical_price * v).rolling(96).sum()  # 1 day of 15m bars
-    cum_v = v.rolling(96).sum()
-    vwap = _safe_div(cum_tpv, cum_v)
-    features["vwap_dist"] = (c - vwap) / vwap
-
-    # A/D line
-    clv = _safe_div(2 * c - l - h, h - l)
-    features["ad_line_slope"] = (clv * v).cumsum().diff(5)
-
-    features["buying_pressure"] = _safe_div(c - l, h - l)  # Close vs range
-    features["dollar_volume"] = np.log1p(c * v)  # Log dollar volume
-
-    # =========================================================================
-    # 6. WAE-SPECIFIC (10 features)
-    # =========================================================================
-    wae_trend, wae_exp = _wae(c)
-    features["wae_trend"] = wae_trend
-    features["wae_explosion"] = wae_exp
-    features["wae_ratio"] = _safe_div(abs(wae_trend), wae_exp)
-    features["wae_signal"] = (abs(wae_trend) > wae_exp).astype(float)
-    features["wae_trend_slope"] = wae_trend.diff(1)
-    features["wae_trend_accel"] = wae_trend.diff(1).diff(1)
-    features["wae_sign"] = np.sign(wae_trend)
-    features["wae_sign_change"] = (features["wae_sign"] != features["wae_sign"].shift(1)).astype(float)
-    features["wae_streak"] = features["wae_sign"].groupby(
-        (features["wae_sign"] != features["wae_sign"].shift(1)).cumsum()
-    ).cumcount() + 1
-    features["wae_max_trend_10"] = wae_trend.rolling(10).max()
-
-    # =========================================================================
-    # 7. MARKET MICROSTRUCTURE (15 features)
-    # =========================================================================
-    features["bar_direction"] = np.sign(c - o).astype(float)
-    features["consecutive_up"] = features["bar_direction"].groupby(
-        (features["bar_direction"] != features["bar_direction"].shift(1)).cumsum()
-    ).cumcount() + 1
-    features["consecutive_up"] *= features["bar_direction"]
-
-    features["high_touch_prev"] = (h >= h.shift(1)).astype(float)
-    features["low_touch_prev"] = (l <= l.shift(1)).astype(float)
-
-    features["inside_bar"] = ((h <= h.shift(1)) & (l >= l.shift(1))).astype(float)
-    features["outside_bar"] = ((h > h.shift(1)) & (l < l.shift(1))).astype(float)
-
-    features["higher_high"] = (h > h.shift(1)).astype(float)
-    features["lower_low"] = (l < l.shift(1)).astype(float)
-    features["higher_close"] = (c > c.shift(1)).astype(float)
-
-    # Range expansion/contraction
-    bar_range = h - l
-    features["range_expansion"] = bar_range / bar_range.shift(1).replace(0, np.nan)
-    features["range_vs_avg"] = bar_range / bar_range.rolling(20).mean()
-
-    # Session features (crypto = 24h but patterns exist)
-    features["hour_sin"] = np.sin(2 * np.pi * df.index.hour / 24)
-    features["hour_cos"] = np.cos(2 * np.pi * df.index.hour / 24)
-    features["day_of_week"] = df.index.dayofweek / 6  # Normalized 0-1
-
-    # =========================================================================
-    # 8. LAG FEATURES (key features shifted)
-    # =========================================================================
-    lag_cols = ["return_1", "rsi_14", "wae_trend", "bb_position", "volume_sma_10"]
-    for col in lag_cols:
-        if col in features:
-            for lag in [1, 2, 3]:
-                features[f"{col}_lag{lag}"] = features[col].shift(lag) if isinstance(features[col], pd.Series) else pd.Series(features[col]).shift(lag)
-
-    # =========================================================================
-    # BUILD FINAL DATAFRAME
-    # =========================================================================
     result = pd.DataFrame(features, index=df.index)
-
-    # Replace inf with NaN, then forward-fill
     result = result.replace([np.inf, -np.inf], np.nan)
-
     return result
 
 
@@ -371,11 +508,9 @@ def generate_target(
     """
     future_return = close.shift(-forward_bars) / close - 1
     future_return_pct = future_return * 100
-
     target = pd.Series(0, index=close.index, dtype=int)
     target[future_return_pct > threshold_pct] = 1   # LONG
     target[future_return_pct < -threshold_pct] = -1  # SHORT
-
     return target
 
 

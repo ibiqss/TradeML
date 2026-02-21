@@ -1,61 +1,76 @@
 ---
-description: Mevcut parametrelerin risk profilini kontrol et. Drawdown, position sizing, exposure limitleri, risk.yaml tutarlılığı.
+description: Mevcut parametrelerin risk profilini kontrol et. GA gate kriterleri, position sizing, BotConfig limitleri.
 ---
 
 # /risk-check — Risk Analizi Workflow
 
-Mevcut strateji parametrelerinin risk profilini kapsamlı şekilde değerlendirir.
+Aktif stratejinin ve bot config'inin risk profilini değerlendirir.
 
 ## Ne Zaman Kullanılır
 - Live trading'e geçmeden önce
-- Yeni parametreler bulduktan sonra
-- Risk config dosyasını güncelledikten sonra
-- Beklenmedik büyük kayıplardan sonra
+- Yeni GA combo bulduktan sonra
+- `BotConfig` değişikliği sonrası
+- Beklenmedik büyük kayıptan sonra
 
 ## Adımlar
 
-### 1. Risk Config Yükle
-- Projedeki risk konfigürasyon dosyasını bul (grep ile `risk`, `config` ara)
-- Mevcut limitleri oku ve göster:
-  - Position limits (max position size, max positions)
-  - Stop loss / take profit ayarları
-  - Drawdown limitleri
-  - Position sizing metodu
-  - Exposure limitleri
+### 1. BotConfig Risk Parametrelerini Yükle
+`live_trading/core/config.py` → `BotConfig` dataclass:
+```python
+from live_trading.core.config import BotConfig
+cfg = BotConfig()
+# Kontrol et:
+# cfg.risk_per_trade         (önerilen: 0.01-0.05)
+# cfg.max_drawdown_pct       (live durma eşiği)
+# cfg.loss_streak_trades     (üst üste kayıp limiti)
+# cfg.leverage               (önerilen: ≤10x)
+# cfg.sl_atr_mult, tp_atr_mult
+```
 
-### 2. Parametre-Config Tutarlılık Kontrolü
-Backtest/strateji parametrelerini risk config ile karşılaştır:
-- Risk per trade tutarlı mı?
-- SL/TP değerleri makul mü?
-- Max drawdown limiti tanımlı mı?
-- Parametre dosyası ile config dosyası arasında çelişki var mı?
+### 2. GA Gate Kriterlerini Kontrol Et
+`indicator_discoverer.py` gate kriterleri:
+```
+gate_min_sharpe:       1.2   → Sharpe < 1.2 → FAIL
+gate_max_drawdown:    12.0   → MaxDD > 12% → FAIL
+gate_min_profit_factor: 1.25 → PF < 1.25 → FAIL
+gate_min_trades:        80   → Trades < 80 → FAIL
+gate_min_pass_rate:    0.60  → Pencerelerin %60'ı kârlı olmalı
+```
 
-### 3. Backtest Risk Metrikleri
-Mevcut parametrelerle bir backtest çalıştır (veya son sonuçları oku) ve kontrol et:
-- **Max Drawdown**: Limit aşılıyor mu?
-- **Consecutive Losses**: Üst üste kaç kayıp yaşanmış?
-- **Worst Trade**: En büyük tek trade kaybı
-- **Risk/Reward Ratio**: Ortalama kazanç / ortalama kayıp
-- **Exposure**: Aynı anda açık pozisyon kapasitesi
+### 3. Aktif Strateji Metrikleri
+`analysis/strategy_active.json` veya son backtest sonucunu oku:
+```python
+import json
+active = json.load(open("analysis/strategy_active.json"))
+print("Sharpe:", active.get("sharpe_ratio"))
+print("MaxDD:", active.get("max_drawdown"))
+print("PF:", active.get("profit_factor"))
+print("Sortino:", active.get("sortino_ratio"))
+print("Calmar:", active.get("calmar_ratio"))
+```
 
 ### 4. Risk Raporu
 ```
 🔍 Risk Analizi Raporu
 =======================
-✅ Position sizing: Config ile tutarlı
-✅ Max drawdown: Limit dahilinde
-⚠️ Consecutive losses: Dikkat edilmeli
-❌ SL/TP oranı: R:R çok düşük → TP artırılmalı
+✅/❌ Sharpe ≥ 1.2
+✅/❌ Max Drawdown ≤ 12%
+✅/❌ Profit Factor ≥ 1.25
+✅/❌ Trade sayısı ≥ 80
+✅/❌ Risk per trade ≤ 5%
+✅/❌ Leverage ≤ 10x
+✅/❌ BotConfig loss streak limiti tanımlı
 
-Genel Risk Skoru: DÜŞÜK / ORTA / YÜKSEK
+Genel Risk: DÜŞÜK / ORTA / YÜKSEK
 ```
 
-### 5. Aksiyonlar
-- KRİTİK bulgular varsa → live trading'e geçme
-- UYARI'lar varsa → düzeltmeleri öner
-- Temiz rapor → live trading için onay ver
+### 5. Kritik Durdurucu Kurallar
+- ❌ Sharpe < 1.0 → live trading YAPMA
+- ❌ MaxDD > 20% → live trading YAPMA
+- ❌ `risk_per_trade > 0.10` → position sizing kontrolden çıkmış
+- ⚠️ `loss_streak_trades` tanımsızsa → bot durma mekanizması yok
 
-## Önemli Kurallar
-- Risk config dosyası yoksa → kullanıcıyı uyar, oluşturmayı öner
-- Parametreleri değerlendirirken **pazar koşullarını** da düşün
-- Sadece metriklere bakma, **senaryoları** da değerlendir (flash crash, düşük likidite)
+## Dosya Referansları
+- Config: `live_trading/core/config.py` → `BotConfig`
+- Aktif strateji: `analysis/strategy_active.json`
+- GA gate: `ml/indicator_discoverer.py` → `IndicatorDiscoverer.__init__` parametreleri

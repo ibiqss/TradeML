@@ -606,7 +606,9 @@ class LiveTradingBot:
                 now = datetime.utcnow()
 
                 # Balance sync
-                if (now - self._last_balance_sync).total_seconds() >= self.config.balance_sync_interval:
+                if (
+                    now - self._last_balance_sync
+                ).total_seconds() >= self.config.balance_sync_interval:
                     await self._sync_balance()
                     self._last_balance_sync = now
 
@@ -630,7 +632,9 @@ class LiveTradingBot:
                     logger.info("Weekly stats reset")
 
                 # Position sync
-                if (now - self._last_position_sync).total_seconds() >= self.config.position_sync_interval:
+                if (
+                    now - self._last_position_sync
+                ).total_seconds() >= self.config.position_sync_interval:
                     await self._sync_position_with_exchange()
                     self._last_position_sync = now
 
@@ -640,9 +644,13 @@ class LiveTradingBot:
                         await self._process_symbol(ctx)
                     except Exception as e:
                         ctx.consecutive_errors += 1
-                        logger.error(f"[{sym}] Loop error ({ctx.consecutive_errors}x): {e}")
+                        logger.error(
+                            f"[{sym}] Loop error ({ctx.consecutive_errors}x): {e}"
+                        )
                         if ctx.consecutive_errors >= 5:
-                            logger.warning(f"[{sym}] 5 consecutive errors — reconnecting...")
+                            logger.warning(
+                                f"[{sym}] 5 consecutive errors — reconnecting..."
+                            )
                             await self._reconnect_exchange()
                             ctx.consecutive_errors = 0
 
@@ -692,7 +700,23 @@ class LiveTradingBot:
                 if is_new_candle:
                     self.risk_engine.increment_cooldown_bar()
 
-                setup = ctx.signal_engine.analyze(ctx.data_fetcher.candles)
+                if bool(self.config.data_skew_guard_enabled):
+                    skew_ok, skew_msg = ctx.data_fetcher.is_skew_safe(
+                        max_bps=self.config.data_skew_max_bps,
+                        max_age_seconds=self.config.data_skew_max_age_seconds,
+                    )
+                    if not skew_ok:
+                        logger.warning(
+                            f"[{ctx.symbol}] Data skew guard blocked signal: {skew_msg}"
+                        )
+                        ctx.signal_pending = False
+                        return
+
+                analysis_df = ctx.data_fetcher.get_analysis_candles(
+                    min_bars=120,
+                    closed_only=True,
+                )
+                setup = ctx.signal_engine.analyze(analysis_df)
                 if setup:
                     can_trade, msg = self.risk_engine.can_trade(self.balance)
                     if can_trade:

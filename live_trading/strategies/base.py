@@ -14,8 +14,8 @@ import pandas as pd
 class StrategyDecision:
     """Normalized strategy output consumed by SignalEngine."""
 
-    signal: str
-    atr: float
+    signal: Optional[str]
+    atr: Optional[float]
     confidence: float = 1.0
     reason: str = ""
     metadata: dict[str, Any] = field(default_factory=dict)

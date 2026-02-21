@@ -112,12 +112,23 @@ class SignalEngine:
             return None
 
         live_price = float(df["close"].iloc[-1])
+        if primary_decision.signal is None:
+            return None
+        if primary_decision.atr is None:
+            return None
+
         atr = float(primary_decision.atr)
         if atr <= 0:
             return None
 
         decision_signal = str(primary_decision.signal).upper()
-        signal = Signal.LONG if decision_signal == "LONG" else Signal.SHORT
+        if decision_signal == "LONG":
+            signal = Signal.LONG
+        elif decision_signal == "SHORT":
+            signal = Signal.SHORT
+        else:
+            logger.debug(f"Invalid strategy signal skipped: {primary_decision.signal}")
+            return None
 
         if signal == Signal.LONG:
             sl = live_price - (atr * self.config.sl_atr_mult)

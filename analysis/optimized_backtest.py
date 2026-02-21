@@ -2,8 +2,8 @@
 """
 Optimized Backtest Engine
 =========================
-Signal-agnostic execution engine.  Signals come from ML rules
-(``_strategy_rules``) or external signal dict (``_external_signals``).
+Signal-agnostic execution engine.  Signals come from an external
+signal dict (``_external_signals``) keyed by timestamp.
 
 Features:
 - Exit management: SL/TP, trailing stop, breakeven, partial close
@@ -59,11 +59,12 @@ class OptimizedBacktest:
         leverage=10,
         # --- Position management ---
         partial_close_pct=2.2,
-        max_bars=40,
+        max_bars=21,
         stale_timeout_bars=0,
         stale_min_profit=0.005,
-        early_bars=4,
-        early_pnl_threshold=-1.0,
+        early_bars=1,
+        early_pnl_threshold=-6.0,
+        early_mfe_guard=0.25,
         max_risk_cap=0.20,
         loss_streak_trades=5,
         loss_streak_pnl_pct=-22,
@@ -125,6 +126,7 @@ class OptimizedBacktest:
         self.stale_min_profit = stale_min_profit
         self.early_bars = early_bars
         self.early_pnl_threshold = early_pnl_threshold
+        self.early_mfe_guard = max(0.0, float(early_mfe_guard))
         self.max_risk_cap = max_risk_cap
         self.loss_streak_trades = loss_streak_trades
         self.loss_streak_pnl_pct = loss_streak_pnl_pct
@@ -163,8 +165,6 @@ class OptimizedBacktest:
         self.pending_entry = None
 
         self._external_signals = None  # {timestamp: 'LONG'/'SHORT'}
-        self._strategy_rules = None  # ML-discovered strategy rules dict
-        self._rule_param_overrides = None  # Optimizer threshold overrides
 
     def _calculate_position_size(self, entry, sl):
         """Calculate position size based on risk.
@@ -342,7 +342,24 @@ class OptimizedBacktest:
             "atr": atr,
             "funding_paid": 0.0,
             "next_funding_ts": self._next_funding_time(ts),
+            "partial_taken": False,
+            "breakeven_active": False,
+            "trailing_active": False,
         }
+
+    def _directional_pnl(self, pos, exit_price):
+        """PnL in quote currency for the given exit price."""
+        if pos["side"] == "LONG":
+            return (exit_price - pos["entry_price"]) * pos["size"]
+        return (pos["entry_price"] - exit_price) * pos["size"]
+
+    def _close_at_market(self, pos, bar, exit_side, reason, ts):
+        """Close position at bar close using market fill model."""
+        exit_price = self._fill_price(
+            bar["close"], exit_side, pos["atr"], is_limit=False
+        )
+        pnl = self._directional_pnl(pos, exit_price)
+        self._close_position(exit_price, pnl, reason, ts)
 
     def _close_position(self, exit_price, pnl, reason, ts, is_maker_exit=False):
         """Close position and record trade.
@@ -413,24 +430,44 @@ class OptimizedBacktest:
             max_drawdown = 0
 
         # Profit factor
-        gross_profit = wins["pnl"].sum() if len(wins) > 0 else 0
-        gross_loss = abs(losses["pnl"].sum()) if len(losses) > 0 else 0.01
-        profit_factor = gross_profit / gross_loss
+        gross_profit = wins["pnl"].sum() if len(wins) > 0 else 0.0
+        gross_loss = abs(losses["pnl"].sum()) if len(losses) > 0 else 0.0
+        profit_factor = (
+            float("inf") if gross_loss == 0.0 and gross_profit > 0
+            else (gross_profit / gross_loss if gross_loss > 0 else 0.0)
+        )
 
         # Sharpe Ratio (annualized from DAILY returns — not 15m bars)
         # FIX #7: Sharpe cannot be positive when total PnL is negative
         sharpe_ratio = 0.0
+        sortino_ratio = 0.0
+        calmar_ratio = 0.0
         if not equity_df.empty and len(equity_df) > 1:
             equity_df["date"] = pd.to_datetime(equity_df["timestamp"]).dt.date
             daily_equity = equity_df.groupby("date")["equity"].last()
             daily_returns = daily_equity.pct_change().dropna()
+
             if len(daily_returns) > 5 and daily_returns.std() > 0:
-                sharpe_ratio = (daily_returns.mean() / daily_returns.std()) * np.sqrt(
-                    365
-                )
+                mean_ret = daily_returns.mean()
+                std_ret = daily_returns.std()
+                sharpe_ratio = (mean_ret / std_ret) * np.sqrt(365)
                 # Sharpe can't be positive if we lost money overall
                 if total_pnl < 0 and sharpe_ratio > 0:
                     sharpe_ratio = 0.0
+
+                # Sortino: penalizes only downside volatility
+                downside = daily_returns[daily_returns < 0]
+                downside_std = downside.std() if len(downside) > 1 else std_ret
+                if downside_std > 0:
+                    sortino_ratio = (mean_ret / downside_std) * np.sqrt(365)
+                    if total_pnl < 0 and sortino_ratio > 0:
+                        sortino_ratio = 0.0
+
+            # Calmar: annualized return / max drawdown
+            if max_drawdown > 0:
+                total_days = max((daily_equity.index[-1] - daily_equity.index[0]).days, 1)
+                ann_return = (total_pnl / self.initial_capital) * (365 / total_days) * 100
+                calmar_ratio = ann_return / max_drawdown
 
         # Exit quality metrics
         reason_counts = (
@@ -467,6 +504,8 @@ class OptimizedBacktest:
             "max_drawdown": max_drawdown,
             "profit_factor": profit_factor,
             "sharpe_ratio": sharpe_ratio,
+            "sortino_ratio": round(sortino_ratio, 4),
+            "calmar_ratio": round(calmar_ratio, 4),
             "avg_win": wins["pnl"].mean() if len(wins) > 0 else 0,
             "avg_loss": losses["pnl"].mean() if len(losses) > 0 else 0,
             "reason_counts": reason_counts,
@@ -495,46 +534,17 @@ class OptimizedBacktest:
         ts_arr = df_15m.index
         n_bars = len(df_15m)
 
-        # Start after warmup — only ATR needs warmup
+        # Warmup: EMA-200 needs 200 bars to converge.
+        # Adaptive: use min(200, n_bars//3) so short test data still works.
+        ideal_warmup = min(200, max(60, n_bars // 3))
         valid_mask = ~np.isnan(atr_arr)
         if valid_mask.any():
             first_valid_idx = int(np.argmax(valid_mask))
-            start_idx = max(60, first_valid_idx + 1)
+            start_idx = max(ideal_warmup, first_valid_idx + 1)
         else:
-            start_idx = 60
+            start_idx = ideal_warmup
 
-        # Pre-compute signals for rule-based strategy mode
-        # FIX #2: Guard deleted module import — rule_signal was removed
-        self._precomputed_signals = None
-        if self._strategy_rules is not None:
-            try:
-                from ml.feature_engine import generate_features
-                from ml.rule_signal import generate_rule_signal
 
-                features = generate_features(df_15m)
-                features = features.ffill().fillna(0)
-
-                precomp = {}
-                long_rules = self._strategy_rules["long_rules"]
-                short_rules = self._strategy_rules["short_rules"]
-                min_match = self._strategy_rules.get("min_rules_match", 3)
-
-                for j in range(start_idx, n_bars):
-                    feat_dict = features.iloc[j].to_dict()
-                    sig = generate_rule_signal(
-                        feat_dict,
-                        long_rules,
-                        short_rules,
-                        min_rules_match=min_match,
-                        param_overrides=self._rule_param_overrides,
-                    )
-                    if sig is not None:
-                        precomp[ts_arr[j]] = sig
-
-                self._precomputed_signals = precomp
-            except ImportError:
-                logger.warning("rule_signal module not found — skipping rule precomputation")
-                self._precomputed_signals = {}
 
         for i in range(start_idx, n_bars):
             ts = ts_arr[i]
@@ -553,12 +563,15 @@ class OptimizedBacktest:
                 break
 
             # Check exit for open position
+            closed_this_bar = False
             if self.position is not None:
+                had_position = True
                 self._apply_funding_cost(ts)
                 self._check_exit(bar, ts, i)
+                closed_this_bar = had_position and self.position is None
 
-            # FIX #6: After exit, do NOT re-enter on same bar
-            if self.position is not None or self.pending_entry is not None:
+            # While a position is open, skip entries/signals.
+            if self.position is not None:
                 continue
 
             # Check pending entry
@@ -573,6 +586,10 @@ class OptimizedBacktest:
                     self.pending_entry = None
                 continue
 
+            # After a close, do not generate/open a fresh signal on same bar.
+            if closed_this_bar:
+                continue
+
             # === SIGNAL GENERATION (closed candle, no look-ahead) ===
             idx = i - 1
             if idx < (start_idx - 1):
@@ -582,22 +599,11 @@ class OptimizedBacktest:
             if np.isnan(atr):
                 continue
 
-            # === SIGNAL LOOKUP (ML rules or external signals) ===
-            if self._strategy_rules is not None:
-                prev_ts = ts_arr[idx]
-                if (
-                    hasattr(self, "_precomputed_signals")
-                    and self._precomputed_signals is not None
-                ):
-                    signal_side = self._precomputed_signals.get(prev_ts)
-                else:
-                    signal_side = None
-
-            elif self._external_signals is not None:
+            # === SIGNAL LOOKUP (external signals dict) ===
+            if self._external_signals is not None:
                 prev_ts = ts_arr[idx]
                 signal_side = self._external_signals.get(prev_ts)
             else:
-                # No signal source configured
                 signal_side = None
 
             if signal_side is None:
@@ -628,22 +634,29 @@ class OptimizedBacktest:
                 final_bar_close, exit_side, self.position["atr"], is_limit=False
             )
             if self.position["side"] == "LONG":
-                pnl = (
-                    (exit_price - self.position["entry_price"])
-                    * self.position["size"]
-                )
+                pnl = (exit_price - self.position["entry_price"]) * self.position[
+                    "size"
+                ]
             else:
-                pnl = (
-                    (self.position["entry_price"] - exit_price)
-                    * self.position["size"]
-                )
+                pnl = (self.position["entry_price"] - exit_price) * self.position[
+                    "size"
+                ]
             self._close_position(exit_price, pnl, "EOD", final_ts)
 
         return self._calculate_results()
 
     def _check_exit(self, bar, ts, bar_idx=0):
-        """Exit management with leveraged trigger parity + realistic fills."""
+        """Exit management with deterministic event ordering.
+
+        Event order per bar (realism-first):
+        1) Intrabar hard exits (SL/TP)
+        2) Close-based forced exits (MAX_TIME/RETRACE/EARLY/STALE)
+        3) Position management updates (partial, BE, trailing) for next bars
+        """
         pos = self.position
+        if pos is None:
+            return
+
         current_pnl_pct = self._position_leveraged_pnl_pct(
             pos["side"], pos["entry_price"], bar["close"]
         )
@@ -652,8 +665,17 @@ class OptimizedBacktest:
             pos["highest_pnl"] = 0.0
             pos["bars_in_trade"] = 0
             pos["highest_price"] = pos["entry_price"]
+        if "lowest_pnl" not in pos:
+            pos["lowest_pnl"] = 0.0
+        if "partial_taken" not in pos:
+            pos["partial_taken"] = False
+        if "breakeven_active" not in pos:
+            pos["breakeven_active"] = False
+        if "trailing_active" not in pos:
+            pos["trailing_active"] = False
 
         pos["highest_pnl"] = max(pos["highest_pnl"], current_pnl_pct)
+        pos["lowest_pnl"] = min(pos["lowest_pnl"], current_pnl_pct)
         pos["bars_in_trade"] = pos.get("bars_in_trade", 0) + 1
 
         if pos["side"] == "LONG":
@@ -667,142 +689,13 @@ class OptimizedBacktest:
 
         market_exit_side = "SHORT" if pos["side"] == "LONG" else "LONG"
 
-        if (
-            self.stale_timeout_bars > 0
-            and pos["bars_in_trade"] >= self.stale_timeout_bars
-        ):
-            if pos["highest_pnl"] < (self.stale_min_profit * 100):
-                exit_price = self._fill_price(
-                    bar["close"], market_exit_side, pos["atr"], is_limit=False
-                )
-                if pos["side"] == "LONG":
-                    pnl = (
-                        (exit_price - pos["entry_price"]) * pos["size"]
-                    )
-                else:
-                    pnl = (
-                        (pos["entry_price"] - exit_price) * pos["size"]
-                    )
-                self._close_position(exit_price, pnl, "STALE", ts)
-                return
-
-        if pos["bars_in_trade"] >= self.max_bars:
-            exit_price = self._fill_price(
-                bar["close"], market_exit_side, pos["atr"], is_limit=False
-            )
-            if pos["side"] == "LONG":
-                pnl = (exit_price - pos["entry_price"]) * pos["size"]
-            else:
-                pnl = (pos["entry_price"] - exit_price) * pos["size"]
-            self._close_position(exit_price, pnl, "MAX_TIME", ts)
-            return
-
-
-        if pos["highest_pnl"] >= self.retrace_trigger:
-            if pos["side"] == "LONG":
-                retrace_pct = (
-                    (pos["highest_price"] - bar["close"]) / pos["highest_price"] * 100
-                )
-            else:
-                retrace_pct = (
-                    (bar["close"] - pos["highest_price"]) / pos["highest_price"] * 100
-                )
-
-            if retrace_pct >= self.retrace_exit_pct:
-                exit_price = self._fill_price(
-                    bar["close"], market_exit_side, pos["atr"], is_limit=False
-                )
-                if pos["side"] == "LONG":
-                    pnl = (
-                        (exit_price - pos["entry_price"]) * pos["size"]
-                    )
-                else:
-                    pnl = (
-                        (pos["entry_price"] - exit_price) * pos["size"]
-                    )
-                self._close_position(exit_price, pnl, "RETRACE", ts)
-                return
-
-        if (
-            pos["bars_in_trade"] <= self.early_bars
-            and current_pnl_pct < self.early_pnl_threshold
-        ):
-            exit_price = self._fill_price(
-                bar["close"], market_exit_side, pos["atr"], is_limit=False
-            )
-            if pos["side"] == "LONG":
-                pnl = (exit_price - pos["entry_price"]) * pos["size"]
-            else:
-                pnl = (pos["entry_price"] - exit_price) * pos["size"]
-            self._close_position(exit_price, pnl, "EARLY", ts)
-            return
-
-        if current_pnl_pct >= self.partial_close_pct and not pos.get(
-            "partial_taken", False
-        ):
-            partial_size = pos["size"] * self.partial_size
-            exit_price = self._fill_price(
-                bar["close"], market_exit_side, pos["atr"], is_limit=False
-            )
-
-            if pos["side"] == "LONG":
-                partial_pnl = (
-                    (exit_price - pos["entry_price"]) * partial_size
-                )
-            else:
-                partial_pnl = (
-                    (pos["entry_price"] - exit_price) * partial_size
-                )
-
-            partial_pnl -= self._fee_amount(partial_size, exit_price, is_maker=False)
-            capital_before_partial = self.capital
-            self.capital += partial_pnl
-            pos["size"] -= partial_size
-            pos["partial_taken"] = True
-
-            self.trades.append(
-                {
-                    "entry_time": pos["entry_time"],
-                    "exit_time": ts,
-                    "side": pos["side"],
-                    "entry_price": pos["entry_price"],
-                    "exit_price": exit_price,
-                    "size": partial_size,
-                    "pnl": partial_pnl,
-                    "pnl_pct": (partial_pnl / max(capital_before_partial, 1e-9)) * 100,
-                    "pnl_pct_leveraged": self._position_leveraged_pnl_pct(
-                        pos["side"], pos["entry_price"], exit_price
-                    ),
-                    "funding_paid": 0.0,
-                    "reason": "PARTIAL",
-                    "capital_after": self.capital,
-                }
-            )
-
-        if pos["highest_pnl"] >= self.trail_start:
-            if pos["highest_pnl"] >= 5.0:
-                trail_mult = self.trail_mult_high
-            elif pos["highest_pnl"] >= 3.0:
-                trail_mult = self.trail_mult_mid
-            else:
-                trail_mult = self.trail_mult_low
-
-            trail_distance = pos["atr"] * trail_mult
-            if pos["side"] == "LONG":
-                pos["sl"] = max(pos["sl"], bar["close"] - trail_distance)
-            else:
-                pos["sl"] = min(pos["sl"], bar["close"] + trail_distance)
-
-        if pos["highest_pnl"] >= self.breakeven_trigger:
-            if pos["side"] == "LONG":
-                pos["sl"] = max(pos["sl"], pos["entry_price"] * 1.001)
-            else:
-                pos["sl"] = min(pos["sl"], pos["entry_price"] * 0.999)
-
+        # ------------------------------------------------------------------
+        # 1) HARD EXITS (intrabar): SL/TP takes precedence over all soft exits
+        # ------------------------------------------------------------------
         sl_reason = (
             "BE"
-            if pos["highest_pnl"] >= self.breakeven_trigger
-            else ("TS" if pos["highest_pnl"] >= self.trail_start else "SL")
+            if pos.get("breakeven_active", False)
+            else ("TS" if pos.get("trailing_active", False) else "SL")
         )
 
         if pos["side"] == "LONG":
@@ -815,39 +708,146 @@ class OptimizedBacktest:
         if sl_hit and tp_hit:
             first_hit = self._resolve_dual_hit(pos, bar)
             if first_hit == "SL":
-                # FIX #3: SL uses limit fill — no extra slippage on stop price
                 exit_price = pos["sl"]
-                if pos["side"] == "LONG":
-                    pnl = (exit_price - pos["entry_price"]) * pos["size"]
-                else:
-                    pnl = (pos["entry_price"] - exit_price) * pos["size"]
+                pnl = self._directional_pnl(pos, exit_price)
                 self._close_position(exit_price, pnl, sl_reason, ts)
             else:
                 exit_price = pos["tp"]
-                if pos["side"] == "LONG":
-                    pnl = (exit_price - pos["entry_price"]) * pos["size"]
-                else:
-                    pnl = (pos["entry_price"] - exit_price) * pos["size"]
+                pnl = self._directional_pnl(pos, exit_price)
                 self._close_position(exit_price, pnl, "TP", ts, is_maker_exit=True)
             return
 
         if sl_hit:
-            # FIX #3: SL uses direct price — no extra slippage
             exit_price = pos["sl"]
-            if pos["side"] == "LONG":
-                pnl = (exit_price - pos["entry_price"]) * pos["size"]
-            else:
-                pnl = (pos["entry_price"] - exit_price) * pos["size"]
+            pnl = self._directional_pnl(pos, exit_price)
             self._close_position(exit_price, pnl, sl_reason, ts)
             return
 
         if tp_hit:
             exit_price = pos["tp"]
-            if pos["side"] == "LONG":
-                pnl = (exit_price - pos["entry_price"]) * pos["size"]
-            else:
-                pnl = (pos["entry_price"] - exit_price) * pos["size"]
+            pnl = self._directional_pnl(pos, exit_price)
             self._close_position(exit_price, pnl, "TP", ts, is_maker_exit=True)
+            return
+
+        # ------------------------------------------------------------------
+        # 2) SOFT/CLOSE EXITS
+        # ------------------------------------------------------------------
+        if pos["bars_in_trade"] >= self.max_bars:
+            self._close_at_market(pos, bar, market_exit_side, "MAX_TIME", ts)
+            return
+
+        if pos["highest_pnl"] >= self.retrace_trigger:
+            if pos["side"] == "LONG":
+                retrace_pct = (
+                    (pos["highest_price"] - bar["close"]) / pos["highest_price"] * 100
+                )
+            else:
+                retrace_pct = (
+                    (bar["close"] - pos["highest_price"]) / pos["highest_price"] * 100
+                )
+
+            if retrace_pct >= self.retrace_exit_pct:
+                self._close_at_market(pos, bar, market_exit_side, "RETRACE", ts)
+                return
+
+        # Conservative early exit: only when trade never showed real progress.
+        if (
+            self.early_bars > 0
+            and pos["bars_in_trade"] <= self.early_bars
+            and current_pnl_pct <= self.early_pnl_threshold
+            and pos["highest_pnl"] <= self.early_mfe_guard
+        ):
+            self._close_at_market(pos, bar, market_exit_side, "EARLY", ts)
+            return
+
+        # Conservative stale exit: no meaningful MFE and still below profit floor.
+        stale_floor_pct = self.stale_min_profit * 100.0
+        if (
+            self.stale_timeout_bars > 0
+            and pos["bars_in_trade"] >= self.stale_timeout_bars
+            and pos["highest_pnl"] < stale_floor_pct
+            and current_pnl_pct < stale_floor_pct
+        ):
+            self._close_at_market(pos, bar, market_exit_side, "STALE", ts)
+            return
+
+        # ------------------------------------------------------------------
+        # 3) POSITION MANAGEMENT UPDATES (effective from next bar)
+        # ------------------------------------------------------------------
+
+        if current_pnl_pct >= self.partial_close_pct and not pos.get(
+            "partial_taken", False
+        ):
+            partial_fraction = min(max(float(self.partial_size), 0.0), 1.0)
+            partial_size = pos["size"] * partial_fraction
+            if partial_size >= pos["size"] * 0.999:
+                self._close_at_market(pos, bar, market_exit_side, "PARTIAL", ts)
+                return
+            if partial_size <= 0:
+                partial_size = 0.0
+
+            if partial_size > 0:
+                exit_price = self._fill_price(
+                    bar["close"], market_exit_side, pos["atr"], is_limit=False
+                )
+
+                if pos["side"] == "LONG":
+                    partial_pnl = (exit_price - pos["entry_price"]) * partial_size
+                else:
+                    partial_pnl = (pos["entry_price"] - exit_price) * partial_size
+
+                partial_pnl -= self._fee_amount(
+                    partial_size, exit_price, is_maker=False
+                )
+                capital_before_partial = self.capital
+                self.capital += partial_pnl
+                pos["size"] -= partial_size
+                pos["partial_taken"] = True
+
+                self.trades.append(
+                    {
+                        "entry_time": pos["entry_time"],
+                        "exit_time": ts,
+                        "side": pos["side"],
+                        "entry_price": pos["entry_price"],
+                        "exit_price": exit_price,
+                        "size": partial_size,
+                        "pnl": partial_pnl,
+                        "pnl_pct": (partial_pnl / max(capital_before_partial, 1e-9))
+                        * 100,
+                        "pnl_pct_leveraged": self._position_leveraged_pnl_pct(
+                            pos["side"], pos["entry_price"], exit_price
+                        ),
+                        "funding_paid": 0.0,
+                        "reason": "PARTIAL",
+                        "capital_after": self.capital,
+                    }
+                )
+
+        if pos["highest_pnl"] >= self.breakeven_trigger:
+            if pos["side"] == "LONG":
+                pos["sl"] = max(pos["sl"], pos["entry_price"] * 1.001)
+            else:
+                pos["sl"] = min(pos["sl"], pos["entry_price"] * 0.999)
+            pos["breakeven_active"] = True
+
+        if pos["highest_pnl"] >= self.trail_start:
+            if pos["highest_pnl"] >= 5.0:
+                trail_mult = self.trail_mult_high
+            elif pos["highest_pnl"] >= 3.0:
+                trail_mult = self.trail_mult_mid
+            else:
+                trail_mult = self.trail_mult_low
+
+            trail_distance = pos["atr"] * trail_mult
+            if pos["side"] == "LONG":
+                new_sl = max(pos["sl"], bar["close"] - trail_distance)
+            else:
+                new_sl = min(pos["sl"], bar["close"] + trail_distance)
+
+            if abs(new_sl - pos["sl"]) > 1e-12:
+                pos["sl"] = new_sl
+                pos["trailing_active"] = True
 
 
 # =============================================================================

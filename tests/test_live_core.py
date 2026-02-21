@@ -239,6 +239,73 @@ class TestDataFetcher:
         assert "use_websocket" in status
         assert "ws_recent" in status
         assert "candle_count" in status
+        assert "analysis_candle_count" in status
+        assert "skew_events" in status
+
+    def test_get_analysis_candles_drops_open_bar(self, fetcher):
+        now = pd.Timestamp.utcnow().tz_localize(None)
+        curr_open = now.floor("15min")
+        prev_open = curr_open - pd.Timedelta(minutes=15)
+
+        fetcher.candles = pd.DataFrame(
+            {
+                "open": [100.0, 101.0],
+                "high": [101.0, 102.0],
+                "low": [99.0, 100.0],
+                "close": [100.5, 101.5],
+                "volume": [10.0, 11.0],
+            },
+            index=[prev_open, curr_open],
+        )
+
+        df = fetcher.get_analysis_candles(min_bars=1, closed_only=True)
+        assert df is not None
+        assert len(df) == 1
+        assert df.index[-1] == prev_open
+
+    def test_merge_overlap_records_skew_event(self, fetcher):
+        ts = pd.Timestamp("2026-01-01 00:00:00")
+        fetcher.candles = pd.DataFrame(
+            {
+                "open": [100.0],
+                "high": [101.0],
+                "low": [99.0],
+                "close": [100.0],
+                "volume": [10.0],
+            },
+            index=[ts],
+        )
+        incoming = pd.DataFrame(
+            {
+                "open": [100.0],
+                "high": [101.0],
+                "low": [99.0],
+                "close": [101.0],
+                "volume": [10.0],
+            },
+            index=[ts],
+        )
+
+        fetcher._merge_candles(incoming)
+        status = fetcher.get_status()
+        assert status["skew_events"] >= 1
+        assert status["max_skew_bps"] >= fetcher.SKEW_ALERT_BPS
+
+    def test_is_skew_safe_blocks_recent_high_skew(self, fetcher):
+        fetcher._last_skew_ts = pd.Timestamp.utcnow().tz_localize(None)
+        fetcher._last_skew_bps = 9.5
+        ok, msg = fetcher.is_skew_safe(max_bps=5.0, max_age_seconds=1800)
+        assert ok is False
+        assert "recent_skew" in msg
+
+    def test_is_skew_safe_allows_old_skew(self, fetcher):
+        fetcher._last_skew_ts = pd.Timestamp.utcnow().tz_localize(None) - pd.Timedelta(
+            hours=2
+        )
+        fetcher._last_skew_bps = 9.5
+        ok, msg = fetcher.is_skew_safe(max_bps=5.0, max_age_seconds=1800)
+        assert ok is True
+        assert msg == "ok"
 
 
 # =========================================================================

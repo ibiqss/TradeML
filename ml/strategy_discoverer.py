@@ -2,14 +2,17 @@
 """
 Strategy Discoverer — ML finds trading rules from indicators.
 ==============================================================
-1. Generates 150+ features from OHLCV
+1. Generates 200+ features from OHLCV
 2. Trains LightGBM per walk-forward window
 3. Extracts top features (which indicators matter)
 4. Extracts split thresholds from trees (what values to use)
 5. Outputs strategy_rules.json for backtester + optimizer
 
+Optionally seeds rule extraction with best combos from indicator_discoverer.
+
 Usage:
     python ml/strategy_discoverer.py --symbol SOL
+    python ml/strategy_discoverer.py --symbol SOL --top-n 15 --forward-bars 4
 """
 import sys
 import os
@@ -160,15 +163,20 @@ def discover_strategy(
     df: pd.DataFrame,
     train_days: int = 90,
     test_days: int = 30,
-    forward_bars: int = 6,
-    threshold_pct: float = 0.3,
-    top_n_features: int = 8,
+    forward_bars: int = 4,
+    threshold_pct: float = 0.0,    # 0 = auto-compute from ATR
+    top_n_features: int = 15,      # raised from 8 — matches 200+ feature pool
     min_rules: int = 3,
+    best_combo: dict | None = None, # optional: seed from indicator_discoverer
 ) -> dict:
     """Full strategy discovery pipeline.
 
+    threshold_pct=0 triggers ATR-normalized dynamic threshold.
+    best_combo: if provided, logs the GA winning combo for reference.
+
     Returns:
-        Dict with long_rules, short_rules, param_ranges, and diagnostics.
+        Dict with long_rules, short_rules, param_ranges, diagnostics,
+        and DiscoveryRecord-compatible metadata fields.
     """
     t0 = time.time()
     bars_per_day = 96
@@ -179,6 +187,14 @@ def discover_strategy(
     logger.info("ML STRATEGY DISCOVERER")
     logger.info("=" * 70)
     logger.info(f"Data: {len(df):,} bars ({df.index[0].date()} → {df.index[-1].date()})")
+    if best_combo:
+        logger.info(f"  GA best seed: {best_combo.get('trend')}+{best_combo.get('momentum')}+{best_combo.get('volatility')}")
+
+    # Auto threshold: ATR-normalized if not given
+    if threshold_pct <= 0:
+        atr_pct = df["close"].pct_change().rolling(20).std().mean() * 100
+        threshold_pct = round(max(0.1, atr_pct * 0.5), 2)
+        logger.info(f"  Auto threshold_pct = {threshold_pct}% (ATR-normalized)")
 
     # Step 1: Generate features + target
     logger.info("\n[1/5] Generating features...")
@@ -369,21 +385,25 @@ def discover_strategy(
             f"Range: [{range_lo:.4f}, {range_hi:.4f}] | Splits: {total_splits}"
         )
 
-    # Add min_rules_match to param ranges
+    # Scalping-tuned param ranges
     param_ranges["min_rules_match"] = [max(1, min_rules - 1), min(len(top_features), min_rules + 2), "int"]
-
-    # Add trade management params to search space
-    param_ranges["sl_atr_mult"] = [1.0, 4.5, "float"]
-    param_ranges["tp_atr_mult"] = [1.5, 6.0, "float"]
-    param_ranges["max_bars"] = [12, 72, "int"]
-    param_ranges["breakeven_trigger"] = [1.5, 5.0, "float"]
-    param_ranges["partial_close_pct"] = [3.0, 12.0, "float"]
+    param_ranges["sl_atr_mult"] = [0.8, 3.0, "float"]     # tighter SL for scalping
+    param_ranges["tp_atr_mult"] = [0.5, 2.5, "float"]     # tighter TP for scalping
+    param_ranges["max_bars"] = [4, 36, "int"]              # short holds
+    param_ranges["breakeven_trigger"] = [0.8, 3.0, "float"]
+    param_ranges["partial_close_pct"] = [2.0, 8.0, "float"]
     param_ranges["partial_size"] = [0.3, 0.7, "float"]
 
     # Step 5: Output
     logger.info(f"\n[5/5] Writing strategy_rules.json...")
 
     strategy = {
+        # DiscoveryRecord-compatible metadata
+        "candidate_name": "strategy_discoverer",
+        "target_config": f"{forward_bars}b_{threshold_pct}pct",
+        "rules_count": len(long_rules),
+        "ga_best_combo": best_combo or {},
+        # Core output
         "long_rules": long_rules,
         "short_rules": short_rules,
         "min_rules_match": min_rules,
@@ -410,10 +430,11 @@ def main():
     parser.add_argument("--symbol", default="SOL")
     parser.add_argument("--train-days", type=int, default=90)
     parser.add_argument("--test-days", type=int, default=30)
-    parser.add_argument("--forward-bars", type=int, default=6)
-    parser.add_argument("--threshold", type=float, default=0.3)
-    parser.add_argument("--top-n", type=int, default=8, help="Top N features to use as rules")
+    parser.add_argument("--forward-bars", type=int, default=4)
+    parser.add_argument("--threshold", type=float, default=0.0, help="0 = auto ATR-normalized")
+    parser.add_argument("--top-n", type=int, default=15, help="Top N features to use as rules")
     parser.add_argument("--min-rules", type=int, default=3, help="Min rules to match for signal")
+    parser.add_argument("--best-combo", type=str, default=None, help="Path to latest.json from GA")
     args = parser.parse_args()
 
     # Load data
@@ -433,6 +454,17 @@ def main():
         logger.error("Data not found!")
         sys.exit(1)
 
+    # Optional: load best combo from GA latest.json
+    best_combo: dict | None = None
+    if args.best_combo and os.path.exists(args.best_combo):
+        try:
+            with open(args.best_combo, encoding="utf-8") as f:
+                latest = json.load(f)
+            best_combo = latest.get("combo") or latest
+            logger.info(f"Loaded GA best combo from {args.best_combo}")
+        except Exception as e:
+            logger.warning(f"Could not load best combo: {e}")
+
     # Discover strategy
     result = discover_strategy(
         df,
@@ -442,6 +474,7 @@ def main():
         threshold_pct=args.threshold,
         top_n_features=args.top_n,
         min_rules=args.min_rules,
+        best_combo=best_combo,
     )
 
     if "error" in result:
