@@ -3,6 +3,8 @@
 Shared data models: Signal, TradeSetup, Position (immutable).
 """
 
+from __future__ import annotations
+
 from datetime import datetime
 from typing import Any, Optional
 from dataclasses import dataclass, field, replace
@@ -48,3 +50,8 @@ class Position:
     highest_pnl: float = 0.0
     highest_price: float = 0.0
     last_bar_time: Optional[datetime] = None
+    # Combo overrides (forwarded from GA strategy)
+    combo_trail_activation: Optional[float] = None  # ATR mult for trail start
+    combo_trail_step: Optional[float] = None  # ATR mult for trail distance
+    combo_max_bars: Optional[int] = None  # Max bars before force exit
+    combo_cooldown: Optional[int] = None  # Cooldown bars after trade

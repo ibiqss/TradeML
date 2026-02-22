@@ -6,6 +6,8 @@ Each SymbolContext holds independent data pipeline, signal engine,
 entry/exit engines, and position manager for one trading pair.
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Optional, Callable

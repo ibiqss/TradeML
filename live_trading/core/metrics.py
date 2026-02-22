@@ -3,6 +3,8 @@
 Metrics exporter: writes bot metrics to JSON file for dashboard consumption.
 """
 
+from __future__ import annotations
+
 import json
 from pathlib import Path
 from datetime import datetime, timezone

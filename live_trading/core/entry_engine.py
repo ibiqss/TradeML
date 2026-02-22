@@ -3,6 +3,8 @@
 Entry engine: pre-entry checks and trade execution.
 """
 
+from __future__ import annotations
+
 import asyncio
 from typing import Optional
 
@@ -133,14 +135,17 @@ class EntryEngine:
 
             fill_price = float(order.get("average", setup.entry_price))
 
-            # Recalculate SL/TP based on actual fill
+            # Recalculate SL/TP based on actual fill — use combo params if available
             atr = setup.atr
+            meta = setup.metadata or {}
+            sl_mult = float(meta.get("combo_sl_atr", self.config.sl_atr_mult))
+            tp_mult = float(meta.get("combo_tp_atr", self.config.tp_atr_mult))
             if side == "buy":
-                sl = fill_price - (atr * self.config.sl_atr_mult)
-                tp = fill_price + (atr * self.config.tp_atr_mult)
+                sl = fill_price - (atr * sl_mult)
+                tp = fill_price + (atr * tp_mult)
             else:
-                sl = fill_price + (atr * self.config.sl_atr_mult)
-                tp = fill_price - (atr * self.config.tp_atr_mult)
+                sl = fill_price + (atr * sl_mult)
+                tp = fill_price - (atr * tp_mult)
 
             # Place SL/TP
             sl_id = await asyncio.to_thread(
@@ -177,11 +182,23 @@ class EntryEngine:
                 side, fill_price, size, sl, tp, candle_time, entry_volume=avg_volume
             )
             self.position_manager.set_order_ids(sl_id, tp_id)
-            # Store entry ATR in position (immutable update)
+            # Store entry ATR + combo overrides in position (immutable update)
             if self.position_manager.position:
                 from dataclasses import replace as _replace
 
-                updated = _replace(self.position_manager.position, entry_atr=atr)
+                meta = setup.metadata or {}
+                trail_act = meta.get("combo_trail_activation")
+                trail_step = meta.get("combo_trail_step")
+                combo_max = meta.get("combo_max_bars")
+                combo_cd = meta.get("combo_cooldown")
+                updated = _replace(
+                    self.position_manager.position,
+                    entry_atr=atr,
+                    combo_trail_activation=float(trail_act) if trail_act else None,
+                    combo_trail_step=float(trail_step) if trail_step else None,
+                    combo_max_bars=int(combo_max) if combo_max else None,
+                    combo_cooldown=int(combo_cd) if combo_cd else None,
+                )
                 self.position_manager.update_position(updated)
 
             self.risk_engine.register_open_exposure(self.config.symbol, side, notional)

@@ -14,6 +14,8 @@ Usage:
     python ml/strategy_discoverer.py --symbol SOL
     python ml/strategy_discoverer.py --symbol SOL --top-n 15 --forward-bars 4
 """
+from __future__ import annotations
+
 import sys
 import os
 import json

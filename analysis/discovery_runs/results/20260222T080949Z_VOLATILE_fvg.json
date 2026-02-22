@@ -1,0 +1,306 @@
+{
+  "run_id": "20260222T080949Z",
+  "run_started_at": "2026-02-22T08:09:49.800006+00:00",
+  "generated_at": "2026-02-22T10:54:09.605493+00:00",
+  "pipeline": "indicator_discoverer",
+  "progress_log": "C:\\Users\\ibiş\\Desktop\\TradeBOTU\\analysis\\discovery_runs\\progress\\20260222T080949Z.jsonl",
+  "selection": {
+    "population_size": 40,
+    "generations": 15,
+    "elite_keep": 5,
+    "mutation_rate": 0.3,
+    "early_stop_patience": 10,
+    "min_generations": 12,
+    "local_search_every_gen": true,
+    "objective_mode": "balanced",
+    "pnl_cap_pct": 200.0,
+    "search_max_drawdown": 45.0,
+    "target_trades": 0,
+    "target_trades_band": 0,
+    "trade_target_weight": 0.0,
+    "bt_risk_per_trade": 0.02,
+    "bt_fixed_size_mode": true,
+    "resume_seed_path": "C:\\Users\\ibiş\\Desktop\\TradeBOTU\\analysis\\discovery_runs\\progress\\latest.json",
+    "resume_seed_variants": 12,
+    "checkpoint_path": "C:\\Users\\ibiş\\Desktop\\TradeBOTU\\analysis\\discovery_runs\\checkpoints\\latest.json",
+    "checkpoint_every": 1,
+    "resume_checkpoint_path": null,
+    "auto_resume_checkpoint": false,
+    "surrogate_explore_ratio": 0.2,
+    "surrogate_novelty_weight": 0.2
+  },
+  "gate_thresholds": {
+    "min_sharpe": 1.2,
+    "max_drawdown": 12.0,
+    "min_profit_factor": 1.25,
+    "min_trades": 40,
+    "min_trades_ratio": 0.75,
+    "min_trades_floor": 10,
+    "min_pass_rate": 0.6,
+    "min_regimes": 2,
+    "min_sensitivity_pass_rate": 0.3,
+    "sensitivity_variants": 12,
+    "require_benchmark_outperformance": false,
+    "holdout_fraction": 0.25,
+    "windows": 4
+  },
+  "oos": {
+    "bars": 70080,
+    "start": "2024-02-19 12:45:00+00:00",
+    "end": "2026-02-18 12:30:00+00:00"
+  },
+  "candidate": {
+    "label": "VOLATILE:fvg",
+    "combo": {
+      "regime_target": "volatile",
+      "signal_trigger": "fvg",
+      "signal_period": 10,
+      "signal_fast_period": 11,
+      "signal_slow_period": 48,
+      "signal_mult": 2.36,
+      "trailing_activation_atr": 3.92,
+      "trailing_step_atr": 0.24,
+      "hard_stop_loss_atr": 2.76,
+      "tp_atr_mult": 3.31,
+      "max_bars": 48,
+      "cooldown_bars": 5
+    },
+    "metrics": {
+      "sharpe": 3.3737059802622933,
+      "win_rate": 83.22550987227983,
+      "total_trades": 1212,
+      "total_pnl_pct": 66.9406030970697,
+      "max_drawdown": 9.126068704006753,
+      "profit_factor": 1.9769484473784624,
+      "composite_score": 0.533055
+    }
+  },
+  "promotion_gate": {
+    "promote": false,
+    "reason": "window_pass_rate=1.00, holdout=pass, regimes=1/2, sensitivity=0.08, benchmark_ok=True",
+    "window_pass_rate": 1.0,
+    "required_pass_rate": 0.6,
+    "required_regimes": 2,
+    "required_trades_mode": "scaled",
+    "required_trades_baseline": 1212,
+    "required_trades_ratio": 0.75,
+    "required_trades_floor": 10,
+    "required_sensitivity_pass_rate": 0.3,
+    "require_benchmark_outperformance": false,
+    "regime_summary": {
+      "covered": [
+        "ranging"
+      ],
+      "pass_rates": {
+        "ranging": 1.0
+      }
+    },
+    "sensitivity": {
+      "pass_rate": 0.0833,
+      "required_pass_rate": 0.3,
+      "pass": false,
+      "median_pnl": -22.833966984208093,
+      "min_pnl": -100.0,
+      "variants_tested": 12,
+      "variants": [
+        {
+          "label": "volatile:fvg",
+          "pass": true,
+          "reason": "pass",
+          "sharpe": 4.183837880967434,
+          "max_drawdown": 6.765828170152231,
+          "profit_factor": 1.7142121822608052,
+          "trades": 915,
+          "pnl": 160.35317808457017
+        },
+        {
+          "label": "trending:fvg",
+          "pass": false,
+          "reason": "dd>12.0",
+          "sharpe": 1.4466557450585324,
+          "max_drawdown": 25.83333968258732,
+          "profit_factor": 1.4160401751546752,
+          "trades": 502,
+          "pnl": 56.52243222728628
+        },
+        {
+          "label": "ranging:fvg",
+          "pass": false,
+          "reason": "dd>12.0",
+          "sharpe": 1.7827453009884169,
+          "max_drawdown": 24.28927258167263,
+          "profit_factor": 1.2753616158067949,
+          "trades": 1875,
+          "pnl": 123.35009964069728
+        },
+        {
+          "label": "any:fvg",
+          "pass": false,
+          "reason": "dd>12.0",
+          "sharpe": 3.6872754688224445,
+          "max_drawdown": 16.344254527734154,
+          "profit_factor": 1.3905994987845023,
+          "trades": 2902,
+          "pnl": 308.99386940834614
+        },
+        {
+          "label": "volatile:supertrend",
+          "pass": false,
+          "reason": "no_result",
+          "sharpe": null,
+          "max_drawdown": null,
+          "profit_factor": null,
+          "trades": 0,
+          "pnl": 0.0
+        },
+        {
+          "label": "volatile:ema_ribbon",
+          "pass": false,
+          "reason": "sharpe<1.2",
+          "sharpe": -1.5966393505999887,
+          "max_drawdown": 41.84200792971816,
+          "profit_factor": 0.7752216898557854,
+          "trades": 237,
+          "pnl": -39.715242122332164
+        },
+        {
+          "label": "volatile:hull_cross",
+          "pass": false,
+          "reason": "sharpe<1.2",
+          "sharpe": -2.3164998011098756,
+          "max_drawdown": 96.85819352624809,
+          "profit_factor": 0.8554718121405523,
+          "trades": 854,
+          "pnl": -94.98270143797004
+        },
+        {
+          "label": "volatile:keltner_breakout",
+          "pass": false,
+          "reason": "sharpe<1.2",
+          "sharpe": -1.0548293869944485,
+          "max_drawdown": 15.106078023200439,
+          "profit_factor": 0.6455309876540154,
+          "trades": 63,
+          "pnl": -14.862221517793023
+        },
+        {
+          "label": "volatile:cvd_divergence",
+          "pass": false,
+          "reason": "sharpe<1.2",
+          "sharpe": -3.9195769917445817,
+          "max_drawdown": 100.0,
+          "profit_factor": 0.7232926797581236,
+          "trades": 844,
+          "pnl": -100.0
+        },
+        {
+          "label": "volatile:rsi_div",
+          "pass": false,
+          "reason": "sharpe<1.2",
+          "sharpe": -2.2858499410978776,
+          "max_drawdown": 89.07339246477885,
+          "profit_factor": 0.7664899022986588,
+          "trades": 524,
+          "pnl": -87.50698069849709
+        },
+        {
+          "label": "volatile:bollinger_reversion",
+          "pass": false,
+          "reason": "sharpe<1.2",
+          "sharpe": -1.5185737535790742,
+          "max_drawdown": 36.29773828442627,
+          "profit_factor": 0.730223672180966,
+          "trades": 154,
+          "pnl": -30.80571245062316
+        },
+        {
+          "label": "volatile:vwap_dev",
+          "pass": false,
+          "reason": "sharpe<1.2",
+          "sharpe": -1.6101879164236694,
+          "max_drawdown": 51.78225532682998,
+          "profit_factor": 0.8595179894110101,
+          "trades": 393,
+          "pnl": -46.40950944124722
+        }
+      ]
+    },
+    "windows": [
+      {
+        "idx": 0,
+        "bars": 13140,
+        "required_trades": 170,
+        "regime": "ranging",
+        "pass": true,
+        "reason": "pass",
+        "sharpe": 7.035011824436778,
+        "max_drawdown": 6.765828170152231,
+        "profit_factor": 2.4327314754669094,
+        "trades": 232,
+        "pnl": 63.09141520864846,
+        "benchmark_pnl": 12.027893355238483,
+        "alpha_pnl": 51.06352185340998
+      },
+      {
+        "idx": 1,
+        "bars": 13140,
+        "required_trades": 170,
+        "regime": "ranging",
+        "pass": true,
+        "reason": "pass",
+        "sharpe": 3.523251682547838,
+        "max_drawdown": 8.03448901924894,
+        "profit_factor": 1.6752842744610805,
+        "trades": 215,
+        "pnl": 36.45290283864051,
+        "benchmark_pnl": 92.08022831774218,
+        "alpha_pnl": -55.62732547910167
+      },
+      {
+        "idx": 2,
+        "bars": 13140,
+        "required_trades": 170,
+        "regime": "ranging",
+        "pass": true,
+        "reason": "pass",
+        "sharpe": 2.3534983575234043,
+        "max_drawdown": 9.396250527869746,
+        "profit_factor": 1.3935959870193992,
+        "trades": 236,
+        "pnl": 21.807918503490463,
+        "benchmark_pnl": -50.28554994042482,
+        "alpha_pnl": 72.09346844391528
+      },
+      {
+        "idx": 3,
+        "bars": 13140,
+        "required_trades": 170,
+        "regime": "ranging",
+        "pass": true,
+        "reason": "pass",
+        "sharpe": 3.253813736404491,
+        "max_drawdown": 9.556094320969134,
+        "profit_factor": 1.574671430820971,
+        "trades": 224,
+        "pnl": 35.1041832534112,
+        "benchmark_pnl": 47.55117261954089,
+        "alpha_pnl": -12.446989366129692
+      }
+    ],
+    "holdout": {
+      "bars": 17520,
+      "required_trades": 227,
+      "regime": "trending",
+      "pass": true,
+      "reason": "pass",
+      "benchmark_ok": true,
+      "sharpe": 7.884752731287976,
+      "max_drawdown": 5.987362138853781,
+      "profit_factor": 2.5568433364439747,
+      "trades": 302,
+      "pnl": 107.40389074300798,
+      "benchmark_pnl": -53.59429405818263,
+      "alpha_pnl": 160.9981848011906
+    }
+  }
+}

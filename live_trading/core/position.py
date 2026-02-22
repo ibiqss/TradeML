@@ -3,6 +3,8 @@
 Position manager and trade history (persistent JSON-based trade log).
 """
 
+from __future__ import annotations
+
 import json
 from typing import Optional, List
 from pathlib import Path

@@ -10,6 +10,8 @@ Uses LightGBM walk-forward to answer:
 Output: analysis/indicator_analysis.json
 Usage:  python ml/indicator_analyzer.py --symbol SOL
 """
+from __future__ import annotations
+
 import sys
 import os
 import json

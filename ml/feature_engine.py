@@ -16,6 +16,8 @@ Sub-functions (independently testable):
   _lag_features            — 1-3 bar lags for key signals
 """
 
+from __future__ import annotations
+
 import numpy as np
 import pandas as pd
 

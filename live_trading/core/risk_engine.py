@@ -3,6 +3,8 @@
 Risk engine: position sizing, drawdown protection, daily limits.
 """
 
+from __future__ import annotations
+
 import json
 from typing import Optional
 from pathlib import Path

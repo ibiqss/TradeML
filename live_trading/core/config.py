@@ -3,6 +3,8 @@
 Bot configuration and logging setup.
 """
 
+from __future__ import annotations
+
 import json
 import logging
 from pathlib import Path
@@ -46,7 +48,7 @@ class BotConfig:
     symbol: str = "SOL/USDT"
     symbols: list = None  # Multi-pair list; defaults to [symbol] if None
     timeframe: str = "15m"
-    leverage: int = 5  # Reduced from 10 for safety
+    leverage: int = 10  # Matches GA combo optimization
     signal_reversal_exit: bool = True  # Exit on opposing signal
 
     # SL/TP (ATR Based)
@@ -58,7 +60,7 @@ class BotConfig:
     risk_per_trade: float = 0.02  # 2% per trade (safe default)
     daily_loss_limit: float = 0.05  # 5% max daily loss
     weekly_loss_limit: float = 0.10  # 10% max weekly loss
-    max_total_drawdown: float = 0.15  # 15% max ATH drawdown
+    max_total_drawdown: float = 0.10  # 10% max ATH drawdown (tighter for compound)
     min_notional: float = 5.0
     size_precision: int = 3
     profit_protection_pct: float = 0.09
@@ -86,7 +88,7 @@ class BotConfig:
     early_exit_loss_pct: float = 0.05  # 5% (fixed)
 
     # MAX_TIME and RETRACE Exit Rules — from optimizer + fixed
-    max_bars_in_trade: int = 9  # 9 bars (from optimizer)
+    max_bars_in_trade: int = 48  # Default matches GA combo (overridden by combo_max_bars)
     stale_timeout_bars: int = 5  # 5 bars (from optimizer)
     stale_min_profit: float = 0.01  # 1% (fixed param)
     retrace_trigger_pct: float = 0.03
@@ -95,7 +97,7 @@ class BotConfig:
     # Production Safety — v5.0
     max_spread_pct: float = 0.0005
     max_daily_trades: int = 50
-    cooldown_bars: int = 2
+    cooldown_bars: int = 5  # Matches GA combo cooldown
     max_funding_rate: float = 0.001
     dry_run: bool = True
 
@@ -115,7 +117,7 @@ class BotConfig:
     position_sync_interval: int = 15
 
     # Strategy routing
-    strategy_mode: str = "ml_rules"
+    strategy_mode: str = "indicator_combo"  # GA-discovered combo strategy
     strategy_rules_path: str = "analysis/strategy_active.json"
     strategy_require_active: bool = True
 
@@ -314,7 +316,7 @@ class BotConfig:
             cfg.dry_run = dry_run_override
 
         # Safety clamps for live compatibility
-        cfg.risk_per_trade = max(0.001, min(float(cfg.risk_per_trade), 0.05))
+        cfg.risk_per_trade = max(0.001, min(float(cfg.risk_per_trade), 0.10))
         cfg.weekly_loss_limit = max(0.01, min(float(cfg.weekly_loss_limit), 0.20))
         cfg.leverage = max(1, min(int(cfg.leverage), 20))
         cfg.poll_interval = max(3, int(cfg.poll_interval))

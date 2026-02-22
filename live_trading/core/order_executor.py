@@ -3,6 +3,8 @@
 Order executor: market, SL, TP orders with Binance + dry-run support.
 Includes fill verification and slippage logging.
 """
+from __future__ import annotations
+
 import time as _time
 from typing import Optional
 

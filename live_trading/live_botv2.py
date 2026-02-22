@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-PRODUCTION LIVE TRADING BOT v5.0 (GENETIC_V2 + Production Hardening)
-====================================================================
-ML-driven signal strategy for Binance Futures
+Live Trading Bot v5 — Entry point.
+==================================
+Indicator combo strategy for Binance Futures.
 
 Entry point only — all logic lives in core/ package.
 
@@ -11,6 +11,8 @@ Usage:
     python live_botv2.py --live    # REAL trading
     python live_botv2.py --risk 0.001 --leverage 5
 """
+
+from __future__ import annotations
 
 import asyncio
 import signal
@@ -34,7 +36,7 @@ async def main():
     # Parse CLI args
     import argparse
 
-    parser = argparse.ArgumentParser(description="Live Trading Bot v5.0")
+    parser = argparse.ArgumentParser(description="Live Trading Bot v5")
     parser.add_argument(
         "--live", action="store_true", help="Enable LIVE trading (real money)"
     )
@@ -46,7 +48,7 @@ async def main():
         "--strategy",
         type=str,
         default=None,
-        help="Strategy mode (ml_rules)",
+        help="Strategy mode (indicator_combo, ml_rules)",
     )
     parser.add_argument(
         "--ml-shadow",
@@ -64,22 +66,7 @@ async def main():
         default=None,
         help="Minimum ML confidence threshold (0.0-1.0)",
     )
-    parser.add_argument(
-        "--auto-discovery",
-        action="store_true",
-        help="Enable automatic ML strategy discovery",
-    )
-    parser.add_argument(
-        "--no-auto-discovery",
-        action="store_true",
-        help="Disable automatic ML strategy discovery",
-    )
-    parser.add_argument(
-        "--discovery-interval-min",
-        type=int,
-        default=None,
-        help="Auto-discovery interval in minutes",
-    )
+
     args, _ = parser.parse_known_args()
 
     live_mode = args.live or os.getenv("LIVE_MODE", "").lower() in ("true", "1", "yes")
@@ -98,25 +85,16 @@ async def main():
         config.ml_shadow_mode = False
     if args.ml_min_confidence is not None:
         config.ml_min_confidence = max(0.0, min(1.0, float(args.ml_min_confidence)))
-    if args.auto_discovery:
-        config.auto_strategy_discovery = True
-    if args.no_auto_discovery:
-        config.auto_strategy_discovery = False
-    if args.discovery_interval_min is not None:
-        config.discovery_interval_minutes = max(5, int(args.discovery_interval_min))
+
 
     mode_str = "LIVE" if not config.dry_run else "DRY-RUN"
     logger.info(f"")
     logger.info(f"{'=' * 50}")
     logger.info(
-        f"  BOT v5.0 | {mode_str} | Leverage: {config.leverage}x | Risk: {config.risk_per_trade * 100:.2f}%"
+        f"  BOT v5 | {mode_str} | Leverage: {config.leverage}x | Risk: {config.risk_per_trade * 100:.2f}%"
     )
     logger.info(
-        f"  Strategy: {config.strategy_mode} | ML Shadow: {'ON' if config.ml_shadow_mode else 'OFF'}"
-    )
-    logger.info(
-        f"  Auto Discovery: {'ON' if config.auto_strategy_discovery else 'OFF'} "
-        f"({config.discovery_interval_minutes}m)"
+        f"  Strategy: {config.strategy_mode}"
     )
     logger.info(f"{'=' * 50}")
     logger.info(f"")

@@ -130,18 +130,23 @@ class SignalEngine:
             logger.debug(f"Invalid strategy signal skipped: {primary_decision.signal}")
             return None
 
+        # Use combo-specific SL/TP if available, else fall back to config
+        meta = primary_decision.metadata or {}
+        sl_mult = float(meta.get("combo_sl_atr", self.config.sl_atr_mult))
+        tp_mult = float(meta.get("combo_tp_atr", self.config.tp_atr_mult))
+
         if signal == Signal.LONG:
-            sl = live_price - (atr * self.config.sl_atr_mult)
-            tp = live_price + (atr * self.config.tp_atr_mult)
+            sl = live_price - (atr * sl_mult)
+            tp = live_price + (atr * tp_mult)
             side_text = "LONG"
         else:
-            sl = live_price + (atr * self.config.sl_atr_mult)
-            tp = live_price - (atr * self.config.tp_atr_mult)
+            sl = live_price + (atr * sl_mult)
+            tp = live_price - (atr * tp_mult)
             side_text = "SHORT"
 
         logger.info(
             f"SIGNAL | {side_text} | price={live_price:.2f} | conf={primary_decision.confidence:.2f} "
-            f"| strategy={self.primary_strategy.name}"
+            f"| strategy={self.primary_strategy.name} | SL={sl_mult:.2f}ATR TP={tp_mult:.2f}ATR"
         )
 
         return TradeSetup(

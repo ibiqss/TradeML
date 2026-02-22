@@ -1,0 +1,26 @@
+{
+  "strategy_type": "indicator_combo",
+  "combo": {
+    "regime_target": "volatile",
+    "signal_trigger": "fvg",
+    "signal_period": 10,
+    "signal_fast_period": 11,
+    "signal_slow_period": 48,
+    "signal_mult": 2.36,
+    "trailing_activation_atr": 3.92,
+    "trailing_step_atr": 0.24,
+    "hard_stop_loss_atr": 2.76,
+    "tp_atr_mult": 3.31,
+    "max_bars": 48,
+    "cooldown_bars": 5
+  },
+  "source": "K-fold GA (4 windows)",
+  "metrics": {
+    "sharpe": 3.3737059802622933,
+    "win_rate": 83.22550987227983,
+    "total_trades": 0,
+    "total_pnl_pct": 0,
+    "max_drawdown": 9.126068704006753,
+    "profit_factor": 1.9769484473784624
+  }
+}

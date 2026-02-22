@@ -4,6 +4,8 @@ Exit engine: position monitoring, exit condition checks, PnL calculation.
 Uses immutable Position — all updates via dataclasses.replace().
 """
 
+from __future__ import annotations
+
 import asyncio
 
 from dataclasses import replace as _replace
@@ -235,9 +237,11 @@ class ExitEngine:
         self, pos: Position, curr_price: float, pnl_pct: float
     ) -> bool:
         """Exit if position open too long (max bars)."""
-        if pos.bars_in_trade >= self.config.max_bars_in_trade:
+        # Use combo override if available, else config default
+        max_bars = pos.combo_max_bars if pos.combo_max_bars is not None else self.config.max_bars_in_trade
+        if pos.bars_in_trade >= max_bars:
             logger.warning(
-                f"MAX_TIME EXIT | Bar {pos.bars_in_trade}/{self.config.max_bars_in_trade}"
+                f"MAX_TIME EXIT | Bar {pos.bars_in_trade}/{max_bars}"
             )
             close_side = "sell" if pos.side == "buy" else "buy"
             order = self.order_executor.place_market_order(close_side, pos.size)
@@ -406,11 +410,8 @@ class ExitEngine:
                 logger.error("Breakeven SL failed, keeping existing SL")
 
     def _check_trailing_stop(self, pos: Position, curr_price: float, pnl_pct: float):
-        """Update trailing stop when profitable. Uses entry ATR (backtest parity)."""
-        if (
-            not self.config.enable_trailing_stop
-            or pnl_pct <= self.config.trailing_start_pct
-        ):
+        """Update trailing stop when profitable. Uses combo ATR params for backtest parity."""
+        if not self.config.enable_trailing_stop:
             return
 
         # Use entry ATR for trail distance (matches backtest exactly)
@@ -423,16 +424,31 @@ class ExitEngine:
             atr_series = calc_atr(df["high"], df["low"], df["close"], 14)
             entry_atr = atr_series.iloc[-1]
 
-        # Dynamic trailing multiplier from config (backtest parity)
-        pnl_pct_100 = pnl_pct * 100  # Convert to percentage for threshold comparison
-        if pnl_pct_100 >= 5.0:
-            trail_mult = self.config.trail_mult_high
-        elif pnl_pct_100 >= 3.0:
-            trail_mult = self.config.trail_mult_mid
-        else:
-            trail_mult = self.config.trail_mult_low
+        # Combo-specific trailing (ATR-based, matches backtest)
+        if pos.combo_trail_activation is not None and pos.combo_trail_step is not None:
+            # ATR-based activation: activate when price moved > trail_activation * ATR
+            price_move = abs(curr_price - pos.entry_price)
+            activation_distance = entry_atr * pos.combo_trail_activation
 
-        trail_distance = entry_atr * trail_mult
+            if price_move < activation_distance:
+                return  # Not activated yet
+
+            # Trail distance = trail_step * ATR (single flat step, like backtest)
+            trail_distance = entry_atr * pos.combo_trail_step
+        else:
+            # Legacy config-based trailing (percentage activation + tiered mult)
+            if pnl_pct <= self.config.trailing_start_pct:
+                return
+
+            pnl_pct_100 = pnl_pct * 100
+            if pnl_pct_100 >= 5.0:
+                trail_mult = self.config.trail_mult_high
+            elif pnl_pct_100 >= 3.0:
+                trail_mult = self.config.trail_mult_mid
+            else:
+                trail_mult = self.config.trail_mult_low
+
+            trail_distance = entry_atr * trail_mult
 
         if pos.side == "buy":
             trailing_sl = curr_price - trail_distance

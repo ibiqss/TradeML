@@ -5,6 +5,8 @@ LiveTradingBot — main bot class (orchestrator).
 Delegates entry logic to EntryEngine and exit logic to ExitEngine.
 """
 
+from __future__ import annotations
+
 import asyncio
 from typing import Optional
 from pathlib import Path
@@ -24,23 +26,22 @@ from .entry_engine import EntryEngine
 from .exit_engine import ExitEngine
 from .metrics import MetricsExporter
 from .metrics_server import MetricsServer
-from .strategy_builder import StrategyRulesLoader
+
 from .symbol_context import SymbolContext, create_symbol_context
 
 
 class LiveTradingBot:
-    """
-    Production Live Trading Bot v5.0 (GENETIC_V2 + Production Hardening)
+    """Production Live Trading Bot v5.
 
     ARCHITECTURE:
     - Bot places entry order + SL/TP orders on Binance
     - Binance executes SL/TP when price hits
     - Bot monitors position status via API
-    - v5.0: Spread check, daily trade limit, cooldown, funding rate
+    - Production safety: Spread check, daily trade limit, cooldown, funding rate
 
-    Delegates to:
-    - EntryEngine: spread/funding checks, market order, SL/TP placement
-    - ExitEngine: exit condition checks, PnL calculation, trade recording
+    Strategy routing via SignalEngine → factory → IndicatorComboStrategy.
+    Combo parameters (SL/TP/trailing/max_bars) flow from strategy_active.json
+    through StrategyDecision.metadata into Position fields.
     """
 
     def __init__(
@@ -65,7 +66,7 @@ class LiveTradingBot:
         self.telegram: Optional[TelegramNotifier] = None
         self.entry_engine: Optional[EntryEngine] = None
         self.exit_engine: Optional[ExitEngine] = None
-        self.strategy_builder: Optional[StrategyRulesLoader] = None
+
 
         # State
         self.running = False
@@ -108,7 +109,8 @@ class LiveTradingBot:
         self.metrics = MetricsExporter()
 
         logger.info("\n" + "=" * 60)
-        logger.info("Live Trading Bot v5.0 (WAE Strategy + Production Hardening)")
+        mode_tag = "DRY-RUN" if self.config.dry_run else "LIVE"
+        logger.info(f"Live Trading Bot v5 [{mode_tag}]")
 
         # Auto-sync optimized parameters
         n_synced = BotConfig.load_optimized_params(self.config)
@@ -122,7 +124,9 @@ class LiveTradingBot:
         logger.info(f"   Symbol: {self.config.symbol}")
         logger.info(f"   Timeframe: {self.config.timeframe}")
         logger.info(f"   Leverage: {self.config.leverage}x")
-        logger.info(f"   Strategy Mode: {self.config.strategy_mode}")
+        logger.info(f"   Strategy: {self.config.strategy_mode}")
+        logger.info(f"   Risk/Trade: {self.config.risk_per_trade*100:.1f}%")
+        logger.info(f"   Max DD: {self.config.max_total_drawdown*100:.0f}%")
         logger.info(f"   WebSocket: {'ON' if self.config.use_websocket else 'OFF'}")
         logger.info("=" * 60)
 
@@ -240,8 +244,7 @@ class LiveTradingBot:
                 )
             self.contexts[sym] = ctx
 
-        self.strategy_builder = StrategyRulesLoader(self.config)
-        self.strategy_builder.load()
+
 
         # Start websocket + initial candle bootstrap for ALL symbols
         for sym, ctx in self.contexts.items():
@@ -556,42 +559,11 @@ class LiveTradingBot:
             stats=self.stats,
             risk_state=self.metrics.build_risk_dict(self.risk_engine),
             config_summary=self.metrics.build_config_dict(self.config),
-            strategy_state={
-                **(self.signal_engine.get_status() if self.signal_engine else {}),
-                "rules_loader": self.strategy_builder.get_status()
-                if self.strategy_builder
-                else {},
-            },
+            strategy_state=self.signal_engine.get_status() if self.signal_engine else {},
             data_state=self.data_fetcher.get_status() if self.data_fetcher else {},
         )
 
-    async def _refresh_market_data(self):
-        """Refresh candles with websocket-first + REST fallback."""
-        if self.data_fetcher is None:
-            return
 
-        now = datetime.utcnow()
-        ws_recent = self.data_fetcher.has_recent_ws_data(
-            max_age_seconds=max(
-                self.config.ws_stale_seconds, self.config.poll_interval * 3, 30
-            )
-        )
-        needs_rest = (
-            self.data_fetcher.candles is None
-            or not ws_recent
-            or (now - self._last_rest_refresh).total_seconds()
-            >= self.config.rest_refresh_seconds
-        )
-
-        if not needs_rest:
-            return
-
-        limit = max(200, int(self.config.candle_fetch_limit))
-        if self.data_fetcher.candles is None:
-            await asyncio.to_thread(self.data_fetcher.fetch_candles, limit)
-        else:
-            await asyncio.to_thread(self.data_fetcher.fetch_candles_incremental, limit)
-        self._last_rest_refresh = now
 
     # =========================================================================
     # MAIN LOOP
@@ -905,6 +877,11 @@ class LiveTradingBot:
                     "bars_in_trade": pos.bars_in_trade,
                     "highest_pnl": pos.highest_pnl,
                     "highest_price": pos.highest_price,
+                    # Combo overrides for exit engine parity
+                    "combo_trail_activation": pos.combo_trail_activation,
+                    "combo_trail_step": pos.combo_trail_step,
+                    "combo_max_bars": pos.combo_max_bars,
+                    "combo_cooldown": pos.combo_cooldown,
                 }
             self._POSITION_STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
             with open(self._POSITION_STATE_FILE, "w") as f:
@@ -941,6 +918,10 @@ class LiveTradingBot:
                     bars_in_trade=p.get("bars_in_trade", 0),
                     highest_pnl=p.get("highest_pnl", 0.0),
                     highest_price=p.get("highest_price", 0.0),
+                    combo_trail_activation=p.get("combo_trail_activation"),
+                    combo_trail_step=p.get("combo_trail_step"),
+                    combo_max_bars=p.get("combo_max_bars"),
+                    combo_cooldown=p.get("combo_cooldown"),
                 )
                 self.position_manager.position = pos
                 logger.info(
