@@ -460,18 +460,18 @@ class TestIndicatorDiscovererGate:
 
     def test_load_resume_seed_combos_from_progress_latest(self, tmp_path):
         combo_payload = {
-            "trend": "ema",
-            "momentum": "rsi",
-            "volatility": "wae",
-            "trend_period": 120,
-            "momentum_period": 14,
-            "momentum_threshold": 40.0,
-            "volatility_threshold": 20.0,
-            "use_volume": True,
-            "volume_mult": 1.6,
-            "sl_atr_mult": 2.2,
+            "regime_target": "trending",
+            "signal_trigger": "ema_ribbon",
+            "signal_period": 14,
+            "signal_fast_period": 8,
+            "signal_slow_period": 34,
+            "signal_mult": 3.0,
+            "trailing_activation_atr": 2.0,
+            "trailing_step_atr": 0.5,
+            "hard_stop_loss_atr": 2.2,
             "tp_atr_mult": 2.6,
             "max_bars": 21,
+            "cooldown_bars": 5,
         }
         progress_path = tmp_path / "latest.json"
         progress_path.write_text(
@@ -490,22 +490,22 @@ class TestIndicatorDiscovererGate:
         combos = discoverer._load_resume_seed_combos()
 
         assert len(combos) == 1
-        assert combos[0].trend == "ema"
+        assert combos[0].signal_trigger == "ema_ribbon"
 
     def test_load_resume_seed_combos_from_progress_jsonl_event(self, tmp_path):
         combo_payload = {
-            "trend": "sma_cross",
-            "momentum": "rsi",
-            "volatility": "adx",
-            "trend_period": 54,
-            "momentum_period": 9,
-            "momentum_threshold": 43.8,
-            "volatility_threshold": 27.8,
-            "use_volume": True,
-            "volume_mult": 2.85,
-            "sl_atr_mult": 3.32,
+            "regime_target": "volatile",
+            "signal_trigger": "supertrend",
+            "signal_period": 10,
+            "signal_fast_period": 9,
+            "signal_slow_period": 34,
+            "signal_mult": 2.5,
+            "trailing_activation_atr": 3.0,
+            "trailing_step_atr": 0.8,
+            "hard_stop_loss_atr": 3.32,
             "tp_atr_mult": 2.91,
             "max_bars": 29,
+            "cooldown_bars": 3,
         }
         progress_path = tmp_path / "run.jsonl"
         progress_path.write_text(
@@ -524,7 +524,7 @@ class TestIndicatorDiscovererGate:
         combos = discoverer._load_resume_seed_combos()
 
         assert len(combos) == 1
-        assert combos[0].trend == "sma_cross"
+        assert combos[0].signal_trigger == "supertrend"
 
     def test_checkpoint_roundtrip_loads_state(self, tmp_path):
         checkpoint = tmp_path / "checkpoint.json"

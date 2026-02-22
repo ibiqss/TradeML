@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TradeBOTU — Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+</head>
+<body>
+    <nav class="sidebar">
+        <div>
+            <div class="brand-title">TradeBOTU</div>
+            <div class="brand-sub">Quantitative Trading Analytics</div>
+        </div>
+        
+        <div class="nav-links">
+            <a href="/backtest" class="{% if active == 'backtest' %}active{% endif %}">
+                <i class="ph ph-chart-line-up" style="font-size: 1.2rem;"></i> Backtest
+            </a>
+            <a href="/" class="{% if active == 'live' %}active{% endif %}">
+                <i class="ph ph-broadcast" style="font-size: 1.2rem;"></i> Live Trading
+            </a>
+            <a href="/analysis" class="{% if active == 'analysis' %}active{% endif %}">
+                <i class="ph ph-microscope" style="font-size: 1.2rem;"></i> Analysis
+            </a>
+        </div>
+
+        <div class="sidebar-footer">
+            v6.0-web · Live Connection
+        </div>
+    </nav>
+
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

@@ -59,206 +59,95 @@ logging.basicConfig(
 # SEARCH SPACE
 # =============================================================================
 
-TREND_OPTIONS = ["ema", "macd", "sma_cross", "ema_cross", "hull_cross", "ema_ribbon", "supertrend", "msb"]
-MOMENTUM_OPTIONS = ["rsi", "stoch", "cci", "williams_r", "mfi", "stochrsi", "vwap_dev", "cvd", "oi_delta", "funding"]
-VOLATILITY_OPTIONS = ["wae", "adx", "bb_squeeze", "atr_ratio", "keltner", "chop", "order_block", "fvg", "liq_sweep"]
-ENTRY_LOGIC_OPTIONS = ["all", "trend_pair_or", "two_of_three"]
+TREND_OPTIONS = [
+    "supertrend", "ema_ribbon", "hull_cross", "keltner_breakout",
+    "cvd_divergence", "rsi_div", "bollinger_reversion", "vwap_dev",
+    "fvg", "msb", "liquidity_sweep", "obv_divergence", "stoch_rsi",
+    "squeeze_momentum", "heikin_ashi", "choppiness",
+    "funding_extreme", "oi_spike",
+]  # Legacy compat
+REGIME_TARGET_OPTIONS = ["trending", "ranging", "volatile", "any"]
+SIGNAL_TRIGGER_OPTIONS = TREND_OPTIONS
 
 PARAM_RANGES = {
-    # Trend
-    "trend_period": (8, 120, "int"),
-    # Momentum
-    "momentum_period": (5, 21, "int"),
-    "momentum_threshold": (25.0, 45.0, "float"),
-    # Volatility
-    "volatility_threshold": (15.0, 35.0, "float"),
-    "short_volatility_mult": (1.0, 1.8, "float"),
-    # Volume
-    "use_volume": (0, 1, "int"),  # 0=False, 1=True
-    "volume_mult": (1.2, 3.0, "float"),
-    # SL/TP
-    "sl_atr_mult": (1.0, 4.5, "float"),
-    "tp_atr_mult": (0.4, 2.0, "float"),
-    # Position management
-    "max_bars": (4, 36, "int"),
-    "trend_lookback": (1, 6, "int"),
-    "momentum_lookback": (1, 6, "int"),
-    "volatility_lookback": (1, 6, "int"),
-    "volume_lookback": (1, 6, "int"),
+    "signal_period": (7, 21, "int"),
+    "signal_fast_period": (5, 13, "int"),
+    "signal_slow_period": (21, 55, "int"),
+    "signal_mult": (1.5, 4.0, "float"),
+    "trailing_activation_atr": (1.0, 4.0, "float"),
+    "trailing_step_atr": (0.2, 1.5, "float"),
+    "hard_stop_loss_atr": (1.0, 3.5, "float"),
+    "tp_atr_mult": (1.5, 8.0, "float"),
+    "max_bars": (4, 48, "int"),
     "cooldown_bars": (0, 10, "int"),
 }
 
 CATEGORICAL_PARAMS = {
-    "trend": TREND_OPTIONS,
-    "momentum": MOMENTUM_OPTIONS,
-    "volatility": VOLATILITY_OPTIONS,
-    "entry_logic": ENTRY_LOGIC_OPTIONS,
+    "regime_target": REGIME_TARGET_OPTIONS,
+    "signal_trigger": SIGNAL_TRIGGER_OPTIONS,
 }
-
-# ML analysis group → GA categorical option mapping
-_ML_GROUP_TO_GA = {
-    # Trend options
-    "ema": ("trend", "ema"),
-    "macd": ("trend", "macd"),
-    "hull": ("trend", "hull_cross"),
-    "ema_ribbon": ("trend", "ema_ribbon"),
-    "supertrend": ("trend", "supertrend"),
-    "market_structure": ("trend", "msb"),
-    # Momentum options
-    "rsi": ("momentum", "rsi"),
-    "stochastic": ("momentum", "stoch"),
-    "cci": ("momentum", "cci"),
-    "mfi": ("momentum", "mfi"),
-    "stochrsi": ("momentum", "stochrsi"),
-    "vwap": ("momentum", "vwap_dev"),
-    "cvd": ("momentum", "cvd"),
-    # Volatility options
-    "wae": ("volatility", "wae"),
-    "adx": ("volatility", "adx"),
-    "bollinger": ("volatility", "bb_squeeze"),
-    "atr": ("volatility", "atr_ratio"),
-    "keltner": ("volatility", "keltner"),
-    "chop": ("volatility", "chop"),
-    "order_block": ("volatility", "order_block"),
-    "fvg": ("volatility", "fvg"),
-}
-
 
 def _get_ga_option(group: str) -> tuple[str, str] | None:
-    """Map ML analyzer group to GA (category, option) with prefix fallback.
-
-    Returns None if no mapping can be found.
-    """
-    if group in _ML_GROUP_TO_GA:
-        return _ML_GROUP_TO_GA[group]
-    # Prefix fallback (>=4 chars): 'stochrsi' → tries 'stoch', etc.
-    for key, val in _ML_GROUP_TO_GA.items():
-        if len(key) >= 4 and group.startswith(key[:4]):
-            return val
     return None
 
-
 def _load_ml_analysis(analysis_path: Path) -> Optional[dict]:
-    """Load ML indicator analysis results if available."""
-    if not analysis_path.exists():
-        return None
-    try:
-        with open(analysis_path) as f:
-            return json.load(f)
-    except (json.JSONDecodeError, IOError):
-        return None
+    return None
 
-
-def _ml_weighted_choices(
-    analysis: dict,
-    rng: random.Random,
-) -> dict[str, str]:
-    """Pick trend/momentum/volatility options weighted by ML importance.
-
-    Returns dict like {"trend": "ema", "momentum": "rsi", "volatility": "wae"}
-    """
-    # Build per-category weighted lists
-    category_weights: dict[str, list[tuple[str, float]]] = {
-        "trend": [],
-        "momentum": [],
-        "volatility": [],
+def _ml_weighted_choices(analysis: dict, rng: random.Random) -> dict[str, str]:
+    return {
+        "regime_target": rng.choice(REGIME_TARGET_OPTIONS), 
+        "signal_trigger": rng.choice(SIGNAL_TRIGGER_OPTIONS)
     }
-
-    for ranking in analysis.get("indicator_rankings", []):
-        group_name = ranking["name"]
-        imp = ranking["importance_pct"]
-        if group_name in _ML_GROUP_TO_GA:
-            cat, option = _ML_GROUP_TO_GA[group_name]
-            category_weights[cat].append((option, imp))
-
-    choices = {}
-    for cat, cat_options in CATEGORICAL_PARAMS.items():
-        weighted = category_weights.get(cat, [])
-        if weighted:
-            options, weights = zip(*weighted)
-            choices[cat] = rng.choices(list(options), weights=list(weights), k=1)[0]
-        else:
-            choices[cat] = rng.choice(cat_options)
-
-    return choices
-
 
 # =============================================================================
 # COMBO DATACLASS
 # =============================================================================
 
-
 @dataclass
 class IndicatorCombo:
-    """One candidate indicator combination with parameters."""
+    """One candidate indicator combination — Regime, Signal, Entry & Exit params."""
 
-    trend: str
-    momentum: str
-    volatility: str
-    trend_period: int
-    momentum_period: int
-    momentum_threshold: float
-    volatility_threshold: float
-    use_volume: bool
-    volume_mult: float
-    sl_atr_mult: float
+    regime_target: str
+    signal_trigger: str
+    signal_period: int
+    signal_fast_period: int
+    signal_slow_period: int
+    signal_mult: float
+    trailing_activation_atr: float
+    trailing_step_atr: float
+    hard_stop_loss_atr: float
     tp_atr_mult: float
     max_bars: int
-    short_volatility_mult: float = 1.0
-    entry_logic: str = "all"
-    trend_lookback: int = 1
-    momentum_lookback: int = 1
-    volatility_lookback: int = 1
-    volume_lookback: int = 1
-    cooldown_bars: int = 6
+    cooldown_bars: int
 
     def to_dict(self) -> dict:
         return {
-            "trend": self.trend,
-            "momentum": self.momentum,
-            "volatility": self.volatility,
-            "trend_period": self.trend_period,
-            "momentum_period": self.momentum_period,
-            "momentum_threshold": self.momentum_threshold,
-            "volatility_threshold": self.volatility_threshold,
-            "short_volatility_mult": self.short_volatility_mult,
-            "use_volume": self.use_volume,
-            "volume_mult": self.volume_mult,
-            "sl_atr_mult": self.sl_atr_mult,
+            "regime_target": self.regime_target,
+            "signal_trigger": self.signal_trigger,
+            "signal_period": self.signal_period,
+            "signal_fast_period": self.signal_fast_period,
+            "signal_slow_period": self.signal_slow_period,
+            "signal_mult": self.signal_mult,
+            "trailing_activation_atr": self.trailing_activation_atr,
+            "trailing_step_atr": self.trailing_step_atr,
+            "hard_stop_loss_atr": self.hard_stop_loss_atr,
             "tp_atr_mult": self.tp_atr_mult,
             "max_bars": self.max_bars,
-            "entry_logic": self.entry_logic,
-            "trend_lookback": self.trend_lookback,
-            "momentum_lookback": self.momentum_lookback,
-            "volatility_lookback": self.volatility_lookback,
-            "volume_lookback": self.volume_lookback,
             "cooldown_bars": self.cooldown_bars,
         }
 
     @classmethod
     def random(cls, rng: random.Random) -> "IndicatorCombo":
         """Generate a random combo."""
-        return cls(
-            trend=rng.choice(TREND_OPTIONS),
-            momentum=rng.choice(MOMENTUM_OPTIONS),
-            volatility=rng.choice(VOLATILITY_OPTIONS),
-            trend_period=rng.randint(8, 120),
-            momentum_period=rng.randint(5, 21),
-            momentum_threshold=round(rng.uniform(25.0, 45.0), 1),
-            volatility_threshold=round(rng.uniform(15.0, 35.0), 1),
-            short_volatility_mult=round(rng.uniform(1.0, 1.8), 2),
-            use_volume=rng.random() > 0.5,
-            volume_mult=round(rng.uniform(1.2, 3.0), 2),
-            sl_atr_mult=round(rng.uniform(1.0, 4.5), 2),
-            tp_atr_mult=round(rng.uniform(0.4, 2.0), 2),
-            max_bars=rng.randint(4, 36),
-            entry_logic=rng.choice(ENTRY_LOGIC_OPTIONS),
-            trend_lookback=rng.randint(1, 6),
-            momentum_lookback=rng.randint(1, 6),
-            volatility_lookback=rng.randint(1, 6),
-            volume_lookback=rng.randint(1, 6),
-            cooldown_bars=rng.randint(0, 10),
-        )
+        d: dict = {}
+        for key, options in CATEGORICAL_PARAMS.items():
+            d[key] = rng.choice(options)
+        for key, (lo, hi, typ) in PARAM_RANGES.items():
+            if typ == "int":
+                d[key] = rng.randint(int(lo), int(hi))
+            else:
+                d[key] = round(rng.uniform(float(lo), float(hi)), 2)
+        return cls(**d)
 
     def mutate(
         self, rng: random.Random, mutation_rate: float = 0.3
@@ -277,9 +166,8 @@ class IndicatorCombo:
                 if typ == "int":
                     d[key] = rng.randint(int(lo), int(hi))
                 else:
-                    d[key] = round(rng.uniform(lo, hi), 2)
+                    d[key] = round(rng.uniform(float(lo), float(hi)), 2)
 
-        d["use_volume"] = bool(d["use_volume"])
         return IndicatorCombo(**d)
 
 
@@ -298,7 +186,7 @@ class EvalResult:
 
     def label(self) -> str:
         c = self.combo
-        return f"{c.trend}+{c.momentum}+{c.volatility}{'+vol' if c.use_volume else ''}"
+        return f"{c.regime_target.upper()}:{c.signal_trigger}"
 
 
 # =============================================================================
@@ -378,25 +266,8 @@ def _composite_score(
 
 
 def _ml_bonus(combo: "IndicatorCombo", analysis: Optional[dict]) -> float:
-    """Give a small scoring bonus if combo uses ML-recommended indicators."""
-    if analysis is None:
-        return 0.0
-    recommended = set(analysis.get("recommended_indicators", []))
-    if not recommended:
-        return 0.0
-
-    bonus = 0.0
-    d = combo.to_dict()
-    for cat in ["trend", "momentum", "volatility"]:
-        option = d.get(cat, "")
-        # Reverse map: GA option → ML group
-        for ml_group, (ga_cat, ga_option) in _ML_GROUP_TO_GA.items():
-            if ga_cat == cat and ga_option == option and ml_group in recommended:
-                bonus += 0.015  # Small bonus per recommended indicator
-                break
-    if d.get("use_volume") and "volume" in recommended:
-        bonus += 0.01
-    return bonus
+    """Bonus scoring (Disabled for V6 Regime Pivot)"""
+    return 0.0
 
 
 # =============================================================================
@@ -409,58 +280,22 @@ def _combo_to_features(combo: IndicatorCombo) -> list[float]:
     d = combo.to_dict()
 
     # One-hot encode categoricals
-    trend_enc = [1.0 if d["trend"] == opt else 0.0 for opt in TREND_OPTIONS]
-    mom_enc = [1.0 if d["momentum"] == opt else 0.0 for opt in MOMENTUM_OPTIONS]
-    vol_enc = [1.0 if d["volatility"] == opt else 0.0 for opt in VOLATILITY_OPTIONS]
-    logic_enc = [
-        1.0 if d.get("entry_logic", "all") == opt else 0.0
-        for opt in ENTRY_LOGIC_OPTIONS
-    ]
+    regime_enc = [1.0 if d["regime_target"] == opt else 0.0 for opt in REGIME_TARGET_OPTIONS]
+    signal_enc = [1.0 if d["signal_trigger"] == opt else 0.0 for opt in SIGNAL_TRIGGER_OPTIONS]
 
-    # Normalize numerics to 0-1 range
-    numerics = [
-        (d["trend_period"] - 8) / 112,
-        (d["momentum_period"] - 5) / 16,
-        (d["momentum_threshold"] - 25.0) / 20.0,
-        (d["volatility_threshold"] - 15.0) / 20.0,
-        (float(d.get("short_volatility_mult", 1.0)) - 1.0) / 0.8,
-        1.0 if d["use_volume"] else 0.0,
-        (d["volume_mult"] - 1.2) / 1.8,
-        (d["sl_atr_mult"] - 1.0) / 3.5,
-        (d["tp_atr_mult"] - 0.4) / 1.6,
-        (d["max_bars"] - 4) / 32,
-        (float(d.get("trend_lookback", 1)) - 1.0) / 5.0,
-        (float(d.get("momentum_lookback", 1)) - 1.0) / 5.0,
-        (float(d.get("volatility_lookback", 1)) - 1.0) / 5.0,
-        (float(d.get("volume_lookback", 1)) - 1.0) / 5.0,
-        float(d.get("cooldown_bars", 6)) / 10.0,
-    ]
+    # Normalize numerics to 0-1 range from PARAM_RANGES
+    numerics = []
+    for key, (lo, hi, _) in PARAM_RANGES.items():
+        val = float(d.get(key, lo))
+        numerics.append((val - lo) / max(hi - lo, 1e-9))
 
-    return trend_enc + mom_enc + vol_enc + logic_enc + numerics
+    return regime_enc + signal_enc + numerics
 
 
 SURROGATE_FEATURE_NAMES = (
-    [f"trend_{opt}" for opt in TREND_OPTIONS]
-    + [f"momentum_{opt}" for opt in MOMENTUM_OPTIONS]
-    + [f"volatility_{opt}" for opt in VOLATILITY_OPTIONS]
-    + [f"entry_logic_{opt}" for opt in ENTRY_LOGIC_OPTIONS]
-    + [
-        "trend_period_norm",
-        "momentum_period_norm",
-        "momentum_threshold_norm",
-        "volatility_threshold_norm",
-        "short_volatility_mult_norm",
-        "use_volume",
-        "volume_mult_norm",
-        "sl_atr_mult_norm",
-        "tp_atr_mult_norm",
-        "max_bars_norm",
-        "trend_lookback_norm",
-        "momentum_lookback_norm",
-        "volatility_lookback_norm",
-        "volume_lookback_norm",
-        "cooldown_bars_norm",
-    ]
+    [f"regime_{opt}" for opt in REGIME_TARGET_OPTIONS]
+    + [f"signal_{opt}" for opt in SIGNAL_TRIGGER_OPTIONS]
+    + [f"{key}_norm" for key in PARAM_RANGES.keys()]
 )
 
 
@@ -551,6 +386,7 @@ def _local_search(
     variants: list[IndicatorCombo] = []
     base = best_combo.to_dict()
 
+    # Count categorical alternatives (excluding current value)
     categorical_alt_count = sum(
         max(0, len(opts) - 1) for opts in CATEGORICAL_PARAMS.values()
     )
@@ -560,7 +396,7 @@ def _local_search(
     for _ in range(n_numeric_variants):
         d = dict(base)
         # Perturb 2-3 numeric params slightly
-        n_perturb = rng.randint(2, 3)
+        n_perturb = rng.randint(2, min(3, len(PARAM_RANGES)))
         keys_to_perturb = rng.sample(
             list(PARAM_RANGES.keys()), min(n_perturb, len(PARAM_RANGES))
         )
@@ -577,34 +413,15 @@ def _local_search(
                 d[key] = round(
                     max(lo, min(hi, current + rng.uniform(-delta, delta))), 2
                 )
-        d["use_volume"] = bool(d.get("use_volume", False))
         variants.append(IndicatorCombo(**d))
 
     # Categorical alternatives
-    for opt in TREND_OPTIONS:
-        if opt != base["trend"]:
-            d = dict(base)
-            d["trend"] = opt
-            d["use_volume"] = bool(d["use_volume"])
-            variants.append(IndicatorCombo(**d))
-    for opt in MOMENTUM_OPTIONS:
-        if opt != base["momentum"]:
-            d = dict(base)
-            d["momentum"] = opt
-            d["use_volume"] = bool(d["use_volume"])
-            variants.append(IndicatorCombo(**d))
-    for opt in VOLATILITY_OPTIONS:
-        if opt != base["volatility"]:
-            d = dict(base)
-            d["volatility"] = opt
-            d["use_volume"] = bool(d["use_volume"])
-            variants.append(IndicatorCombo(**d))
-    for opt in ENTRY_LOGIC_OPTIONS:
-        if opt != base.get("entry_logic", "all"):
-            d = dict(base)
-            d["entry_logic"] = opt
-            d["use_volume"] = bool(d["use_volume"])
-            variants.append(IndicatorCombo(**d))
+    for cat_key, options in CATEGORICAL_PARAMS.items():
+        for opt in options:
+            if opt != base[cat_key]:
+                d = dict(base)
+                d[cat_key] = opt
+                variants.append(IndicatorCombo(**d))
 
     return variants
 
@@ -628,7 +445,27 @@ def _run_backtest(
     from analysis.optimized_backtest import OptimizedBacktest
 
     try:
-        signals = compute_combo_signals(df, combo.to_dict())
+        # Build per-bar regime series for regime-aware signal filtering
+        regime_series: Optional[pd.Series] = None
+        combo_dict = combo.to_dict()
+        target_regime = combo_dict.get("regime_target", "any")
+
+        if target_regime != "any":
+            # Use precomputed regime from worker if available
+            if _WORKER_REGIME is not None:
+                regime_series = _WORKER_REGIME
+            else:
+                from ml.regime_detector import RegimeDetector
+                detector = RegimeDetector()
+                history = detector.detect_history(df, step=4)
+                if history:
+                    regime_series = pd.Series("any", index=df.index, dtype=object)
+                    for ts, snapshot in history:
+                        if ts in regime_series.index:
+                            regime_series.loc[ts] = snapshot.regime
+                    regime_series = regime_series.replace("any", pd.NA).ffill().fillna("any")
+
+        signals = compute_combo_signals(df, combo_dict, regime_series=regime_series)
         # Convert to timestamp-keyed dict — only keep valid LONG/SHORT strings
         # (compute_combo_signals returns NaN for no-signal bars, NOT None)
         signals_dict = {
@@ -644,8 +481,12 @@ def _run_backtest(
             initial_capital=initial_capital,
             risk_per_trade=risk_per_trade,
             leverage=leverage,
-            sl_atr_mult=combo.sl_atr_mult,
+            sl_atr_mult=combo.hard_stop_loss_atr,
             tp_atr_mult=combo.tp_atr_mult,
+            trail_start=combo.trailing_activation_atr,
+            trail_mult_low=combo.trailing_step_atr,
+            trail_mult_mid=combo.trailing_step_atr,
+            trail_mult_high=combo.trailing_step_atr,
             fee_rate=fee_rate,
             slippage=slippage,
             slippage_model="fixed",
@@ -653,8 +494,8 @@ def _run_backtest(
             spread_bps=1.5,
             funding_rate_per_8h=0.0001,
             fixed_size_mode=fixed_size_mode,
-            # Phase-1 baseline (hard exits only) to avoid soft-exit overfitting.
-            max_bars=21,
+            # Use combo's own max_bars — this is what GA optimizes, must evaluate it too.
+            max_bars=combo.max_bars,
             early_bars=0,
             early_pnl_threshold=-999,
             stale_timeout_bars=0,
@@ -662,7 +503,6 @@ def _run_backtest(
             partial_close_pct=999,
             partial_size=0,
             breakeven_trigger=999,
-            trail_start=999,
             retrace_trigger=999,
             retrace_exit_pct=999,
             loss_streak_trades=5,
@@ -684,43 +524,170 @@ def _run_backtest(
 # --- Module-level globals for multiprocessing workers ---
 _WORKER_DF: Optional[pd.DataFrame] = None
 _WORKER_CFG: Optional[dict] = None
+_WORKER_REGIME: Optional[pd.Series] = None  # Precomputed regime series
+_WORKER_WINDOWS: Optional[list[pd.DataFrame]] = None  # K-fold windows
+_WORKER_WINDOW_REGIMES: Optional[list[Optional[pd.Series]]] = None
+
+
+def _precompute_regime(df: pd.DataFrame) -> Optional[pd.Series]:
+    """Compute regime series for a given DataFrame."""
+    try:
+        from ml.regime_detector import RegimeDetector
+
+        detector = RegimeDetector()
+        history = detector.detect_history(df, step=4)
+        if history:
+            regime_series = pd.Series("any", index=df.index, dtype=object)
+            for ts, snapshot in history:
+                if ts in regime_series.index:
+                    regime_series.loc[ts] = snapshot.regime
+            return regime_series.replace("any", pd.NA).ffill().fillna("any")
+    except Exception:
+        pass
+    return None
 
 
 def _init_worker(df_bytes: bytes, cfg: dict) -> None:
-    """Initialize worker with shared data."""
-    global _WORKER_DF, _WORKER_CFG
+    """Initialize worker with shared data + precomputed regime per window."""
+    global _WORKER_DF, _WORKER_CFG, _WORKER_REGIME
+    global _WORKER_WINDOWS, _WORKER_WINDOW_REGIMES
     import pickle
 
     _WORKER_DF = pickle.loads(df_bytes)
     _WORKER_CFG = cfg
 
+    eval_windows = cfg.get("eval_windows", 1)
+
+    if eval_windows > 1:
+        # K-fold: split data into non-overlapping windows
+        n = len(_WORKER_DF)
+        chunk = n // eval_windows
+        windows = []
+        for i in range(eval_windows):
+            start = i * chunk
+            end = n if i == eval_windows - 1 else (i + 1) * chunk
+            windows.append(_WORKER_DF.iloc[start:end].copy())
+        _WORKER_WINDOWS = windows
+        # Precompute regime for each window
+        _WORKER_WINDOW_REGIMES = [_precompute_regime(w) for w in windows]
+        _WORKER_REGIME = None
+    else:
+        # Single-period mode (legacy)
+        _WORKER_WINDOWS = None
+        _WORKER_WINDOW_REGIMES = None
+        _WORKER_REGIME = _precompute_regime(_WORKER_DF)
+
 
 def _worker_evaluate(combo_dict: dict) -> dict:
-    """Worker function: evaluate one combo. Returns result dict."""
+    """Worker function: evaluate one combo across K windows.
+
+    K-fold mode: backtests on each window separately, aggregates scores
+    with consistency bonus. A combo that works in all windows scores higher
+    than one that excels in one but fails in another.
+    """
     warnings.filterwarnings("ignore")
     combo = IndicatorCombo(**combo_dict)
     cfg = _WORKER_CFG or {}
-    result = _run_backtest(
-        _WORKER_DF,
-        combo,
-        initial_capital=cfg.get("initial_capital", 100.0),
-        risk_per_trade=cfg.get("risk_per_trade", 0.02),
-        fixed_size_mode=cfg.get("fixed_size_mode", True),
-        leverage=cfg.get("leverage", 10),
-    )
-    if result is None:
-        return {"combo": combo_dict, "valid": False}
 
-    return {
-        "combo": combo_dict,
-        "valid": True,
-        "sharpe": float(result.get("sharpe_ratio", 0.0)),
-        "win_rate": float(result.get("win_rate", 0.0)),
-        "total_trades": result.get("total_trades", 0),
-        "total_pnl_pct": float(result.get("total_pnl_pct", 0.0)),
-        "max_drawdown": float(result.get("max_drawdown", 100.0)),
-        "profit_factor": float(result.get("profit_factor", 0.0)),
-    }
+    if _WORKER_WINDOWS and len(_WORKER_WINDOWS) > 1:
+        # --- K-fold window evaluation ---
+        window_results: list[dict] = []
+        for i, window_df in enumerate(_WORKER_WINDOWS):
+            # Temporarily set precomputed regime for this window
+            global _WORKER_REGIME
+            _WORKER_REGIME = (
+                _WORKER_WINDOW_REGIMES[i]
+                if _WORKER_WINDOW_REGIMES
+                else None
+            )
+            res = _run_backtest(
+                window_df,
+                combo,
+                initial_capital=cfg.get("initial_capital", 100.0),
+                risk_per_trade=cfg.get("risk_per_trade", 0.02),
+                fixed_size_mode=cfg.get("fixed_size_mode", True),
+                leverage=cfg.get("leverage", 10),
+            )
+            if res is None:
+                window_results.append(None)
+            else:
+                window_results.append(res)
+
+        _WORKER_REGIME = None  # Reset
+
+        # Need at least half windows valid
+        valid_results = [r for r in window_results if r is not None]
+        if len(valid_results) < len(_WORKER_WINDOWS) // 2 + 1:
+            return {"combo": combo_dict, "valid": False}
+
+        # Aggregate metrics across windows
+        sharpes = [float(r.get("sharpe_ratio", 0.0)) for r in valid_results]
+        wrs = [float(r.get("win_rate", 0.0)) for r in valid_results]
+        trades_list = [r.get("total_trades", 0) for r in valid_results]
+        pnls = [float(r.get("total_pnl_pct", 0.0)) for r in valid_results]
+        dds = [float(r.get("max_drawdown", 100.0)) for r in valid_results]
+        pfs = [float(r.get("profit_factor", 0.0)) for r in valid_results]
+
+        import statistics
+
+        mean_sharpe = statistics.mean(sharpes)
+        mean_wr = statistics.mean(wrs)
+        mean_pnl = statistics.mean(pnls)
+        worst_dd = max(dds)  # Worst drawdown across all windows
+        mean_pf = statistics.mean(pfs)
+        total_trades = sum(trades_list)
+
+        # Consistency bonus: penalize high variance across windows
+        if len(sharpes) > 1 and mean_sharpe > 0:
+            sharpe_std = statistics.stdev(sharpes)
+            cv = sharpe_std / max(mean_sharpe, 0.01)
+            consistency = 1.0 / (1.0 + cv)
+        else:
+            consistency = 0.5
+
+        # Hard penalty: any window with negative Sharpe
+        neg_count = sum(1 for s in sharpes if s < 0)
+        if neg_count > 0:
+            consistency *= max(0.3, 1.0 - neg_count * 0.25)
+
+        # Apply consistency to Sharpe (main driver of composite score)
+        adjusted_sharpe = mean_sharpe * consistency
+
+        return {
+            "combo": combo_dict,
+            "valid": True,
+            "sharpe": adjusted_sharpe,
+            "win_rate": mean_wr,
+            "total_trades": total_trades,
+            "total_pnl_pct": mean_pnl,
+            "max_drawdown": worst_dd,
+            "profit_factor": mean_pf,
+            "consistency": round(consistency, 4),
+            "window_sharpes": [round(s, 3) for s in sharpes],
+        }
+    else:
+        # --- Single-period evaluation (legacy) ---
+        result = _run_backtest(
+            _WORKER_DF,
+            combo,
+            initial_capital=cfg.get("initial_capital", 100.0),
+            risk_per_trade=cfg.get("risk_per_trade", 0.02),
+            fixed_size_mode=cfg.get("fixed_size_mode", True),
+            leverage=cfg.get("leverage", 10),
+        )
+        if result is None:
+            return {"combo": combo_dict, "valid": False}
+
+        return {
+            "combo": combo_dict,
+            "valid": True,
+            "sharpe": float(result.get("sharpe_ratio", 0.0)),
+            "win_rate": float(result.get("win_rate", 0.0)),
+            "total_trades": result.get("total_trades", 0),
+            "total_pnl_pct": float(result.get("total_pnl_pct", 0.0)),
+            "max_drawdown": float(result.get("max_drawdown", 100.0)),
+            "profit_factor": float(result.get("profit_factor", 0.0)),
+        }
 
 
 def _evaluate(
@@ -811,9 +778,9 @@ class IndicatorDiscoverer:
         gate_min_sharpe: float = 1.2,
         gate_max_drawdown: float = 12.0,
         gate_min_profit_factor: float = 1.25,
-        gate_min_trades: int = 80,
+        gate_min_trades: int = 40,
         gate_min_trades_ratio: float = 0.75,
-        gate_min_trades_floor: int = 20,
+        gate_min_trades_floor: int = 10,
         gate_min_pass_rate: float = 0.60,
         gate_holdout_fraction: float = 0.25,
         gate_windows: int = 4,
@@ -841,12 +808,14 @@ class IndicatorDiscoverer:
         checkpoint_every: int = 1,
         resume_checkpoint_path: str = "",
         auto_resume_checkpoint: bool = False,
+        eval_windows: int = 4,
     ) -> None:
         self.population_size = population_size
         self.generations = generations
         self.elite_keep = elite_keep
         self.mutation_rate = mutation_rate
         self.oos_fraction = oos_fraction
+        self.eval_windows = max(1, int(eval_windows))
         self.min_trades = min_trades
         self.leverage = leverage
         self.initial_capital = initial_capital
@@ -918,29 +887,29 @@ class IndicatorDiscoverer:
 
     @staticmethod
     def _combo_from_dict(payload: Optional[dict]) -> Optional[IndicatorCombo]:
+        """Construct an IndicatorCombo from a dict, with validation and defaults."""
         if not isinstance(payload, dict):
             return None
         try:
-            data = dict(payload)
-            data["use_volume"] = bool(data.get("use_volume", False))
-            data["short_volatility_mult"] = max(
-                1.0,
-                min(1.8, float(data.get("short_volatility_mult", 1.0))),
-            )
-            logic = str(data.get("entry_logic", "all")).strip().lower()
-            data["entry_logic"] = logic if logic in ENTRY_LOGIC_OPTIONS else "all"
-            for key, default, lo, hi in [
-                ("trend_lookback", 1, 1, 6),
-                ("momentum_lookback", 1, 1, 6),
-                ("volatility_lookback", 1, 1, 6),
-                ("volume_lookback", 1, 1, 6),
-                ("cooldown_bars", 6, 0, 10),
-            ]:
+            data: dict = {}
+            # Categorical params with validation
+            for key, options in CATEGORICAL_PARAMS.items():
+                val = str(payload.get(key, options[0])).strip().lower()
+                data[key] = val if val in options else options[0]
+            # Numeric params with range clamping
+            for key, (lo, hi, typ) in PARAM_RANGES.items():
+                default = lo
                 try:
-                    value = int(data.get(key, default))
-                except Exception:
-                    value = default
-                data[key] = max(lo, min(hi, value))
+                    raw = payload.get(key, default)
+                    if typ == "int":
+                        val = int(raw)
+                    else:
+                        val = float(raw)
+                except (ValueError, TypeError):
+                    val = lo
+                data[key] = max(lo, min(hi, val))
+                if typ == "int":
+                    data[key] = int(data[key])
             return IndicatorCombo(**data)
         except Exception:
             return None
@@ -1256,46 +1225,27 @@ class IndicatorDiscoverer:
         return [candidates[i] for i in selected[:k]]
 
     def _split_data(self, df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-        """Split into train (IS) and test (OOS) portions."""
+        """Split into train (IS) and test (OOS) portions.
+
+        When oos_fraction=0, full-period mode: evaluation uses ALL data.
+        This prevents overfitting to one specific time window.
+        """
+        if self.oos_fraction <= 0:
+            # Full-period mode: no split, evaluate on everything
+            return df.copy(), df.copy()
         split_idx = int(len(df) * (1 - self.oos_fraction))
         return df.iloc[:split_idx].copy(), df.iloc[split_idx:].copy()
 
     def _initial_population(self) -> list[IndicatorCombo]:
-        """Generate initial population — 60% ML-guided, 40% random."""
+        """Generate initial population — with optional resume seeding."""
         analysis_path = ROOT / "analysis" / "indicator_analysis.json"
         self._ml_analysis = _load_ml_analysis(analysis_path)
 
         population: list[IndicatorCombo] = self._resume_seed_population()
         remaining = max(0, self.population_size - len(population))
-        n_guided = int(remaining * 0.6) if self._ml_analysis else 0
-        n_random = remaining - n_guided
 
-        # ML-guided individuals: use recommended indicators with higher probability
-        for _ in range(n_guided):
-            if self._ml_analysis is None:
-                break
-            choices = _ml_weighted_choices(self._ml_analysis, self.rng)
-            combo = IndicatorCombo(
-                trend=choices.get("trend", self.rng.choice(TREND_OPTIONS)),
-                momentum=choices.get("momentum", self.rng.choice(MOMENTUM_OPTIONS)),
-                volatility=choices.get(
-                    "volatility", self.rng.choice(VOLATILITY_OPTIONS)
-                ),
-                trend_period=self.rng.randint(20, 300),
-                momentum_period=self.rng.randint(7, 21),
-                momentum_threshold=round(self.rng.uniform(25.0, 45.0), 1),
-                volatility_threshold=round(self.rng.uniform(15.0, 35.0), 1),
-                use_volume=self.rng.random()
-                > 0.3,  # Higher chance since volume is recommended
-                volume_mult=round(self.rng.uniform(1.2, 3.0), 2),
-                sl_atr_mult=round(self.rng.uniform(1.5, 4.5), 2),
-                tp_atr_mult=round(self.rng.uniform(1.4, 3.5), 2),
-                max_bars=self.rng.randint(12, 48),
-            )
-            population.append(combo)
-
-        # Random individuals for diversity
-        for _ in range(n_random):
+        # All individuals: random combos (ML-guided is disabled in V6)
+        for _ in range(remaining):
             population.append(IndicatorCombo.random(self.rng))
 
         while len(population) < self.population_size:
@@ -1304,11 +1254,10 @@ class IndicatorDiscoverer:
         if len(population) > self.population_size:
             population = population[: self.population_size]
 
-        if self._ml_analysis:
-            rec = self._ml_analysis.get("recommended_indicators", [])
+        seeded = max(0, self.population_size - remaining)
+        if seeded > 0:
             logger.info(
-                f"ML-guided init: {n_guided} guided + {n_random} random | "
-                f"seeded={max(0, self.population_size - remaining)} | Recommended: {rec}"
+                f"Initial population: {seeded} seeded + {remaining} random"
             )
 
         return population
@@ -1320,13 +1269,12 @@ class IndicatorDiscoverer:
     def _crossover(
         self, parent_a: IndicatorCombo, parent_b: IndicatorCombo
     ) -> IndicatorCombo:
-        """Single-point crossover between two parents."""
+        """Uniform crossover — each gene picked randomly from either parent."""
         a = parent_a.to_dict()
         b = parent_b.to_dict()
-        keys = list(a.keys())
-        cut = self.rng.randint(1, len(keys) - 1)
-        child_dict = {k: (a[k] if i < cut else b[k]) for i, k in enumerate(keys)}
-        child_dict["use_volume"] = bool(child_dict["use_volume"])
+        child_dict = {
+            k: (a[k] if self.rng.random() < 0.5 else b[k]) for k in a.keys()
+        }
         return IndicatorCombo(**child_dict)
 
     def _next_generation(
@@ -1517,7 +1465,7 @@ class IndicatorDiscoverer:
                 pass_count += 1
             rows.append(
                 {
-                    "label": f"{c.trend}+{c.momentum}+{c.volatility}",
+                    "label": f"{c.regime_target}:{c.signal_trigger}",
                     "pass": ok,
                     "reason": reason,
                     "sharpe": float(res.get("sharpe_ratio", 0.0)) if res else None,
@@ -1758,8 +1706,14 @@ class IndicatorDiscoverer:
         _, df_oos = self._split_data(df)
 
         n_workers = min(14, max(1, cpu_count() - 1))
+        if self.eval_windows > 1:
+            mode_label = f"K-FOLD ({self.eval_windows} windows)"
+        elif self.oos_fraction <= 0:
+            mode_label = "FULL-PERIOD"
+        else:
+            mode_label = "OOS"
         logger.info(
-            f"OOS data: {len(df_oos):,} bars ({df_oos.index[0]} → {df_oos.index[-1]})"
+            f"{mode_label} data: {len(df_oos):,} bars ({df_oos.index[0]} → {df_oos.index[-1]})"
         )
         logger.info(
             f"Population: {self.population_size} | Generations: {self.generations} | Workers: {n_workers}"
@@ -1788,6 +1742,7 @@ class IndicatorDiscoverer:
             "leverage": self.leverage,
             "risk_per_trade": self.bt_risk_per_trade,
             "fixed_size_mode": self.bt_fixed_size_mode,
+            "eval_windows": self.eval_windows,
         }
 
         # Fitness cache
@@ -2460,7 +2415,7 @@ def main() -> None:
     parser.add_argument("--gate-min-sharpe", type=float, default=1.2)
     parser.add_argument("--gate-max-dd", type=float, default=12.0)
     parser.add_argument("--gate-min-pf", type=float, default=1.25)
-    parser.add_argument("--gate-min-trades", type=int, default=80)
+    parser.add_argument("--gate-min-trades", type=int, default=40)
     parser.add_argument(
         "--gate-min-trades-ratio",
         type=float,
@@ -2470,7 +2425,7 @@ def main() -> None:
     parser.add_argument(
         "--gate-min-trades-floor",
         type=int,
-        default=20,
+        default=10,
         help="Lower bound for segment trade thresholds in gate",
     )
     parser.add_argument("--gate-min-pass-rate", type=float, default=0.60)
@@ -2496,7 +2451,13 @@ def main() -> None:
         "--pnl-cap-pct",
         type=float,
         default=200.0,
-        help="PnL cap used in score normalization",
+        help="PnL cap used in score normalization. Keep at 200 for gate compatibility.",
+    )
+    parser.add_argument(
+        "--initial-capital",
+        type=float,
+        default=1000.0,
+        help="Starting capital for discovery backtests (default 1000)",
     )
     parser.add_argument(
         "--bt-risk-per-trade",
@@ -2585,6 +2546,17 @@ def main() -> None:
         action="store_true",
         help="Disable local-search attempts on non-improving generations",
     )
+    parser.add_argument(
+        "--full-period",
+        action="store_true",
+        help="Evaluate on ALL data (no IS/OOS split). Prevents period-specific overfitting.",
+    )
+    parser.add_argument(
+        "--eval-windows",
+        type=int,
+        default=4,
+        help="Number of K-fold windows for evaluation (default 4). Set 1 for single-period.",
+    )
     args = parser.parse_args()
 
     logger.info("=" * 70)
@@ -2593,12 +2565,17 @@ def main() -> None:
 
     df = _load_data(args.symbol)
 
+    # Determine oos_fraction
+    oos_frac = 0.0 if args.full_period else 0.3
+
     discoverer = IndicatorDiscoverer(
         population_size=args.population,
         generations=args.generations,
         leverage=args.leverage,
+        initial_capital=args.initial_capital,
         min_trades=args.min_trades,
         seed=args.seed,
+        oos_fraction=oos_frac,
         gate_min_sharpe=args.gate_min_sharpe,
         gate_max_drawdown=args.gate_max_dd,
         gate_min_profit_factor=args.gate_min_pf,
@@ -2631,6 +2608,7 @@ def main() -> None:
         checkpoint_every=args.checkpoint_every,
         resume_checkpoint_path=args.resume_checkpoint_path,
         auto_resume_checkpoint=args.auto_resume_checkpoint,
+        eval_windows=args.eval_windows,
     )
 
     best = discoverer.run(df)

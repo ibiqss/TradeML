@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="flex-between" style="margin-bottom: 2rem;">
+    <div>
+        <h1>Backtest Results</h1>
+        <div style="color: var(--text-muted); font-size: 0.85rem; font-weight: 500;">
+            Model: SOLUSDT_15m · Window: 2025-07-14 → 2026-02-18
+        </div>
+    </div>
+    <div class="flex-row">
+        <button class="btn btn-outline"><i class="ph-bold ph-download-simple"></i> Export</button>
+        <button class="btn btn-primary"><i class="ph-bold ph-rocket-launch"></i> Deploy to Live</button>
+    </div>
+</div>
+
+<!-- Hero Metrics Layer -->
+<div class="grid-cols-4" style="margin-bottom: 2rem;">
+    <!-- Big PnL Card -->
+    <div class="glass-card" style="grid-column: span 2; position: relative; overflow: hidden; padding: 2rem;">
+        <div
+            style="position: absolute; top:0; left:0; right:0; height: 3px; background: linear-gradient(90deg, transparent, var(--success), transparent);">
+        </div>
+        <div
+            style="color:var(--text-muted);font-size:0.85rem;text-transform:uppercase;letter-spacing:0.15em;font-weight:700;margin-bottom:12px;">
+            Total Return</div>
+        <div
+            style="font-family:'Outfit',sans-serif;font-size:4.5rem;font-weight:800;line-height:1;letter-spacing:-0.04em;color:var(--success);text-shadow: 0 4px 32px rgba(16,185,129,0.3);">
+            +425.50%
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="glass-card" style="display: flex; flex-direction: column; justify-content: center;">
+        <div
+            style="color:var(--text-muted);font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;font-weight:600;margin-bottom:8px;">
+            Win Rate</div>
+        <div style="font-family:'Outfit',sans-serif;font-size:2rem;font-weight:700;color:var(--text-headline);">78.5%
+        </div>
+    </div>
+    <div class="glass-card" style="display: flex; flex-direction: column; justify-content: center;">
+        <div
+            style="color:var(--text-muted);font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;font-weight:600;margin-bottom:8px;">
+            Total Trades</div>
+        <div style="font-family:'Outfit',sans-serif;font-size:2rem;font-weight:700;color:var(--text-headline);">214
+        </div>
+    </div>
+    <div class="glass-card" style="display: flex; flex-direction: column; justify-content: center;">
+        <div
+            style="color:var(--text-muted);font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;font-weight:600;margin-bottom:8px;">
+            Max Drawdown</div>
+        <div style="font-family:'Outfit',sans-serif;font-size:2rem;font-weight:700;color:var(--danger);">11.20%</div>
+    </div>
+    <div class="glass-card" style="display: flex; flex-direction: column; justify-content: center;">
+        <div
+            style="color:var(--text-muted);font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;font-weight:600;margin-bottom:8px;">
+            Sharpe Ratio</div>
+        <div style="font-family:'Outfit',sans-serif;font-size:2rem;font-weight:700;color:var(--accent-indigo);">3.42
+        </div>
+    </div>
+</div>
+
+<div class="grid-cols-2" style="margin-bottom: 2rem;">
+    <!-- Chart Placeholder (Glassmorphic Container) -->
+    <div class="glass-card" style="grid-column: span 2; min-height: 400px; display: flex; flex-direction: column;">
+        <h3 style="margin-bottom: 1rem;">Equity Curve</h3>
+        <div
+            style="flex: 1; background: rgba(0,0,0,0.3); border-radius: 8px; border: 1px dashed var(--border-subtle); display: flex; align-items: center; justify-content: center;">
+            <span style="color: var(--text-muted);">
+                <i class="ph-bold ph-chart-line-up" style="margin-right: 8px;"></i> [Plotly / Chart.js Canvas
+                Placeholder]
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Parameters & Performance -->
+<div class="grid-cols-2">
+    <div class="glass-card">
+        <h3 style="margin-bottom: 1.5rem;">Optimized Parameters</h3>
+        <div class="flex-col" style="gap: 0;">
+            <div class="param-row"><span class="param-key">Trend</span><span class="param-val">ema_ribbon</span></div>
+            <div class="param-row"><span class="param-key">Momentum</span><span class="param-val">vwap_dev</span></div>
+            <div class="param-row"><span class="param-key">Volatility</span><span class="param-val">chop</span></div>
+            <div class="param-row"><span class="param-key">trend_period</span><span class="param-val">31</span></div>
+            <div class="param-row"><span class="param-key">sl_atr_mult</span><span class="param-val">1.75</span></div>
+            <div class="param-row"><span class="param-key">tp_atr_mult</span><span class="param-val">2.10</span></div>
+            <div class="param-row"><span class="param-key">max_bars</span><span class="param-val">24</span></div>
+        </div>
+    </div>
+
+    <div class="glass-card">
+        <h3 style="margin-bottom: 1.5rem;">Performance Split</h3>
+        <div
+            style="background: rgba(0,0,0,0.3); border-radius: 8px; border: 1px solid var(--border-subtle); padding: 1rem;">
+            <div class="flex-between"
+                style="border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.5rem; margin-bottom: 0.5rem;">
+                <span style="color: var(--text-muted); font-weight: 600; font-size: 0.85rem;">SIDE</span>
+                <span style="color: var(--text-muted); font-weight: 600; font-size: 0.85rem;">TRADES</span>
+                <span style="color: var(--text-muted); font-weight: 600; font-size: 0.85rem;">WIN RATE</span>
+                <span style="color: var(--text-muted); font-weight: 600; font-size: 0.85rem;">PNL</span>
+            </div>
+            <div class="flex-between" style="padding: 0.5rem 0;">
+                <span style="color: var(--success); font-weight: 700;">LONG</span>
+                <span style="color: var(--text-body);">120</span>
+                <span style="color: var(--text-body);">80.5%</span>
+                <span style="color: var(--success); font-weight: 600;">+$2,150</span>
+            </div>
+            <div class="flex-between" style="padding: 0.5rem 0;">
+                <span style="color: var(--accent-indigo); font-weight: 700;">SHORT</span>
+                <span style="color: var(--text-body);">94</span>
+                <span style="color: var(--text-body);">75.2%</span>
+                <span style="color: var(--success); font-weight: 600;">+$1,840</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

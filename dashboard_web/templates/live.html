@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="flex-between" style="margin-bottom: 2rem;">
+    <div>
+        <h1>Live Trading</h1>
+        <div class="flex-row" style="margin-bottom: 1.5rem;">
+            <span class="badge-status stopped">STOPPED</span>
+            <span style="color: var(--text-muted); font-size: 0.85rem; font-weight: 500;">Oracle Cloud · 193.122.51.92</span>
+        </div>
+    </div>
+</div>
+
+<!-- Instance Status Banner -->
+<div class="glass-card" style="margin-bottom: 2rem; padding: 1rem 1.5rem; border-left: 3px solid #fbbf24; background: rgba(251,191,36,0.05);">
+    <div class="flex-row">
+        <i class="ph-fill ph-lightning" style="color: #fbbf24; font-size: 1.2rem;"></i>
+        <span style="font-weight: 500; font-family: 'Outfit'; color: var(--text-headline);">Oracle Bot Kontrolü</span>
+    </div>
+</div>
+
+<!-- Control Panel -->
+<div class="glass-card" style="margin-bottom: 2rem;">
+    <div class="control-panel">
+        <div class="form-group" style="flex: 1; min-width: 200px;">
+            <label>Mod</label>
+            <select class="input-modern" style="width: 100%;">
+                <option value="test_net">TESTNET (Paper Trading)</option>
+                <option value="live">LIVE (Gerçek Para)</option>
+            </select>
+        </div>
+        
+        <div class="form-group" style="width: 150px;">
+            <label>Risk %</label>
+            <input type="number" step="0.01" value="0.10" class="input-modern" style="width: 100%;">
+        </div>
+
+        <div class="form-group" style="width: 120px;">
+            <label>Leverage</label>
+            <input type="number" step="1" value="5" class="input-modern" style="width: 100%;">
+        </div>
+
+        <div class="flex-row" style="margin-left: auto;">
+            <button class="btn btn-danger" style="margin-right: 1rem;">
+                <i class="ph-bold ph-stop"></i> Durdur
+            </button>
+            <button class="btn btn-primary" style="background: var(--danger); box-shadow: 0 4px 14px rgba(239,68,68,0.3);">
+                <i class="ph-bold ph-rocket-launch"></i> Başlat (LIVE)
+            </button>
+        </div>
+        
+        <div class="flex-col" style="gap: 0.5rem; padding-left: 1.5rem; border-left: 1px dashed var(--border-subtle);">
+            <button class="btn btn-outline" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
+                <i class="ph-fill ph-cloud-arrow-up"></i> Deploy
+            </button>
+            <button class="btn btn-outline" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
+                <i class="ph-bold ph-arrows-clockwise"></i> Sync PnL
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Log Terminal -->
+<div class="glass-card" style="background: rgba(0,0,0,0.6); font-family: monospace; font-size: 0.85rem;">
+    <div style="color: var(--text-muted); border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.5rem; margin-bottom: 1rem;">
+        <i class="ph-fill ph-terminal" style="margin-right: 8px;"></i> Live Log Stream
+    </div>
+    <div style="color: var(--text-body); padding: 1rem 0;">
+        <span style="color: #fbbf24; margin-right: 8px;">[WARN]</span> Bot çalışmıyor — log akışı yok. Başlatmak için 'Başlat' butonuna basın.
+    </div>
+</div>
+
+{% endblock %}
