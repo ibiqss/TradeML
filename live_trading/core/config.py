@@ -111,7 +111,7 @@ class BotConfig:
     rest_refresh_seconds: int = 45
     candle_fetch_limit: int = 500
     data_skew_guard_enabled: bool = True
-    data_skew_max_bps: float = 5.0
+    data_skew_max_bps: float = 15.0
     data_skew_max_age_seconds: int = 1800
     balance_sync_interval: int = 30
     position_sync_interval: int = 15

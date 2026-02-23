@@ -93,7 +93,8 @@ class DataFetcher:
 
         if max_bps >= self.SKEW_ALERT_BPS:
             self._skew_events += 1
-            logger.warning(
+            log_fn = logger.warning if max_bps >= self.config.data_skew_max_bps else logger.debug
+            log_fn(
                 f"Data skew detected on overlap candles: {max_bps:.2f} bps "
                 f"(events={self._skew_events})"
             )
@@ -313,19 +314,12 @@ class DataFetcher:
             if self.candles is None or self.candles.empty:
                 self.candles = pd.DataFrame([row], index=[ts])
             else:
-                self.candles.loc[ts, ["open", "high", "low", "close", "volume"]] = [
-                    row["open"],
-                    row["high"],
-                    row["low"],
-                    row["close"],
-                    row["volume"],
-                ]
-                self.candles = self.candles.sort_index()
-                if (
-                    self.candles is not None
-                    and len(self.candles) > self.MAX_KEEP_CANDLES
-                ):
-                    self.candles = self.candles.iloc[-self.MAX_KEEP_CANDLES :]
+                new_row = pd.DataFrame([row], index=[ts])
+                merged = pd.concat([self.candles, new_row])
+                merged = self._normalize_index(merged)
+                if len(merged) > self.MAX_KEEP_CANDLES:
+                    merged = merged.iloc[-self.MAX_KEEP_CANDLES :]
+                self.candles = merged
 
         self._last_ws_event = datetime.now(timezone.utc)
 

@@ -17,7 +17,7 @@ class Signal(Enum):
     NONE = "none"
 
 
-@dataclass
+@dataclass(frozen=True)
 class TradeSetup:
     signal: Signal
     entry_price: float

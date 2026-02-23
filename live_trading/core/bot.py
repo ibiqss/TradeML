@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 from typing import Optional
 from pathlib import Path
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import ccxt
 
@@ -73,17 +73,17 @@ class LiveTradingBot:
         self.balance = 0.0
         self.last_candle_time = None
         self._last_balance_snapshot = 0.0
-        self._last_reset_date = datetime.utcnow().date()
-        self._last_balance_sync = datetime.utcnow() - timedelta(seconds=3600)
-        self._last_position_sync = datetime.utcnow() - timedelta(seconds=3600)
-        self._last_rest_refresh = datetime.utcnow() - timedelta(seconds=3600)
+        self._last_reset_date = datetime.now(timezone.utc).date()
+        self._last_balance_sync = datetime.now(timezone.utc) - timedelta(seconds=3600)
+        self._last_position_sync = datetime.now(timezone.utc) - timedelta(seconds=3600)
+        self._last_rest_refresh = datetime.now(timezone.utc) - timedelta(seconds=3600)
         self._consecutive_errors = 0
-        self._last_heartbeat = datetime.utcnow()
+        self._last_heartbeat = datetime.now(timezone.utc)
         self._heartbeat_interval = 1800  # 30 minutes
 
         # Multi-pair contexts
         self.contexts: dict[str, SymbolContext] = {}
-        self._last_weekly_reset = datetime.utcnow().isocalendar()[1]
+        self._last_weekly_reset = datetime.now(timezone.utc).isocalendar()[1]
 
         # Stats
         self.stats = {
@@ -277,7 +277,7 @@ class LiveTradingBot:
         self.risk_engine.reset_daily(self.balance)
         self._last_balance_snapshot = self.balance
         self._heartbeat_interval = 1800  # 30 minutes
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         self._last_balance_sync = now
         self._last_position_sync = now
         self._last_rest_refresh = now
@@ -297,7 +297,7 @@ class LiveTradingBot:
         # Startup notification
         pause_status = "Active"
         if self.risk_engine.pause_until:
-            remaining = self.risk_engine.pause_until - datetime.utcnow()
+            remaining = self.risk_engine.pause_until - datetime.now(timezone.utc)
             pause_status = f"Paused ({remaining.seconds // 3600}h remaining)"
 
         mode_label = "DRY-RUN" if self.config.dry_run else "LIVE"
@@ -511,46 +511,18 @@ class LiveTradingBot:
             logger.debug(f"Balance sync error: {e}")
 
     async def _heartbeat(self):
-        """Send periodic heartbeat status via Telegram (every 30 min)."""
-        now = datetime.utcnow()
+        """Periodic state save + metrics export (every 30 min)."""
+        now = datetime.now(timezone.utc)
         elapsed = (now - self._last_heartbeat).total_seconds()
         if elapsed < self._heartbeat_interval:
             return
 
         self._last_heartbeat = now
 
-        # Also save position state periodically
+        # Save position state periodically
         self._save_position_state()
 
-        uptime = now - self.stats.get("start_time", now)
-        uptime_str = f"{uptime.seconds // 3600}h {(uptime.seconds % 3600) // 60}m"
-
         pos = self.position_manager.position
-        pos_str = "None"
-        if pos:
-            price = self.data_fetcher.get_last_price()
-            if pos.side == "buy":
-                pnl_pct = (
-                    ((price - pos.entry_price) / pos.entry_price)
-                    * 100
-                    * self.config.leverage
-                )
-            else:
-                pnl_pct = (
-                    ((pos.entry_price - price) / pos.entry_price)
-                    * 100
-                    * self.config.leverage
-                )
-            pos_str = f"{pos.side} @ {pos.entry_price:.2f} ({pnl_pct:+.1f}%)"
-
-        mode_label = "DRY" if self.config.dry_run else "LIVE"
-        self._notify(
-            f"💓 <b>HEARTBEAT</b> [{mode_label}]\n"
-            f"Balance: ${self.balance:.2f}\n"
-            f"Position: {pos_str}\n"
-            f"Uptime: {uptime_str}\n"
-            f"Errors: {self._consecutive_errors}"
-        )
 
         # Export metrics for dashboard
         self.metrics.export(
@@ -575,7 +547,7 @@ class LiveTradingBot:
         while self.running:
             try:
                 # ---- Periodic checks (shared across all symbols) ----
-                now = datetime.utcnow()
+                now = datetime.now(timezone.utc)
 
                 # Balance sync
                 if (
@@ -711,7 +683,7 @@ class LiveTradingBot:
         if ctx.data_fetcher is None:
             return
 
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         ws_recent = ctx.data_fetcher.has_recent_ws_data(
             max_age_seconds=max(
                 self.config.ws_stale_seconds, self.config.poll_interval * 3, 30
@@ -743,7 +715,7 @@ class LiveTradingBot:
         - Normal: use config poll_interval (default 15s)
         """
         try:
-            now = datetime.utcnow()
+            now = datetime.now(timezone.utc)
 
             # Parse timeframe to minutes
             tf = self.config.timeframe

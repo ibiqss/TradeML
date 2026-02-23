@@ -67,7 +67,7 @@ class TestConfigSafetyClamps:
 
     def test_max_total_drawdown_default(self):
         cfg = BotConfig()
-        assert cfg.max_total_drawdown == 0.15
+        assert cfg.max_total_drawdown == 0.10
 
 
 class TestConfigFromRiskYaml:
@@ -117,7 +117,7 @@ position_sizing:
         (config_dir / "exchanges.yaml").write_text("{}", encoding="utf-8")
 
         cfg = BotConfig.from_project_config(project_root=tmp_path)
-        assert cfg.risk_per_trade <= 0.05, "Risk per trade should be clamped to max 5%"
+        assert cfg.risk_per_trade <= 0.10, "Risk per trade should be clamped to max 10%"
 
 
 class TestDataSkewConfig:

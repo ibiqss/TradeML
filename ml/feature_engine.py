@@ -191,8 +191,6 @@ def _wae(
 
 
 def _t3(close: pd.Series, period: int = 8, vfactor: float = 0.7) -> pd.Series:
-    e1, e2, e3 = _ema(close, period), _ema(_ema(close, period), period), _ema(_ema(_ema(close, period), period), period)
-    e4, e5, e6 = _ema(e3, period), _ema(e4 := e3, period), _ema(e5 := _ema(e3, period), period)
     # Proper 6-EMA T3
     e1 = _ema(close, period)
     e2 = _ema(e1, period)

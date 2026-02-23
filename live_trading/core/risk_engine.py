@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from typing import Optional
 from pathlib import Path
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from .config import BotConfig, logger
 
@@ -238,7 +238,7 @@ class RiskEngine:
             self.bars_since_loss = 0
 
             if self.consecutive_losses >= 3:
-                self.pause_until = datetime.utcnow() + timedelta(hours=24)
+                self.pause_until = datetime.now(timezone.utc) + timedelta(hours=24)
                 self._save_state()
                 return f"3 consecutive losses! Bot paused until {self.pause_until.strftime('%Y-%m-%d %H:%M')} UTC"
 
@@ -279,13 +279,13 @@ class RiskEngine:
         self.update_highest_balance(balance)
 
         # Check pause
-        if self.pause_until and datetime.utcnow() < self.pause_until:
-            remaining = self.pause_until - datetime.utcnow()
+        if self.pause_until and datetime.now(timezone.utc) < self.pause_until:
+            remaining = self.pause_until - datetime.now(timezone.utc)
             return (
                 False,
                 f"Paused for {remaining.seconds // 3600}h {(remaining.seconds % 3600) // 60}m (loss streak)",
             )
-        elif self.pause_until and datetime.utcnow() >= self.pause_until:
+        elif self.pause_until and datetime.now(timezone.utc) >= self.pause_until:
             self.pause_until = None
             self.consecutive_losses = 0
             self._save_state()
