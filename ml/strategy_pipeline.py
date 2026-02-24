@@ -1,0 +1,331 @@
+# -*- coding: utf-8 -*-
+"""
+Strategy Pipeline V2 — Orchestrator.
+======================================
+Replaces the GA-based indicator_discoverer with a systematic 4-phase pipeline:
+
+  Phase 1: Signal Screening   → Test all 18 signals individually
+  Phase 2: Combo Building     → Combine uncorrelated signals
+  Phase 3: Optuna Optimization → Fine-tune numeric parameters
+  Phase 4: Walk-Forward        → Validate out-of-sample robustness
+
+Usage:
+    python ml/strategy_pipeline.py --symbol SOL
+    python ml/strategy_pipeline.py --symbol SOL --trials 300 --skip-to 3
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import shutil
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Optional
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import pandas as pd
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(message)s",
+)
+logger = logging.getLogger("StrategyPipeline")
+
+
+# ============================================================================
+# PIPELINE
+# ============================================================================
+
+def run_pipeline(
+    symbol: str = "SOL",
+    n_trials: int = 200,
+    n_wf_windows: int = 6,
+    top_combos: int = 20,
+    top_optimize: int = 10,
+    skip_to: int = 1,
+    run_dir: Optional[Path] = None,
+) -> dict:
+    """Run the full strategy discovery pipeline.
+
+    Args:
+        symbol: Trading symbol.
+        n_trials: Optuna trials per combo (Phase 3).
+        n_wf_windows: Walk-forward windows (Phase 4).
+        top_combos: Top combos from Phase 2.
+        top_optimize: Top combos to optimize in Phase 3.
+        skip_to: Skip to phase N (for resuming).
+        run_dir: Output directory for this run.
+
+    Returns:
+        Pipeline summary dict.
+    """
+    # Setup run directory
+    run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    if run_dir is None:
+        run_dir = ROOT / "analysis" / "pipeline_runs" / run_id
+    run_dir.mkdir(parents=True, exist_ok=True)
+
+    # Also symlink 'latest'
+    latest_link = ROOT / "analysis" / "pipeline_runs" / "latest"
+    if latest_link.exists():
+        if latest_link.is_symlink() or latest_link.is_dir():
+            shutil.rmtree(latest_link, ignore_errors=True)
+    try:
+        latest_link.symlink_to(run_dir, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        # Windows may not support symlinks; copy later
+        pass
+
+    logger.info("=" * 70)
+    logger.info(f"STRATEGY PIPELINE V2 — {symbol}USDT")
+    logger.info(f"Run ID: {run_id}")
+    logger.info(f"Output: {run_dir}")
+    logger.info("=" * 70)
+
+    # Load data once
+    data_path = ROOT / "data" / "historical" / f"{symbol}USDT_15m.csv"
+    if not data_path.exists():
+        logger.error(f"Data not found: {data_path}")
+        sys.exit(1)
+
+    df = pd.read_csv(data_path, parse_dates=["timestamp"])
+    df.set_index("timestamp", inplace=True)
+    df = df.sort_index()
+    logger.info(f"Loaded {len(df):,} bars ({df.index[0]} → {df.index[-1]})")
+
+    pipeline_result = {"run_id": run_id, "symbol": symbol}
+
+    # ===== PHASE 1: SIGNAL SCREENING =====
+    if skip_to <= 1:
+        logger.info("\n" + "=" * 70)
+        logger.info("PHASE 1: SIGNAL SCREENING")
+        logger.info("=" * 70)
+
+        from ml.signal_screener import screen_all_signals, save_screening
+
+        reports, summaries = screen_all_signals(df)
+        save_screening(reports, summaries, run_dir)
+
+        viable_count = sum(1 for s in summaries if s.viable)
+        pipeline_result["phase1"] = {
+            "total_signals": len(summaries),
+            "viable": viable_count,
+        }
+        logger.info(f"Phase 1 done: {viable_count} viable signals")
+    else:
+        logger.info("Skipping Phase 1 (--skip-to)")
+
+    # ===== PHASE 2: COMBO BUILDING =====
+    if skip_to <= 2:
+        logger.info("\n" + "=" * 70)
+        logger.info("PHASE 2: COMBO BUILDING")
+        logger.info("=" * 70)
+
+        from ml.signal_screener import load_screening
+        from ml.combo_builder import (
+            compute_signal_correlation,
+            generate_combos,
+            rank_combos,
+            save_combos,
+        )
+
+        p1_path = run_dir / "phase1_screening.json"
+        _, summaries = load_screening(p1_path)
+        viable = [s for s in summaries if s.viable]
+
+        corr_matrix = compute_signal_correlation(df, viable)
+        candidates = generate_combos(viable, corr_matrix)
+        ranked = rank_combos(candidates, df, top_n=top_combos)
+        save_combos(ranked, corr_matrix, run_dir)
+
+        pipeline_result["phase2"] = {
+            "candidates_generated": len(candidates),
+            "top_combos": len(ranked),
+        }
+        logger.info(f"Phase 2 done: {len(ranked)} combos ranked")
+    else:
+        logger.info("Skipping Phase 2 (--skip-to)")
+
+    # ===== PHASE 3: OPTUNA OPTIMIZATION =====
+    if skip_to <= 3:
+        logger.info("\n" + "=" * 70)
+        logger.info("PHASE 3: OPTUNA PARAMETER OPTIMIZATION")
+        logger.info("=" * 70)
+
+        from ml.combo_builder import load_combos
+        from analysis.parameter_optimizer import optimize
+
+        p2_path = run_dir / "phase2_combos.json"
+        combos = load_combos(p2_path)
+
+        # Take top N for optimization
+        to_optimize = combos[:top_optimize]
+        optimized_results = []
+
+        for i, combo_candidate in enumerate(to_optimize):
+            label = f"{combo_candidate.primary}+{'+'.join(combo_candidate.confirmations)}"
+            logger.info(f"  [{i+1}/{len(to_optimize)}] Optimizing {label}...")
+
+            # Build combo dict for optimizer
+            combo_dict = {
+                "signal_trigger": combo_candidate.primary,
+                "extra_triggers": list(combo_candidate.confirmations),
+                "signal_period": combo_candidate.primary_period,
+                "extra_periods": list(combo_candidate.confirm_periods),
+                "regime_target": combo_candidate.regime,
+                "confirm_window": 3,
+                "hard_stop_loss_atr": 2.5,
+                "tp_atr_mult": 4.0,
+                "trailing_activation_atr": 2.5,
+                "trailing_step_atr": 0.5,
+                "signal_fast_period": combo_candidate.primary_period,
+                "signal_slow_period": combo_candidate.primary_period * 3,
+                "signal_mult": 3.0,
+                "max_bars": 30,
+                "cooldown_bars": 3,
+            }
+
+            # Write temp strategy file for optimizer
+            temp_path = run_dir / f"_temp_combo_{i}.json"
+            with open(temp_path, "w") as f:
+                json.dump({"strategy_type": "indicator_combo", "combo": combo_dict}, f)
+
+            try:
+                best_combo = optimize(
+                    input_path=temp_path,
+                    symbol=symbol,
+                    n_trials=n_trials,
+                    n_windows=4,
+                )
+                optimized_results.append({
+                    "rank": i + 1,
+                    "label": label,
+                    "combo": best_combo,
+                    "original_score": combo_candidate.score,
+                })
+            except Exception as e:
+                logger.error(f"Optimization failed for {label}: {e}")
+
+            # Cleanup temp
+            temp_path.unlink(missing_ok=True)
+
+        # Save Phase 3 results
+        p3_path = run_dir / "phase3_optimized.json"
+        with open(p3_path, "w", encoding="utf-8") as f:
+            json.dump({
+                "phase": 3,
+                "n_trials": n_trials,
+                "optimized": optimized_results,
+            }, f, indent=2, ensure_ascii=False)
+
+        pipeline_result["phase3"] = {
+            "optimized_count": len(optimized_results),
+        }
+        logger.info(f"Phase 3 done: {len(optimized_results)} combos optimized")
+    else:
+        logger.info("Skipping Phase 3 (--skip-to)")
+
+    # ===== PHASE 4: WALK-FORWARD VALIDATION =====
+    if skip_to <= 4:
+        logger.info("\n" + "=" * 70)
+        logger.info("PHASE 4: WALK-FORWARD VALIDATION")
+        logger.info("=" * 70)
+
+        from analysis.walk_forward_validator import validate_batch, save_walkforward
+
+        p3_path = run_dir / "phase3_optimized.json"
+        with open(p3_path, "r", encoding="utf-8") as f:
+            p3_data = json.load(f)
+
+        combos = [entry["combo"] for entry in p3_data.get("optimized", [])]
+        wf_results = validate_batch(combos, df, n_windows=n_wf_windows)
+        save_walkforward(wf_results, run_dir)
+
+        promoted = [r for r in wf_results if r.promoted]
+        pipeline_result["phase4"] = {
+            "validated": len(wf_results),
+            "promoted": len(promoted),
+        }
+
+        # Write best promoted strategy
+        if promoted:
+            best = promoted[0]
+            strategy = {
+                "strategy_type": "indicator_combo",
+                "combo": best.combo,
+                "meta": {
+                    "pipeline": "strategy_pipeline_v2",
+                    "run_id": run_id,
+                    "avg_test_score": best.avg_test_score,
+                    "robustness_ratio": best.robustness_ratio,
+                    "stress_test_score": best.stress_test_score,
+                },
+            }
+
+            # Save as candidate
+            candidate_path = ROOT / "analysis" / "strategy_candidate.json"
+            with open(candidate_path, "w", encoding="utf-8") as f:
+                json.dump(strategy, f, indent=2, ensure_ascii=False)
+            logger.info(f"Best strategy saved to {candidate_path}")
+
+            # Also save in run dir
+            with open(run_dir / "strategy_final.json", "w", encoding="utf-8") as f:
+                json.dump(strategy, f, indent=2, ensure_ascii=False)
+
+            pipeline_result["best_strategy"] = best.combo_label
+        else:
+            logger.warning("No strategy passed walk-forward validation!")
+            pipeline_result["best_strategy"] = None
+
+        logger.info(f"Phase 4 done: {len(promoted)} promoted")
+
+    # ===== SUMMARY =====
+    logger.info("\n" + "=" * 70)
+    logger.info("PIPELINE COMPLETE")
+    logger.info("=" * 70)
+    logger.info(json.dumps(pipeline_result, indent=2))
+
+    # Save pipeline summary
+    with open(run_dir / "pipeline_summary.json", "w", encoding="utf-8") as f:
+        json.dump(pipeline_result, f, indent=2, ensure_ascii=False)
+
+    return pipeline_result
+
+
+# ============================================================================
+# CLI
+# ============================================================================
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Strategy Pipeline V2 — Systematic strategy discovery"
+    )
+    parser.add_argument("--symbol", type=str, default="SOL")
+    parser.add_argument("--trials", type=int, default=200, help="Optuna trials per combo")
+    parser.add_argument("--wf-windows", type=int, default=6, help="Walk-forward windows")
+    parser.add_argument("--top-combos", type=int, default=20, help="Top combos from Phase 2")
+    parser.add_argument("--top-optimize", type=int, default=10, help="Combos to optimize")
+    parser.add_argument("--skip-to", type=int, default=1, help="Skip to phase N")
+    parser.add_argument("--output", type=str, default=None, help="Run output dir")
+    args = parser.parse_args()
+
+    run_dir = Path(args.output) if args.output else None
+    run_pipeline(
+        symbol=args.symbol,
+        n_trials=args.trials,
+        n_wf_windows=args.wf_windows,
+        top_combos=args.top_combos,
+        top_optimize=args.top_optimize,
+        skip_to=args.skip_to,
+        run_dir=run_dir,
+    )
+
+
+if __name__ == "__main__":
+    main()

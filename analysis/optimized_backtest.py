@@ -6,7 +6,7 @@ Signal-agnostic execution engine.  Signals come from an external
 signal dict (``_external_signals``) keyed by timestamp.
 
 Features:
-- Exit management: SL/TP, trailing stop, breakeven, partial close
+- Exit management: SL/TP, trailing stop, partial close
 - Stale timeout, early exit, retrace exit, max bars
 - Walk-forward validation
 - Sharpe Ratio, Profit Factor, Max Drawdown metrics
@@ -62,15 +62,11 @@ class OptimizedBacktest:
         max_bars=21,
         stale_timeout_bars=0,
         stale_min_profit=0.005,
-        early_bars=1,
-        early_pnl_threshold=-6.0,
-        early_mfe_guard=0.25,
         max_risk_cap=0.20,
         loss_streak_trades=5,
         loss_streak_pnl_pct=-22,
         retrace_trigger=3.0,
         retrace_exit_pct=5.0,
-        breakeven_trigger=4.0,
         partial_size=0.5,
         trail_start=2.0,
         trail_mult_low=1.6,
@@ -124,15 +120,11 @@ class OptimizedBacktest:
             self.max_bars = 96
         self.stale_timeout_bars = stale_timeout_bars
         self.stale_min_profit = stale_min_profit
-        self.early_bars = early_bars
-        self.early_pnl_threshold = early_pnl_threshold
-        self.early_mfe_guard = max(0.0, float(early_mfe_guard))
         self.max_risk_cap = max_risk_cap
         self.loss_streak_trades = loss_streak_trades
         self.loss_streak_pnl_pct = loss_streak_pnl_pct
         self.retrace_trigger = retrace_trigger
         self.retrace_exit_pct = retrace_exit_pct
-        self.breakeven_trigger = breakeven_trigger
         self.partial_size = partial_size
         self.trail_start = trail_start
         self.trail_mult_low = trail_mult_low
@@ -343,7 +335,6 @@ class OptimizedBacktest:
             "funding_paid": 0.0,
             "next_funding_ts": self._next_funding_time(ts),
             "partial_taken": False,
-            "breakeven_active": False,
             "trailing_active": False,
         }
 
@@ -570,6 +561,26 @@ class OptimizedBacktest:
                 self._check_exit(bar, ts, i)
                 closed_this_bar = had_position and self.position is None
 
+            # Signal reversal: close position on opposing signal (3+ bars)
+            if self.position is not None and self._external_signals is not None:
+                prev_idx = i - 1
+                if prev_idx >= 0:
+                    prev_ts = ts_arr[prev_idx]
+                    sig = self._external_signals.get(prev_ts)
+                    pos = self.position
+                    if (
+                        sig is not None
+                        and pos.get("bars_in_trade", 0) >= 3
+                        and sig != pos["side"]
+                    ):
+                        market_exit_side = (
+                            "SHORT" if pos["side"] == "LONG" else "LONG"
+                        )
+                        self._close_at_market(
+                            pos, bar, market_exit_side, "REVERSAL", ts
+                        )
+                        closed_this_bar = True
+
             # While a position is open, skip entries/signals.
             if self.position is not None:
                 continue
@@ -669,8 +680,6 @@ class OptimizedBacktest:
             pos["lowest_pnl"] = 0.0
         if "partial_taken" not in pos:
             pos["partial_taken"] = False
-        if "breakeven_active" not in pos:
-            pos["breakeven_active"] = False
         if "trailing_active" not in pos:
             pos["trailing_active"] = False
 
@@ -692,11 +701,7 @@ class OptimizedBacktest:
         # ------------------------------------------------------------------
         # 1) HARD EXITS (intrabar): SL/TP takes precedence over all soft exits
         # ------------------------------------------------------------------
-        sl_reason = (
-            "BE"
-            if pos.get("breakeven_active", False)
-            else ("TS" if pos.get("trailing_active", False) else "SL")
-        )
+        sl_reason = "TS" if pos.get("trailing_active", False) else "SL"
 
         if pos["side"] == "LONG":
             sl_hit = bar["low"] <= pos["sl"]
@@ -749,16 +754,6 @@ class OptimizedBacktest:
             if retrace_pct >= self.retrace_exit_pct:
                 self._close_at_market(pos, bar, market_exit_side, "RETRACE", ts)
                 return
-
-        # Conservative early exit: only when trade never showed real progress.
-        if (
-            self.early_bars > 0
-            and pos["bars_in_trade"] <= self.early_bars
-            and current_pnl_pct <= self.early_pnl_threshold
-            and pos["highest_pnl"] <= self.early_mfe_guard
-        ):
-            self._close_at_market(pos, bar, market_exit_side, "EARLY", ts)
-            return
 
         # Conservative stale exit: no meaningful MFE and still below profit floor.
         stale_floor_pct = self.stale_min_profit * 100.0
@@ -823,13 +818,6 @@ class OptimizedBacktest:
                         "capital_after": self.capital,
                     }
                 )
-
-        if pos["highest_pnl"] >= self.breakeven_trigger:
-            if pos["side"] == "LONG":
-                pos["sl"] = max(pos["sl"], pos["entry_price"] * 1.001)
-            else:
-                pos["sl"] = min(pos["sl"], pos["entry_price"] * 0.999)
-            pos["breakeven_active"] = True
 
         if pos["highest_pnl"] >= self.trail_start:
             if pos["highest_pnl"] >= 5.0:

@@ -26,7 +26,7 @@ class ExitEngine:
 
     Responsible for:
     - Position status checking (exchange sync)
-    - 9 exit condition handlers (stale, max_time, retrace, early, partial, profit_prot, breakeven, trailing, reversal)
+    - 5 exit condition handlers (stale, max_time, retrace, partial, trailing, reversal)
     - Dry-run SL/TP simulation
     - Exchange-side close detection
     - Standardized PnL calculation
@@ -146,13 +146,9 @@ class ExitEngine:
             return True
         if self._check_retrace_exit(pos, curr_price, pnl_pct):
             return True
-        if self._check_early_exit(pos, curr_price, pnl_pct):
-            return True
         if self._check_signal_reversal(pos, curr_price, pnl_pct):
             return True
         if self._check_partial_close(pos, curr_price, pnl_pct):
-            return True
-        if self._check_profit_protection(pos, curr_price, pnl_pct):
             return True
         return False
 
@@ -160,7 +156,7 @@ class ExitEngine:
         self, pos: Position, curr_price: float, pnl_pct: float
     ) -> None:
         """Run blocking management actions in worker thread."""
-        self._check_breakeven(pos, pnl_pct)
+        # Trailing stop is the only management action (breakeven removed)
         self._check_trailing_stop(pos, curr_price, pnl_pct)
 
     # =========================================================================
@@ -273,24 +269,6 @@ class ExitEngine:
                     return True
         return False
 
-    def _check_early_exit(
-        self, pos: Position, curr_price: float, pnl_pct: float
-    ) -> bool:
-        """Exit early if losing too much in first N bars (fake move detection)."""
-        if self.config.early_exit_bars <= 0:
-            return False
-        if pos.bars_in_trade <= self.config.early_exit_bars:
-            if pnl_pct < -self.config.early_exit_loss_pct:
-                logger.warning(
-                    f"EARLY EXIT | Bar {pos.bars_in_trade} | Loss: {pnl_pct * 100:.1f}%"
-                )
-                close_side = "sell" if pos.side == "buy" else "buy"
-                order = self.order_executor.place_market_order(close_side, pos.size)
-                if order:
-                    exit_price = float(order.get("average", 0)) or curr_price
-                    self.close_position_with_pnl(pos, exit_price, "EARLY")
-                    return True
-        return False
 
     def _check_partial_close(
         self, pos: Position, curr_price: float, pnl_pct: float
@@ -355,59 +333,7 @@ class ExitEngine:
                     )
         return False
 
-    def _check_profit_protection(
-        self, pos: Position, curr_price: float, pnl_pct: float
-    ) -> bool:
-        """Hard profit lock — close at configured percentage."""
-        if (
-            self.config.enable_profit_protection
-            and pnl_pct >= self.config.profit_protection_pct
-        ):
-            logger.info(
-                f"PROFIT PROTECTION: {pnl_pct * 100:.1f}% >= {self.config.profit_protection_pct * 100:.0f}%"
-            )
-            close_side = "sell" if pos.side == "buy" else "buy"
-            order = self.order_executor.place_market_order(close_side, pos.size)
-            if order:
-                exit_price = float(order.get("average", 0)) or curr_price
-                self.close_position_with_pnl(pos, exit_price, "PROFIT_PROT")
-                return True
-        return False
 
-    def _check_breakeven(self, pos: Position, pnl_pct: float):
-        """Move SL to entry price + buffer when profit threshold reached (backtest parity)."""
-        if pnl_pct >= self.config.breakeven_trigger_pct and not pos.breakeven_done:
-            close_side = "sell" if pos.side == "buy" else "buy"
-            old_sl_id = pos.sl_order_id
-
-            # Breakeven with buffer (backtest: entry * 1.001 for LONG, entry * 0.999 for SHORT)
-            buffer = self.config.breakeven_buffer
-            if pos.side == "buy":
-                be_price = pos.entry_price * (1 + buffer)
-            else:
-                be_price = pos.entry_price * (1 - buffer)
-
-            # Cancel old SL first, then place new (cancel-before-place)
-            if old_sl_id:
-                self.order_executor.cancel_order(old_sl_id)
-
-            new_sl_id = self.order_executor.place_sl_order(
-                close_side, pos.size, be_price
-            )
-            if new_sl_id:
-                self._update_pos(
-                    pos, sl_order_id=new_sl_id, stop_loss=be_price, breakeven_done=True
-                )
-
-                logger.info(
-                    f"BREAKEVEN | SL -> ${be_price:.2f} | Profit: +{pnl_pct * 100:.1f}%"
-                )
-                self._notify(
-                    f"BREAKEVEN <b>SL -> Entry+Buffer</b>\n"
-                    f"Profit locked at +{pnl_pct * 100:.1f}%"
-                )
-            else:
-                logger.error("Breakeven SL failed, keeping existing SL")
 
     def _check_trailing_stop(self, pos: Position, curr_price: float, pnl_pct: float):
         """Update trailing stop when profitable. Uses combo ATR params for backtest parity."""

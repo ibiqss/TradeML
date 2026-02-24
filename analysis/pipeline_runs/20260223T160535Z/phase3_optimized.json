@@ -1,0 +1,84 @@
+{
+  "phase": 3,
+  "n_trials": 15,
+  "optimized": [
+    {
+      "rank": 1,
+      "label": "fvg+choppiness",
+      "combo": {
+        "signal_trigger": "fvg",
+        "extra_triggers": [
+          "choppiness"
+        ],
+        "signal_period": 8,
+        "extra_periods": [
+          12
+        ],
+        "regime_target": "any",
+        "confirm_window": 4,
+        "hard_stop_loss_atr": 2.1,
+        "tp_atr_mult": 9.8,
+        "trailing_activation_atr": 3.4000000000000004,
+        "trailing_step_atr": 1.8000000000000003,
+        "signal_fast_period": 8,
+        "signal_slow_period": 67,
+        "signal_mult": 2.3,
+        "max_bars": 58,
+        "cooldown_bars": 4
+      },
+      "original_score": 0.386608
+    },
+    {
+      "rank": 2,
+      "label": "fvg+bollinger_reversion",
+      "combo": {
+        "signal_trigger": "fvg",
+        "extra_triggers": [
+          "bollinger_reversion"
+        ],
+        "signal_period": 6,
+        "extra_periods": [
+          8
+        ],
+        "regime_target": "any",
+        "confirm_window": 8,
+        "hard_stop_loss_atr": 3.4000000000000004,
+        "tp_atr_mult": 2.5,
+        "trailing_activation_atr": 3.3000000000000003,
+        "trailing_step_atr": 0.65,
+        "signal_fast_period": 12,
+        "signal_slow_period": 52,
+        "signal_mult": 1.0,
+        "max_bars": 43,
+        "cooldown_bars": 6
+      },
+      "original_score": 0.282864
+    },
+    {
+      "rank": 3,
+      "label": "fvg+obv_divergence",
+      "combo": {
+        "signal_trigger": "fvg",
+        "extra_triggers": [
+          "obv_divergence"
+        ],
+        "signal_period": 12,
+        "extra_periods": [
+          11
+        ],
+        "regime_target": "any",
+        "confirm_window": 8,
+        "hard_stop_loss_atr": 4.6000000000000005,
+        "tp_atr_mult": 3.1,
+        "trailing_activation_atr": 0.7,
+        "trailing_step_atr": 0.75,
+        "signal_fast_period": 3,
+        "signal_slow_period": 49,
+        "signal_mult": 3.0,
+        "max_bars": 11,
+        "cooldown_bars": 7
+      },
+      "original_score": 0.24669
+    }
+  ]
+}

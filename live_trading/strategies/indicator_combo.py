@@ -105,8 +105,10 @@ class IndicatorComboStrategy(BaseStrategy):
 
             regime = combo.get("regime_target", "any")
             trigger = combo.get("signal_trigger", "?")
+            extra = combo.get("extra_triggers", [])
+            label = trigger if not extra else f"{trigger}+{'+'.join(str(t) for t in extra)}"
             logger.info(
-                f"Loaded indicator combo: {regime.upper()}:{trigger} | "
+                f"Loaded indicator combo: {regime.upper()}:{label} | "
                 f"SL={combo.get('hard_stop_loss_atr', '?')} ATR | "
                 f"TP={combo.get('tp_atr_mult', '?')} ATR | "
                 f"Trail={combo.get('trailing_activation_atr', '?')} ATR"

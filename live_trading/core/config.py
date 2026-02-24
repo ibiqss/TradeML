@@ -24,12 +24,9 @@ PARAM_MAP = {
     # Position management
     "partial_close_pct": ("partial_close_pct", lambda v: v / 100),
     "partial_size": ("partial_size", None),
-    "breakeven_trigger": ("breakeven_trigger_pct", lambda v: v / 100),
     "stale_min_profit": ("stale_min_profit", None),
     "max_bars": ("max_bars_in_trade", lambda v: min(int(v), 48)),
     "stale_timeout_bars": ("stale_timeout_bars", lambda v: int(v)),
-    "early_bars": ("early_exit_bars", lambda v: int(v)),
-    "early_pnl_threshold": ("early_exit_loss_pct", lambda v: abs(v) / 100),
     # Params not yet in optimizer but map names differ
     "retrace_trigger": ("retrace_trigger_pct", lambda v: v / 100),
     "retrace_exit_pct": ("retrace_exit_pct", lambda v: v / 100),
@@ -63,13 +60,12 @@ class BotConfig:
     max_total_drawdown: float = 0.10  # 10% max ATH drawdown (tighter for compound)
     min_notional: float = 5.0
     size_precision: int = 3
-    profit_protection_pct: float = 0.09
 
     # Loss streak protection
     loss_streak_trades: int = 5
     loss_streak_pnl_pct: float = -22.0
 
-    # Dynamic Position Management — from optimizer + fixed params
+    # Dynamic Position Management
     adx_exit_threshold: float = 12.0
     enable_trailing_stop: bool = True
     trailing_atr_mult: float = 1.5
@@ -77,18 +73,11 @@ class BotConfig:
     trail_mult_low: float = 1.6
     trail_mult_mid: float = 1.4
     trail_mult_high: float = 1.2
-    breakeven_trigger_pct: float = 0.03  # 3% (fixed param)
-    breakeven_buffer: float = 0.001
-    enable_profit_protection: bool = False
-    partial_close_pct: float = 0.015018  # 1.5018% → decimal (from optimizer)
-    partial_size: float = 0.5  # 50% partial (fixed param)
-
-    # Early Exit — fixed params
-    early_exit_bars: int = 4  # 4 bars (fixed)
-    early_exit_loss_pct: float = 0.05  # 5% (fixed)
+    partial_close_pct: float = 0.022  # 2.2% (backtest parity)
+    partial_size: float = 0.5  # 50% partial
 
     # MAX_TIME and RETRACE Exit Rules — from optimizer + fixed
-    max_bars_in_trade: int = 48  # Default matches GA combo (overridden by combo_max_bars)
+    max_bars_in_trade: int = 21  # Backtest parity (overridden by combo_max_bars)
     stale_timeout_bars: int = 5  # 5 bars (from optimizer)
     stale_min_profit: float = 0.01  # 1% (fixed param)
     retrace_trigger_pct: float = 0.03
@@ -99,7 +88,7 @@ class BotConfig:
     max_daily_trades: int = 50
     cooldown_bars: int = 5  # Matches GA combo cooldown
     max_funding_rate: float = 0.001
-    dry_run: bool = True
+    dry_run: bool = False
 
     # Polling
     poll_interval: int = 15

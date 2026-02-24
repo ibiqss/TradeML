@@ -1,0 +1,699 @@
+{
+  "phase": 2,
+  "total_combos_ranked": 20,
+  "correlation_threshold": 0.6,
+  "combos": [
+    {
+      "primary": "cvd_divergence",
+      "confirmations": [
+        "fvg"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        7
+      ],
+      "sharpe": 5.8132,
+      "total_pnl_pct": 370.99,
+      "win_rate": 79.03,
+      "max_drawdown": 6.18,
+      "profit_factor": 2.324,
+      "total_trades": 1216,
+      "score": 0.914157,
+      "correlation_avg": 0.0334
+    },
+    {
+      "primary": "hull_cross",
+      "confirmations": [
+        "fvg"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        7
+      ],
+      "sharpe": 5.0895,
+      "total_pnl_pct": 403.85,
+      "win_rate": 74.76,
+      "max_drawdown": 7.86,
+      "profit_factor": 2.1367,
+      "total_trades": 1482,
+      "score": 0.892798,
+      "correlation_avg": 0.0672
+    },
+    {
+      "primary": "stoch_rsi",
+      "confirmations": [
+        "fvg"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        7
+      ],
+      "sharpe": 4.4399,
+      "total_pnl_pct": 203.62,
+      "win_rate": 76.18,
+      "max_drawdown": 7.31,
+      "profit_factor": 2.3545,
+      "total_trades": 638,
+      "score": 0.874008,
+      "correlation_avg": 0.0424
+    },
+    {
+      "primary": "heikin_ashi",
+      "confirmations": [
+        "fvg"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        7
+      ],
+      "sharpe": 4.4888,
+      "total_pnl_pct": 353.33,
+      "win_rate": 74.07,
+      "max_drawdown": 9.83,
+      "profit_factor": 1.7544,
+      "total_trades": 1689,
+      "score": 0.835383,
+      "correlation_avg": 0.0856
+    },
+    {
+      "primary": "hull_cross",
+      "confirmations": [
+        "heikin_ashi",
+        "fvg"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        7,
+        7
+      ],
+      "sharpe": 3.5954,
+      "total_pnl_pct": 213.81,
+      "win_rate": 75.96,
+      "max_drawdown": 11.9,
+      "profit_factor": 2.1514,
+      "total_trades": 757,
+      "score": 0.79757,
+      "correlation_avg": 0.1164
+    },
+    {
+      "primary": "cvd_divergence",
+      "confirmations": [
+        "stoch_rsi",
+        "fvg"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        7,
+        7
+      ],
+      "sharpe": 3.9066,
+      "total_pnl_pct": 113.38,
+      "win_rate": 81.52,
+      "max_drawdown": 3.94,
+      "profit_factor": 2.5484,
+      "total_trades": 395,
+      "score": 0.762685,
+      "correlation_avg": 0.0703
+    },
+    {
+      "primary": "cvd_divergence",
+      "confirmations": [
+        "hull_cross",
+        "fvg"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        7,
+        7
+      ],
+      "sharpe": 3.5012,
+      "total_pnl_pct": 122.16,
+      "win_rate": 80.65,
+      "max_drawdown": 7.45,
+      "profit_factor": 2.2478,
+      "total_trades": 398,
+      "score": 0.721303,
+      "correlation_avg": 0.0698
+    },
+    {
+      "primary": "hull_cross",
+      "confirmations": [
+        "fvg",
+        "liquidity_sweep"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        7,
+        7
+      ],
+      "sharpe": 3.4587,
+      "total_pnl_pct": 96.56,
+      "win_rate": 77.89,
+      "max_drawdown": 5.01,
+      "profit_factor": 2.4939,
+      "total_trades": 294,
+      "score": 0.702049,
+      "correlation_avg": 0.0378
+    },
+    {
+      "primary": "hull_cross",
+      "confirmations": [
+        "fvg",
+        "rsi_div"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        7,
+        7
+      ],
+      "sharpe": 3.5701,
+      "total_pnl_pct": 69.89,
+      "win_rate": 82.76,
+      "max_drawdown": 2.55,
+      "profit_factor": 4.9984,
+      "total_trades": 145,
+      "score": 0.691373,
+      "correlation_avg": 0.0422
+    },
+    {
+      "primary": "cvd_divergence",
+      "confirmations": [
+        "hull_cross",
+        "heikin_ashi",
+        "fvg"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        7,
+        7,
+        7
+      ],
+      "sharpe": 3.2581,
+      "total_pnl_pct": 73.06,
+      "win_rate": 85.14,
+      "max_drawdown": 5.66,
+      "profit_factor": 2.9193,
+      "total_trades": 148,
+      "score": 0.666271,
+      "correlation_avg": 0.0972
+    },
+    {
+      "primary": "hull_cross",
+      "confirmations": [
+        "stoch_rsi",
+        "fvg"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        7,
+        7
+      ],
+      "sharpe": 2.8261,
+      "total_pnl_pct": 135.44,
+      "win_rate": 72.37,
+      "max_drawdown": 13.85,
+      "profit_factor": 1.8325,
+      "total_trades": 608,
+      "score": 0.642878,
+      "correlation_avg": 0.0527
+    },
+    {
+      "primary": "fvg",
+      "confirmations": [
+        "liquidity_sweep"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        7
+      ],
+      "sharpe": 2.8809,
+      "total_pnl_pct": 126.3,
+      "win_rate": 71.02,
+      "max_drawdown": 11.98,
+      "profit_factor": 1.744,
+      "total_trades": 697,
+      "score": 0.634532,
+      "correlation_avg": 0.0204
+    },
+    {
+      "primary": "fvg",
+      "confirmations": [
+        "rsi_div"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        7
+      ],
+      "sharpe": 2.8364,
+      "total_pnl_pct": 85.3,
+      "win_rate": 76.15,
+      "max_drawdown": 8.2,
+      "profit_factor": 2.3313,
+      "total_trades": 327,
+      "score": 0.63026,
+      "correlation_avg": 0.0388
+    },
+    {
+      "primary": "cvd_divergence",
+      "confirmations": [
+        "heikin_ashi",
+        "fvg"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        7,
+        7
+      ],
+      "sharpe": 2.9734,
+      "total_pnl_pct": 89.64,
+      "win_rate": 79.15,
+      "max_drawdown": 9.45,
+      "profit_factor": 2.1614,
+      "total_trades": 259,
+      "score": 0.62892,
+      "correlation_avg": 0.0703
+    },
+    {
+      "primary": "hull_cross",
+      "confirmations": [
+        "stoch_rsi",
+        "fvg",
+        "rsi_div"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        7,
+        7,
+        7
+      ],
+      "sharpe": 2.955,
+      "total_pnl_pct": 46.06,
+      "win_rate": 87.65,
+      "max_drawdown": 2.31,
+      "profit_factor": 5.1068,
+      "total_trades": 81,
+      "score": 0.622146,
+      "correlation_avg": 0.0532
+    },
+    {
+      "primary": "cvd_divergence",
+      "confirmations": [
+        "fvg",
+        "liquidity_sweep"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        7,
+        7
+      ],
+      "sharpe": 2.9406,
+      "total_pnl_pct": 83.27,
+      "win_rate": 74.49,
+      "max_drawdown": 5.73,
+      "profit_factor": 1.9727,
+      "total_trades": 392,
+      "score": 0.621788,
+      "correlation_avg": 0.0787
+    },
+    {
+      "primary": "cvd_divergence",
+      "confirmations": [
+        "fvg",
+        "rsi_div"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        7,
+        7
+      ],
+      "sharpe": 2.7023,
+      "total_pnl_pct": 55.13,
+      "win_rate": 79.89,
+      "max_drawdown": 4.27,
+      "profit_factor": 2.7696,
+      "total_trades": 189,
+      "score": 0.606622,
+      "correlation_avg": 0.0465
+    },
+    {
+      "primary": "stoch_rsi",
+      "confirmations": [
+        "fvg",
+        "rsi_div"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        7,
+        7
+      ],
+      "sharpe": 2.7543,
+      "total_pnl_pct": 49.58,
+      "win_rate": 81.08,
+      "max_drawdown": 5.6,
+      "profit_factor": 3.6977,
+      "total_trades": 111,
+      "score": 0.59869,
+      "correlation_avg": 0.061
+    },
+    {
+      "primary": "hull_cross",
+      "confirmations": [
+        "heikin_ashi",
+        "fvg",
+        "liquidity_sweep"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        7,
+        7,
+        7
+      ],
+      "sharpe": 2.6309,
+      "total_pnl_pct": 50.25,
+      "win_rate": 79.67,
+      "max_drawdown": 3.84,
+      "profit_factor": 3.077,
+      "total_trades": 123,
+      "score": 0.597881,
+      "correlation_avg": 0.0738
+    },
+    {
+      "primary": "hull_cross",
+      "confirmations": [
+        "fvg",
+        "liquidity_sweep",
+        "rsi_div"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        7,
+        7,
+        7
+      ],
+      "sharpe": 2.7166,
+      "total_pnl_pct": 40.81,
+      "win_rate": 81.61,
+      "max_drawdown": 2.25,
+      "profit_factor": 4.4878,
+      "total_trades": 87,
+      "score": 0.593411,
+      "correlation_avg": 0.0579
+    }
+  ],
+  "correlation_matrix": {
+    "signals": [
+      "cvd_divergence",
+      "hull_cross",
+      "msb",
+      "stoch_rsi",
+      "heikin_ashi",
+      "fvg",
+      "liquidity_sweep",
+      "squeeze_momentum",
+      "rsi_div",
+      "vwap_dev",
+      "ema_ribbon",
+      "keltner_breakout",
+      "bollinger_reversion",
+      "choppiness",
+      "obv_divergence"
+    ],
+    "matrix": [
+      [
+        1.0,
+        0.10884409039180622,
+        0.013364007651346741,
+        0.13512650882079852,
+        0.0918997457319288,
+        0.03341038598000215,
+        0.1823727725156526,
+        0.004393521709166092,
+        0.06734387908086772,
+        0.012973259200423616,
+        0.028632348461772768,
+        0.0,
+        0.008274775070598279,
+        0.0003941533913614715,
+        0.0016505463308355065
+      ],
+      [
+        0.10884409039180622,
+        1.0,
+        0.0861965039180229,
+        0.048661283467913305,
+        0.1965131818734054,
+        0.06716668532407925,
+        0.025936599423631124,
+        0.04049636400026686,
+        0.020672855355849628,
+        0.08427573291075416,
+        0.03786785920369302,
+        0.00810974031576223,
+        0.0,
+        0.009846827133479213,
+        0.0024691358024691358
+      ],
+      [
+        0.013364007651346741,
+        0.0861965039180229,
+        1.0,
+        0.03688359514356407,
+        0.09944345911565042,
+        0.24397590361445784,
+        0.002934047710167113,
+        0.2141044710823344,
+        0.03670552839413313,
+        0.264270813578608,
+        0.09470318845588871,
+        0.03910323253388947,
+        0.0002082682495053629,
+        0.028470924480598,
+        0.002386117136659436
+      ],
+      [
+        0.13512650882079852,
+        0.048661283467913305,
+        0.03688359514356407,
+        1.0,
+        0.03913826142500435,
+        0.0423861852433281,
+        0.0898829431438127,
+        0.01921087631151175,
+        0.10163222642116267,
+        0.026652204230262648,
+        0.03155220455663006,
+        0.00682559087204564,
+        0.014056011074432967,
+        0.0020529443544030253,
+        0.0031759938670463256
+      ],
+      [
+        0.0918997457319288,
+        0.1965131818734054,
+        0.09944345911565042,
+        0.03913826142500435,
+        1.0,
+        0.08560801865977431,
+        0.04698301899456339,
+        0.07766457680250784,
+        0.02077727952167414,
+        0.07164300202839756,
+        0.053409472623446426,
+        0.007680491551459293,
+        0.003386960203217612,
+        0.00940404592673592,
+        0.0029702970297029703
+      ],
+      [
+        0.03341038598000215,
+        0.06716668532407925,
+        0.24397590361445784,
+        0.0423861852433281,
+        0.08560801865977431,
+        1.0,
+        0.020383120867134775,
+        0.19013062409288825,
+        0.03883572567783094,
+        0.13757235890014471,
+        0.07829471397538015,
+        0.06721520454282072,
+        0.00659765669434649,
+        0.02920057443752992,
+        0.0031918666509043623
+      ],
+      [
+        0.1823727725156526,
+        0.025936599423631124,
+        0.002934047710167113,
+        0.0898829431438127,
+        0.04698301899456339,
+        0.020383120867134775,
+        1.0,
+        0.00017397355601948505,
+        0.17432042833607908,
+        0.0078196872125115,
+        0.02214938418752483,
+        0.0001318217769575534,
+        0.027584245698848285,
+        0.001578871824314626,
+        0.003215434083601286
+      ],
+      [
+        0.004393521709166092,
+        0.04049636400026686,
+        0.2141044710823344,
+        0.01921087631151175,
+        0.07766457680250784,
+        0.19013062409288825,
+        0.00017397355601948505,
+        1.0,
+        0.02345255943456843,
+        0.156004061944656,
+        0.08591639871382636,
+        0.03929735603042376,
+        0.0007441860465116279,
+        0.044381107491856676,
+        0.0032
+      ],
+      [
+        0.06734387908086772,
+        0.020672855355849628,
+        0.03670552839413313,
+        0.10163222642116267,
+        0.02077727952167414,
+        0.03883572567783094,
+        0.17432042833607908,
+        0.02345255943456843,
+        1.0,
+        0.002781176994103905,
+        0.02278294953454189,
+        0.009115281501340482,
+        0.026208503203261502,
+        0.0005959475566150178,
+        0.0026476578411405295
+      ],
+      [
+        0.012973259200423616,
+        0.08427573291075416,
+        0.264270813578608,
+        0.026652204230262648,
+        0.07164300202839756,
+        0.13757235890014471,
+        0.0078196872125115,
+        0.156004061944656,
+        0.002781176994103905,
+        1.0,
+        0.08323049499520088,
+        0.0362983645791783,
+        0.0004137360364087712,
+        0.03009207275993712,
+        0.002465262214253698
+      ],
+      [
+        0.028632348461772768,
+        0.03786785920369302,
+        0.09470318845588871,
+        0.03155220455663006,
+        0.053409472623446426,
+        0.07829471397538015,
+        0.02214938418752483,
+        0.08591639871382636,
+        0.02278294953454189,
+        0.08323049499520088,
+        1.0,
+        0.005546927002440648,
+        0.00047961630695443646,
+        0.011603919546157814,
+        0.006340819022457068
+      ],
+      [
+        0.0,
+        0.00810974031576223,
+        0.03910323253388947,
+        0.00682559087204564,
+        0.007680491551459293,
+        0.06721520454282072,
+        0.0001318217769575534,
+        0.03929735603042376,
+        0.009115281501340482,
+        0.0362983645791783,
+        0.005546927002440648,
+        1.0,
+        0.004791238877481177,
+        0.03305084745762712,
+        0.0
+      ],
+      [
+        0.008274775070598279,
+        0.0,
+        0.0002082682495053629,
+        0.014056011074432967,
+        0.003386960203217612,
+        0.00659765669434649,
+        0.027584245698848285,
+        0.0007441860465116279,
+        0.026208503203261502,
+        0.0004137360364087712,
+        0.00047961630695443646,
+        0.004791238877481177,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0003941533913614715,
+        0.009846827133479213,
+        0.028470924480598,
+        0.0020529443544030253,
+        0.00940404592673592,
+        0.02920057443752992,
+        0.001578871824314626,
+        0.044381107491856676,
+        0.0005959475566150178,
+        0.03009207275993712,
+        0.011603919546157814,
+        0.03305084745762712,
+        0.0,
+        1.0,
+        0.004048582995951417
+      ],
+      [
+        0.0016505463308355065,
+        0.0024691358024691358,
+        0.002386117136659436,
+        0.0031759938670463256,
+        0.0029702970297029703,
+        0.0031918666509043623,
+        0.003215434083601286,
+        0.0032,
+        0.0026476578411405295,
+        0.002465262214253698,
+        0.006340819022457068,
+        0.0,
+        0.0,
+        0.004048582995951417,
+        1.0
+      ]
+    ]
+  }
+}

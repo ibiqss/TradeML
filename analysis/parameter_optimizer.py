@@ -1,0 +1,456 @@
+# -*- coding: utf-8 -*-
+"""
+Parameter Optimizer — Optuna-based fine-tuning for GA-discovered strategies.
+============================================================================
+Phase 2 of the optimization pipeline:
+  1. GA (indicator_discoverer.py) → finds best signal combination
+  2. THIS FILE → fine-tunes numeric parameters (SL/TP/trailing/period/etc.)
+
+Usage:
+    python analysis/parameter_optimizer.py                    # auto-load latest
+    python analysis/parameter_optimizer.py --input strategy_candidate.json
+    python analysis/parameter_optimizer.py --trials 500 --symbol SOL
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import sys
+from copy import deepcopy
+from pathlib import Path
+from typing import Optional
+
+import optuna
+import pandas as pd
+
+# Project root setup
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from analysis.optimized_backtest import OptimizedBacktest  # noqa: E402
+from ml.indicator_signals import compute_combo_signals  # noqa: E402
+from ml.regime_detector import RegimeDetector  # noqa: E402
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(message)s",
+)
+logger = logging.getLogger("ParameterOptimizer")
+
+# Suppress optuna noise
+optuna.logging.set_verbosity(optuna.logging.WARNING)
+
+# ============================================================================
+# PARAMETER SEARCH RANGES (wider than GA for fine-tuning)
+# ============================================================================
+
+PARAM_SEARCH_SPACE = {
+    "signal_period": {"type": "int", "low": 5, "high": 30},
+    "signal_fast_period": {"type": "int", "low": 3, "high": 18},
+    "signal_slow_period": {"type": "int", "low": 15, "high": 70},
+    "signal_mult": {"type": "float", "low": 1.0, "high": 5.0, "step": 0.1},
+    "trailing_activation_atr": {"type": "float", "low": 0.5, "high": 3.0, "step": 0.1},
+    "trailing_step_atr": {"type": "float", "low": 0.1, "high": 1.5, "step": 0.05},
+    "hard_stop_loss_atr": {"type": "float", "low": 0.5, "high": 5.0, "step": 0.1},
+    "tp_atr_mult": {"type": "float", "low": 1.0, "high": 10.0, "step": 0.1},
+    "max_bars": {"type": "int", "low": 3, "high": 60},
+    "cooldown_bars": {"type": "int", "low": 0, "high": 15},
+    "confirm_window": {"type": "int", "low": 1, "high": 8},
+}
+
+# Extra trigger periods (optimized per-trigger)
+EXTRA_PERIOD_RANGE = {"type": "int", "low": 5, "high": 30}
+
+
+# ============================================================================
+# STRATEGY LOADER
+# ============================================================================
+
+def _load_strategy(path: Path) -> dict:
+    """Load strategy JSON and extract combo dict."""
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    combo = data.get("combo")
+    if combo is None:
+        raise ValueError(f"No 'combo' key found in {path}")
+    return combo
+
+
+def _auto_find_strategy() -> Path:
+    """Find best available strategy file."""
+    analysis_dir = ROOT / "analysis"
+    candidates = [
+        analysis_dir / "strategy_candidate.json",
+        analysis_dir / "strategy_active.json",
+    ]
+    # Also check recent results
+    results_dir = analysis_dir / "discovery_runs" / "results"
+    if results_dir.exists():
+        result_files = sorted(results_dir.glob("*.json"), reverse=True)
+        candidates.extend(result_files[:3])
+
+    for path in candidates:
+        if path.exists():
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                if "combo" in data:
+                    return path
+            except Exception:
+                continue
+
+    raise FileNotFoundError("No strategy file found to optimize")
+
+
+# ============================================================================
+# BACKTEST RUNNER
+# ============================================================================
+
+def _run_backtest(
+    df: pd.DataFrame,
+    combo: dict,
+    leverage: int = 10,
+    risk_per_trade: float = 0.02,
+) -> Optional[dict]:
+    """Run backtest on a combo — mirrors GA's _run_backtest exactly."""
+    try:
+        # Build regime series
+        regime_series: Optional[pd.Series] = None
+        target_regime = combo.get("regime_target", "any")
+
+        if target_regime != "any":
+            detector = RegimeDetector()
+            history = detector.detect_history(df, step=4)
+            if history:
+                regime_series = pd.Series("any", index=df.index, dtype=object)
+                for ts, snap in history:
+                    if ts in regime_series.index:
+                        regime_series.loc[ts] = snap.regime
+                regime_series = regime_series.replace("any", pd.NA).ffill().fillna("any")
+
+        # Compute signals
+        signals = compute_combo_signals(df, combo, regime_series=regime_series)
+        signals_dict = {
+            ts: sig
+            for ts, sig in signals.items()
+            if isinstance(sig, str) and sig in ("LONG", "SHORT")
+        }
+
+        if len(signals_dict) < 5:
+            return None
+
+        # Run backtest with combo's own exit params (same as GA)
+        bt = OptimizedBacktest(
+            initial_capital=10_000,
+            risk_per_trade=risk_per_trade,
+            leverage=leverage,
+            sl_atr_mult=float(combo.get("hard_stop_loss_atr", 2.0)),
+            tp_atr_mult=float(combo.get("tp_atr_mult", 4.0)),
+            trail_start=float(combo.get("trailing_activation_atr", 2.0)),
+            trail_mult_low=float(combo.get("trailing_step_atr", 0.5)),
+            trail_mult_mid=float(combo.get("trailing_step_atr", 0.5)),
+            trail_mult_high=float(combo.get("trailing_step_atr", 0.5)),
+            fee_rate=0.001,
+            slippage=0.0005,
+            slippage_model="fixed",
+            dual_hit_policy="conservative",
+            spread_bps=1.5,
+            funding_rate_per_8h=0.0001,
+            fixed_size_mode=True,
+            max_bars=int(combo.get("max_bars", 20)),
+            stale_timeout_bars=0,
+            stale_min_profit=0.003,
+            partial_close_pct=999,
+            partial_size=0,
+            retrace_trigger=999,
+            retrace_exit_pct=999,
+            loss_streak_trades=5,
+            loss_streak_pnl_pct=-22,
+        )
+        bt._external_signals = signals_dict
+        result = bt.run(df)
+
+        if isinstance(result, dict) and "error" in result:
+            return None
+        if result.get("total_trades", 0) < 1:
+            return None
+        return result
+
+    except Exception as e:
+        logger.debug(f"Backtest error: {e}")
+        return None
+
+
+# ============================================================================
+# SCORING (same as GA)
+# ============================================================================
+
+def _score_result(result: dict, n_bars: int = 10000) -> float:
+    """Compute composite score — mirrors GA's balanced objective.
+
+    Args:
+        result: Backtest result dict.
+        n_bars: Number of bars in the window (for scaling min_trades).
+    """
+    if result is None:
+        return -999.0
+
+    sharpe = float(result.get("sharpe_ratio", 0.0))
+    wr = float(result.get("win_rate", 0.0)) / 100.0
+    pnl = float(result.get("total_pnl_pct", 0.0))
+    dd = float(result.get("max_drawdown", 100.0))
+    pf = float(result.get("profit_factor", 0.0))
+    trades = int(result.get("total_trades", 0))
+
+    # Scale min trades: ~20 per 70k bars → proportional
+    min_trades = max(3, int(20 * n_bars / 70000))
+    if trades < min_trades or dd > 45.0:
+        return -999.0
+
+    # Cap PnL to reduce overfitting
+    pnl_capped = min(pnl, 200.0) / 200.0
+
+    # Balanced composite
+    score = (
+        0.30 * min(sharpe / 5.0, 1.0)
+        + 0.20 * pnl_capped
+        + 0.15 * wr
+        + 0.15 * min(pf / 3.0, 1.0)
+        + 0.10 * max(0, 1.0 - dd / 30.0)
+        + 0.10 * min(trades / 500.0, 1.0)
+    )
+    return round(score, 6)
+
+
+# ============================================================================
+# OPTUNA OBJECTIVE
+# ============================================================================
+
+class OptunaObjective:
+    """Optuna objective that fixes signal combo and optimizes numeric params."""
+
+    def __init__(
+        self,
+        base_combo: dict,
+        df_windows: list[pd.DataFrame],
+        leverage: int = 10,
+    ):
+        self.base_combo = deepcopy(base_combo)
+        self.df_windows = df_windows
+        self.leverage = leverage
+        self.best_score = -999.0
+        self.best_combo: Optional[dict] = None
+        self.trial_count = 0
+
+    def __call__(self, trial: optuna.Trial) -> float:
+        self.trial_count += 1
+
+        # Build combo with trial-suggested params (signal combo stays fixed)
+        combo = deepcopy(self.base_combo)
+
+        for key, spec in PARAM_SEARCH_SPACE.items():
+            if spec["type"] == "int":
+                combo[key] = trial.suggest_int(key, spec["low"], spec["high"])
+            else:
+                combo[key] = trial.suggest_float(
+                    key, spec["low"], spec["high"],
+                    step=spec.get("step", None),
+                )
+
+        # Optimize extra trigger periods individually
+        extra_triggers = combo.get("extra_triggers", [])
+        if extra_triggers:
+            new_periods = []
+            for i, trig in enumerate(extra_triggers):
+                p = trial.suggest_int(
+                    f"extra_period_{i}_{trig}",
+                    EXTRA_PERIOD_RANGE["low"],
+                    EXTRA_PERIOD_RANGE["high"],
+                )
+                new_periods.append(p)
+            combo["extra_periods"] = new_periods
+
+        # Evaluate on all windows and average
+        scores = []
+        for window_df in self.df_windows:
+            result = _run_backtest(window_df, combo, leverage=self.leverage)
+            scores.append(_score_result(result, n_bars=len(window_df)))
+
+        avg_score = sum(scores) / len(scores) if scores else -999.0
+
+        # Track best
+        if avg_score > self.best_score:
+            self.best_score = avg_score
+            self.best_combo = deepcopy(combo)
+            # Get full metrics from first window for logging
+            result = _run_backtest(self.df_windows[0], combo, leverage=self.leverage)
+            if result:
+                logger.info(
+                    f"★ Trial {self.trial_count} NEW BEST | Score: {avg_score:.4f} | "
+                    f"PnL: +{result.get('total_pnl_pct', 0):.1f}% | "
+                    f"Sharpe: {result.get('sharpe_ratio', 0):.2f} | "
+                    f"WR: {result.get('win_rate', 0):.1f}% | "
+                    f"DD: {result.get('max_drawdown', 0):.1f}%"
+                )
+
+        return avg_score
+
+
+# ============================================================================
+# MAIN
+# ============================================================================
+
+def optimize(
+    input_path: Optional[Path] = None,
+    symbol: str = "SOL",
+    n_trials: int = 200,
+    n_windows: int = 4,
+    leverage: int = 10,
+    output_path: Optional[Path] = None,
+) -> dict:
+    """Run Optuna optimization on a strategy.
+
+    Args:
+        input_path: Path to strategy JSON (auto-detected if None).
+        symbol: Trading symbol.
+        n_trials: Number of Optuna trials.
+        n_windows: K-fold windows for robustness.
+        leverage: Trading leverage.
+        output_path: Save path (auto-generated from combo label if None).
+
+    Returns:
+        Optimized combo dict.
+    """
+    # Load strategy
+    if input_path is None:
+        input_path = _auto_find_strategy()
+    base_combo = _load_strategy(input_path)
+
+    trigger = base_combo.get("signal_trigger", "?")
+    extra = base_combo.get("extra_triggers", [])
+    label = f"{trigger}+{'+'.join(str(t) for t in extra)}" if extra else trigger
+    safe_label = label.replace("+", "_")
+    logger.info(f"Optimizing: {base_combo.get('regime_target', 'any').upper()}:{label}")
+    logger.info(f"Source: {input_path.name}")
+
+    # Load data
+    data_path = ROOT / "data" / "historical" / f"{symbol}USDT_15m.csv"
+    if not data_path.exists():
+        raise FileNotFoundError(f"Data file not found: {data_path}")
+
+    df = pd.read_csv(data_path, parse_dates=["timestamp"])
+    df.set_index("timestamp", inplace=True)
+    df = df.sort_index()
+    logger.info(f"Loaded {len(df):,} bars from {data_path.name}")
+
+    # Split into K-fold windows
+    window_size = len(df) // n_windows
+    df_windows = [
+        df.iloc[i * window_size : (i + 1) * window_size].copy()
+        for i in range(n_windows)
+    ]
+    logger.info(f"K-Fold: {n_windows} windows × {window_size:,} bars")
+
+    # Baseline score
+    baseline_scores = []
+    for w in df_windows:
+        r = _run_backtest(w, base_combo, leverage=leverage)
+        baseline_scores.append(_score_result(r, n_bars=len(w)))
+    baseline_avg = sum(baseline_scores) / len(baseline_scores)
+    logger.info(f"Baseline score: {baseline_avg:.4f}")
+
+    # Optuna study
+    objective = OptunaObjective(base_combo, df_windows, leverage=leverage)
+
+    study = optuna.create_study(
+        direction="maximize",
+        sampler=optuna.samplers.TPESampler(seed=42, n_startup_trials=20),
+        pruner=optuna.pruners.MedianPruner(n_warmup_steps=10),
+    )
+
+    logger.info(f"Starting Optuna optimization: {n_trials} trials...")
+    study.optimize(objective, n_trials=n_trials, show_progress_bar=True)
+
+    # Results
+    best_combo = objective.best_combo or base_combo
+    improvement = (
+        (objective.best_score - baseline_avg) / max(abs(baseline_avg), 0.0001)
+    ) * 100
+
+    logger.info("=" * 60)
+    logger.info("OPTIMIZATION COMPLETE")
+    logger.info("=" * 60)
+    logger.info(f"  Baseline Score : {baseline_avg:.4f}")
+    logger.info(f"  Optimized Score: {objective.best_score:.4f}")
+    logger.info(f"  Improvement    : {improvement:+.1f}%")
+    logger.info(f"  Trials         : {n_trials}")
+
+    # Log optimized params vs baseline
+    logger.info("  Parameter changes:")
+    for key in PARAM_SEARCH_SPACE:
+        old = base_combo.get(key, "?")
+        new = best_combo.get(key, "?")
+        if old != new:
+            logger.info(f"    {key}: {old} → {new}")
+
+    # Save optimized strategy — each combo gets its own file
+    result_data = {
+        "strategy_type": "indicator_combo",
+        "combo": best_combo,
+        "meta": {
+            "pipeline": "optuna_optimizer",
+            "label": label,
+            "source": str(input_path.name),
+            "baseline_score": round(baseline_avg, 6),
+            "optimized_score": round(objective.best_score, 6),
+            "improvement_pct": round(improvement, 2),
+            "n_trials": n_trials,
+            "n_windows": n_windows,
+        },
+    }
+
+    # Save to specific path or auto-generate per-combo filename
+    if output_path is None:
+        output_path = ROOT / "analysis" / f"strategy_optimized_{safe_label}.json"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(result_data, f, indent=2, ensure_ascii=False)
+
+    # Also update the "latest" file for convenience
+    latest_path = ROOT / "analysis" / "strategy_optimized.json"
+    with open(latest_path, "w", encoding="utf-8") as f:
+        json.dump(result_data, f, indent=2, ensure_ascii=False)
+
+    logger.info(f"  Saved to: {output_path}")
+    return best_combo
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Optuna Parameter Optimizer for GA-discovered strategies"
+    )
+    parser.add_argument(
+        "--input", type=str, default=None,
+        help="Path to strategy JSON (auto-detected if omitted)",
+    )
+    parser.add_argument("--symbol", type=str, default="SOL", help="Trading symbol")
+    parser.add_argument("--trials", type=int, default=200, help="Number of Optuna trials")
+    parser.add_argument("--windows", type=int, default=4, help="K-fold windows")
+    parser.add_argument("--leverage", type=int, default=10, help="Leverage")
+    args = parser.parse_args()
+
+    input_path = Path(args.input) if args.input else None
+    optimize(
+        input_path=input_path,
+        symbol=args.symbol,
+        n_trials=args.trials,
+        n_windows=args.windows,
+        leverage=args.leverage,
+    )
+
+
+if __name__ == "__main__":
+    main()

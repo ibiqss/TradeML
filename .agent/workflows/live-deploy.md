@@ -35,8 +35,9 @@ description: Oracle Cloud'a live bot deploy et (dry veya real modda)
 
 5. Eski bot'u durdur ve yeni bot'u başlat (tmux):
    ```powershell
-   ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 "tmux kill-session -t bot 2>/dev/null; tmux new-session -d -s bot 'cd ~ && python3 live_trading/live_botv2.py'; sleep 8; tmux capture-pane -pt bot | tail -25"
+   ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 "tmux kill-session -t bot 2>/dev/null; tmux new-session -d -s bot 'cd ~ && python3 live_trading/live_botv2.py --live'; sleep 8; tmux capture-pane -pt bot | tail -25"
    ```
+   > ⚠️ `--live` flag'i ZORUNLU! Yoksa dry-run modunda kalır.
 
 6. Çıktıyı kontrol et — hata yoksa bot çalışıyor demektir.
 

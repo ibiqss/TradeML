@@ -419,8 +419,8 @@ def signal_obv_divergence(
     short_sig = (price_norm > 0.005) & (obv_norm < -0.05)
 
     # Only fire on first bar of divergence (transition)
-    long_sig = long_sig & ~long_sig.shift(1).fillna(False)
-    short_sig = short_sig & ~short_sig.shift(1).fillna(False)
+    long_sig = long_sig & ~long_sig.shift(1, fill_value=False)
+    short_sig = short_sig & ~short_sig.shift(1, fill_value=False)
 
     return long_sig, short_sig
 
@@ -505,7 +505,7 @@ def signal_squeeze_momentum(
     momentum = close - (midline + bb_mid) / 2
 
     # Signal: squeeze just released + momentum direction
-    squeeze_off = ~squeeze_on & squeeze_on.shift(1).fillna(False)
+    squeeze_off = ~squeeze_on & squeeze_on.shift(1, fill_value=False)
     long_sig = squeeze_off & (momentum > 0) & (momentum > momentum.shift(1))
     short_sig = squeeze_off & (momentum < 0) & (momentum < momentum.shift(1))
 
@@ -544,12 +544,12 @@ def signal_heikin_ashi(
     bull_streak = ha_bullish.astype(int)
     bear_streak = ha_bearish.astype(int)
     for i in range(1, confirm_bars):
-        bull_streak = bull_streak & ha_bullish.shift(i).fillna(False).astype(int)
-        bear_streak = bear_streak & ha_bearish.shift(i).fillna(False).astype(int)
+        bull_streak = bull_streak & ha_bullish.shift(i, fill_value=False).astype(int)
+        bear_streak = bear_streak & ha_bearish.shift(i, fill_value=False).astype(int)
 
     # Transition: was bearish N bars ago, now have N consecutive bullish
-    was_bearish = ha_bearish.shift(confirm_bars).fillna(False)
-    was_bullish = ha_bullish.shift(confirm_bars).fillna(False)
+    was_bearish = ha_bearish.shift(confirm_bars, fill_value=False)
+    was_bullish = ha_bullish.shift(confirm_bars, fill_value=False)
 
     long_raw = bull_streak.astype(bool) & was_bearish
     short_raw = bear_streak.astype(bool) & was_bullish
@@ -560,8 +560,8 @@ def signal_heikin_ashi(
     strong_body = ha_body > ha_range * 0.4
 
     # Only fire on first bar of confirmed streak (transition)
-    long_sig = long_raw & ~long_raw.shift(1).fillna(False) & strong_body
-    short_sig = short_raw & ~short_raw.shift(1).fillna(False) & strong_body
+    long_sig = long_raw & ~long_raw.shift(1, fill_value=False) & strong_body
+    short_sig = short_raw & ~short_raw.shift(1, fill_value=False) & strong_body
 
     return long_sig, short_sig
 
@@ -703,6 +703,85 @@ def apply_cooldown(signal: pd.Series, cooldown: int = 5) -> pd.Series:
     return res
 
 
+def _dispatch_signal(
+    trigger: str,
+    df: pd.DataFrame,
+    period: int = 14,
+    mult: float = 3.0,
+    fast: int = 8,
+    slow: int = 34,
+) -> tuple[pd.Series, pd.Series]:
+    """Dispatch to the correct signal function by trigger name.
+
+    Returns (long_signal, short_signal) boolean Series.
+    """
+    h = df["high"]
+    l = df["low"]
+    c = df["close"]
+    o = df["open"]
+    v = df.get("volume", pd.Series(1, index=df.index))
+
+    if trigger == "ema_ribbon":
+        return signal_ema_ribbon(c, fast=fast, slow=slow)
+    elif trigger == "hull_cross":
+        return signal_hull_cross(c, fast=fast, slow=slow)
+    elif trigger == "keltner_breakout":
+        return signal_keltner_breakout(h, l, c, period=period, mult=mult)
+    elif trigger == "cvd_divergence":
+        return signal_cvd_divergence(o, c, v, period=period)
+    elif trigger == "rsi_div":
+        return signal_rsi_div(c, l, h, period=period)
+    elif trigger == "bollinger_reversion":
+        return signal_bollinger_reversion(c, period=period, mult=mult)
+    elif trigger == "vwap_dev":
+        return signal_vwap_dev(h, l, c, v, period=period)
+    elif trigger == "fvg":
+        return signal_fvg(o, h, l, c, period=period)
+    elif trigger == "msb":
+        return signal_msb(h, l, c, period=period)
+    elif trigger == "liquidity_sweep":
+        return signal_liquidity_sweep(h, l, c, o, period=period)
+    elif trigger == "obv_divergence":
+        return signal_obv_divergence(c, v, period=period)
+    elif trigger == "stoch_rsi":
+        return signal_stoch_rsi(c, period=period)
+    elif trigger == "squeeze_momentum":
+        return signal_squeeze_momentum(h, l, c, period=period, mult=mult)
+    elif trigger == "heikin_ashi":
+        return signal_heikin_ashi(o, h, l, c, period=period)
+    elif trigger == "choppiness":
+        return signal_choppiness(h, l, c, period=period)
+    elif trigger == "funding_extreme":
+        return signal_funding_extreme(df, period=period)
+    elif trigger == "oi_spike":
+        return signal_oi_spike(df, period=period)
+    else:
+        return signal_supertrend(h, l, c, period=period, mult=mult)
+
+
+def _apply_confirm_window(
+    primary_long: pd.Series,
+    primary_short: pd.Series,
+    confirm_long: pd.Series,
+    confirm_short: pd.Series,
+    window: int = 3,
+) -> tuple[pd.Series, pd.Series]:
+    """AND-mode multi-signal: both must fire within `window` bars.
+
+    Primary signal fires → check if confirming signal fired in last `window` bars.
+    Returns filtered (long, short) boolean Series.
+    """
+    # Rolling max creates a "was True in last N bars" mask
+    confirm_long_window = confirm_long.astype(float).rolling(window, min_periods=1).max().astype(bool)
+    confirm_short_window = confirm_short.astype(float).rolling(window, min_periods=1).max().astype(bool)
+
+    # Primary fires AND confirming was active within window
+    combined_long = primary_long & confirm_long_window
+    combined_short = primary_short & confirm_short_window
+
+    return combined_long, combined_short
+
+
 def compute_combo_signals(
     df: pd.DataFrame, combo: dict, regime_series: pd.Series = None
 ) -> pd.Series:
@@ -716,6 +795,11 @@ def compute_combo_signals(
     - signal_fast_period: int (default 8)
     - signal_slow_period: int (default 34)
     - cooldown_bars: int (default 5)
+
+    Multi-signal (optional):
+    - signal_trigger_2: secondary signal trigger (None = single mode)
+    - signal_period_2: period for secondary signal (default 14)
+    - confirm_window: bars within which both must agree (default 3)
     """
     trigger = str(combo.get("signal_trigger", "supertrend")).lower()
     target_regime = str(combo.get("regime_target", "any")).lower()
@@ -725,50 +809,29 @@ def compute_combo_signals(
     slow = int(combo.get("signal_slow_period", 34))
     cooldown = int(combo.get("cooldown_bars", 5))
 
-    h = df["high"]
-    l = df["low"]
-    c = df["close"]
-    o = df["open"]
-    v = df.get("volume", pd.Series(1, index=df.index))
+    # Multi-signal params
+    extra_triggers = combo.get("extra_triggers", [])
+    extra_periods = combo.get("extra_periods", [])
+    confirm_window = int(combo.get("confirm_window", 3))
 
-    # Dispatch Signal Logic — parameters from combo
-    if trigger == "ema_ribbon":
-        long_sig, short_sig = signal_ema_ribbon(c, fast=fast, slow=slow)
-    elif trigger == "hull_cross":
-        long_sig, short_sig = signal_hull_cross(c, fast=fast, slow=slow)
-    elif trigger == "keltner_breakout":
-        long_sig, short_sig = signal_keltner_breakout(h, l, c, period=period, mult=mult)
-    elif trigger == "cvd_divergence":
-        long_sig, short_sig = signal_cvd_divergence(o, c, v, period=period)
-    elif trigger == "rsi_div":
-        long_sig, short_sig = signal_rsi_div(c, l, h, period=period)
-    elif trigger == "bollinger_reversion":
-        long_sig, short_sig = signal_bollinger_reversion(c, period=period, mult=mult)
-    elif trigger == "vwap_dev":
-        long_sig, short_sig = signal_vwap_dev(h, l, c, v, period=period)
-    elif trigger == "fvg":
-        long_sig, short_sig = signal_fvg(o, h, l, c, period=period)
-    elif trigger == "msb":
-        long_sig, short_sig = signal_msb(h, l, c, period=period)
-    elif trigger == "liquidity_sweep":
-        long_sig, short_sig = signal_liquidity_sweep(h, l, c, o, period=period)
-    elif trigger == "obv_divergence":
-        long_sig, short_sig = signal_obv_divergence(c, v, period=period)
-    elif trigger == "stoch_rsi":
-        long_sig, short_sig = signal_stoch_rsi(c, period=period)
-    elif trigger == "squeeze_momentum":
-        long_sig, short_sig = signal_squeeze_momentum(h, l, c, period=period, mult=mult)
-    elif trigger == "heikin_ashi":
-        long_sig, short_sig = signal_heikin_ashi(o, h, l, c, period=period)
-    elif trigger == "choppiness":
-        long_sig, short_sig = signal_choppiness(h, l, c, period=period)
-    elif trigger == "funding_extreme":
-        long_sig, short_sig = signal_funding_extreme(df, period=period)
-    elif trigger == "oi_spike":
-        long_sig, short_sig = signal_oi_spike(df, period=period)
-    else:
-        # Default supertrend
-        long_sig, short_sig = signal_supertrend(h, l, c, period=period, mult=mult)
+    # Primary signal
+    long_sig, short_sig = _dispatch_signal(
+        trigger, df, period=period, mult=mult, fast=fast, slow=slow
+    )
+
+    # Chain all confirmation signals (AND mode)
+    for i, extra_trig in enumerate(extra_triggers):
+        extra_trig = str(extra_trig).lower()
+        if extra_trig in ("", "none") or extra_trig == trigger:
+            continue
+        extra_period = int(extra_periods[i]) if i < len(extra_periods) else 14
+        long_confirm, short_confirm = _dispatch_signal(
+            extra_trig, df, period=extra_period, mult=mult, fast=fast, slow=slow
+        )
+        long_sig, short_sig = _apply_confirm_window(
+            long_sig, short_sig, long_confirm, short_confirm,
+            window=confirm_window
+        )
 
     # Apply Regime Filter (if regime_series provided)
     if regime_series is not None and target_regime != "any":

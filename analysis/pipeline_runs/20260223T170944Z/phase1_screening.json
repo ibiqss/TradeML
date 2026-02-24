@@ -1,0 +1,1902 @@
+{
+  "phase": 1,
+  "type": "signal_census",
+  "total_signals": 18,
+  "total_tests": 216,
+  "viable_count": 15,
+  "min_signal_events": 5,
+  "summaries": [
+    {
+      "signal_name": "cvd_divergence",
+      "best_period": 7,
+      "best_regime": "any",
+      "max_events": 30152,
+      "avg_events": 10940.8,
+      "total_events_any": 30152,
+      "viable": true
+    },
+    {
+      "signal_name": "hull_cross",
+      "best_period": 7,
+      "best_regime": "any",
+      "max_events": 10771,
+      "avg_events": 3171.6,
+      "total_events_any": 10771,
+      "viable": true
+    },
+    {
+      "signal_name": "msb",
+      "best_period": 7,
+      "best_regime": "any",
+      "max_events": 9051,
+      "avg_events": 3236.8,
+      "total_events_any": 9051,
+      "viable": true
+    },
+    {
+      "signal_name": "stoch_rsi",
+      "best_period": 7,
+      "best_regime": "any",
+      "max_events": 8969,
+      "avg_events": 3871.1,
+      "total_events_any": 8969,
+      "viable": true
+    },
+    {
+      "signal_name": "heikin_ashi",
+      "best_period": 7,
+      "best_regime": "any",
+      "max_events": 8926,
+      "avg_events": 2778.1,
+      "total_events_any": 8926,
+      "viable": true
+    },
+    {
+      "signal_name": "fvg",
+      "best_period": 7,
+      "best_regime": "any",
+      "max_events": 8295,
+      "avg_events": 3556.1,
+      "total_events_any": 8295,
+      "viable": true
+    },
+    {
+      "signal_name": "liquidity_sweep",
+      "best_period": 7,
+      "best_regime": "any",
+      "max_events": 6673,
+      "avg_events": 2356.8,
+      "total_events_any": 6673,
+      "viable": true
+    },
+    {
+      "signal_name": "squeeze_momentum",
+      "best_period": 7,
+      "best_regime": "any",
+      "max_events": 4825,
+      "avg_events": 1456.2,
+      "total_events_any": 4825,
+      "viable": true
+    },
+    {
+      "signal_name": "rsi_div",
+      "best_period": 7,
+      "best_regime": "any",
+      "max_events": 4732,
+      "avg_events": 1414.8,
+      "total_events_any": 4732,
+      "viable": true
+    },
+    {
+      "signal_name": "vwap_dev",
+      "best_period": 7,
+      "best_regime": "any",
+      "max_events": 4282,
+      "avg_events": 1362.9,
+      "total_events_any": 4282,
+      "viable": true
+    },
+    {
+      "signal_name": "ema_ribbon",
+      "best_period": 7,
+      "best_regime": "any",
+      "max_events": 3618,
+      "avg_events": 1072.8,
+      "total_events_any": 3618,
+      "viable": true
+    },
+    {
+      "signal_name": "keltner_breakout",
+      "best_period": 21,
+      "best_regime": "any",
+      "max_events": 914,
+      "avg_events": 205.2,
+      "total_events_any": 914,
+      "viable": true
+    },
+    {
+      "signal_name": "bollinger_reversion",
+      "best_period": 21,
+      "best_regime": "any",
+      "max_events": 554,
+      "avg_events": 113.6,
+      "total_events_any": 554,
+      "viable": true
+    },
+    {
+      "signal_name": "choppiness",
+      "best_period": 7,
+      "best_regime": "any",
+      "max_events": 305,
+      "avg_events": 57.4,
+      "total_events_any": 305,
+      "viable": true
+    },
+    {
+      "signal_name": "obv_divergence",
+      "best_period": 21,
+      "best_regime": "any",
+      "max_events": 191,
+      "avg_events": 75.6,
+      "total_events_any": 191,
+      "viable": true
+    },
+    {
+      "signal_name": "supertrend",
+      "best_period": 7,
+      "best_regime": "any",
+      "max_events": 1,
+      "avg_events": 0.2,
+      "total_events_any": 1,
+      "viable": false
+    },
+    {
+      "signal_name": "funding_extreme",
+      "best_period": 7,
+      "best_regime": "trending",
+      "max_events": 0,
+      "avg_events": 0.0,
+      "total_events_any": 0,
+      "viable": false
+    },
+    {
+      "signal_name": "oi_spike",
+      "best_period": 7,
+      "best_regime": "trending",
+      "max_events": 0,
+      "avg_events": 0.0,
+      "total_events_any": 0,
+      "viable": false
+    }
+  ],
+  "reports": [
+    {
+      "signal_name": "supertrend",
+      "period": 7,
+      "regime": "trending",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "supertrend",
+      "period": 7,
+      "regime": "ranging",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "supertrend",
+      "period": 7,
+      "regime": "volatile",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "supertrend",
+      "period": 7,
+      "regime": "any",
+      "long_count": 0,
+      "short_count": 1,
+      "total_events": 1
+    },
+    {
+      "signal_name": "supertrend",
+      "period": 14,
+      "regime": "trending",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "supertrend",
+      "period": 14,
+      "regime": "ranging",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "supertrend",
+      "period": 14,
+      "regime": "volatile",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "supertrend",
+      "period": 14,
+      "regime": "any",
+      "long_count": 0,
+      "short_count": 1,
+      "total_events": 1
+    },
+    {
+      "signal_name": "supertrend",
+      "period": 21,
+      "regime": "trending",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "supertrend",
+      "period": 21,
+      "regime": "ranging",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "supertrend",
+      "period": 21,
+      "regime": "volatile",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "supertrend",
+      "period": 21,
+      "regime": "any",
+      "long_count": 0,
+      "short_count": 1,
+      "total_events": 1
+    },
+    {
+      "signal_name": "ema_ribbon",
+      "period": 7,
+      "regime": "trending",
+      "long_count": 68,
+      "short_count": 68,
+      "total_events": 136
+    },
+    {
+      "signal_name": "ema_ribbon",
+      "period": 7,
+      "regime": "ranging",
+      "long_count": 1295,
+      "short_count": 1301,
+      "total_events": 2596
+    },
+    {
+      "signal_name": "ema_ribbon",
+      "period": 7,
+      "regime": "volatile",
+      "long_count": 345,
+      "short_count": 338,
+      "total_events": 683
+    },
+    {
+      "signal_name": "ema_ribbon",
+      "period": 7,
+      "regime": "any",
+      "long_count": 1809,
+      "short_count": 1809,
+      "total_events": 3618
+    },
+    {
+      "signal_name": "ema_ribbon",
+      "period": 14,
+      "regime": "trending",
+      "long_count": 104,
+      "short_count": 104,
+      "total_events": 208
+    },
+    {
+      "signal_name": "ema_ribbon",
+      "period": 14,
+      "regime": "ranging",
+      "long_count": 574,
+      "short_count": 563,
+      "total_events": 1137
+    },
+    {
+      "signal_name": "ema_ribbon",
+      "period": 14,
+      "regime": "volatile",
+      "long_count": 195,
+      "short_count": 201,
+      "total_events": 396
+    },
+    {
+      "signal_name": "ema_ribbon",
+      "period": 14,
+      "regime": "any",
+      "long_count": 897,
+      "short_count": 897,
+      "total_events": 1794
+    },
+    {
+      "signal_name": "ema_ribbon",
+      "period": 21,
+      "regime": "trending",
+      "long_count": 101,
+      "short_count": 99,
+      "total_events": 200
+    },
+    {
+      "signal_name": "ema_ribbon",
+      "period": 21,
+      "regime": "ranging",
+      "long_count": 318,
+      "short_count": 295,
+      "total_events": 613
+    },
+    {
+      "signal_name": "ema_ribbon",
+      "period": 21,
+      "regime": "volatile",
+      "long_count": 153,
+      "short_count": 167,
+      "total_events": 320
+    },
+    {
+      "signal_name": "ema_ribbon",
+      "period": 21,
+      "regime": "any",
+      "long_count": 586,
+      "short_count": 586,
+      "total_events": 1172
+    },
+    {
+      "signal_name": "hull_cross",
+      "period": 7,
+      "regime": "trending",
+      "long_count": 612,
+      "short_count": 659,
+      "total_events": 1271
+    },
+    {
+      "signal_name": "hull_cross",
+      "period": 7,
+      "regime": "ranging",
+      "long_count": 3129,
+      "short_count": 3136,
+      "total_events": 6265
+    },
+    {
+      "signal_name": "hull_cross",
+      "period": 7,
+      "regime": "volatile",
+      "long_count": 1350,
+      "short_count": 1264,
+      "total_events": 2614
+    },
+    {
+      "signal_name": "hull_cross",
+      "period": 7,
+      "regime": "any",
+      "long_count": 5404,
+      "short_count": 5367,
+      "total_events": 10771
+    },
+    {
+      "signal_name": "hull_cross",
+      "period": 14,
+      "regime": "trending",
+      "long_count": 232,
+      "short_count": 250,
+      "total_events": 482
+    },
+    {
+      "signal_name": "hull_cross",
+      "period": 14,
+      "regime": "ranging",
+      "long_count": 1519,
+      "short_count": 1575,
+      "total_events": 3094
+    },
+    {
+      "signal_name": "hull_cross",
+      "period": 14,
+      "regime": "volatile",
+      "long_count": 712,
+      "short_count": 661,
+      "total_events": 1373
+    },
+    {
+      "signal_name": "hull_cross",
+      "period": 14,
+      "regime": "any",
+      "long_count": 2618,
+      "short_count": 2611,
+      "total_events": 5229
+    },
+    {
+      "signal_name": "hull_cross",
+      "period": 21,
+      "regime": "trending",
+      "long_count": 94,
+      "short_count": 109,
+      "total_events": 203
+    },
+    {
+      "signal_name": "hull_cross",
+      "period": 21,
+      "regime": "ranging",
+      "long_count": 1098,
+      "short_count": 1119,
+      "total_events": 2217
+    },
+    {
+      "signal_name": "hull_cross",
+      "period": 21,
+      "regime": "volatile",
+      "long_count": 486,
+      "short_count": 447,
+      "total_events": 933
+    },
+    {
+      "signal_name": "hull_cross",
+      "period": 21,
+      "regime": "any",
+      "long_count": 1818,
+      "short_count": 1789,
+      "total_events": 3607
+    },
+    {
+      "signal_name": "keltner_breakout",
+      "period": 7,
+      "regime": "trending",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "keltner_breakout",
+      "period": 7,
+      "regime": "ranging",
+      "long_count": 1,
+      "short_count": 0,
+      "total_events": 1
+    },
+    {
+      "signal_name": "keltner_breakout",
+      "period": 7,
+      "regime": "volatile",
+      "long_count": 0,
+      "short_count": 2,
+      "total_events": 2
+    },
+    {
+      "signal_name": "keltner_breakout",
+      "period": 7,
+      "regime": "any",
+      "long_count": 1,
+      "short_count": 2,
+      "total_events": 3
+    },
+    {
+      "signal_name": "keltner_breakout",
+      "period": 14,
+      "regime": "trending",
+      "long_count": 49,
+      "short_count": 50,
+      "total_events": 99
+    },
+    {
+      "signal_name": "keltner_breakout",
+      "period": 14,
+      "regime": "ranging",
+      "long_count": 60,
+      "short_count": 67,
+      "total_events": 127
+    },
+    {
+      "signal_name": "keltner_breakout",
+      "period": 14,
+      "regime": "volatile",
+      "long_count": 44,
+      "short_count": 53,
+      "total_events": 97
+    },
+    {
+      "signal_name": "keltner_breakout",
+      "period": 14,
+      "regime": "any",
+      "long_count": 156,
+      "short_count": 172,
+      "total_events": 328
+    },
+    {
+      "signal_name": "keltner_breakout",
+      "period": 21,
+      "regime": "trending",
+      "long_count": 139,
+      "short_count": 118,
+      "total_events": 257
+    },
+    {
+      "signal_name": "keltner_breakout",
+      "period": 21,
+      "regime": "ranging",
+      "long_count": 152,
+      "short_count": 144,
+      "total_events": 296
+    },
+    {
+      "signal_name": "keltner_breakout",
+      "period": 21,
+      "regime": "volatile",
+      "long_count": 145,
+      "short_count": 194,
+      "total_events": 339
+    },
+    {
+      "signal_name": "keltner_breakout",
+      "period": 21,
+      "regime": "any",
+      "long_count": 446,
+      "short_count": 468,
+      "total_events": 914
+    },
+    {
+      "signal_name": "cvd_divergence",
+      "period": 7,
+      "regime": "trending",
+      "long_count": 1857,
+      "short_count": 1996,
+      "total_events": 3853
+    },
+    {
+      "signal_name": "cvd_divergence",
+      "period": 7,
+      "regime": "ranging",
+      "long_count": 9317,
+      "short_count": 9642,
+      "total_events": 18959
+    },
+    {
+      "signal_name": "cvd_divergence",
+      "period": 7,
+      "regime": "volatile",
+      "long_count": 2880,
+      "short_count": 2903,
+      "total_events": 5783
+    },
+    {
+      "signal_name": "cvd_divergence",
+      "period": 7,
+      "regime": "any",
+      "long_count": 14830,
+      "short_count": 15322,
+      "total_events": 30152
+    },
+    {
+      "signal_name": "cvd_divergence",
+      "period": 14,
+      "regime": "trending",
+      "long_count": 1110,
+      "short_count": 1372,
+      "total_events": 2482
+    },
+    {
+      "signal_name": "cvd_divergence",
+      "period": 14,
+      "regime": "ranging",
+      "long_count": 6391,
+      "short_count": 7212,
+      "total_events": 13603
+    },
+    {
+      "signal_name": "cvd_divergence",
+      "period": 14,
+      "regime": "volatile",
+      "long_count": 1872,
+      "short_count": 1759,
+      "total_events": 3631
+    },
+    {
+      "signal_name": "cvd_divergence",
+      "period": 14,
+      "regime": "any",
+      "long_count": 9904,
+      "short_count": 10867,
+      "total_events": 20771
+    },
+    {
+      "signal_name": "cvd_divergence",
+      "period": 21,
+      "regime": "trending",
+      "long_count": 1001,
+      "short_count": 1259,
+      "total_events": 2260
+    },
+    {
+      "signal_name": "cvd_divergence",
+      "period": 21,
+      "regime": "ranging",
+      "long_count": 4721,
+      "short_count": 5720,
+      "total_events": 10441
+    },
+    {
+      "signal_name": "cvd_divergence",
+      "period": 21,
+      "regime": "volatile",
+      "long_count": 1574,
+      "short_count": 1386,
+      "total_events": 2960
+    },
+    {
+      "signal_name": "cvd_divergence",
+      "period": 21,
+      "regime": "any",
+      "long_count": 7686,
+      "short_count": 8709,
+      "total_events": 16395
+    },
+    {
+      "signal_name": "rsi_div",
+      "period": 7,
+      "regime": "trending",
+      "long_count": 439,
+      "short_count": 543,
+      "total_events": 982
+    },
+    {
+      "signal_name": "rsi_div",
+      "period": 7,
+      "regime": "ranging",
+      "long_count": 957,
+      "short_count": 1190,
+      "total_events": 2147
+    },
+    {
+      "signal_name": "rsi_div",
+      "period": 7,
+      "regime": "volatile",
+      "long_count": 759,
+      "short_count": 644,
+      "total_events": 1403
+    },
+    {
+      "signal_name": "rsi_div",
+      "period": 7,
+      "regime": "any",
+      "long_count": 2259,
+      "short_count": 2473,
+      "total_events": 4732
+    },
+    {
+      "signal_name": "rsi_div",
+      "period": 14,
+      "regime": "trending",
+      "long_count": 384,
+      "short_count": 528,
+      "total_events": 912
+    },
+    {
+      "signal_name": "rsi_div",
+      "period": 14,
+      "regime": "ranging",
+      "long_count": 216,
+      "short_count": 352,
+      "total_events": 568
+    },
+    {
+      "signal_name": "rsi_div",
+      "period": 14,
+      "regime": "volatile",
+      "long_count": 527,
+      "short_count": 410,
+      "total_events": 937
+    },
+    {
+      "signal_name": "rsi_div",
+      "period": 14,
+      "regime": "any",
+      "long_count": 1164,
+      "short_count": 1317,
+      "total_events": 2481
+    },
+    {
+      "signal_name": "rsi_div",
+      "period": 21,
+      "regime": "trending",
+      "long_count": 165,
+      "short_count": 236,
+      "total_events": 401
+    },
+    {
+      "signal_name": "rsi_div",
+      "period": 21,
+      "regime": "ranging",
+      "long_count": 99,
+      "short_count": 212,
+      "total_events": 311
+    },
+    {
+      "signal_name": "rsi_div",
+      "period": 21,
+      "regime": "volatile",
+      "long_count": 359,
+      "short_count": 296,
+      "total_events": 655
+    },
+    {
+      "signal_name": "rsi_div",
+      "period": 21,
+      "regime": "any",
+      "long_count": 664,
+      "short_count": 784,
+      "total_events": 1448
+    },
+    {
+      "signal_name": "bollinger_reversion",
+      "period": 7,
+      "regime": "trending",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "bollinger_reversion",
+      "period": 7,
+      "regime": "ranging",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "bollinger_reversion",
+      "period": 7,
+      "regime": "volatile",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "bollinger_reversion",
+      "period": 7,
+      "regime": "any",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "bollinger_reversion",
+      "period": 14,
+      "regime": "trending",
+      "long_count": 9,
+      "short_count": 9,
+      "total_events": 18
+    },
+    {
+      "signal_name": "bollinger_reversion",
+      "period": 14,
+      "regime": "ranging",
+      "long_count": 29,
+      "short_count": 41,
+      "total_events": 70
+    },
+    {
+      "signal_name": "bollinger_reversion",
+      "period": 14,
+      "regime": "volatile",
+      "long_count": 26,
+      "short_count": 20,
+      "total_events": 46
+    },
+    {
+      "signal_name": "bollinger_reversion",
+      "period": 14,
+      "regime": "any",
+      "long_count": 69,
+      "short_count": 72,
+      "total_events": 141
+    },
+    {
+      "signal_name": "bollinger_reversion",
+      "period": 21,
+      "regime": "trending",
+      "long_count": 56,
+      "short_count": 39,
+      "total_events": 95
+    },
+    {
+      "signal_name": "bollinger_reversion",
+      "period": 21,
+      "regime": "ranging",
+      "long_count": 119,
+      "short_count": 147,
+      "total_events": 266
+    },
+    {
+      "signal_name": "bollinger_reversion",
+      "period": 21,
+      "regime": "volatile",
+      "long_count": 96,
+      "short_count": 77,
+      "total_events": 173
+    },
+    {
+      "signal_name": "bollinger_reversion",
+      "period": 21,
+      "regime": "any",
+      "long_count": 279,
+      "short_count": 275,
+      "total_events": 554
+    },
+    {
+      "signal_name": "vwap_dev",
+      "period": 7,
+      "regime": "trending",
+      "long_count": 126,
+      "short_count": 123,
+      "total_events": 249
+    },
+    {
+      "signal_name": "vwap_dev",
+      "period": 7,
+      "regime": "ranging",
+      "long_count": 1511,
+      "short_count": 1437,
+      "total_events": 2948
+    },
+    {
+      "signal_name": "vwap_dev",
+      "period": 7,
+      "regime": "volatile",
+      "long_count": 432,
+      "short_count": 394,
+      "total_events": 826
+    },
+    {
+      "signal_name": "vwap_dev",
+      "period": 7,
+      "regime": "any",
+      "long_count": 2196,
+      "short_count": 2086,
+      "total_events": 4282
+    },
+    {
+      "signal_name": "vwap_dev",
+      "period": 14,
+      "regime": "trending",
+      "long_count": 40,
+      "short_count": 39,
+      "total_events": 79
+    },
+    {
+      "signal_name": "vwap_dev",
+      "period": 14,
+      "regime": "ranging",
+      "long_count": 860,
+      "short_count": 782,
+      "total_events": 1642
+    },
+    {
+      "signal_name": "vwap_dev",
+      "period": 14,
+      "regime": "volatile",
+      "long_count": 242,
+      "short_count": 256,
+      "total_events": 498
+    },
+    {
+      "signal_name": "vwap_dev",
+      "period": 14,
+      "regime": "any",
+      "long_count": 1182,
+      "short_count": 1125,
+      "total_events": 2307
+    },
+    {
+      "signal_name": "vwap_dev",
+      "period": 21,
+      "regime": "trending",
+      "long_count": 74,
+      "short_count": 55,
+      "total_events": 129
+    },
+    {
+      "signal_name": "vwap_dev",
+      "period": 21,
+      "regime": "ranging",
+      "long_count": 582,
+      "short_count": 538,
+      "total_events": 1120
+    },
+    {
+      "signal_name": "vwap_dev",
+      "period": 21,
+      "regime": "volatile",
+      "long_count": 241,
+      "short_count": 254,
+      "total_events": 495
+    },
+    {
+      "signal_name": "vwap_dev",
+      "period": 21,
+      "regime": "any",
+      "long_count": 911,
+      "short_count": 869,
+      "total_events": 1780
+    },
+    {
+      "signal_name": "fvg",
+      "period": 7,
+      "regime": "trending",
+      "long_count": 536,
+      "short_count": 488,
+      "total_events": 1024
+    },
+    {
+      "signal_name": "fvg",
+      "period": 7,
+      "regime": "ranging",
+      "long_count": 2311,
+      "short_count": 2313,
+      "total_events": 4624
+    },
+    {
+      "signal_name": "fvg",
+      "period": 7,
+      "regime": "volatile",
+      "long_count": 1079,
+      "short_count": 1110,
+      "total_events": 2189
+    },
+    {
+      "signal_name": "fvg",
+      "period": 7,
+      "regime": "any",
+      "long_count": 4137,
+      "short_count": 4158,
+      "total_events": 8295
+    },
+    {
+      "signal_name": "fvg",
+      "period": 14,
+      "regime": "trending",
+      "long_count": 464,
+      "short_count": 443,
+      "total_events": 907
+    },
+    {
+      "signal_name": "fvg",
+      "period": 14,
+      "regime": "ranging",
+      "long_count": 1996,
+      "short_count": 2001,
+      "total_events": 3997
+    },
+    {
+      "signal_name": "fvg",
+      "period": 14,
+      "regime": "volatile",
+      "long_count": 925,
+      "short_count": 939,
+      "total_events": 1864
+    },
+    {
+      "signal_name": "fvg",
+      "period": 14,
+      "regime": "any",
+      "long_count": 3549,
+      "short_count": 3582,
+      "total_events": 7131
+    },
+    {
+      "signal_name": "fvg",
+      "period": 21,
+      "regime": "trending",
+      "long_count": 454,
+      "short_count": 402,
+      "total_events": 856
+    },
+    {
+      "signal_name": "fvg",
+      "period": 21,
+      "regime": "ranging",
+      "long_count": 1747,
+      "short_count": 1800,
+      "total_events": 3547
+    },
+    {
+      "signal_name": "fvg",
+      "period": 21,
+      "regime": "volatile",
+      "long_count": 870,
+      "short_count": 900,
+      "total_events": 1770
+    },
+    {
+      "signal_name": "fvg",
+      "period": 21,
+      "regime": "any",
+      "long_count": 3204,
+      "short_count": 3265,
+      "total_events": 6469
+    },
+    {
+      "signal_name": "msb",
+      "period": 7,
+      "regime": "trending",
+      "long_count": 539,
+      "short_count": 476,
+      "total_events": 1015
+    },
+    {
+      "signal_name": "msb",
+      "period": 7,
+      "regime": "ranging",
+      "long_count": 2799,
+      "short_count": 2639,
+      "total_events": 5438
+    },
+    {
+      "signal_name": "msb",
+      "period": 7,
+      "regime": "volatile",
+      "long_count": 1040,
+      "short_count": 1043,
+      "total_events": 2083
+    },
+    {
+      "signal_name": "msb",
+      "period": 7,
+      "regime": "any",
+      "long_count": 4618,
+      "short_count": 4433,
+      "total_events": 9051
+    },
+    {
+      "signal_name": "msb",
+      "period": 14,
+      "regime": "trending",
+      "long_count": 383,
+      "short_count": 301,
+      "total_events": 684
+    },
+    {
+      "signal_name": "msb",
+      "period": 14,
+      "regime": "ranging",
+      "long_count": 1958,
+      "short_count": 1768,
+      "total_events": 3726
+    },
+    {
+      "signal_name": "msb",
+      "period": 14,
+      "regime": "volatile",
+      "long_count": 641,
+      "short_count": 725,
+      "total_events": 1366
+    },
+    {
+      "signal_name": "msb",
+      "period": 14,
+      "regime": "any",
+      "long_count": 3109,
+      "short_count": 2981,
+      "total_events": 6090
+    },
+    {
+      "signal_name": "msb",
+      "period": 21,
+      "regime": "trending",
+      "long_count": 372,
+      "short_count": 290,
+      "total_events": 662
+    },
+    {
+      "signal_name": "msb",
+      "period": 21,
+      "regime": "ranging",
+      "long_count": 1483,
+      "short_count": 1266,
+      "total_events": 2749
+    },
+    {
+      "signal_name": "msb",
+      "period": 21,
+      "regime": "volatile",
+      "long_count": 543,
+      "short_count": 635,
+      "total_events": 1178
+    },
+    {
+      "signal_name": "msb",
+      "period": 21,
+      "regime": "any",
+      "long_count": 2479,
+      "short_count": 2320,
+      "total_events": 4799
+    },
+    {
+      "signal_name": "liquidity_sweep",
+      "period": 7,
+      "regime": "trending",
+      "long_count": 372,
+      "short_count": 452,
+      "total_events": 824
+    },
+    {
+      "signal_name": "liquidity_sweep",
+      "period": 7,
+      "regime": "ranging",
+      "long_count": 1799,
+      "short_count": 2112,
+      "total_events": 3911
+    },
+    {
+      "signal_name": "liquidity_sweep",
+      "period": 7,
+      "regime": "volatile",
+      "long_count": 823,
+      "short_count": 741,
+      "total_events": 1564
+    },
+    {
+      "signal_name": "liquidity_sweep",
+      "period": 7,
+      "regime": "any",
+      "long_count": 3171,
+      "short_count": 3502,
+      "total_events": 6673
+    },
+    {
+      "signal_name": "liquidity_sweep",
+      "period": 14,
+      "regime": "trending",
+      "long_count": 250,
+      "short_count": 340,
+      "total_events": 590
+    },
+    {
+      "signal_name": "liquidity_sweep",
+      "period": 14,
+      "regime": "ranging",
+      "long_count": 1135,
+      "short_count": 1451,
+      "total_events": 2586
+    },
+    {
+      "signal_name": "liquidity_sweep",
+      "period": 14,
+      "regime": "volatile",
+      "long_count": 559,
+      "short_count": 446,
+      "total_events": 1005
+    },
+    {
+      "signal_name": "liquidity_sweep",
+      "period": 14,
+      "regime": "any",
+      "long_count": 2062,
+      "short_count": 2351,
+      "total_events": 4413
+    },
+    {
+      "signal_name": "liquidity_sweep",
+      "period": 21,
+      "regime": "trending",
+      "long_count": 235,
+      "short_count": 322,
+      "total_events": 557
+    },
+    {
+      "signal_name": "liquidity_sweep",
+      "period": 21,
+      "regime": "ranging",
+      "long_count": 787,
+      "short_count": 1061,
+      "total_events": 1848
+    },
+    {
+      "signal_name": "liquidity_sweep",
+      "period": 21,
+      "regime": "volatile",
+      "long_count": 496,
+      "short_count": 375,
+      "total_events": 871
+    },
+    {
+      "signal_name": "liquidity_sweep",
+      "period": 21,
+      "regime": "any",
+      "long_count": 1608,
+      "short_count": 1831,
+      "total_events": 3439
+    },
+    {
+      "signal_name": "obv_divergence",
+      "period": 7,
+      "regime": "trending",
+      "long_count": 3,
+      "short_count": 5,
+      "total_events": 8
+    },
+    {
+      "signal_name": "obv_divergence",
+      "period": 7,
+      "regime": "ranging",
+      "long_count": 24,
+      "short_count": 21,
+      "total_events": 45
+    },
+    {
+      "signal_name": "obv_divergence",
+      "period": 7,
+      "regime": "volatile",
+      "long_count": 20,
+      "short_count": 22,
+      "total_events": 42
+    },
+    {
+      "signal_name": "obv_divergence",
+      "period": 7,
+      "regime": "any",
+      "long_count": 55,
+      "short_count": 48,
+      "total_events": 103
+    },
+    {
+      "signal_name": "obv_divergence",
+      "period": 14,
+      "regime": "trending",
+      "long_count": 4,
+      "short_count": 11,
+      "total_events": 15
+    },
+    {
+      "signal_name": "obv_divergence",
+      "period": 14,
+      "regime": "ranging",
+      "long_count": 44,
+      "short_count": 45,
+      "total_events": 89
+    },
+    {
+      "signal_name": "obv_divergence",
+      "period": 14,
+      "regime": "volatile",
+      "long_count": 30,
+      "short_count": 29,
+      "total_events": 59
+    },
+    {
+      "signal_name": "obv_divergence",
+      "period": 14,
+      "regime": "any",
+      "long_count": 86,
+      "short_count": 92,
+      "total_events": 178
+    },
+    {
+      "signal_name": "obv_divergence",
+      "period": 21,
+      "regime": "trending",
+      "long_count": 8,
+      "short_count": 12,
+      "total_events": 20
+    },
+    {
+      "signal_name": "obv_divergence",
+      "period": 21,
+      "regime": "ranging",
+      "long_count": 47,
+      "short_count": 59,
+      "total_events": 106
+    },
+    {
+      "signal_name": "obv_divergence",
+      "period": 21,
+      "regime": "volatile",
+      "long_count": 32,
+      "short_count": 19,
+      "total_events": 51
+    },
+    {
+      "signal_name": "obv_divergence",
+      "period": 21,
+      "regime": "any",
+      "long_count": 96,
+      "short_count": 95,
+      "total_events": 191
+    },
+    {
+      "signal_name": "stoch_rsi",
+      "period": 7,
+      "regime": "trending",
+      "long_count": 575,
+      "short_count": 607,
+      "total_events": 1182
+    },
+    {
+      "signal_name": "stoch_rsi",
+      "period": 7,
+      "regime": "ranging",
+      "long_count": 2421,
+      "short_count": 2460,
+      "total_events": 4881
+    },
+    {
+      "signal_name": "stoch_rsi",
+      "period": 7,
+      "regime": "volatile",
+      "long_count": 1180,
+      "short_count": 1260,
+      "total_events": 2440
+    },
+    {
+      "signal_name": "stoch_rsi",
+      "period": 7,
+      "regime": "any",
+      "long_count": 4399,
+      "short_count": 4570,
+      "total_events": 8969
+    },
+    {
+      "signal_name": "stoch_rsi",
+      "period": 14,
+      "regime": "trending",
+      "long_count": 574,
+      "short_count": 623,
+      "total_events": 1197
+    },
+    {
+      "signal_name": "stoch_rsi",
+      "period": 14,
+      "regime": "ranging",
+      "long_count": 2073,
+      "short_count": 2040,
+      "total_events": 4113
+    },
+    {
+      "signal_name": "stoch_rsi",
+      "period": 14,
+      "regime": "volatile",
+      "long_count": 1038,
+      "short_count": 993,
+      "total_events": 2031
+    },
+    {
+      "signal_name": "stoch_rsi",
+      "period": 14,
+      "regime": "any",
+      "long_count": 3896,
+      "short_count": 3880,
+      "total_events": 7776
+    },
+    {
+      "signal_name": "stoch_rsi",
+      "period": 21,
+      "regime": "trending",
+      "long_count": 520,
+      "short_count": 600,
+      "total_events": 1120
+    },
+    {
+      "signal_name": "stoch_rsi",
+      "period": 21,
+      "regime": "ranging",
+      "long_count": 1858,
+      "short_count": 1889,
+      "total_events": 3747
+    },
+    {
+      "signal_name": "stoch_rsi",
+      "period": 21,
+      "regime": "volatile",
+      "long_count": 1023,
+      "short_count": 856,
+      "total_events": 1879
+    },
+    {
+      "signal_name": "stoch_rsi",
+      "period": 21,
+      "regime": "any",
+      "long_count": 3585,
+      "short_count": 3533,
+      "total_events": 7118
+    },
+    {
+      "signal_name": "squeeze_momentum",
+      "period": 7,
+      "regime": "trending",
+      "long_count": 267,
+      "short_count": 249,
+      "total_events": 516
+    },
+    {
+      "signal_name": "squeeze_momentum",
+      "period": 7,
+      "regime": "ranging",
+      "long_count": 1472,
+      "short_count": 1430,
+      "total_events": 2902
+    },
+    {
+      "signal_name": "squeeze_momentum",
+      "period": 7,
+      "regime": "volatile",
+      "long_count": 535,
+      "short_count": 580,
+      "total_events": 1115
+    },
+    {
+      "signal_name": "squeeze_momentum",
+      "period": 7,
+      "regime": "any",
+      "long_count": 2411,
+      "short_count": 2414,
+      "total_events": 4825
+    },
+    {
+      "signal_name": "squeeze_momentum",
+      "period": 14,
+      "regime": "trending",
+      "long_count": 37,
+      "short_count": 24,
+      "total_events": 61
+    },
+    {
+      "signal_name": "squeeze_momentum",
+      "period": 14,
+      "regime": "ranging",
+      "long_count": 997,
+      "short_count": 1005,
+      "total_events": 2002
+    },
+    {
+      "signal_name": "squeeze_momentum",
+      "period": 14,
+      "regime": "volatile",
+      "long_count": 264,
+      "short_count": 285,
+      "total_events": 549
+    },
+    {
+      "signal_name": "squeeze_momentum",
+      "period": 14,
+      "regime": "any",
+      "long_count": 1378,
+      "short_count": 1399,
+      "total_events": 2777
+    },
+    {
+      "signal_name": "squeeze_momentum",
+      "period": 21,
+      "regime": "trending",
+      "long_count": 14,
+      "short_count": 11,
+      "total_events": 25
+    },
+    {
+      "signal_name": "squeeze_momentum",
+      "period": 21,
+      "regime": "ranging",
+      "long_count": 566,
+      "short_count": 534,
+      "total_events": 1100
+    },
+    {
+      "signal_name": "squeeze_momentum",
+      "period": 21,
+      "regime": "volatile",
+      "long_count": 106,
+      "short_count": 109,
+      "total_events": 215
+    },
+    {
+      "signal_name": "squeeze_momentum",
+      "period": 21,
+      "regime": "any",
+      "long_count": 704,
+      "short_count": 684,
+      "total_events": 1388
+    },
+    {
+      "signal_name": "heikin_ashi",
+      "period": 7,
+      "regime": "trending",
+      "long_count": 502,
+      "short_count": 478,
+      "total_events": 980
+    },
+    {
+      "signal_name": "heikin_ashi",
+      "period": 7,
+      "regime": "ranging",
+      "long_count": 2538,
+      "short_count": 2594,
+      "total_events": 5132
+    },
+    {
+      "signal_name": "heikin_ashi",
+      "period": 7,
+      "regime": "volatile",
+      "long_count": 1163,
+      "short_count": 1123,
+      "total_events": 2286
+    },
+    {
+      "signal_name": "heikin_ashi",
+      "period": 7,
+      "regime": "any",
+      "long_count": 4477,
+      "short_count": 4449,
+      "total_events": 8926
+    },
+    {
+      "signal_name": "heikin_ashi",
+      "period": 14,
+      "regime": "trending",
+      "long_count": 228,
+      "short_count": 246,
+      "total_events": 474
+    },
+    {
+      "signal_name": "heikin_ashi",
+      "period": 14,
+      "regime": "ranging",
+      "long_count": 1411,
+      "short_count": 1300,
+      "total_events": 2711
+    },
+    {
+      "signal_name": "heikin_ashi",
+      "period": 14,
+      "regime": "volatile",
+      "long_count": 647,
+      "short_count": 626,
+      "total_events": 1273
+    },
+    {
+      "signal_name": "heikin_ashi",
+      "period": 14,
+      "regime": "any",
+      "long_count": 2434,
+      "short_count": 2315,
+      "total_events": 4749
+    },
+    {
+      "signal_name": "heikin_ashi",
+      "period": 21,
+      "regime": "trending",
+      "long_count": 173,
+      "short_count": 185,
+      "total_events": 358
+    },
+    {
+      "signal_name": "heikin_ashi",
+      "period": 21,
+      "regime": "ranging",
+      "long_count": 1031,
+      "short_count": 948,
+      "total_events": 1979
+    },
+    {
+      "signal_name": "heikin_ashi",
+      "period": 21,
+      "regime": "volatile",
+      "long_count": 498,
+      "short_count": 466,
+      "total_events": 964
+    },
+    {
+      "signal_name": "heikin_ashi",
+      "period": 21,
+      "regime": "any",
+      "long_count": 1794,
+      "short_count": 1711,
+      "total_events": 3505
+    },
+    {
+      "signal_name": "choppiness",
+      "period": 7,
+      "regime": "trending",
+      "long_count": 23,
+      "short_count": 19,
+      "total_events": 42
+    },
+    {
+      "signal_name": "choppiness",
+      "period": 7,
+      "regime": "ranging",
+      "long_count": 98,
+      "short_count": 93,
+      "total_events": 191
+    },
+    {
+      "signal_name": "choppiness",
+      "period": 7,
+      "regime": "volatile",
+      "long_count": 25,
+      "short_count": 33,
+      "total_events": 58
+    },
+    {
+      "signal_name": "choppiness",
+      "period": 7,
+      "regime": "any",
+      "long_count": 155,
+      "short_count": 150,
+      "total_events": 305
+    },
+    {
+      "signal_name": "choppiness",
+      "period": 14,
+      "regime": "trending",
+      "long_count": 0,
+      "short_count": 1,
+      "total_events": 1
+    },
+    {
+      "signal_name": "choppiness",
+      "period": 14,
+      "regime": "ranging",
+      "long_count": 13,
+      "short_count": 16,
+      "total_events": 29
+    },
+    {
+      "signal_name": "choppiness",
+      "period": 14,
+      "regime": "volatile",
+      "long_count": 1,
+      "short_count": 4,
+      "total_events": 5
+    },
+    {
+      "signal_name": "choppiness",
+      "period": 14,
+      "regime": "any",
+      "long_count": 14,
+      "short_count": 22,
+      "total_events": 36
+    },
+    {
+      "signal_name": "choppiness",
+      "period": 21,
+      "regime": "trending",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "choppiness",
+      "period": 21,
+      "regime": "ranging",
+      "long_count": 2,
+      "short_count": 8,
+      "total_events": 10
+    },
+    {
+      "signal_name": "choppiness",
+      "period": 21,
+      "regime": "volatile",
+      "long_count": 0,
+      "short_count": 1,
+      "total_events": 1
+    },
+    {
+      "signal_name": "choppiness",
+      "period": 21,
+      "regime": "any",
+      "long_count": 2,
+      "short_count": 9,
+      "total_events": 11
+    },
+    {
+      "signal_name": "funding_extreme",
+      "period": 7,
+      "regime": "trending",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "funding_extreme",
+      "period": 7,
+      "regime": "ranging",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "funding_extreme",
+      "period": 7,
+      "regime": "volatile",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "funding_extreme",
+      "period": 7,
+      "regime": "any",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "funding_extreme",
+      "period": 14,
+      "regime": "trending",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "funding_extreme",
+      "period": 14,
+      "regime": "ranging",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "funding_extreme",
+      "period": 14,
+      "regime": "volatile",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "funding_extreme",
+      "period": 14,
+      "regime": "any",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "funding_extreme",
+      "period": 21,
+      "regime": "trending",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "funding_extreme",
+      "period": 21,
+      "regime": "ranging",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "funding_extreme",
+      "period": 21,
+      "regime": "volatile",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "funding_extreme",
+      "period": 21,
+      "regime": "any",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "oi_spike",
+      "period": 7,
+      "regime": "trending",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "oi_spike",
+      "period": 7,
+      "regime": "ranging",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "oi_spike",
+      "period": 7,
+      "regime": "volatile",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "oi_spike",
+      "period": 7,
+      "regime": "any",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "oi_spike",
+      "period": 14,
+      "regime": "trending",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "oi_spike",
+      "period": 14,
+      "regime": "ranging",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "oi_spike",
+      "period": 14,
+      "regime": "volatile",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "oi_spike",
+      "period": 14,
+      "regime": "any",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "oi_spike",
+      "period": 21,
+      "regime": "trending",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "oi_spike",
+      "period": 21,
+      "regime": "ranging",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "oi_spike",
+      "period": 21,
+      "regime": "volatile",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    },
+    {
+      "signal_name": "oi_spike",
+      "period": 21,
+      "regime": "any",
+      "long_count": 0,
+      "short_count": 0,
+      "total_events": 0
+    }
+  ]
+}

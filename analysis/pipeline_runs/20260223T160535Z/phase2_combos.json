@@ -1,0 +1,98 @@
+{
+  "phase": 2,
+  "total_combos_ranked": 3,
+  "correlation_threshold": 0.6,
+  "combos": [
+    {
+      "primary": "fvg",
+      "confirmations": [
+        "choppiness"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        21
+      ],
+      "sharpe": 0.8696,
+      "total_pnl_pct": 6.35,
+      "win_rate": 54.55,
+      "max_drawdown": 2.15,
+      "profit_factor": 3.8539,
+      "total_trades": 11,
+      "score": 0.386608,
+      "correlation_avg": 0.0013
+    },
+    {
+      "primary": "fvg",
+      "confirmations": [
+        "bollinger_reversion"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        14
+      ],
+      "sharpe": 0.3042,
+      "total_pnl_pct": 1.21,
+      "win_rate": 57.14,
+      "max_drawdown": 2.2,
+      "profit_factor": 1.6713,
+      "total_trades": 7,
+      "score": 0.282864,
+      "correlation_avg": 0.0027
+    },
+    {
+      "primary": "fvg",
+      "confirmations": [
+        "obv_divergence"
+      ],
+      "regime": "any",
+      "primary_period": 7,
+      "confirm_periods": [
+        14
+      ],
+      "sharpe": 0.0671,
+      "total_pnl_pct": 0.43,
+      "win_rate": 62.07,
+      "max_drawdown": 4.08,
+      "profit_factor": 1.1561,
+      "total_trades": 29,
+      "score": 0.24669,
+      "correlation_avg": 0.0024
+    }
+  ],
+  "correlation_matrix": {
+    "signals": [
+      "fvg",
+      "choppiness",
+      "obv_divergence",
+      "bollinger_reversion"
+    ],
+    "matrix": [
+      [
+        1.0,
+        0.0013261000602772756,
+        0.002366023896841358,
+        0.0027338642576964223
+      ],
+      [
+        0.0013261000602772756,
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.002366023896841358,
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0027338642576964223,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  }
+}

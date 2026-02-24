@@ -238,7 +238,7 @@ class RiskEngine:
             self.bars_since_loss = 0
 
             if self.consecutive_losses >= 3:
-                self.pause_until = datetime.now(timezone.utc) + timedelta(hours=24)
+                self.pause_until = datetime.now(timezone.utc) + timedelta(hours=2)
                 self._save_state()
                 return f"3 consecutive losses! Bot paused until {self.pause_until.strftime('%Y-%m-%d %H:%M')} UTC"
 
