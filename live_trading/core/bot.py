@@ -394,7 +394,13 @@ class LiveTradingBot:
                 )
 
                 sl_id, tp_id = None, None
-                sl_price, tp_price = entry_price * 1.05, entry_price * 0.95
+                # Side-aware defaults (only used if no orders found)
+                if side == "buy":
+                    sl_price = entry_price * 0.95  # LONG: SL below entry
+                    tp_price = entry_price * 1.10  # LONG: TP above entry
+                else:
+                    sl_price = entry_price * 1.05  # SHORT: SL above entry
+                    tp_price = entry_price * 0.90  # SHORT: TP below entry
 
                 for order in open_orders:
                     order_type = order.get("type", "")
@@ -492,10 +498,19 @@ class LiveTradingBot:
                             recent_trades = await asyncio.to_thread(
                                 self.exchange.fetch_my_trades,
                                 self.config.symbol,
-                                limit=5,
+                                limit=10,
                             )
                             if recent_trades:
-                                exit_price = float(recent_trades[-1]["price"])
+                                # Filter by close side for accuracy
+                                close_side = "sell" if pos.side == "buy" else "buy"
+                                matching = [
+                                    t for t in recent_trades
+                                    if t.get("side", "").lower() == close_side
+                                ]
+                                if matching:
+                                    exit_price = float(matching[-1]["price"])
+                                else:
+                                    exit_price = float(recent_trades[-1]["price"])
                         except Exception:
                             pass
 

@@ -59,6 +59,7 @@ class BotConfig:
     weekly_loss_limit: float = 0.10  # 10% max weekly loss
     max_total_drawdown: float = 0.10  # 10% max ATH drawdown (tighter for compound)
     min_notional: float = 5.0
+    commission_rate: float = 0.0004  # Binance futures taker fee (0.04%)
     size_precision: int = 3
 
     # Loss streak protection
@@ -470,7 +471,17 @@ console_handler = logging.StreamHandler()
 console_handler.setLevel(logging.INFO)
 console_handler.setFormatter(logging.Formatter("%(levelname)s: %(message)s"))
 
-# Logger
+# =========================================================================
+# LOGGING — Standard Levels:
+#   DEBUG   : routine ops (fill verify, position check, bar count, cancel ok)
+#   INFO    : significant events (new candle, signal, entry, exit, SL update,
+#             balance sync, daily/weekly reset, startup config)
+#   WARNING : unexpected but safe (retry, spread wide, skew, SL not found)
+#   ERROR   : failures (order fail, API error, state corruption)
+#   CRITICAL: position at risk (SL missing, unprotected, catastrophic)
+#
+#   trade_logger (separate file): structured entry/exit/trailing records only
+# =========================================================================
 logger = logging.getLogger("LiveBotV2")
 logger.setLevel(logging.DEBUG)
 if not logger.handlers:

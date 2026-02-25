@@ -55,13 +55,17 @@ class RiskEngine:
                 self.total_wins = state.get("total_wins", 0)
                 self.weekly_pnl = state.get("weekly_pnl", 0.0)
                 self.weekly_start_balance = state.get("weekly_start_balance", 0.0)
+                self.daily_pnl = state.get("daily_pnl", 0.0)
+                self.daily_trades = state.get("daily_trades", 0)
+                self.daily_start_balance = state.get("daily_start_balance", 0.0)
                 self._open_exposure = state.get("open_exposure", {}) or {}
                 self._open_positions = int(state.get("open_positions", 0) or 0)
                 pause_str = state.get("pause_until")
                 if pause_str:
                     self.pause_until = datetime.fromisoformat(pause_str)
                 logger.info(
-                    f"State loaded: highest=${self.highest_balance:.2f}, trades={self.total_trades}"
+                    f"State loaded: highest=${self.highest_balance:.2f}, trades={self.total_trades}, "
+                    f"daily_pnl=${self.daily_pnl:+.2f}"
                 )
         except Exception as e:
             logger.warning(f"Could not load state: {e}")
@@ -79,6 +83,9 @@ class RiskEngine:
                 "total_wins": self.total_wins,
                 "weekly_pnl": self.weekly_pnl,
                 "weekly_start_balance": self.weekly_start_balance,
+                "daily_pnl": self.daily_pnl,
+                "daily_trades": self.daily_trades,
+                "daily_start_balance": self.daily_start_balance,
                 "open_exposure": self._open_exposure,
                 "open_positions": self._open_positions,
             }

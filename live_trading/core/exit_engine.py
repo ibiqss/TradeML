@@ -441,13 +441,8 @@ class ExitEngine:
                     remaining_size = pos.size * (1.0 - self.config.partial_size)
                     old_sl_id, old_tp_id = pos.sl_order_id, pos.tp_order_id
 
-                    # Cancel old orders (sized for full position)
-                    if old_sl_id:
-                        self.order_executor.cancel_order(old_sl_id)
-                    if old_tp_id:
-                        self.order_executor.cancel_order(old_tp_id)
-
-                    # Place new SL/TP for remaining size
+                    # PLACE-BEFORE-CANCEL: new SL/TP first, then cancel old
+                    # Position is NEVER without SL protection
                     new_sl_id = self.order_executor.place_sl_order(
                         close_side, remaining_size, pos.stop_loss
                     )
@@ -455,16 +450,28 @@ class ExitEngine:
                         close_side, remaining_size, pos.take_profit
                     )
 
-                    # Safety: if new SL failed, remaining position is unprotected
-                    if not new_sl_id:
+                    if new_sl_id:
+                        # New SL confirmed — now safe to cancel old orders
+                        if old_sl_id:
+                            self.order_executor.cancel_order(old_sl_id)
+                        if old_tp_id:
+                            self.order_executor.cancel_order(old_tp_id)
+                    else:
+                        # New SL failed — keep old SL alive, cancel new TP if placed
                         logger.error(
                             "CRITICAL: New SL failed after partial close — "
-                            "remaining position unprotected!"
+                            "keeping old SL for remaining position!"
                         )
+                        if new_tp_id:
+                            self.order_executor.cancel_order(new_tp_id)
+                        # Don't cancel old orders — they protect the position
+                        new_sl_id = old_sl_id
+                        new_tp_id = old_tp_id
                         self._notify(
-                            "⚠️ Partial close SL failed!\n"
-                            f"Remaining {remaining_size} units without SL.\n"
-                            "Trailing stop will attempt recovery."
+                            "⚠️ <b>Partial close SL failed!</b>\n"
+                            f"Remaining {remaining_size} units using OLD SL.\n"
+                            "Old SL size may be oversized but position is protected.",
+                            critical=True,
                         )
 
                     update_kwargs = {
@@ -662,17 +669,37 @@ class ExitEngine:
 
         await self._sync_balance()
 
+        # Get accurate exit price from actual trade fills
         exit_price = self.data_fetcher.get_last_price()
         try:
             recent_trades = await asyncio.to_thread(
                 self.exchange.fetch_my_trades,
                 self.config.symbol,
-                limit=5,
+                limit=10,
             )
             if recent_trades:
-                exit_price = float(recent_trades[-1]["price"])
-        except Exception:
-            pass
+                # Filter trades matching our position side (close = opposite)
+                close_side = "sell" if pos.side == "buy" else "buy"
+                matching = [
+                    t for t in recent_trades
+                    if t.get("side", "").lower() == close_side
+                ]
+                if matching:
+                    # Weighted average price for multi-fill accuracy
+                    total_qty = sum(float(t.get("amount", 0)) for t in matching[-3:])
+                    if total_qty > 0:
+                        weighted_price = sum(
+                            float(t.get("price", 0)) * float(t.get("amount", 0))
+                            for t in matching[-3:]
+                        ) / total_qty
+                        exit_price = weighted_price
+                    else:
+                        exit_price = float(matching[-1]["price"])
+                else:
+                    # Fallback: use last trade regardless of side
+                    exit_price = float(recent_trades[-1]["price"])
+        except Exception as e:
+            logger.warning(f"Could not fetch accurate exit price: {e}")
 
         self.close_position_with_pnl(pos, exit_price, "SL/TP", cancel_orders=False)
 
@@ -680,14 +707,29 @@ class ExitEngine:
     # PNL & CLOSE
     # =========================================================================
     def calculate_trade_pnl(self, pos: Position, exit_price: float) -> tuple:
-        """Standardized PnL calculation. Returns (pnl_usdt, pnl_pct)."""
+        """Standardized PnL calculation including estimated commission.
+
+        Returns (pnl_usdt, pnl_pct) where pnl_usdt includes estimated
+        commission deduction for Binance accuracy.
+        """
         if pos.side == "buy":
             price_change_pct = (exit_price - pos.entry_price) / pos.entry_price
         else:
             price_change_pct = (pos.entry_price - exit_price) / pos.entry_price
 
-        pnl_pct = price_change_pct * self.config.leverage
-        pnl_usdt = pos.size * pos.entry_price * price_change_pct
+        notional = pos.size * pos.entry_price
+        gross_pnl = notional * price_change_pct
+
+        # Commission: taker fee on entry + exit (market/stop-market orders)
+        # Binance futures taker = 0.04% (0.0004), can be lower with BNB discount
+        taker_fee = self.config.commission_rate  # default 0.0004
+        entry_commission = notional * taker_fee
+        exit_commission = pos.size * exit_price * taker_fee
+        total_commission = entry_commission + exit_commission
+
+        pnl_usdt = gross_pnl - total_commission
+        pnl_pct = pnl_usdt / (notional / self.config.leverage)  # % of margin
+
         return pnl_usdt, pnl_pct
 
     def close_position_with_pnl(

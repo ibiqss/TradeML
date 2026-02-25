@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING
 
 from .base import BaseStrategy
 from .indicator_combo import IndicatorComboStrategy
-from .ml_rules import MLRulesStrategy
 
 if TYPE_CHECKING:
     from live_trading.core.config import BotConfig
@@ -26,9 +25,6 @@ def build_strategy(name: str, config: "BotConfig") -> BaseStrategy:
     - ml_rules / legacy → MLRulesStrategy
     """
     key = str(name or "").strip().lower()
-    if key in {"ml", "ml_rules", "rules"}:
-        logger.info("Using MLRulesStrategy (explicit mode)")
-        return MLRulesStrategy(config)
     if key in {"indicator_combo", "combo"}:
         logger.info("Using IndicatorComboStrategy (explicit mode)")
         return IndicatorComboStrategy(config)
@@ -70,11 +66,6 @@ def build_strategy(name: str, config: "BotConfig") -> BaseStrategy:
             if strategy_type == "indicator_combo":
                 logger.info(f"Using IndicatorComboStrategy ({rules_path.name})")
                 return IndicatorComboStrategy(config)
-            if strategy_type in {"ml_rules", "rules"} or (
-                "long_rules" in data and "short_rules" in data
-            ):
-                logger.info(f"Using MLRulesStrategy ({rules_path.name})")
-                return MLRulesStrategy(config)
     except Exception:
         pass
 

@@ -1,6 +1,9 @@
 {
   "consecutive_losses": 0,
-  "highest_balance": 45.35,
+  "highest_balance": 0,
   "total_trades": 0,
-  "total_wins": 0
+  "pause_until": null,
+  "daily_pnl": 0.0,
+  "daily_trades": 0,
+  "daily_start_balance": 0.0
 }

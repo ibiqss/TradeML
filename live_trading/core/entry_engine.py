@@ -134,7 +134,12 @@ class EntryEngine:
             if not order:
                 return balance
 
-            fill_price = float(order.get("average", setup.entry_price))
+            fill_price = float(order.get("average", 0) or 0)
+            if fill_price <= 0:
+                fill_price = setup.entry_price
+                logger.warning(
+                    f"Fill price missing/zero from exchange, using setup price: {fill_price}"
+                )
 
             # Recalculate SL/TP based on actual fill — use combo params if available
             atr = setup.atr
@@ -161,7 +166,16 @@ class EntryEngine:
                 size,
                 tp,
             )
-            sl_id, tp_id = await asyncio.gather(sl_task, tp_task)
+            sl_id, tp_id = await asyncio.gather(
+                sl_task, tp_task, return_exceptions=True
+            )
+            # Handle gather exceptions: if either returned an exception, treat as None
+            if isinstance(sl_id, BaseException):
+                logger.error(f"SL order raised exception: {sl_id}")
+                sl_id = None
+            if isinstance(tp_id, BaseException):
+                logger.warning(f"TP order raised exception: {tp_id}")
+                tp_id = None
 
             if not sl_id:
                 logger.error("CRITICAL: SL order failed after retries, closing position")
@@ -178,7 +192,8 @@ class EntryEngine:
                         self._notify(
                             "🚨 EMERGENCY: Unprotected position!\n"
                             "SL placement failed AND emergency close failed.\n"
-                            "MANUAL INTERVENTION REQUIRED!"
+                            "MANUAL INTERVENTION REQUIRED!",
+                            critical=True,
                         )
                 return balance
 

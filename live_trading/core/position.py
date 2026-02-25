@@ -46,6 +46,7 @@ class PositionManager:
             take_profit=tp,
             entry_time=datetime.now(),
             entry_volume=entry_volume,
+            highest_price=entry,  # Initialize to entry (defensive)
         )
         self.last_trade_candle_time = candle_time
 

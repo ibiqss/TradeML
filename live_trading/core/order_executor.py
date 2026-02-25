@@ -91,7 +91,7 @@ class OrderExecutor:
         last_error: Optional[Exception] = None
         for attempt in range(self.MARKET_ORDER_RETRIES):
             try:
-                logger.info(
+                logger.debug(
                     f"Market {side.upper()} attempt {attempt + 1}/{self.MARKET_ORDER_RETRIES} "
                     f"| Size: {size}"
                 )
@@ -164,7 +164,7 @@ class OrderExecutor:
                     f"Expected: {expected_price:.4f} | Fill: {fill_price:.4f}"
                 )
             else:
-                logger.info(
+                logger.debug(
                     f"Fill verified: {fill_price:.4f} "
                     f"(slippage: {slippage_pct:.3f}%)"
                 )
@@ -202,7 +202,7 @@ class OrderExecutor:
                 exists = any(o["id"] == order_id for o in open_orders)
 
                 if exists:
-                    logger.info(
+                    logger.debug(
                         f"SL order placed + verified: {order_id} "
                         f"@ ${stop_price:.2f}"
                     )
@@ -258,7 +258,7 @@ class OrderExecutor:
                 exists = any(o["id"] == order_id for o in open_orders)
 
                 if exists:
-                    logger.info(
+                    logger.debug(
                         f"TP order placed + verified: {order_id} "
                         f"@ ${stop_price:.2f}"
                     )
@@ -300,7 +300,7 @@ class OrderExecutor:
                 still_exists = any(o['id'] == order_id for o in open_orders)
                 
                 if not still_exists:
-                    logger.info(f"Order cancelled + verified: {order_id}")
+                    logger.debug(f"Order cancelled + verified: {order_id}")
                     return True
                 else:
                     logger.warning(f"Order {order_id} still open after cancel, retrying...")
@@ -308,7 +308,7 @@ class OrderExecutor:
             except Exception as e:
                 error_msg = str(e)
                 if 'Unknown order' in error_msg or 'UNKNOWN_ORDER' in error_msg:
-                    logger.info(f"Order already closed: {order_id}")
+                    logger.debug(f"Order already closed: {order_id}")
                     return True
                     
                 if attempt < retries - 1:
