@@ -1,74 +1,69 @@
 ---
-description: GA (Genetik Algoritma) ile indikatör kombinasyonu keşfet. indicator_discoverer.py ile population-based search, checkpoint resume, discovery_store kayıt.
+description: GA (Genetik Algoritma) ile indikatör kombinasyonu keşfet, Optuna ile fine-tune et, walk-forward ile doğrula.
 ---
 
-# /optimize — GA Tabanlı İndikatör Keşfi
+# /optimize — Strateji Keşif & Optimizasyon Pipeline
 
-`ml/indicator_discoverer.py` içindeki `IndicatorDiscoverer` sınıfını kullanır.
-Sonuçlar `analysis/discovery_runs/` altına kaydedilir.
+Full pipeline: GA keşif → Optuna fine-tune → Walk-forward validation → Deploy
 
 ## Ne Zaman Kullanılır
 - Yeni indikatör kombinasyonu aramak istediğinde
 - Önceki GA run'ını devam ettirmek istediğinde (`--resume`)
-- `indicator_analyzer.py` çıktısına göre ML-guided arama yapmak istediğinde
+- Bulunan combo'yu Optuna ile fine-tune etmek istediğinde
+- Stratejiyi OOS ile doğrulamak istediğinde
 
-## Adımlar
+## Pipeline Adımları
 
-### 1. Ön Kontrol
-- Veri dosyası mevcut mu?
-  ```powershell
-  Test-Path "data/historical/SOLUSDT_15m.csv"
-  ```
-- Mevcut en iyi checkpoint var mı?
-  ```powershell
-  Test-Path "analysis/discovery_runs/checkpoints/latest.json"
-  ```
-- İndikatör analizi güncel mi?
-  ```powershell
-  Test-Path "analysis/indicator_analysis.json"
-  ```
-
-### 2. GA Parametrelerini Belirle
-Kullanıcıdan veya default'tan:
-- `--symbol` (SOL veya BTC)
-- `--population` (önerilen: 40-80)
-- `--generations` (önerilen: 20-40)
-- `--resume` (eski run'dan devam et, checkpoint'ten)
-
-### 3. GA'yı Başlat
+### 1. GA Keşif — `ml/indicator_discoverer.py`
 ```powershell
 # Normal run
-python ml/indicator_discoverer.py --symbol SOL --population 50 --generations 30
+py ml/indicator_discoverer.py --symbol SOL --population 50 --generations 30
 
 # Checkpoint'ten devam
-python ml/indicator_discoverer.py --symbol SOL --resume
+py ml/indicator_discoverer.py --symbol SOL --resume
 
 # ML-guided (indicator_analysis.json kullanır)
-python ml/indicator_discoverer.py --symbol SOL --population 50 --generations 30 --ml-guided
+py ml/indicator_discoverer.py --symbol SOL --population 50 --generations 30 --ml-guided
 ```
+- Gate: Sharpe ≥ 1.2, MaxDD ≤ 12%, PF ≥ 1.25, trades ≥ 80
+- Checkpoint: `analysis/discovery_runs/checkpoints/latest.json`
+- Sonuç: `analysis/strategy_candidate.json`
 
-### 4. Çalışma Sırasında İzle
-- Her generation sonunda `analysis/discovery_runs/checkpoints/latest.json` güncellenir
-- Progress log: `analysis/discovery_runs/progress/{run_id}.jsonl`
-- GA gate kriterleri: Sharpe ≥ 1.2, MaxDD ≤ 12%, PF ≥ 1.25, trades ≥ 80
-
-### 5. Sonuç Değerlendirme
-GA bittiğinde:
-- `analysis/discovery_runs/results/{run_id}_*.json` — governance artifact
-- `analysis/strategy_candidate.json` — gate'i geçen aday
-- `analysis/strategy_active.json` — deploy edilmiş aktif strateji
-
-```python
-from ml.discovery_store import DiscoveryStore
-store = DiscoveryStore()
-print(store.summary())  # son 7 gün trend, per-regime stats
+### 2. Optuna Fine-tune (Opsiyonel) — `analysis/parameter_optimizer.py`
+```powershell
+py analysis/parameter_optimizer.py --symbol SOL --trials 100
 ```
+- Input: `strategy_candidate.json` veya `strategy_active.json`
+- Optimize eder: SL/TP ATR multiplier, trailing activation/step, partial close, stale/retrace params
+- Output: `analysis/strategy_optimized_{combo_name}.json`
 
-### 6. Stratejiyi Aktifleştir
+### 3. Walk-Forward Validation (Opsiyonel) — `analysis/walk_forward_validator.py`
+```powershell
+py analysis/walk_forward_validator.py --symbol SOL
+```
+- Rolling walk-forward: 3 aylık IS window, 1 aylık OOS window
+- Overfitting tespiti: OOS vs IS consistency
+- Output: Pass/fail raporu
+
+### 4. Stratejiyi Aktifleştir
 Gate'i geçen aday varsa:
 ```powershell
+# GA çıktısını aktifleştir
 Copy-Item "analysis/strategy_candidate.json" "analysis/strategy_active.json"
+
+# Veya Optuna optimize edilmiş versiyonu
+Copy-Item "analysis/strategy_optimized_*.json" "analysis/strategy_active.json"
 ```
+
+### 5. Deploy
+```powershell
+# /live-deploy workflow'unu çalıştır
+```
+
+## Ön Kontroller
+- Veri dosyası: `data/historical/SOLUSDT_15m.csv`
+- Checkpoint: `analysis/discovery_runs/checkpoints/latest.json`
+- İndikatör analizi: `analysis/indicator_analysis.json`
 
 ## Klasör Yapısı
 ```
@@ -83,5 +78,5 @@ analysis/discovery_runs/
 ## Önemli Kurallar
 - GA bitmeden `Ctrl+C` ile durdurmak güvenli — checkpoint otomatik kaydedilir
 - `--resume` ile aynı run'a devam edilir
-- Sonuçları hemen kaydet — crash'e karşı her generation checkpoint var
-- Overfitting riski: çok fazla generation çalıştırma, OOS'te doğrula
+- Overfitting riski: çok fazla generation çalıştırma, walk-forward ile doğrula
+- Optuna sonuçlarını mutlaka walk-forward ile test et

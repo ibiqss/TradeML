@@ -297,7 +297,7 @@ class ExitEngine:
                     remaining_size = pos.size * (1.0 - self.config.partial_size)
                     old_sl_id, old_tp_id = pos.sl_order_id, pos.tp_order_id
 
-                    # Cancel old orders FIRST to avoid race condition (old TP filling mid-update)
+                    # Cancel old orders (sized for full position)
                     if old_sl_id:
                         self.order_executor.cancel_order(old_sl_id)
                     if old_tp_id:
@@ -310,6 +310,18 @@ class ExitEngine:
                     new_tp_id = self.order_executor.place_tp_order(
                         close_side, remaining_size, pos.take_profit
                     )
+
+                    # Safety: if new SL failed, remaining position is unprotected
+                    if not new_sl_id:
+                        logger.error(
+                            "CRITICAL: New SL failed after partial close — "
+                            "remaining position unprotected!"
+                        )
+                        self._notify(
+                            "⚠️ Partial close SL failed!\n"
+                            f"Remaining {remaining_size} units without SL.\n"
+                            "Trailing stop will attempt recovery."
+                        )
 
                     update_kwargs = {
                         "partial_close_done": True,
@@ -390,18 +402,19 @@ class ExitEngine:
             close_side = "sell" if pos.side == "buy" else "buy"
             old_sl_id = pos.sl_order_id
 
-            # Cancel old SL first, then place new (cancel-before-place)
-            if old_sl_id:
-                self.order_executor.cancel_order(old_sl_id)
-
+            # Place-before-cancel: new SL first, then cancel old
+            # This ensures position is NEVER without SL protection
             new_sl_id = self.order_executor.place_sl_order(
                 close_side, pos.size, trailing_sl
             )
             if new_sl_id:
+                # Only cancel old after new is confirmed
+                if old_sl_id:
+                    self.order_executor.cancel_order(old_sl_id)
                 self._update_pos(pos, sl_order_id=new_sl_id, stop_loss=trailing_sl)
                 trade_logger.info(f"TRAILING_UPDATE | New SL: ${trailing_sl:.2f}")
             else:
-                logger.error("Trailing SL failed, keeping existing SL")
+                logger.error("Trailing SL failed, keeping existing SL intact")
 
     def _check_signal_reversal(
         self, pos: Position, curr_price: float, pnl_pct: float

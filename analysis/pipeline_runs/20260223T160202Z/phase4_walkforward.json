@@ -1,0 +1,131 @@
+{
+  "phase": 4,
+  "total_validated": 1,
+  "promoted_count": 1,
+  "robustness_threshold": 0.4,
+  "results": [
+    {
+      "combo_label": "ANY:cvd_divergence+fvg",
+      "combo": {
+        "signal_trigger": "cvd_divergence",
+        "extra_triggers": [
+          "fvg"
+        ],
+        "signal_period": 6,
+        "extra_periods": [
+          5
+        ],
+        "regime_target": "any",
+        "signal_fast_period": 3,
+        "signal_slow_period": 43,
+        "signal_mult": 2.4000000000000004,
+        "hard_stop_loss_atr": 1.7000000000000002,
+        "tp_atr_mult": 4.1,
+        "trailing_activation_atr": 2.3,
+        "trailing_step_atr": 0.6,
+        "max_bars": 18,
+        "cooldown_bars": 6,
+        "confirm_window": 3
+      },
+      "windows": [
+        {
+          "window_id": 1,
+          "train_start": "2024-02-19 12:45:00",
+          "train_end": "2024-06-02 19:15:00",
+          "test_start": "2024-06-02 19:30:00",
+          "test_end": "2024-09-15 02:00:00",
+          "train_score": 0.815365,
+          "test_score": 0.760935,
+          "train_pnl": 110.98,
+          "test_pnl": 103.83,
+          "train_sharpe": 9.9887,
+          "test_sharpe": 6.7035,
+          "train_trades": 164,
+          "test_trades": 198
+        },
+        {
+          "window_id": 2,
+          "train_start": "2024-02-19 12:45:00",
+          "train_end": "2024-09-15 02:00:00",
+          "test_start": "2024-09-15 02:15:00",
+          "test_end": "2024-12-28 08:45:00",
+          "train_score": 0.93626,
+          "test_score": 0.771078,
+          "train_pnl": 218.45,
+          "test_pnl": 83.38,
+          "train_sharpe": 8.6722,
+          "test_sharpe": 6.9448,
+          "train_trades": 373,
+          "test_trades": 143
+        },
+        {
+          "window_id": 3,
+          "train_start": "2024-02-19 12:45:00",
+          "train_end": "2024-12-28 08:45:00",
+          "test_start": "2024-12-28 09:00:00",
+          "test_end": "2025-04-11 15:30:00",
+          "train_score": 0.943478,
+          "test_score": 0.845356,
+          "train_pnl": 363.75,
+          "test_pnl": 129.71,
+          "train_sharpe": 8.6654,
+          "test_sharpe": 9.6107,
+          "train_trades": 611,
+          "test_trades": 184
+        },
+        {
+          "window_id": 4,
+          "train_start": "2024-02-19 12:45:00",
+          "train_end": "2025-04-11 15:30:00",
+          "test_start": "2025-04-11 15:45:00",
+          "test_end": "2025-07-24 22:15:00",
+          "train_score": 0.945766,
+          "test_score": 0.819336,
+          "train_pnl": 498.7,
+          "test_pnl": 107.71,
+          "train_sharpe": 8.4545,
+          "test_sharpe": 10.1295,
+          "train_trades": 801,
+          "test_trades": 219
+        },
+        {
+          "window_id": 5,
+          "train_start": "2024-02-19 12:45:00",
+          "train_end": "2025-07-24 22:15:00",
+          "test_start": "2025-07-24 22:30:00",
+          "test_end": "2025-11-06 05:00:00",
+          "train_score": 0.94497,
+          "test_score": 0.864802,
+          "train_pnl": 601.32,
+          "test_pnl": 147.1,
+          "train_sharpe": 8.0373,
+          "test_sharpe": 10.1222,
+          "train_trades": 1035,
+          "test_trades": 223
+        },
+        {
+          "window_id": 6,
+          "train_start": "2024-02-19 12:45:00",
+          "train_end": "2025-11-06 05:00:00",
+          "test_start": "2025-11-06 05:15:00",
+          "test_end": "2026-02-18 11:45:00",
+          "train_score": 0.946017,
+          "test_score": 0.720537,
+          "train_pnl": 749.83,
+          "test_pnl": 87.9,
+          "train_sharpe": 7.9167,
+          "test_sharpe": 6.0935,
+          "train_trades": 1261,
+          "test_trades": 262
+        }
+      ],
+      "avg_train_score": 0.921976,
+      "avg_test_score": 0.797007,
+      "robustness_ratio": 0.8645,
+      "avg_test_pnl": 109.94,
+      "avg_test_sharpe": 8.2674,
+      "stress_test_score": 0.765357,
+      "promoted": true
+    }
+  ]
+}

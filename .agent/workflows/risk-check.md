@@ -21,10 +21,11 @@ from live_trading.core.config import BotConfig
 cfg = BotConfig()
 # Kontrol et:
 # cfg.risk_per_trade         (önerilen: 0.01-0.05)
-# cfg.max_drawdown_pct       (live durma eşiği)
+# cfg.max_total_drawdown     (ATH'den max düşüş, önerilen: ≤0.10)
+# cfg.daily_loss_limit       (günlük kayıp limiti)
+# cfg.weekly_loss_limit      (haftalık kayıp limiti)
 # cfg.loss_streak_trades     (üst üste kayıp limiti)
 # cfg.leverage               (önerilen: ≤10x)
-# cfg.sl_atr_mult, tp_atr_mult
 ```
 
 ### 2. GA Gate Kriterlerini Kontrol Et
@@ -37,34 +38,46 @@ gate_min_trades:        80   → Trades < 80 → FAIL
 gate_min_pass_rate:    0.60  → Pencerelerin %60'ı kârlı olmalı
 ```
 
-### 3. Aktif Strateji Metrikleri
-`analysis/strategy_active.json` veya son backtest sonucunu oku:
+### 3. Position Sizing Doğrulama
+```python
+# Live bot formülü (backtest ile AYNI):
+size = risk_amount / sl_distance    # leverage bölmesi YOK!
+risk_amount = balance * risk_per_trade
+sl_distance = abs(entry - SL)
+
+# Maximum notional cap:
+max_notional = balance * leverage * 0.50
+max_size = max_notional / entry
+final_size = min(size, max_size)
+```
+
+### 4. Aktif Strateji Metrikleri
 ```python
 import json
 active = json.load(open("analysis/strategy_active.json"))
-print("Sharpe:", active.get("sharpe_ratio"))
-print("MaxDD:", active.get("max_drawdown"))
-print("PF:", active.get("profit_factor"))
-print("Sortino:", active.get("sortino_ratio"))
-print("Calmar:", active.get("calmar_ratio"))
+combo = active.get("combo", {})
+print("SL ATR mult:", combo.get("hard_stop_loss_atr"))
+print("TP ATR mult:", combo.get("tp_atr_mult"))
+print("Trail activation:", combo.get("trailing_activation_atr"))
+print("Trail step:", combo.get("trailing_step_atr"))
 ```
 
-### 4. Risk Raporu
+### 5. Risk Raporu
 ```
 🔍 Risk Analizi Raporu
 =======================
-✅/❌ Sharpe ≥ 1.2
-✅/❌ Max Drawdown ≤ 12%
-✅/❌ Profit Factor ≥ 1.25
-✅/❌ Trade sayısı ≥ 80
 ✅/❌ Risk per trade ≤ 5%
 ✅/❌ Leverage ≤ 10x
-✅/❌ BotConfig loss streak limiti tanımlı
+✅/❌ Max total drawdown ≤ 10%
+✅/❌ Daily loss limit tanımlı
+✅/❌ Weekly loss limit tanımlı
+✅/❌ Loss streak limiti tanımlı
+✅/❌ Position sizing formülü doğru (leverage bölme YOK)
 
 Genel Risk: DÜŞÜK / ORTA / YÜKSEK
 ```
 
-### 5. Kritik Durdurucu Kurallar
+### 6. Kritik Durdurucu Kurallar
 - ❌ Sharpe < 1.0 → live trading YAPMA
 - ❌ MaxDD > 20% → live trading YAPMA
 - ❌ `risk_per_trade > 0.10` → position sizing kontrolden çıkmış
@@ -74,3 +87,4 @@ Genel Risk: DÜŞÜK / ORTA / YÜKSEK
 - Config: `live_trading/core/config.py` → `BotConfig`
 - Aktif strateji: `analysis/strategy_active.json`
 - GA gate: `ml/indicator_discoverer.py` → `IndicatorDiscoverer.__init__` parametreleri
+- Position sizing: `live_trading/core/risk_engine.py` → `calculate_position_size()`

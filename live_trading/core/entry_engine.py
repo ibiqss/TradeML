@@ -6,6 +6,7 @@ Entry engine: pre-entry checks and trade execution.
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace as _replace
 from typing import Optional
 
 from .config import BotConfig, logger, trade_logger
@@ -162,13 +163,29 @@ class EntryEngine:
             )
 
             if not sl_id:
-                logger.error("SL order failed, closing position")
+                logger.error("CRITICAL: SL order failed after retries, closing position")
                 if tp_id:
                     await asyncio.to_thread(self.order_executor.cancel_order, tp_id)
-                await asyncio.to_thread(
+                close_order = await asyncio.to_thread(
                     self.order_executor.place_market_order, close_side, size
                 )
+                if not close_order:
+                    logger.critical(
+                        "EMERGENCY: Position open WITHOUT SL and close also failed!"
+                    )
+                    if self._notify:
+                        self._notify(
+                            "🚨 EMERGENCY: Unprotected position!\n"
+                            "SL placement failed AND emergency close failed.\n"
+                            "MANUAL INTERVENTION REQUIRED!"
+                        )
                 return balance
+
+            if not tp_id:
+                logger.warning(
+                    "TP order failed — position protected by SL only. "
+                    "Trailing stop will manage upside."
+                )
 
             # Entry volume for volume-exit detection
             df = self.data_fetcher.candles
@@ -184,8 +201,6 @@ class EntryEngine:
             self.position_manager.set_order_ids(sl_id, tp_id)
             # Store entry ATR + combo overrides in position (immutable update)
             if self.position_manager.position:
-                from dataclasses import replace as _replace
-
                 meta = setup.metadata or {}
                 trail_act = meta.get("combo_trail_activation")
                 trail_step = meta.get("combo_trail_step")

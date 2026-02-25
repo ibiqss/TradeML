@@ -20,29 +20,40 @@ TradeBOTU/
 │   ├── feature_engine.py          # generate_features() → LightGBM feature matrix
 │   ├── strategy_discoverer.py     # ML rule discovery (LightGBM → kurallar)
 │   ├── regime_detector.py         # RegimeDetector: trending/ranging/volatile/breakout
+│   ├── combo_builder.py           # Build IndicatorCombo from config/GA
 │   └── discovery_store.py         # DiscoveryStore: JSONL kayıt, summary, prune
 ├── analysis/
 │   ├── optimized_backtest.py      # OptimizedBacktest engine (_external_signals)
+│   ├── parameter_optimizer.py     # Optuna-based combo parameter optimization
+│   ├── walk_forward_validator.py  # Walk-forward out-of-sample validation
 │   ├── discovery_runs/
 │   │   ├── results/               # GA tamamlanmış run sonuçları
 │   │   ├── checkpoints/           # Her generation checkpoint + latest.json
 │   │   └── progress/              # Run event log (JSONL) + latest.json
 │   ├── strategy_active.json       # Live bot'un okuduğu aktif strateji
 │   ├── strategy_candidate.json    # Gate'i geçen yeni aday
-│   ├── strategy_rules.json        # Fallback / eski format
 │   └── indicator_analysis.json    # indicator_analyzer.py çıktısı
 ├── live_trading/
 │   ├── live_botv2.py              # Ana trading bot entrypoint
 │   ├── core/
-│   │   ├── config.py              # BotConfig dataclass
-│   │   ├── exchange.py            # CCXT exchange wrapper
-│   │   └── data_fetcher.py        # Candle verisi
+│   │   ├── bot.py                 # LiveTradingBot orchestrator (main loop, heartbeat)
+│   │   ├── config.py              # BotConfig dataclass + COMBO_TO_CONFIG_MAP
+│   │   ├── entry_engine.py        # Pre-entry checks + trade execution
+│   │   ├── exit_engine.py         # All exit logic (SL/TP/trailing/partial/stale/retrace)
+│   │   ├── risk_engine.py         # Position sizing + drawdown + loss streak
+│   │   ├── order_executor.py      # Market/SL/TP orders with retry + slippage logging
+│   │   ├── signal_engine.py       # Strategy routing (primary + shadow)
+│   │   ├── data_fetcher.py        # REST + WebSocket candle data
+│   │   ├── position.py            # PositionManager + TradeHistoryManager
+│   │   ├── models.py              # Immutable dataclasses (Position, Signal, TradeSetup)
+│   │   ├── metrics.py             # Runtime metrics export
+│   │   └── telegram.py            # Telegram notification client
 │   └── strategies/
 │       ├── factory.py             # Strateji auto-detect
 │       ├── indicator_combo.py     # IndicatorComboStrategy (GA combo → live)
-│       └── ml_rules.py            # MLRulesStrategy (strategy_rules.json → live)
+│       └── ml_rules.py            # MLRulesStrategy (shadow mode)
 ├── data/historical/               # {SYMBOL}USDT_15m.csv
-├── tests/                         # pytest suite (129 tests)
+├── tests/                         # pytest suite
 ├── deploy/                        # Oracle Cloud deployment scripts
 ├── .env                           # API keys (ASLA commit etme!)
 └── requirements.txt
@@ -65,8 +76,8 @@ python analysis/optimized_backtest.py
 # Test suite
 python -m pytest tests/ -q
 
-# Bot çalıştırma (live)
-python live_trading/live_botv2.py
+# Bot çalıştırma (live — Oracle'da)
+python live_trading/live_botv2.py --live
 ```
 
 ## GA Pipeline
@@ -74,20 +85,37 @@ python live_trading/live_botv2.py
 2. `indicator_discoverer.py` → GA arama → en iyi `IndicatorCombo`
 3. Gate kontrolü: **Sharpe ≥ 1.2, MaxDD ≤ 12%, PF ≥ 1.25, Trades ≥ 80**
 4. Gate geçildi → `strategy_candidate.json`
-5. Deploy → `strategy_active.json` → live bot okur
+5. (Optional) `parameter_optimizer.py` → Optuna fine-tuning
+6. (Optional) `walk_forward_validator.py` → OOS validation
+7. Deploy → `strategy_active.json` → live bot okur
 
-## Exit Management (OptimizedBacktest)
+## Exit Management (Backtest + Live)
 | Exit | Tetikleyici | Order |
 |------|-------------|-------|
 | SL | ATR × sl_atr_mult | Market (slippage var) |
 | TP | ATR × tp_atr_mult | Limit (slippage yok) |
-| Breakeven | +BE_trigger% PnL → SL entry'e | — |
-| Trailing | Close-based, 3 kademe ATR | Dynamic |
-| Partial Close | +partial_pct% PnL | Market |
-| Early Exit | < N bar & negatif PnL | Market |
+| Trailing | ATR-based, combo params (activation/step) | Dynamic SL |
+| Partial Close | +partial_pct% PnL → kısmi kapatma | Market |
 | Stale Exit | > N bar & < min profit | Market |
-| Max Time | > max_bars (≤96) | Market |
+| Max Time | > max_bars (≤48) | Market |
 | Retrace | Peak'ten %retrace düşüş | Market |
+| Signal Reversal | Ters sinyal gelirse → close | Market |
+
+> **Kaldırılan exit'ler:** breakeven, early_exit, profit_protection (dead code temizlendi)
+
+## Order Execution (Live Bot)
+- Market orders: **3x retry** + exponential backoff
+- SL/TP orders: **2x retry** + non-retryable error classification
+- Fill verification + slippage logging
+- Emergency Telegram alert: SL fail + close fail = unprotected position
+
+## Position Sizing
+```
+size = risk_amount / sl_distance  (leverage bölmesi YOK)
+risk_amount = balance × risk_per_trade
+sl_distance = |entry - SL|
+max_notional = balance × leverage × 50%
+```
 
 ## Configuration
 - `live_trading/core/config.py` → `BotConfig` — tüm parametreler

@@ -358,9 +358,7 @@ class RiskEngine:
         if sl_distance_pct <= 0:
             return 0.0, 0.0
 
-        raw_size = (
-            risk_amount / sl_distance
-        ) / self.config.leverage  # Backtest parity: /leverage
+        raw_size = risk_amount / sl_distance  # Backtest parity: no /leverage
         position_notional = raw_size * entry
 
         if position_notional < self.config.min_notional:

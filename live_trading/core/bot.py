@@ -461,7 +461,7 @@ class LiveTradingBot:
             )
 
             if internal_has_pos and not exchange_has_pos:
-                logger.warning("MANUAL CLOSE DETECTED - Syncing internal state")
+                logger.warning("EXCHANGE CLOSE DETECTED - Syncing internal state")
                 try:
                     open_orders = await asyncio.to_thread(
                         self.exchange.fetch_open_orders,
@@ -476,6 +476,27 @@ class LiveTradingBot:
                         logger.info(f"Cancelled orphan order: {order['id']}")
                 except Exception:
                     pass
+
+                # Estimate PnL from current balance vs entry
+                pos = self.position_manager.position
+                if pos is not None:
+                    try:
+                        ticker = await asyncio.to_thread(
+                            self.exchange.fetch_ticker, self.config.symbol
+                        )
+                        curr_price = float(ticker.get("last", 0))
+                        if curr_price > 0:
+                            if pos.side == "buy":
+                                pnl = (curr_price - pos.entry_price) * pos.size
+                            else:
+                                pnl = (pos.entry_price - curr_price) * pos.size
+                            self.risk_engine.record_pnl(pnl)
+                            logger.info(
+                                f"Exchange close PnL recorded: ${pnl:.2f} "
+                                f"(estimated from last price ${curr_price:.2f})"
+                            )
+                    except Exception as e:
+                        logger.warning(f"PnL estimation failed: {e}")
 
                 self.position_manager.close_position()
                 self.position_manager.last_trade_candle_time = None
@@ -563,10 +584,10 @@ class LiveTradingBot:
                 today = now.date()
                 if today != self._last_reset_date:
                     summary = self.risk_engine.get_daily_summary(self.balance)
-                    self._notify(summary)
+                    logger.info(f"Daily summary:\n{summary}")
                     self.risk_engine.reset_daily(self.balance)
                     self._last_reset_date = today
-                    logger.info("Daily stats reset + summary sent")
+                    logger.info("Daily stats reset")
 
                 # Weekly reset (ISO week number change)
                 current_week = now.isocalendar()[1]

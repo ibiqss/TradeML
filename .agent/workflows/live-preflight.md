@@ -25,18 +25,17 @@ Eksik varsa → ❌ ENGELLE
 
 ### 2. Aktif Strateji Kontrolü
 ```powershell
-python -c "
+py -c "
 import json; d = json.load(open('analysis/strategy_active.json'))
-print('Tip:', d.get('type', '?'))
-print('Sharpe:', d.get('sharpe_ratio', '?'))
-print('MaxDD:', d.get('max_drawdown', '?'))
-print('PF:', d.get('profit_factor', '?'))
-print('Trades:', d.get('total_trades', '?'))
+print('Type:', d.get('strategy_type', '?'))
+c = d.get('combo', {})
+print('SL ATR:', c.get('hard_stop_loss_atr', '?'))
+print('TP ATR:', c.get('tp_atr_mult', '?'))
+print('Trail Step:', c.get('trailing_step_atr', '?'))
 "
 ```
-- Sharpe < 1.2 → ⚠️ UYAR
-- MaxDD > 15% → ⚠️ UYAR
-- Dosya yoksa → ❌ GA ÇALIŞTIR önce `/optimize`
+- Dosya yoksa → ❌ `/optimize` çalıştır önce
+- Combo eksikse → ❌ GA run gerekli
 
 ### 3. BotConfig Doğrulama
 ```python
@@ -44,7 +43,8 @@ from live_trading.core.config import BotConfig
 cfg = BotConfig()
 assert cfg.risk_per_trade <= 0.05, "risk çok yüksek!"
 assert cfg.leverage <= 10, "leverage çok yüksek!"
-assert cfg.dry_run == False, "Gerçek trade modunda mı?"
+assert cfg.max_total_drawdown <= 0.15, "drawdown limiti çok gevşek!"
+# dry_run config'ten değil, --live flag'den kontrol edilir
 ```
 
 ### 4. API Bağlantı Testi
@@ -60,31 +60,35 @@ Bağlanamıyorsa → ❌ ENGELLE
 - Minimum trade için yeterli bakiye var mı? (`min_notional=5.0 USDT`)
 - Beklenmedik açık pozisyon var mı?
 
-### 6. Veri Akışı Testi
-```python
-from live_trading.core.data_fetcher import DataFetcher
-df = DataFetcher(cfg).get_candles("SOLUSDT", "15m", limit=5)
-assert len(df) >= 5, "veri akışı kesilmiş!"
+### 6. Oracle Sunucu Kontrolü
+```powershell
+ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 "python3 --version; cat ~/analysis/strategy_active.json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get(\"strategy_type\",\"?\"))'"
 ```
 
-### 7. Son Kontrol: dry_run Modu
-```python
-# live_trading/core/config.py
-# dry_run: bool = True  → Paper trade (güvenli)
-# dry_run: bool = False → GERÇEK PARA ⚠️
+### 7. Bot State Kontrolü
+```powershell
+ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 "cat ~/logs/runtime/bot_state.json 2>/dev/null || echo 'No state file'"
 ```
+- `consecutive_losses > 0` → ⚠️ Önceki loss streak
+- `pause_until` not null → ⚠️ Bot duraklamış, state sıfırla
+
+## Başlatma
+```powershell
+ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 "tmux new-session -d -s bot 'cd ~ && python3 live_trading/live_botv2.py --live'"
+```
+> ⚠️ `--live` flag'i ZORUNLU! Yoksa dry-run modunda kalır.
 
 ## Sonuç Raporu
 ```
 🛫 Live Trading Preflight Raporu
 =================================
 ✅/❌ Environment Variables
-✅/❌ strategy_active.json (Sharpe, MaxDD, PF)
-✅/❌ BotConfig (risk_per_trade, leverage)
+✅/❌ strategy_active.json (combo params)
+✅/❌ BotConfig (risk, leverage, drawdown)
 ✅/❌ API Bağlantısı
-✅/❌ Bakiye
-✅/❌ Veri Akışı
-✅/❌ dry_run ayarı
+✅/❌ Bakiye ≥ min_notional
+✅/❌ Oracle sunucu erişimi
+✅/❌ Bot state temiz (no pause, no streak)
 
 Status: ✅ HAZIR / ❌ ENGEL VAR
 ```

@@ -8,7 +8,7 @@ description: Backtest çalıştır ve sonuçları analiz et. ML sinyalleriyle ve
 
 ## Ne Zaman Kullanılır
 - GA çalıştırdıktan sonra en iyi combo'yu doğrulamak istediğinde
-- `strategy_active.json` / `strategy_rules.json` ile backtest yapmak istediğinde
+- `strategy_active.json` ile backtest yapmak istediğinde
 - Farklı SL/TP parametrelerinin etkisini test etmek istediğinde
 - Strateji değişikliği sonrası OOS doğrulama yapmak istediğinde
 
@@ -53,7 +53,7 @@ Raporla (artık şunlar da mevcut):
 - **Total Return** (%), **Win Rate** (%), **Profit Factor**
 - **Max Drawdown** (%), **Sharpe Ratio**, **Sortino Ratio**, **Calmar Ratio**
 - **Total Trades** / Win / Loss / Avg holding bars
-- **Exit breakdown**: TP / SL / BE / TS / MAX_TIME / EARLY / STALE / RETRACE
+- **Exit breakdown**: TP / SL / TS / PARTIAL / MAX_TIME / STALE / RETRACE / REVERSAL
 
 ### 5. Değerlendirme Kriterleri
 - Sharpe < 1.0 → ⚠️ zayıf risk-adjusted getiri

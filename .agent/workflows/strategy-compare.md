@@ -4,10 +4,11 @@ description: İki farklı strateji veya indikatör kombinasyonunu A/B karşıla�
 
 # /strategy-compare — Strateji A/B Karşılaştırma Workflow
 
-İki farklı `IndicatorCombo` veya `strategy_rules.json` setini aynı veri üzerinde karşılaştırır.
+İki farklı `IndicatorCombo`'yu aynı veri üzerinde karşılaştırır.
 
 ## Ne Zaman Kullanılır
 - Yeni GA combo ile mevcut aktif stratejiyi karşılaştırmak istediğinde
+- Optuna optimize edilmiş vs orijinal combo'yu karşılaştırmak istediğinde
 - Farklı SL/TP multiplier'larının etkisini ölçmek istediğinde
 - `strategy_candidate.json` → `strategy_active.json` geçişini onaylamak istediğinde
 
@@ -15,7 +16,7 @@ description: İki farklı strateji veya indikatör kombinasyonunu A/B karşıla�
 
 ### 1. Karşılaştırılacak Setleri Belirle
 - **Set A**: `analysis/strategy_active.json` (mevcut aktif)
-- **Set B**: `analysis/strategy_candidate.json` (yeni aday)
+- **Set B**: `analysis/strategy_candidate.json` veya `strategy_optimized_*.json` (yeni aday)
 - Ya da kullanıcının verdiği iki farklı `IndicatorCombo` dict'i
 
 ### 2. Sinyalleri Üret
@@ -33,13 +34,20 @@ signals_b = {ts: s for ts, s in compute_combo_signals(df, combo_b.to_dict()).ite
 ```python
 from analysis.optimized_backtest import OptimizedBacktest
 
-def run_bt(signals, df):
-    bt = OptimizedBacktest(sl_atr_mult=2.5, tp_atr_mult=2.5, fixed_size_mode=True)
+def run_bt(signals, combo, df):
+    bt = OptimizedBacktest(
+        sl_atr_mult=combo.get("hard_stop_loss_atr", 2.5),
+        tp_atr_mult=combo.get("tp_atr_mult", 2.5),
+        fixed_size_mode=True,
+        fee_rate=0.001,
+        slippage_model="dynamic",
+        dual_hit_policy="conservative",
+    )
     bt._external_signals = signals
     return bt.run(df)
 
-res_a = run_bt(signals_a, df_oos)
-res_b = run_bt(signals_b, df_oos)
+res_a = run_bt(signals_a, combo_a_dict, df_oos)
+res_b = run_bt(signals_b, combo_b_dict, df_oos)
 ```
 
 ### 4. Karşılaştırma Tablosu
@@ -61,9 +69,10 @@ res_b = run_bt(signals_b, df_oos)
 - Sharpe, Sortino ve Calmar'da **aynı anda** iyileşme → güçlü sinyal
 - DrawDown artıyorsa → ⚠️ dikkat et  
 - Trade sayısı %25'ten fazla düştüyse → ⚠️ istatistiksel anlam azaldı
-- Tüm dönemlerde tutarlı mı? (consistency) → tek dönem parlama olabilir
+- Walk-forward sonuçlarıyla tutarlı mı? → tek dönem parlama olabilir
 
 ## Önemli Kurallar
 - **Aynı OOS verisi** kullan — eğitim seti değil
 - `analysis/discovery_runs/results/` altındaki governance artifact'ları referans al
 - Risk-adjusted metrikler (Sharpe, Sortino, Calmar) raw return'den önemli
+- Optuna sonuçlarını mutlaka walk-forward ile doğrula

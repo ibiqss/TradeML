@@ -14,28 +14,59 @@ from .config import BotConfig, logger
 
 
 class OrderExecutor:
-    """Execute orders on Binance (supports dry-run mode)."""
-    
+    """Execute orders on Binance (supports dry-run mode).
+
+    Features:
+    - Market orders with 3x retry + exponential backoff
+    - SL/TP orders with 2x retry
+    - Fill verification + slippage logging
+    - Non-retryable error classification (fail fast on bad params)
+    """
+
     FILL_CHECK_DELAY = 0.5  # seconds to wait before checking fill
-    
+    MARKET_ORDER_RETRIES = 3
+    SL_TP_RETRIES = 2
+
+    # Errors that should NOT be retried (bad request, not transient)
+    _NON_RETRYABLE = (
+        "insufficient",
+        "MIN_NOTIONAL",
+        "INVALID",
+        "precision",
+        "ReduceOnly",
+        "margin is insufficient",
+        "Account has insufficient balance",
+    )
+
     def __init__(self, exchange: ccxt.Exchange, config: BotConfig):
         self.exchange = exchange
         self.config = config
         self._dry_run_counter = 0
-    
+
     def _next_dry_id(self) -> str:
         """Generate unique dry-run order ID."""
         self._dry_run_counter += 1
         return f"DRY_{int(_time.time())}_{self._dry_run_counter}"
-    
-    def place_market_order(self, side: str, size: float, expected_price: float = 0.0) -> Optional[dict]:
-        """Place market order with fill verification.
-        
+
+    @staticmethod
+    def _is_retryable(error: Exception) -> bool:
+        """Return True if the error is transient and worth retrying."""
+        msg = str(error).lower()
+        for keyword in OrderExecutor._NON_RETRYABLE:
+            if keyword.lower() in msg:
+                return False
+        return True
+
+    def place_market_order(
+        self, side: str, size: float, expected_price: float = 0.0
+    ) -> Optional[dict]:
+        """Place market order with retry + fill verification.
+
         Args:
             side: 'buy' or 'sell'
             size: order size
             expected_price: expected fill price for slippage calculation
-            
+
         Returns:
             Order dict with 'id', 'average', 'status', and 'slippage_pct' keys.
         """
@@ -43,128 +74,216 @@ class OrderExecutor:
             fake_id = self._next_dry_id()
             try:
                 ticker = self.exchange.fetch_ticker(self.config.symbol)
-                price = ticker.get('last', 0)
+                price = ticker.get("last", 0)
             except Exception:
                 price = 0
-            logger.info(f"[DRY-RUN] Market {side.upper()} | Size: {size} | ~Price: {price:.2f}")
-            return {'id': fake_id, 'average': price, 'status': 'closed', 'dry_run': True, 'slippage_pct': 0.0}
-        
-        try:
-            logger.info(f"Attempting {side} order for {size} units")
-            order = self.exchange.create_market_order(
-                symbol=self.config.symbol,
-                side=side,
-                amount=size
+            logger.info(
+                f"[DRY-RUN] Market {side.upper()} | Size: {size} | ~Price: {price:.2f}"
             )
-            
-            # Verify fill price
-            fill_price = self._verify_fill(order, expected_price)
-            order['verified_price'] = fill_price
-            
-            logger.info(f"Market order filled: {order['id']}")
-            return order
-            
-        except Exception as e:
-            logger.error(f"Market order failed: {e}")
-            logger.error(f"Side={side}, Size={size}, Symbol={self.config.symbol}")
-            return None
-    
+            return {
+                "id": fake_id,
+                "average": price,
+                "status": "closed",
+                "dry_run": True,
+                "slippage_pct": 0.0,
+            }
+
+        last_error: Optional[Exception] = None
+        for attempt in range(self.MARKET_ORDER_RETRIES):
+            try:
+                logger.info(
+                    f"Market {side.upper()} attempt {attempt + 1}/{self.MARKET_ORDER_RETRIES} "
+                    f"| Size: {size}"
+                )
+                order = self.exchange.create_market_order(
+                    symbol=self.config.symbol,
+                    side=side,
+                    amount=size,
+                )
+
+                # Verify fill price
+                fill_price = self._verify_fill(order, expected_price)
+                order["verified_price"] = fill_price
+
+                logger.info(f"Market order filled: {order['id']}")
+                return order
+
+            except Exception as e:
+                last_error = e
+                if not self._is_retryable(e):
+                    logger.error(f"Market order non-retryable error: {e}")
+                    break
+
+                if attempt < self.MARKET_ORDER_RETRIES - 1:
+                    wait = 0.5 * (2**attempt)  # 0.5s, 1s, 2s
+                    logger.warning(
+                        f"Market order attempt {attempt + 1} failed, "
+                        f"retrying in {wait}s: {e}"
+                    )
+                    _time.sleep(wait)
+
+        logger.error(
+            f"Market order FAILED after {self.MARKET_ORDER_RETRIES} attempts: {last_error}"
+        )
+        logger.error(f"Side={side}, Size={size}, Symbol={self.config.symbol}")
+        return None
+
     def _verify_fill(self, order: dict, expected_price: float) -> float:
         """Check actual fill price and log slippage.
-        
+
         Returns verified fill price.
         """
-        order_id = order.get('id')
-        fill_price = float(order.get('average', 0) or 0)
-        
+        order_id = order.get("id")
+        fill_price = float(order.get("average", 0) or 0)
+
         # If average is not in the response, try to fetch the order
         if fill_price <= 0 and order_id:
             try:
                 _time.sleep(self.FILL_CHECK_DELAY)
                 fetched = self.exchange.fetch_order(order_id, self.config.symbol)
-                fill_price = float(fetched.get('average', 0) or 0)
-                
-                if fetched.get('status') != 'closed':
-                    logger.warning(f"Order {order_id} status: {fetched.get('status')} (expected closed)")
+                fill_price = float(fetched.get("average", 0) or 0)
+
+                if fetched.get("status") != "closed":
+                    logger.warning(
+                        f"Order {order_id} status: {fetched.get('status')} "
+                        f"(expected closed)"
+                    )
             except Exception as e:
                 logger.warning(f"Fill verification failed: {e}")
-        
+
         # Calculate and log slippage
         if expected_price > 0 and fill_price > 0:
-            slippage_pct = abs(fill_price - expected_price) / expected_price * 100
-            order['slippage_pct'] = slippage_pct
-            
+            slippage_pct = (
+                abs(fill_price - expected_price) / expected_price * 100
+            )
+            order["slippage_pct"] = slippage_pct
+
             if slippage_pct > 0.05:  # > 5 bps
                 logger.warning(
                     f"SLIPPAGE: {slippage_pct:.3f}% | "
                     f"Expected: {expected_price:.4f} | Fill: {fill_price:.4f}"
                 )
             else:
-                logger.info(f"Fill verified: {fill_price:.4f} (slippage: {slippage_pct:.3f}%)")
+                logger.info(
+                    f"Fill verified: {fill_price:.4f} "
+                    f"(slippage: {slippage_pct:.3f}%)"
+                )
         else:
-            order['slippage_pct'] = 0.0
-        
+            order["slippage_pct"] = 0.0
+
         return fill_price
-    
-    def place_sl_order(self, close_side: str, size: float, stop_price: float) -> Optional[str]:
-        """Place stop-loss order with verification (or simulate in dry-run)."""
+
+    def place_sl_order(
+        self, close_side: str, size: float, stop_price: float
+    ) -> Optional[str]:
+        """Place stop-loss order with retry + verification."""
         if self.config.dry_run:
             fake_id = self._next_dry_id()
-            logger.info(f"[DRY-RUN] SL {close_side.upper()} | Size: {size} | Stop: ${stop_price:.2f}")
-            return fake_id
-        
-        try:
-            order = self.exchange.create_order(
-                symbol=self.config.symbol,
-                type='STOP_MARKET',
-                side=close_side,
-                amount=size,
-                params={'stopPrice': stop_price, 'reduceOnly': True}
+            logger.info(
+                f"[DRY-RUN] SL {close_side.upper()} | Size: {size} "
+                f"| Stop: ${stop_price:.2f}"
             )
-            order_id = order['id']
-            
-            _time.sleep(0.3)
-            open_orders = self.exchange.fetch_open_orders(self.config.symbol)
-            exists = any(o['id'] == order_id for o in open_orders)
-            
-            if exists:
-                logger.info(f"SL order placed + verified: {order_id} @ ${stop_price:.2f}")
-            else:
-                logger.warning(f"SL order {order_id} not found in open orders (may have filled)")
-            return order_id
-        except Exception as e:
-            logger.error(f"SL order failed: {e}")
-            return None
-    
-    def place_tp_order(self, close_side: str, size: float, stop_price: float) -> Optional[str]:
-        """Place take-profit order (or simulate in dry-run)."""
+            return fake_id
+
+        last_error: Optional[Exception] = None
+        for attempt in range(self.SL_TP_RETRIES):
+            try:
+                order = self.exchange.create_order(
+                    symbol=self.config.symbol,
+                    type="STOP_MARKET",
+                    side=close_side,
+                    amount=size,
+                    params={"stopPrice": stop_price, "reduceOnly": True},
+                )
+                order_id = order["id"]
+
+                _time.sleep(0.3)
+                open_orders = self.exchange.fetch_open_orders(self.config.symbol)
+                exists = any(o["id"] == order_id for o in open_orders)
+
+                if exists:
+                    logger.info(
+                        f"SL order placed + verified: {order_id} "
+                        f"@ ${stop_price:.2f}"
+                    )
+                else:
+                    logger.warning(
+                        f"SL order {order_id} not found in open orders "
+                        f"(may have filled)"
+                    )
+                return order_id
+
+            except Exception as e:
+                last_error = e
+                if not self._is_retryable(e):
+                    logger.error(f"SL order non-retryable error: {e}")
+                    break
+
+                if attempt < self.SL_TP_RETRIES - 1:
+                    wait = 0.5 * (2**attempt)
+                    logger.warning(
+                        f"SL order attempt {attempt + 1} failed, "
+                        f"retrying in {wait}s: {e}"
+                    )
+                    _time.sleep(wait)
+
+        logger.error(f"SL order FAILED after retries: {last_error}")
+        return None
+    def place_tp_order(
+        self, close_side: str, size: float, stop_price: float
+    ) -> Optional[str]:
+        """Place take-profit order with retry (or simulate in dry-run)."""
         if self.config.dry_run:
             fake_id = self._next_dry_id()
-            logger.info(f"[DRY-RUN] TP {close_side.upper()} | Size: {size} | Stop: ${stop_price:.2f}")
-            return fake_id
-        
-        try:
-            order = self.exchange.create_order(
-                symbol=self.config.symbol,
-                type='TAKE_PROFIT_MARKET',
-                side=close_side,
-                amount=size,
-                params={'stopPrice': stop_price, 'reduceOnly': True}
+            logger.info(
+                f"[DRY-RUN] TP {close_side.upper()} | Size: {size} "
+                f"| Stop: ${stop_price:.2f}"
             )
-            order_id = order['id']
-            
-            _time.sleep(0.3)
-            open_orders = self.exchange.fetch_open_orders(self.config.symbol)
-            exists = any(o['id'] == order_id for o in open_orders)
-            
-            if exists:
-                logger.info(f"TP order placed + verified: {order_id} @ ${stop_price:.2f}")
-            else:
-                logger.warning(f"TP order {order_id} not found in open orders")
-            return order_id
-        except Exception as e:
-            logger.warning(f"TP order failed: {e}")
-            return None
+            return fake_id
+
+        last_error: Optional[Exception] = None
+        for attempt in range(self.SL_TP_RETRIES):
+            try:
+                order = self.exchange.create_order(
+                    symbol=self.config.symbol,
+                    type="TAKE_PROFIT_MARKET",
+                    side=close_side,
+                    amount=size,
+                    params={"stopPrice": stop_price, "reduceOnly": True},
+                )
+                order_id = order["id"]
+
+                _time.sleep(0.3)
+                open_orders = self.exchange.fetch_open_orders(self.config.symbol)
+                exists = any(o["id"] == order_id for o in open_orders)
+
+                if exists:
+                    logger.info(
+                        f"TP order placed + verified: {order_id} "
+                        f"@ ${stop_price:.2f}"
+                    )
+                else:
+                    logger.warning(
+                        f"TP order {order_id} not found in open orders"
+                    )
+                return order_id
+
+            except Exception as e:
+                last_error = e
+                if not self._is_retryable(e):
+                    logger.warning(f"TP order non-retryable error: {e}")
+                    break
+
+                if attempt < self.SL_TP_RETRIES - 1:
+                    wait = 0.5 * (2**attempt)
+                    logger.warning(
+                        f"TP order attempt {attempt + 1} failed, "
+                        f"retrying in {wait}s: {e}"
+                    )
+                    _time.sleep(wait)
+
+        logger.warning(f"TP order failed after retries: {last_error}")
+        return None
     
     def cancel_order(self, order_id: str, retries: int = 3) -> bool:
         """Cancel order by ID with retry and verification (skip in dry-run)."""

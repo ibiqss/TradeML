@@ -17,19 +17,18 @@ description: Oracle Cloud'a live bot deploy et (dry veya real modda)
 
 2. `analysis/strategy_active.json` güncel mi?
    ```powershell
-   python -c "import json; d=json.load(open('analysis/strategy_active.json')); print('Sharpe:', d.get('sharpe_ratio')); print('MaxDD:', d.get('max_drawdown'))"
-   ```
-
-3. `.env` dosyasında API anahtarlarının doğru olduğunu kontrol et:
-   ```powershell
-   cat .env
+   py -c "import json; d=json.load(open('analysis/strategy_active.json')); print('Type:', d.get('strategy_type','-')); c=d.get('combo',{}); print('SL ATR:', c.get('hard_stop_loss_atr')); print('TP ATR:', c.get('tp_atr_mult')); print('Trail:', c.get('trailing_step_atr'))"
    ```
 
 ## Deploy Adımları
 
-4. Tüm değişen dosyaları Oracle'a upload et:
+3. Live trading kodunu Oracle'a upload et:
    ```powershell
    scp -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" -r "c:\Users\ibiş\Desktop\TradeBOTU\live_trading\" opc@193.122.51.92:~/live_trading/
+   ```
+
+4. Aktif stratejiyi upload et:
+   ```powershell
    scp -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" "c:\Users\ibiş\Desktop\TradeBOTU\analysis\strategy_active.json" opc@193.122.51.92:~/analysis/
    ```
 
@@ -41,14 +40,22 @@ description: Oracle Cloud'a live bot deploy et (dry veya real modda)
 
 6. Çıktıyı kontrol et — hata yoksa bot çalışıyor demektir.
 
+## Loss Streak Reset (Gerekirse)
+
+7. Bot loss streak'ten durmuşsa state'i sıfırla:
+   - Yerel makinede temiz state JSON oluştur
+   - SCP ile `opc@193.122.51.92:~/logs/runtime/bot_state.json` üzerine yaz
+   - `consecutive_losses: 0`, `pause_until: null` olmalı
+   - Botu restart et (adım 5)
+
 ## İzleme
 
-7. Bot durumunu kontrol et:
+8. Bot durumunu kontrol et:
    ```powershell
    ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 "tmux capture-pane -pt bot | tail -30"
    ```
 
-8. Canlı izle (interaktif):
+9. Canlı izle (interaktif):
    ```powershell
    ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 -t "tmux attach -t bot"
    ```
@@ -56,10 +63,10 @@ description: Oracle Cloud'a live bot deploy et (dry veya real modda)
 
 ## Durdurma
 
-9. Bot'u durdur:
-   ```powershell
-   ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 "tmux kill-session -t bot"
-   ```
+10. Bot'u durdur:
+    ```powershell
+    ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 "tmux kill-session -t bot"
+    ```
 
 ## Sunucu Bilgileri
 ```
@@ -68,6 +75,7 @@ User: opc
 SSH Key: C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key
 Bot Path: ~/live_trading/
 Strategy: ~/analysis/strategy_active.json
+State: ~/logs/runtime/bot_state.json
 Python: python3
 Session: tmux -t bot
 ```

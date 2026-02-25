@@ -258,11 +258,13 @@ class DataFetcher:
             self._ws_task = None
 
     async def _ws_loop(self) -> None:
-        """WebSocket loop with reconnect/backoff."""
+        """WebSocket loop with reconnect/backoff and staleness detection."""
         if websockets is None:
             return
 
         backoff = 2
+        ws_max_lifetime = 23 * 3600  # Reconnect before Binance 24h limit
+
         while self._ws_running:
             ws_url = self._build_ws_url()
             try:
@@ -275,14 +277,26 @@ class DataFetcher:
                 ) as ws:
                     logger.info(f"WebSocket connected: {ws_url}")
                     backoff = 2
+                    connect_time = time.time()
+
                     async for raw in ws:
                         if not self._ws_running:
                             break
                         self._handle_ws_message(raw)
+
+                        # Force reconnect before Binance 24h limit
+                        if time.time() - connect_time > ws_max_lifetime:
+                            logger.info(
+                                "WS approaching 24h limit, reconnecting..."
+                            )
+                            break
+
             except asyncio.CancelledError:
                 break
             except Exception as e:
-                logger.warning(f"WebSocket disconnected: {e}. Reconnect in {backoff}s")
+                logger.warning(
+                    f"WebSocket disconnected: {e}. Reconnect in {backoff}s"
+                )
                 await asyncio.sleep(backoff)
                 backoff = min(backoff * 2, 60)
 
