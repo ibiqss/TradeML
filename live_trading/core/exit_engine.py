@@ -7,6 +7,7 @@ Uses immutable Position — all updates via dataclasses.replace().
 from __future__ import annotations
 
 import asyncio
+import time as _time
 
 from dataclasses import replace as _replace
 from datetime import datetime
@@ -69,6 +70,10 @@ class ExitEngine:
         self.balance = 0.0
         self.stats = {"trades": 0, "wins": 0, "losses": 0, "total_pnl": 0.0}
 
+        # SL health check throttle (avoid API rate limit)
+        self._last_sl_check_time: float = 0.0
+        self._sl_check_interval: float = 30.0  # seconds between checks
+
     # =========================================================================
     # HELPERS
     # =========================================================================
@@ -96,6 +101,10 @@ class ExitEngine:
             logger.debug(
                 f"Position check: exchange_open={is_open}, internal={self.position_manager.has_position()}"
             )
+
+            # SL order health check — EVERY cycle (live mode only)
+            if not self.config.dry_run and self.position_manager.has_position():
+                await asyncio.to_thread(self._verify_sl_order_alive)
 
             # Active position management
             if is_open and self.position_manager.has_position():
@@ -134,7 +143,15 @@ class ExitEngine:
                 await self._handle_exchange_closed()
 
         except Exception as e:
-            logger.error(f"Position check error: {e}")
+            logger.error(f"Position check error: {e}", exc_info=True)
+            # CRITICAL: notify on position check failure — do NOT swallow silently
+            if self.position_manager.has_position():
+                self._notify(
+                    "🚨 <b>CRITICAL: Position check error</b>\n"
+                    f"Error: {e}\n"
+                    "Position may be unmonitored!",
+                    critical=True,
+                )
 
     def _run_exit_checks(
         self, pos: Position, curr_price: float, pnl_pct: float
@@ -158,6 +175,133 @@ class ExitEngine:
         """Run blocking management actions in worker thread."""
         # Trailing stop is the only management action (breakeven removed)
         self._check_trailing_stop(pos, curr_price, pnl_pct)
+
+    # =========================================================================
+    # SL ORDER HEALTH CHECK
+    # =========================================================================
+    def _verify_sl_order_alive(self) -> None:
+        """Verify SL order still exists on exchange. Emergency close if missing.
+
+        This is the MOST CRITICAL safety check. If the SL order disappears
+        (exchange cancel, trailing update failure, timeout), the position is
+        completely unprotected and can cause catastrophic losses.
+
+        Rate-limited to every 30 seconds to avoid API rate limit issues.
+
+        Action chain:
+        1. Check if SL order ID exists in open orders
+        2. If missing → place new SL at current stop_loss price
+        3. If new SL also fails → EMERGENCY market close + CRITICAL alert
+        """
+        # Rate limit: don't check more than once per interval
+        now = _time.monotonic()
+        if now - self._last_sl_check_time < self._sl_check_interval:
+            return
+        self._last_sl_check_time = now
+
+        pos = self.position_manager.position
+        if pos is None:
+            return
+
+        sl_order_id = pos.sl_order_id
+        if not sl_order_id:
+            # No SL order ID recorded — this should never happen but handle it
+            logger.error("CRITICAL: Position has no SL order ID!")
+            self._emergency_replace_sl(pos)
+            return
+
+        try:
+            open_orders = self.exchange.fetch_open_orders(self.config.symbol)
+            sl_exists = any(o["id"] == sl_order_id for o in open_orders)
+
+            if sl_exists:
+                return  # SL is alive, all good
+
+            # SL order is MISSING from exchange!
+            logger.error(
+                f"CRITICAL: SL order {sl_order_id} NOT FOUND in open orders! "
+                f"Position is UNPROTECTED!"
+            )
+            self._emergency_replace_sl(pos)
+
+        except Exception as e:
+            logger.error(f"SL health check failed: {e}")
+            # Don't take emergency action on API errors — could be transient
+            # But do notify so we know about it
+            self._notify(
+                "⚠️ <b>SL health check failed</b>\n"
+                f"Error: {e}\n"
+                "Will retry next cycle.",
+                critical=True,
+            )
+
+    def _emergency_replace_sl(self, pos: Position) -> None:
+        """Attempt to replace missing SL. Emergency market close if that fails too."""
+        close_side = "sell" if pos.side == "buy" else "buy"
+
+        # Attempt 1: Place new SL at current stop_loss price
+        new_sl_id = self.order_executor.place_sl_order(
+            close_side, pos.size, pos.stop_loss
+        )
+
+        if new_sl_id:
+            logger.warning(
+                f"Emergency SL replacement successful: {new_sl_id} "
+                f"@ ${pos.stop_loss:.2f}"
+            )
+            self._update_pos(pos, sl_order_id=new_sl_id)
+            self._notify(
+                "⚠️ <b>SL ORDER REPLACED</b>\n"
+                f"Old SL was missing from exchange!\n"
+                f"New SL: ${pos.stop_loss:.2f}\n"
+                "Position is protected again.",
+                critical=True,
+            )
+            return
+
+        # Attempt 2: SL placement failed — EMERGENCY MARKET CLOSE
+        logger.critical(
+            "EMERGENCY: SL replacement FAILED! Closing position via market order!"
+        )
+
+        close_order = self.order_executor.place_market_order(
+            close_side, pos.size
+        )
+
+        if close_order:
+            exit_price = (
+                float(close_order.get("average", 0))
+                or self.data_fetcher.get_last_price()
+            )
+            self._notify(
+                "🚨 <b>EMERGENCY CLOSE</b>\n"
+                "SL order missing AND replacement failed!\n"
+                f"Market close @ ${exit_price:.2f}\n"
+                "Manual review required!",
+                critical=True,
+            )
+            # Cancel TP if exists
+            if pos.tp_order_id:
+                try:
+                    self.order_executor.cancel_order(pos.tp_order_id)
+                except Exception:
+                    pass
+            self.close_position_with_pnl(
+                pos, exit_price, "EMERGENCY_SL_MISSING", cancel_orders=False
+            )
+        else:
+            # Absolute worst case: can't close position at all
+            logger.critical(
+                "CATASTROPHIC: Position UNPROTECTED — "
+                "SL missing + replacement failed + market close failed!"
+            )
+            self._notify(
+                "🚨🚨🚨 <b>CATASTROPHIC</b>\n"
+                "Position completely unprotected!\n"
+                "SL missing + replace failed + close failed!\n"
+                "MANUAL INTERVENTION REQUIRED IMMEDIATELY!",
+                critical=True,
+            )
 
     # =========================================================================
     # TRACKING
@@ -506,10 +650,15 @@ class ExitEngine:
         if pos is None:
             return
 
-        if pos.sl_order_id:
-            await asyncio.to_thread(self.order_executor.cancel_order, pos.sl_order_id)
-        if pos.tp_order_id:
-            await asyncio.to_thread(self.order_executor.cancel_order, pos.tp_order_id)
+        # Cancel remaining orders — each independently (one may already be filled)
+        for order_id, label in [(pos.sl_order_id, "SL"), (pos.tp_order_id, "TP")]:
+            if order_id:
+                try:
+                    await asyncio.to_thread(
+                        self.order_executor.cancel_order, order_id
+                    )
+                except Exception as e:
+                    logger.debug(f"{label} cancel after exchange close: {e}")
 
         await self._sync_balance()
 

@@ -45,6 +45,8 @@ class DataFetcher:
         self._skew_max_bps = 0.0
         self._last_skew_bps = 0.0
         self._last_skew_ts: Optional[pd.Timestamp] = None
+        # Signal: WS candle just closed → main loop should process immediately
+        self._candle_closed_event: Optional[asyncio.Event] = None
 
     def _timeframe_delta(self) -> pd.Timedelta:
         tf = str(self.config.timeframe).lower().strip()
@@ -336,6 +338,30 @@ class DataFetcher:
                 self.candles = merged
 
         self._last_ws_event = datetime.now(timezone.utc)
+
+        # If candle is closed, signal the main loop to process immediately
+        is_closed = kline.get("x", False)
+        if is_closed and self._candle_closed_event is not None:
+            self._candle_closed_event.set()
+
+    async def wait_for_candle_close(self, timeout: float) -> bool:
+        """Wait for a WS candle close event or timeout.
+
+        Returns True if candle close was signaled, False on timeout.
+        The event is auto-cleared after returning.
+        """
+        if self._candle_closed_event is None:
+            # Create event lazily (needs running event loop)
+            self._candle_closed_event = asyncio.Event()
+
+        try:
+            await asyncio.wait_for(
+                self._candle_closed_event.wait(), timeout=timeout
+            )
+            self._candle_closed_event.clear()
+            return True
+        except asyncio.TimeoutError:
+            return False
 
     def get_last_price(self) -> float:
         """Get latest close price."""

@@ -111,21 +111,32 @@ async def main():
     )
 
     # Graceful shutdown
-    def signal_handler(signum, frame):
-        logger.info(f"Received signal {signum}, shutting down gracefully...")
-        asyncio.create_task(bot.stop())
+    loop = asyncio.get_event_loop()
+    _shutdown_triggered = False
 
-    signal.signal(signal.SIGTERM, signal_handler)
+    def signal_handler(signum, frame):
+        nonlocal _shutdown_triggered
+        if _shutdown_triggered:
+            return  # Avoid double-shutdown
+        _shutdown_triggered = True
+        logger.info(f"Received signal {signum}, shutting down gracefully...")
+        loop.call_soon_threadsafe(lambda: asyncio.ensure_future(bot.stop()))
+
     signal.signal(signal.SIGINT, signal_handler)
+    try:
+        signal.signal(signal.SIGTERM, signal_handler)
+    except (OSError, AttributeError):
+        pass  # SIGTERM not available on Windows
 
     try:
         await bot.start()
     except KeyboardInterrupt:
         logger.info("Keyboard interrupt received")
-        await bot.stop()
     except Exception as e:
-        logger.error(f"Fatal error: {e}")
-        await bot.stop()
+        logger.critical(f"Fatal error: {e}", exc_info=True)
+    finally:
+        if not _shutdown_triggered:
+            await bot.stop()
 
 
 if __name__ == "__main__":

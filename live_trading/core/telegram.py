@@ -75,6 +75,21 @@ class TelegramNotifier:
         )
         thread.start()
     
-    def send_critical(self, message: str):
-        """Send a critical message with max retries (exits, stops, errors)."""
-        self.send(message, critical=True)
+    def send_critical(self, message: str) -> bool:
+        """Send a critical message SYNCHRONOUSLY with max retries.
+        
+        Critical messages (SL missing, emergency close, errors) MUST be
+        delivered reliably. This blocks until sent or all retries exhausted.
+        
+        Returns True if message was delivered, False otherwise.
+        """
+        if not self.enabled:
+            return False
+        
+        success = self._send_sync(message, retries=self.MAX_RETRIES)
+        if not success:
+            logger.error(
+                "CRITICAL: Telegram message delivery FAILED after "
+                f"{self.MAX_RETRIES} retries! Message: {message[:100]}"
+            )
+        return success

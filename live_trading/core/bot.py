@@ -171,12 +171,12 @@ class LiveTradingBot:
         except Exception as e:
             logger.warning(f"Leverage setting failed: {e}")
 
-        # Dynamic min_notional
+        # Dynamic min_notional (use exchange value — shared across all modules)
         try:
             market = self.exchange.market(self.config.symbol)
             limits = market.get("limits", {}).get("cost", {})
             exchange_min = limits.get("min")
-            if exchange_min and exchange_min > 0:
+            if exchange_min and float(exchange_min) > 0:
                 old_min = self.config.min_notional
                 self.config.min_notional = float(exchange_min)
                 logger.info(
@@ -270,9 +270,10 @@ class LiveTradingBot:
         await self._sync_existing_position()
         await self._sync_balance()
 
-        # Recover dry-run position from saved state
-        if self.config.dry_run:
-            self._load_position_state()
+        # Recover position metadata from saved state (crash recovery)
+        # In dry-run: restores full position. In live: enriches exchange-synced
+        # position with saved metadata (entry_atr, bars_in_trade, trailing params)
+        self._load_position_state()
 
         self.risk_engine.reset_daily(self.balance)
         self._last_balance_snapshot = self.balance
@@ -462,43 +463,53 @@ class LiveTradingBot:
 
             if internal_has_pos and not exchange_has_pos:
                 logger.warning("EXCHANGE CLOSE DETECTED - Syncing internal state")
+                # Cancel any orphan orders
                 try:
                     open_orders = await asyncio.to_thread(
                         self.exchange.fetch_open_orders,
                         self.config.symbol,
                     )
                     for order in open_orders:
-                        await asyncio.to_thread(
-                            self.exchange.cancel_order,
-                            order["id"],
-                            self.config.symbol,
-                        )
-                        logger.info(f"Cancelled orphan order: {order['id']}")
+                        try:
+                            await asyncio.to_thread(
+                                self.exchange.cancel_order,
+                                order["id"],
+                                self.config.symbol,
+                            )
+                            logger.info(f"Cancelled orphan order: {order['id']}")
+                        except Exception:
+                            pass
                 except Exception:
                     pass
 
-                # Estimate PnL from current balance vs entry
+                # Use exit_engine for proper PnL recording + trade history
                 pos = self.position_manager.position
-                if pos is not None:
+                if pos is not None and self.exit_engine:
                     try:
-                        ticker = await asyncio.to_thread(
-                            self.exchange.fetch_ticker, self.config.symbol
-                        )
-                        curr_price = float(ticker.get("last", 0))
-                        if curr_price > 0:
-                            if pos.side == "buy":
-                                pnl = (curr_price - pos.entry_price) * pos.size
-                            else:
-                                pnl = (pos.entry_price - curr_price) * pos.size
-                            self.risk_engine.record_pnl(pnl)
-                            logger.info(
-                                f"Exchange close PnL recorded: ${pnl:.2f} "
-                                f"(estimated from last price ${curr_price:.2f})"
+                        # Get actual exit price from recent trades
+                        exit_price = self.data_fetcher.get_last_price()
+                        try:
+                            recent_trades = await asyncio.to_thread(
+                                self.exchange.fetch_my_trades,
+                                self.config.symbol,
+                                limit=5,
                             )
-                    except Exception as e:
-                        logger.warning(f"PnL estimation failed: {e}")
+                            if recent_trades:
+                                exit_price = float(recent_trades[-1]["price"])
+                        except Exception:
+                            pass
 
-                self.position_manager.close_position()
+                        self.exit_engine.close_position_with_pnl(
+                            pos, exit_price, "EXCHANGE_SYNC", cancel_orders=False
+                        )
+                        self.balance = self.exit_engine.balance
+                    except Exception as e:
+                        logger.error(f"Exchange sync PnL recording failed: {e}")
+                        # Fallback: at minimum clear the position
+                        self.position_manager.close_position()
+                else:
+                    self.position_manager.close_position()
+
                 self.position_manager.last_trade_candle_time = None
                 self._last_balance_snapshot = self.balance
                 logger.info("Internal state synced with exchange - ready for new trade")
@@ -619,9 +630,21 @@ class LiveTradingBot:
                             await self._reconnect_exchange()
                             ctx.consecutive_errors = 0
 
-                # Adaptive polling
+                # WS-aware polling: wait for candle close event OR timeout
+                # This makes signals instant when WS delivers candle close
                 sleep_time = self._get_adaptive_interval()
-                await asyncio.sleep(sleep_time)
+                if (
+                    self.config.use_websocket
+                    and self.data_fetcher
+                    and self.data_fetcher.has_recent_ws_data()
+                ):
+                    ws_triggered = await self.data_fetcher.wait_for_candle_close(
+                        timeout=sleep_time
+                    )
+                    if ws_triggered:
+                        logger.debug("WS candle close detected — processing immediately")
+                else:
+                    await asyncio.sleep(sleep_time)
 
             except Exception as e:
                 self._consecutive_errors += 1
@@ -659,6 +682,8 @@ class LiveTradingBot:
             for other_ctx in self.contexts.values():
                 other_ctx.exit_engine.balance = self.balance
             ctx.signal_pending = False
+            # Persist position state after every check (crash recovery)
+            self._save_position_state()
         else:
             should_check = is_new_candle or ctx.signal_pending
             if should_check:
@@ -884,7 +909,14 @@ class LiveTradingBot:
             logger.error(f"Failed to save position state: {e}")
 
     def _load_position_state(self):
-        """Restore position state from disk (dry-run recovery)."""
+        """Restore position state from disk (crash recovery).
+
+        In live mode: enriches exchange-synced position with saved metadata
+        (entry_atr, bars_in_trade, trailing params). Exchange data is authoritative
+        for size/price/SL/TP.
+
+        In dry-run mode: fully restores the position from saved state.
+        """
         import json
 
         if not self._POSITION_STATE_FILE.exists():
@@ -893,8 +925,37 @@ class LiveTradingBot:
             with open(self._POSITION_STATE_FILE, "r") as f:
                 state = json.load(f)
 
-            if state.get("has_position") and "position" in state:
-                p = state["position"]
+            if not state.get("has_position") or "position" not in state:
+                self._POSITION_STATE_FILE.unlink(missing_ok=True)
+                return
+
+            p = state["position"]
+
+            if self.position_manager.has_position():
+                # Live mode: position already synced from exchange.
+                # Enrich with saved metadata that exchange doesn't have.
+                pos = self.position_manager.position
+                from dataclasses import replace as _dc_replace
+                enriched = _dc_replace(
+                    pos,
+                    entry_atr=p.get("entry_atr", pos.entry_atr),
+                    bars_in_trade=p.get("bars_in_trade", pos.bars_in_trade),
+                    highest_pnl=p.get("highest_pnl", pos.highest_pnl),
+                    highest_price=p.get("highest_price", pos.highest_price),
+                    partial_close_done=p.get("partial_close_done", pos.partial_close_done),
+                    entry_volume=p.get("entry_volume", pos.entry_volume),
+                    combo_trail_activation=p.get("combo_trail_activation", pos.combo_trail_activation),
+                    combo_trail_step=p.get("combo_trail_step", pos.combo_trail_step),
+                    combo_max_bars=p.get("combo_max_bars", pos.combo_max_bars),
+                    combo_cooldown=p.get("combo_cooldown", pos.combo_cooldown),
+                )
+                self.position_manager.update_position(enriched)
+                logger.info(
+                    f"Position enriched from state file: entry_atr={enriched.entry_atr:.4f}, "
+                    f"bars={enriched.bars_in_trade}, trail_act={enriched.combo_trail_activation}"
+                )
+            else:
+                # Dry-run mode (or live with no exchange position): full restore
                 pos = Position(
                     side=p["side"],
                     entry_price=p["entry_price"],
@@ -924,8 +985,8 @@ class LiveTradingBot:
             if "balance" in state and state["balance"] > 0:
                 self.balance = state["balance"]
 
-            # Cleanup state file after successful load
-            self._POSITION_STATE_FILE.unlink(missing_ok=True)
+            # Don't delete state file — keep for next crash recovery
+            # File is overwritten on each save anyway
         except Exception as e:
             logger.warning(f"Could not restore position state: {e}")
 
