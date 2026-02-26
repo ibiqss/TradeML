@@ -66,12 +66,12 @@ class EntryEngine:
 
         try:
             # Pre-entry checks
-            spread_ok = await asyncio.to_thread(self.check_spread)
+            spread_ok = await self.check_spread()
             if not spread_ok:
                 return balance
 
             side = "buy" if setup.signal == Signal.LONG else "sell"
-            funding_ok = await asyncio.to_thread(self.check_funding_rate, side)
+            funding_ok = await self.check_funding_rate(side)
             if not funding_ok:
                 return balance
 
@@ -79,6 +79,12 @@ class EntryEngine:
             if not self._check_loss_streak():
                 logger.warning("LOSS STREAK — entry blocked")
                 return balance
+
+            # RSI extreme guard (from Optuna optimizer)
+            if self.config.filter_rsi_guard:
+                rsi_blocked = self._check_rsi_guard(setup.signal)
+                if rsi_blocked:
+                    return balance
 
             size, notional = self.risk_engine.calculate_position_size(
                 balance, setup.entry_price, setup.stop_loss
@@ -125,11 +131,8 @@ class EntryEngine:
             )
 
             # Market order
-            order = await asyncio.to_thread(
-                self.order_executor.place_market_order,
-                side,
-                size,
-                setup.entry_price,
+            order = await self.order_executor.place_market_order(
+                side, size, setup.entry_price
             )
             if not order:
                 return balance
@@ -154,18 +157,8 @@ class EntryEngine:
                 tp = fill_price - (atr * tp_mult)
 
             # Place SL/TP in parallel (reduces latency from ~1.2s to ~0.6s)
-            sl_task = asyncio.to_thread(
-                self.order_executor.place_sl_order,
-                close_side,
-                size,
-                sl,
-            )
-            tp_task = asyncio.to_thread(
-                self.order_executor.place_tp_order,
-                close_side,
-                size,
-                tp,
-            )
+            sl_task = self.order_executor.place_sl_order(close_side, size, sl)
+            tp_task = self.order_executor.place_tp_order(close_side, size, tp)
             sl_id, tp_id = await asyncio.gather(
                 sl_task, tp_task, return_exceptions=True
             )
@@ -180,9 +173,9 @@ class EntryEngine:
             if not sl_id:
                 logger.error("CRITICAL: SL order failed after retries, closing position")
                 if tp_id:
-                    await asyncio.to_thread(self.order_executor.cancel_order, tp_id)
-                close_order = await asyncio.to_thread(
-                    self.order_executor.place_market_order, close_side, size
+                    await self.order_executor.cancel_order(tp_id)
+                close_order = await self.order_executor.place_market_order(
+                    close_side, size
                 )
                 if not close_order:
                     logger.critical(
@@ -271,10 +264,10 @@ class EntryEngine:
     # =========================================================================
     # PRE-ENTRY CHECKS
     # =========================================================================
-    def check_spread(self) -> bool:
+    async def check_spread(self) -> bool:
         """Check bid-ask spread before entry. Returns True if acceptable."""
         try:
-            ticker = self.exchange.fetch_ticker(self.config.symbol)
+            ticker = await self.exchange.fetch_ticker(self.config.symbol)
             bid = ticker.get("bid", 0)
             ask = ticker.get("ask", 0)
             if bid and ask and bid > 0:
@@ -290,10 +283,10 @@ class EntryEngine:
             logger.warning(f"Spread check failed: {e} — allowing entry")
             return True
 
-    def check_funding_rate(self, side: str) -> bool:
+    async def check_funding_rate(self, side: str) -> bool:
         """Check funding rate before entry. Skip if against our direction."""
         try:
-            funding = self.exchange.fetch_funding_rate(self.config.symbol)
+            funding = await self.exchange.fetch_funding_rate(self.config.symbol)
             rate = funding.get("fundingRate", 0)
             if rate is None:
                 return True
@@ -357,3 +350,42 @@ class EntryEngine:
                 return False
 
         return True
+
+    def _check_rsi_guard(self, signal) -> bool:
+        """Block entry if RSI is at extreme level opposing the signal.
+
+        Returns True if entry should be BLOCKED.
+        """
+        try:
+            df = self.data_fetcher.get_candle_df()
+            if df is None or len(df) < 20:
+                return False  # Not enough data, allow entry
+
+            close = df["close"]
+            delta = close.diff()
+            gain = delta.where(delta > 0, 0.0)
+            loss_vals = -delta.where(delta < 0, 0.0)
+            avg_gain = gain.rolling(14, min_periods=1).mean()
+            avg_loss = loss_vals.rolling(14, min_periods=1).mean()
+
+            if avg_loss.iloc[-1] == 0:
+                return False
+
+            rs = avg_gain.iloc[-1] / avg_loss.iloc[-1]
+            rsi = 100 - (100 / (1 + rs))
+
+            from .models import Signal
+            if signal == Signal.LONG and rsi > self.config.filter_rsi_ob:
+                logger.info(
+                    f"RSI GUARD blocked LONG | RSI: {rsi:.1f} > OB: {self.config.filter_rsi_ob}"
+                )
+                return True
+            if signal == Signal.SHORT and rsi < self.config.filter_rsi_os:
+                logger.info(
+                    f"RSI GUARD blocked SHORT | RSI: {rsi:.1f} < OS: {self.config.filter_rsi_os}"
+                )
+                return True
+        except Exception as e:
+            logger.debug(f"RSI guard check failed: {e}")
+
+        return False

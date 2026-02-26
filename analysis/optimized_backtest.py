@@ -87,6 +87,27 @@ class OptimizedBacktest:
         reject_on_min_notional=False,
         tp_fill_mode="touch",
         tp_fill_buffer_bps=0.0,
+        # --- Entry quality filters ---
+        filter_volume_confirm=False,
+        filter_volume_min_ratio=0.8,
+        filter_wick_rejection=False,
+        filter_wick_min_pct=0.15,
+        filter_body_quality=False,
+        filter_body_min_ratio=0.15,
+        filter_body_max_ratio=0.85,
+        filter_atr_regime=False,
+        filter_atr_min_ratio=0.5,
+        filter_atr_max_ratio=2.5,
+        filter_rsi_guard=False,
+        filter_rsi_ob=75.0,
+        filter_rsi_os=25.0,
+        # --- Exit enhancements ---
+        exit_vol_dryup=False,
+        exit_vol_dryup_ratio=0.4,
+        exit_vol_dryup_lookback=5,
+        exit_mom_fade=False,
+        exit_mom_fade_threshold=0.002,
+        exit_mom_fade_min_bars=10,
         **kwargs,  # Backward compat: ignore unknown params
     ):
         # Core
@@ -155,6 +176,29 @@ class OptimizedBacktest:
             self.tp_fill_mode = "touch"
         self.tp_fill_buffer_bps = max(0.0, float(tp_fill_buffer_bps))
         self.pending_entry = None
+
+        # Entry quality filters
+        self.filter_volume_confirm = bool(filter_volume_confirm)
+        self.filter_volume_min_ratio = float(filter_volume_min_ratio)
+        self.filter_wick_rejection = bool(filter_wick_rejection)
+        self.filter_wick_min_pct = float(filter_wick_min_pct)
+        self.filter_body_quality = bool(filter_body_quality)
+        self.filter_body_min_ratio = float(filter_body_min_ratio)
+        self.filter_body_max_ratio = float(filter_body_max_ratio)
+        self.filter_atr_regime = bool(filter_atr_regime)
+        self.filter_atr_min_ratio = float(filter_atr_min_ratio)
+        self.filter_atr_max_ratio = float(filter_atr_max_ratio)
+        self.filter_rsi_guard = bool(filter_rsi_guard)
+        self.filter_rsi_ob = float(filter_rsi_ob)
+        self.filter_rsi_os = float(filter_rsi_os)
+
+        # Exit enhancements
+        self.exit_vol_dryup = bool(exit_vol_dryup)
+        self.exit_vol_dryup_ratio = float(exit_vol_dryup_ratio)
+        self.exit_vol_dryup_lookback = int(exit_vol_dryup_lookback)
+        self.exit_mom_fade = bool(exit_mom_fade)
+        self.exit_mom_fade_threshold = float(exit_mom_fade_threshold)
+        self.exit_mom_fade_min_bars = int(exit_mom_fade_min_bars)
 
         self._external_signals = None  # {timestamp: 'LONG'/'SHORT'}
 
@@ -306,6 +350,96 @@ class OptimizedBacktest:
             sl_dist = abs(pos["sl"] - bar["open"])
             tp_dist = abs(bar["open"] - pos["tp"])
         return "SL" if sl_dist <= tp_dist else "TP"
+
+    def _passes_entry_filters(self, signal_side, idx):
+        """Check all entry quality filters. Returns True if entry is allowed.
+
+        Uses precomputed arrays stored in self._f_* during run().
+        Each filter is independently toggleable.
+        """
+        # --- Filter 1: Volume Confirmation ---
+        if self.filter_volume_confirm:
+            o = self._f_open[idx]
+            c = self._f_close[idx]
+            vol = self._f_volume[idx]
+            vol_avg = self._f_vol_sma[idx]
+
+            # Candle color must match signal direction
+            candle_bullish = c > o
+            if signal_side == "LONG" and not candle_bullish:
+                return False
+            if signal_side == "SHORT" and candle_bullish:
+                return False
+
+            # Volume must be above threshold of average
+            if not np.isnan(vol_avg) and vol_avg > 0:
+                if vol < vol_avg * self.filter_volume_min_ratio:
+                    return False
+
+        # --- Filter 2: Wick Rejection ---
+        if self.filter_wick_rejection:
+            o = self._f_open[idx]
+            c = self._f_close[idx]
+            h = self._f_high[idx]
+            lo = self._f_low[idx]
+            total_range = h - lo
+            if total_range > 0:
+                upper_wick = h - max(c, o)
+                lower_wick = min(c, o) - lo
+                if signal_side == "LONG":
+                    if lower_wick < total_range * self.filter_wick_min_pct:
+                        return False
+                else:
+                    if upper_wick < total_range * self.filter_wick_min_pct:
+                        return False
+
+        # --- Filter 3: Candle Body Quality ---
+        if self.filter_body_quality:
+            o = self._f_open[idx]
+            c = self._f_close[idx]
+            h = self._f_high[idx]
+            lo = self._f_low[idx]
+            total_range = h - lo
+            if total_range > 0:
+                body = abs(c - o)
+                body_ratio = body / total_range
+                # Doji: too indecisive
+                if body_ratio < self.filter_body_min_ratio:
+                    return False
+                # Giant candle: already moved, too late
+                atr_val = self._f_atr[idx]
+                if (
+                    body_ratio > self.filter_body_max_ratio
+                    and not np.isnan(atr_val)
+                    and total_range > atr_val * 1.5
+                ):
+                    return False
+
+        # --- Filter 4: ATR Regime (Volatility Guard) ---
+        if self.filter_atr_regime:
+            atr_val = self._f_atr[idx]
+            atr_avg = self._f_atr_sma[idx]
+            if (
+                not np.isnan(atr_val)
+                and not np.isnan(atr_avg)
+                and atr_avg > 0
+            ):
+                atr_ratio = atr_val / atr_avg
+                if atr_ratio < self.filter_atr_min_ratio:
+                    return False
+                if atr_ratio > self.filter_atr_max_ratio:
+                    return False
+
+        # --- Filter 5: RSI Extreme Guard ---
+        if self.filter_rsi_guard:
+            rsi_val = self._f_rsi[idx]
+            if not np.isnan(rsi_val):
+                if signal_side == "LONG" and rsi_val > self.filter_rsi_ob:
+                    return False
+                if signal_side == "SHORT" and rsi_val < self.filter_rsi_os:
+                    return False
+
+        return True
 
     def _open_position(self, side, entry_price, atr, ts):
         """Open position with execution + constraints applied."""
@@ -522,8 +656,35 @@ class OptimizedBacktest:
         close_arr = df_15m["close"].values
         high_arr = df_15m["high"].values
         low_arr = df_15m["low"].values
+        volume_arr = df_15m["volume"].values if "volume" in df_15m.columns else np.ones(len(df_15m))
         ts_arr = df_15m.index
         n_bars = len(df_15m)
+
+        # Precompute filter arrays (stored on self for _passes_entry_filters)
+        self._f_open = open_arr
+        self._f_close = close_arr
+        self._f_high = high_arr
+        self._f_low = low_arr
+        self._f_volume = volume_arr
+        self._f_atr = atr_arr
+
+        # Volume SMA (20-period)
+        vol_series = pd.Series(volume_arr)
+        self._f_vol_sma = vol_series.rolling(20, min_periods=1).mean().values
+
+        # ATR SMA (50-period)
+        atr_series = pd.Series(atr_arr)
+        self._f_atr_sma = atr_series.rolling(50, min_periods=1).mean().values
+
+        # RSI (14-period)
+        close_series = pd.Series(close_arr)
+        delta = close_series.diff()
+        gain = delta.where(delta > 0, 0.0)
+        loss = -delta.where(delta < 0, 0.0)
+        avg_gain = gain.rolling(14, min_periods=1).mean()
+        avg_loss = loss.rolling(14, min_periods=1).mean()
+        rs = avg_gain / avg_loss.replace(0, np.inf)
+        self._f_rsi = (100 - (100 / (1 + rs))).values
 
         # Warmup: EMA-200 needs 200 bars to converge.
         # Adaptive: use min(200, n_bars//3) so short test data still works.
@@ -618,6 +779,10 @@ class OptimizedBacktest:
                 signal_side = None
 
             if signal_side is None:
+                continue
+
+            # === ENTRY QUALITY FILTERS ===
+            if not self._passes_entry_filters(signal_side, idx):
                 continue
 
             entry_idx = i + self.entry_latency_bars
@@ -765,6 +930,37 @@ class OptimizedBacktest:
         ):
             self._close_at_market(pos, bar, market_exit_side, "STALE", ts)
             return
+
+        # Volume dry-up exit: momentum dying while in profit
+        if self.exit_vol_dryup and current_pnl_pct > 0:
+            lookback = self.exit_vol_dryup_lookback
+            if bar_idx >= lookback + 20:
+                recent_vol = np.mean(
+                    self._f_volume[bar_idx - lookback + 1 : bar_idx + 1]
+                )
+                avg_vol = self._f_vol_sma[bar_idx]
+                if (
+                    not np.isnan(avg_vol)
+                    and avg_vol > 0
+                    and recent_vol < avg_vol * self.exit_vol_dryup_ratio
+                ):
+                    self._close_at_market(
+                        pos, bar, market_exit_side, "VOL_DRYUP", ts
+                    )
+                    return
+
+        # Momentum fade exit: price stalling, no movement
+        if self.exit_mom_fade and pos["bars_in_trade"] >= self.exit_mom_fade_min_bars:
+            lookback = min(5, pos["bars_in_trade"])
+            if bar_idx >= lookback:
+                price_ago = self._f_close[bar_idx - lookback]
+                if price_ago > 0:
+                    price_change = abs(bar["close"] - price_ago) / price_ago
+                    if price_change < self.exit_mom_fade_threshold:
+                        self._close_at_market(
+                            pos, bar, market_exit_side, "MOM_FADE", ts
+                        )
+                        return
 
         # ------------------------------------------------------------------
         # 3) POSITION MANAGEMENT UPDATES (effective from next bar)

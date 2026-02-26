@@ -31,6 +31,16 @@ PARAM_MAP = {
     "retrace_trigger": ("retrace_trigger_pct", lambda v: v / 100),
     "retrace_exit_pct": ("retrace_exit_pct", lambda v: v / 100),
     "trail_start": ("trailing_start_pct", lambda v: v / 100),
+    # Entry quality filters
+    "filter_rsi_guard": ("filter_rsi_guard", lambda v: bool(v)),
+    "filter_rsi_ob": ("filter_rsi_ob", lambda v: float(v)),
+    "filter_rsi_os": ("filter_rsi_os", lambda v: float(v)),
+    # Exit enhancements
+    "exit_vol_dryup": ("exit_vol_dryup", lambda v: bool(v)),
+    "exit_vol_dryup_ratio": ("exit_vol_dryup_ratio", lambda v: float(v)),
+    "exit_mom_fade": ("exit_mom_fade", lambda v: bool(v)),
+    "exit_mom_fade_threshold": ("exit_mom_fade_threshold", lambda v: float(v)),
+    "exit_mom_fade_min_bars": ("exit_mom_fade_min_bars", lambda v: int(v)),
 }
 
 
@@ -83,6 +93,18 @@ class BotConfig:
     stale_min_profit: float = 0.01  # 1% (fixed param)
     retrace_trigger_pct: float = 0.03
     retrace_exit_pct: float = 0.05
+
+    # Entry quality filters (from Optuna optimizer)
+    filter_rsi_guard: bool = True
+    filter_rsi_ob: float = 75.0  # Overbought threshold
+    filter_rsi_os: float = 35.0  # Oversold threshold
+
+    # Exit enhancements (from Optuna optimizer)
+    exit_vol_dryup: bool = True
+    exit_vol_dryup_ratio: float = 0.4
+    exit_mom_fade: bool = True
+    exit_mom_fade_threshold: float = 0.005
+    exit_mom_fade_min_bars: int = 18
 
     # Production Safety — v5.0
     max_spread_pct: float = 0.0005

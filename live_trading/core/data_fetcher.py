@@ -14,7 +14,7 @@ from threading import Lock
 
 import numpy as np
 import pandas as pd
-import ccxt
+import ccxt.pro as ccxt
 
 try:
     import websockets
@@ -153,7 +153,7 @@ class DataFetcher:
             return None
         return df
 
-    def fetch_candles(
+    async def fetch_candles(
         self, limit: int = 200, since: Optional[int] = None
     ) -> pd.DataFrame:
         """Fetch OHLCV data with exponential backoff retry.
@@ -168,7 +168,7 @@ class DataFetcher:
                 if since is not None:
                     kwargs["since"] = since
 
-                ohlcv = self.exchange.fetch_ohlcv(
+                ohlcv = await self.exchange.fetch_ohlcv(
                     self.config.symbol,
                     self.config.timeframe,
                     **kwargs,
@@ -184,7 +184,7 @@ class DataFetcher:
                     f"Data fetch failed (attempt {attempt + 1}/{self.MAX_RETRIES}): {e}. "
                     f"Retrying in {delay:.1f}s..."
                 )
-                time.sleep(delay)
+                await asyncio.sleep(delay)
 
             except ccxt.ExchangeError as e:
                 # Non-retryable exchange error
@@ -197,20 +197,20 @@ class DataFetcher:
             raise last_error
         raise RuntimeError("Data fetch failed with unknown error")
 
-    def fetch_candles_incremental(self, limit: int = 500) -> pd.DataFrame:
+    async def fetch_candles_incremental(self, limit: int = 500) -> pd.DataFrame:
         """Fetch only missing/latest bars and merge into cache."""
         with self._candles_lock:
             candles = self.candles
 
         if candles is None or candles.empty:
-            return self.fetch_candles(limit=limit)
+            return await self.fetch_candles(limit=limit)
 
         delta = self._timeframe_delta()
 
         # Re-request one previous candle to safely refresh unfinished bar.
         since_ts = candles.index[-1] - delta
         since_ms = int(since_ts.timestamp() * 1000)
-        return self.fetch_candles(limit=limit, since=since_ms)
+        return await self.fetch_candles(limit=limit, since=since_ms)
 
     def has_recent_ws_data(self, max_age_seconds: int = 45) -> bool:
         """Return True when websocket produced data recently."""

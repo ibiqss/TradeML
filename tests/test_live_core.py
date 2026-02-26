@@ -6,6 +6,7 @@ Tests: RiskEngine, DataFetcher (mock), Telegram, OrderExecutor, Position immutab
 """
 
 import pytest
+import asyncio
 from unittest.mock import MagicMock, patch, AsyncMock
 from datetime import datetime, timedelta
 from dataclasses import replace, FrozenInstanceError
@@ -149,9 +150,9 @@ class TestDataFetcher:
     def fetcher(self):
         from live_trading.core.data_fetcher import DataFetcher
         from live_trading.core.config import BotConfig
-        import ccxt
 
         exchange = MagicMock()
+        exchange.fetch_ohlcv = AsyncMock()
         config = BotConfig()
         return DataFetcher(exchange, config)
 
@@ -160,7 +161,7 @@ class TestDataFetcher:
             [1000000, 100.0, 105.0, 95.0, 102.0, 500.0],
             [1001000, 102.0, 108.0, 100.0, 106.0, 600.0],
         ]
-        df = fetcher.fetch_candles(limit=2)
+        df = asyncio.run(fetcher.fetch_candles(limit=2))
         assert len(df) == 2
         assert "close" in df.columns
         assert df["close"].iloc[-1] == 106.0
@@ -170,30 +171,30 @@ class TestDataFetcher:
         fetcher.exchange.fetch_ohlcv.return_value = [
             [1000000, 100.0, 105.0, 95.0, 102.0, 500.0],
         ]
-        df1 = fetcher.fetch_candles(limit=1)
-        df2 = fetcher.fetch_candles(limit=1)
+        df1 = asyncio.run(fetcher.fetch_candles(limit=1))
+        df2 = asyncio.run(fetcher.fetch_candles(limit=1))
         assert df1 is not df2
 
-    @patch("time.sleep")
+    @patch("asyncio.sleep", new_callable=AsyncMock)
     def test_fetch_candles_retries_on_network_error(self, mock_sleep, fetcher):
-        import ccxt
+        import ccxt.pro as ccxt
 
         fetcher.exchange.fetch_ohlcv.side_effect = [
             ccxt.NetworkError("timeout"),
             [[1000000, 100.0, 105.0, 95.0, 102.0, 500.0]],
         ]
-        df = fetcher.fetch_candles(limit=1)
+        df = asyncio.run(fetcher.fetch_candles(limit=1))
         assert len(df) == 1
         assert fetcher.exchange.fetch_ohlcv.call_count == 2
         mock_sleep.assert_called_once()
 
-    @patch("time.sleep")
+    @patch("asyncio.sleep", new_callable=AsyncMock)
     def test_fetch_candles_raises_after_max_retries(self, mock_sleep, fetcher):
-        import ccxt
+        import ccxt.pro as ccxt
 
         fetcher.exchange.fetch_ohlcv.side_effect = ccxt.NetworkError("timeout")
         with pytest.raises(ccxt.NetworkError):
-            fetcher.fetch_candles(limit=1)
+            asyncio.run(fetcher.fetch_candles(limit=1))
         assert fetcher.exchange.fetch_ohlcv.call_count == 3  # MAX_RETRIES
 
     def test_get_last_price_empty(self, fetcher):
@@ -217,10 +218,10 @@ class TestDataFetcher:
         )
 
         fetcher.exchange.fetch_ohlcv.return_value = [
-            [int((idx[-1]).timestamp() * 1000), 101.0, 102.0, 100.0, 101.5, 11.0]
+            [int(idx[0].timestamp() * 1000), 100.0, 101.0, 99.0, 100.5, 10.0],
+            [int(idx[1].timestamp() * 1000), 101.0, 102.0, 100.0, 101.5, 11.0],
         ]
-
-        fetcher.fetch_candles_incremental(limit=50)
+        asyncio.run(fetcher.fetch_candles_incremental(limit=2))
 
         kwargs = fetcher.exchange.fetch_ohlcv.call_args.kwargs
         expected_since = int((idx[-1] - pd.Timedelta(hours=1)).timestamp() * 1000)
@@ -357,32 +358,32 @@ class TestOrderExecutor:
 
         config = BotConfig(dry_run=True)
         exchange = MagicMock()
-        exchange.fetch_ticker.return_value = {"last": 100.0}
+        exchange.fetch_ticker = AsyncMock(return_value={"last": 100.0})
         return OrderExecutor(exchange, config)
 
     def test_dry_run_market_order(self, executor):
-        result = executor.place_market_order("buy", 1.0)
+        result = asyncio.run(executor.place_market_order("buy", 1.0))
         assert result is not None
         assert result["dry_run"] is True
         assert "DRY_" in result["id"]
 
     def test_dry_run_sl_order(self, executor):
-        sl_id = executor.place_sl_order("sell", 1.0, 95.0)
+        sl_id = asyncio.run(executor.place_sl_order("sell", 1.0, 95.0))
         assert sl_id is not None
         assert "DRY_" in sl_id
 
     def test_dry_run_tp_order(self, executor):
-        tp_id = executor.place_tp_order("sell", 1.0, 110.0)
+        tp_id = asyncio.run(executor.place_tp_order("sell", 1.0, 110.0))
         assert tp_id is not None
         assert "DRY_" in tp_id
 
     def test_dry_run_cancel(self, executor):
-        result = executor.cancel_order("DRY_123")
+        result = asyncio.run(executor.cancel_order("DRY_123"))
         assert result is True
 
     def test_unique_dry_ids(self, executor):
-        id1 = executor.place_sl_order("sell", 1.0, 95.0)
-        id2 = executor.place_sl_order("sell", 1.0, 95.0)
+        id1 = asyncio.run(executor.place_sl_order("sell", 1.0, 95.0))
+        id2 = asyncio.run(executor.place_sl_order("sell", 1.0, 95.0))
         assert id1 != id2
 
 

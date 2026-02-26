@@ -92,9 +92,8 @@ class ExitEngine:
             if self.config.dry_run:
                 is_open = self.position_manager.has_position()
             else:
-                positions = await asyncio.to_thread(
-                    self.exchange.fetch_positions,
-                    [self.config.symbol],
+                positions = await self.exchange.fetch_positions(
+                    [self.config.symbol]
                 )
                 is_open = any(abs(float(p["contracts"])) > 0 for p in positions)
 
@@ -104,7 +103,7 @@ class ExitEngine:
 
             # SL order health check — EVERY cycle (live mode only)
             if not self.config.dry_run and self.position_manager.has_position():
-                await asyncio.to_thread(self._verify_sl_order_alive)
+                await self._verify_sl_order_alive()
 
             # Active position management
             if is_open and self.position_manager.has_position():
@@ -117,26 +116,20 @@ class ExitEngine:
                 pos = self._update_position_tracking(pos, curr_price, pnl_pct)
 
                 # Check exit conditions (backtest priority order)
-                exited = await asyncio.to_thread(
-                    self._run_exit_checks,
-                    pos,
-                    curr_price,
-                    pnl_pct,
+                exited = await self._run_exit_checks(
+                    pos, curr_price, pnl_pct
                 )
                 if exited:
                     return
 
                 # Non-exit management actions
-                await asyncio.to_thread(
-                    self._run_management_actions,
-                    pos,
-                    curr_price,
-                    pnl_pct,
+                await self._run_management_actions(
+                    pos, curr_price, pnl_pct
                 )
 
             # Dry-run SL/TP simulation
             if self.config.dry_run and self.position_manager.has_position():
-                self._check_dry_sl_tp()
+                await self._check_dry_sl_tp()
 
             # Exchange closed our position
             if not is_open and self.position_manager.has_position():
@@ -153,33 +146,37 @@ class ExitEngine:
                     critical=True,
                 )
 
-    def _run_exit_checks(
+    async def _run_exit_checks(
         self, pos: Position, curr_price: float, pnl_pct: float
     ) -> bool:
-        """Run blocking exit checks in worker thread."""
-        if self._check_stale_exit(pos, pnl_pct):
+        """Run exit checks (async because some trigger order placement)."""
+        if await self._check_stale_exit(pos, pnl_pct):
             return True
-        if self._check_max_time_exit(pos, curr_price, pnl_pct):
+        if await self._check_max_time_exit(pos, curr_price, pnl_pct):
             return True
-        if self._check_retrace_exit(pos, curr_price, pnl_pct):
+        if await self._check_retrace_exit(pos, curr_price, pnl_pct):
             return True
-        if self._check_signal_reversal(pos, curr_price, pnl_pct):
+        if await self._check_signal_reversal(pos, curr_price, pnl_pct):
             return True
-        if self._check_partial_close(pos, curr_price, pnl_pct):
+        if await self._check_vol_dryup_exit(pos, curr_price, pnl_pct):
+            return True
+        if await self._check_mom_fade_exit(pos, curr_price, pnl_pct):
+            return True
+        if await self._check_partial_close(pos, curr_price, pnl_pct):
             return True
         return False
 
-    def _run_management_actions(
+    async def _run_management_actions(
         self, pos: Position, curr_price: float, pnl_pct: float
     ) -> None:
-        """Run blocking management actions in worker thread."""
+        """Run management actions (async because trailing updates SL orders)."""
         # Trailing stop is the only management action (breakeven removed)
-        self._check_trailing_stop(pos, curr_price, pnl_pct)
+        await self._check_trailing_stop(pos, curr_price, pnl_pct)
 
     # =========================================================================
     # SL ORDER HEALTH CHECK
     # =========================================================================
-    def _verify_sl_order_alive(self) -> None:
+    async def _verify_sl_order_alive(self) -> None:
         """Verify SL order still exists on exchange. Emergency close if missing.
 
         This is the MOST CRITICAL safety check. If the SL order disappears
@@ -207,11 +204,11 @@ class ExitEngine:
         if not sl_order_id:
             # No SL order ID recorded — this should never happen but handle it
             logger.error("CRITICAL: Position has no SL order ID!")
-            self._emergency_replace_sl(pos)
+            await self._emergency_replace_sl(pos)
             return
 
         try:
-            open_orders = self.exchange.fetch_open_orders(self.config.symbol)
+            open_orders = await self.exchange.fetch_open_orders(self.config.symbol)
             sl_exists = any(o["id"] == sl_order_id for o in open_orders)
 
             if sl_exists:
@@ -222,7 +219,7 @@ class ExitEngine:
                 f"CRITICAL: SL order {sl_order_id} NOT FOUND in open orders! "
                 f"Position is UNPROTECTED!"
             )
-            self._emergency_replace_sl(pos)
+            await self._emergency_replace_sl(pos)
 
         except Exception as e:
             logger.error(f"SL health check failed: {e}")
@@ -235,12 +232,12 @@ class ExitEngine:
                 critical=True,
             )
 
-    def _emergency_replace_sl(self, pos: Position) -> None:
+    async def _emergency_replace_sl(self, pos: Position) -> None:
         """Attempt to replace missing SL. Emergency market close if that fails too."""
         close_side = "sell" if pos.side == "buy" else "buy"
 
         # Attempt 1: Place new SL at current stop_loss price
-        new_sl_id = self.order_executor.place_sl_order(
+        new_sl_id = await self.order_executor.place_sl_order(
             close_side, pos.size, pos.stop_loss
         )
 
@@ -264,7 +261,7 @@ class ExitEngine:
             "EMERGENCY: SL replacement FAILED! Closing position via market order!"
         )
 
-        close_order = self.order_executor.place_market_order(
+        close_order = await self.order_executor.place_market_order(
             close_side, pos.size
         )
 
@@ -283,10 +280,10 @@ class ExitEngine:
             # Cancel TP if exists
             if pos.tp_order_id:
                 try:
-                    self.order_executor.cancel_order(pos.tp_order_id)
+                    await self.order_executor.cancel_order(pos.tp_order_id)
                 except Exception:
                     pass
-            self.close_position_with_pnl(
+            await self.close_position_with_pnl(
                 pos, exit_price, "EMERGENCY_SL_MISSING", cancel_orders=False
             )
         else:
@@ -353,7 +350,7 @@ class ExitEngine:
     # =========================================================================
     # EXIT CONDITION HANDLERS
     # =========================================================================
-    def _check_stale_exit(self, pos: Position, pnl_pct: float) -> bool:
+    async def _check_stale_exit(self, pos: Position, pnl_pct: float) -> bool:
         """Exit if trade going nowhere after N bars."""
         if pos.bars_in_trade >= self.config.stale_timeout_bars:
             # highest_pnl is decimal (0.025 = 2.5%), stale_min_profit is decimal (0.0014)
@@ -363,17 +360,17 @@ class ExitEngine:
                     f"STALE EXIT | Bar {pos.bars_in_trade} | Best PnL: {pos.highest_pnl * 100:.1f}%"
                 )
                 close_side = "sell" if pos.side == "buy" else "buy"
-                order = self.order_executor.place_market_order(close_side, pos.size)
+                order = await self.order_executor.place_market_order(close_side, pos.size)
                 if order:
                     exit_price = (
                         float(order.get("average", 0))
                         or self.data_fetcher.get_last_price()
                     )
-                    self.close_position_with_pnl(pos, exit_price, "STALE")
+                    await self.close_position_with_pnl(pos, exit_price, "STALE")
                     return True
         return False
 
-    def _check_max_time_exit(
+    async def _check_max_time_exit(
         self, pos: Position, curr_price: float, pnl_pct: float
     ) -> bool:
         """Exit if position open too long (max bars)."""
@@ -384,14 +381,14 @@ class ExitEngine:
                 f"MAX_TIME EXIT | Bar {pos.bars_in_trade}/{max_bars}"
             )
             close_side = "sell" if pos.side == "buy" else "buy"
-            order = self.order_executor.place_market_order(close_side, pos.size)
+            order = await self.order_executor.place_market_order(close_side, pos.size)
             if order:
                 exit_price = float(order.get("average", 0)) or curr_price
-                self.close_position_with_pnl(pos, exit_price, "MAX_TIME")
+                await self.close_position_with_pnl(pos, exit_price, "MAX_TIME")
                 return True
         return False
 
-    def _check_retrace_exit(
+    async def _check_retrace_exit(
         self, pos: Position, curr_price: float, pnl_pct: float
     ) -> bool:
         """Exit if made profit but gave too much back."""
@@ -406,15 +403,15 @@ class ExitEngine:
                     f"RETRACE EXIT | Peak: {pos.highest_pnl:.1f}% | Retrace: {retrace_pct * 100:.1f}%"
                 )
                 close_side = "sell" if pos.side == "buy" else "buy"
-                order = self.order_executor.place_market_order(close_side, pos.size)
+                order = await self.order_executor.place_market_order(close_side, pos.size)
                 if order:
                     exit_price = float(order.get("average", 0)) or curr_price
-                    self.close_position_with_pnl(pos, exit_price, "RETRACE")
+                    await self.close_position_with_pnl(pos, exit_price, "RETRACE")
                     return True
         return False
 
 
-    def _check_partial_close(
+    async def _check_partial_close(
         self, pos: Position, curr_price: float, pnl_pct: float
     ) -> bool:
         """Close position at partial close target (100% = full close at target)."""
@@ -430,12 +427,12 @@ class ExitEngine:
                 self._update_pos(pos, partial_close_done=True)
                 return False
 
-            order = self.order_executor.place_market_order(close_side, partial_amount)
+            order = await self.order_executor.place_market_order(close_side, partial_amount)
             if order:
                 exit_price = float(order.get("average", 0)) or curr_price
 
                 if self.config.partial_size >= 1.0:
-                    self.close_position_with_pnl(pos, exit_price, "PARTIAL_FULL")
+                    await self.close_position_with_pnl(pos, exit_price, "PARTIAL_FULL")
                     return True
                 else:
                     remaining_size = pos.size * (1.0 - self.config.partial_size)
@@ -443,19 +440,19 @@ class ExitEngine:
 
                     # PLACE-BEFORE-CANCEL: new SL/TP first, then cancel old
                     # Position is NEVER without SL protection
-                    new_sl_id = self.order_executor.place_sl_order(
+                    new_sl_id = await self.order_executor.place_sl_order(
                         close_side, remaining_size, pos.stop_loss
                     )
-                    new_tp_id = self.order_executor.place_tp_order(
+                    new_tp_id = await self.order_executor.place_tp_order(
                         close_side, remaining_size, pos.take_profit
                     )
 
                     if new_sl_id:
                         # New SL confirmed — now safe to cancel old orders
                         if old_sl_id:
-                            self.order_executor.cancel_order(old_sl_id)
+                            await self.order_executor.cancel_order(old_sl_id)
                         if old_tp_id:
-                            self.order_executor.cancel_order(old_tp_id)
+                            await self.order_executor.cancel_order(old_tp_id)
                     else:
                         # New SL failed — keep old SL alive, cancel new TP if placed
                         logger.error(
@@ -463,7 +460,7 @@ class ExitEngine:
                             "keeping old SL for remaining position!"
                         )
                         if new_tp_id:
-                            self.order_executor.cancel_order(new_tp_id)
+                            await self.order_executor.cancel_order(new_tp_id)
                         # Don't cancel old orders — they protect the position
                         new_sl_id = old_sl_id
                         new_tp_id = old_tp_id
@@ -498,7 +495,7 @@ class ExitEngine:
 
 
 
-    def _check_trailing_stop(self, pos: Position, curr_price: float, pnl_pct: float):
+    async def _check_trailing_stop(self, pos: Position, curr_price: float, pnl_pct: float):
         """Update trailing stop when profitable. Uses combo ATR params for backtest parity."""
         if not self.config.enable_trailing_stop:
             return
@@ -555,19 +552,19 @@ class ExitEngine:
 
             # Place-before-cancel: new SL first, then cancel old
             # This ensures position is NEVER without SL protection
-            new_sl_id = self.order_executor.place_sl_order(
+            new_sl_id = await self.order_executor.place_sl_order(
                 close_side, pos.size, trailing_sl
             )
             if new_sl_id:
                 # Only cancel old after new is confirmed
                 if old_sl_id:
-                    self.order_executor.cancel_order(old_sl_id)
+                    await self.order_executor.cancel_order(old_sl_id)
                 self._update_pos(pos, sl_order_id=new_sl_id, stop_loss=trailing_sl)
                 trade_logger.info(f"TRAILING_UPDATE | New SL: ${trailing_sl:.2f}")
             else:
                 logger.error("Trailing SL failed, keeping existing SL intact")
 
-    def _check_signal_reversal(
+    async def _check_signal_reversal(
         self, pos: Position, curr_price: float, pnl_pct: float
     ) -> bool:
         """Exit if an opposing signal is detected while in position.
@@ -601,10 +598,10 @@ class ExitEngine:
                     f"Bar {pos.bars_in_trade} | PnL: {pnl_pct * 100:+.1f}%"
                 )
                 close_side = "sell" if pos.side == "buy" else "buy"
-                order = self.order_executor.place_market_order(close_side, pos.size)
+                order = await self.order_executor.place_market_order(close_side, pos.size)
                 if order:
                     exit_price = float(order.get("average", 0)) or curr_price
-                    self.close_position_with_pnl(pos, exit_price, "REVERSAL")
+                    await self.close_position_with_pnl(pos, exit_price, "REVERSAL")
                     return True
         except Exception as e:
             logger.debug(f"Signal reversal check failed: {e}")
@@ -612,9 +609,81 @@ class ExitEngine:
         return False
 
     # =========================================================================
+    # EXIT ENHANCEMENTS (from Optuna optimizer)
+    # =========================================================================
+    async def _check_vol_dryup_exit(
+        self, pos: Position, curr_price: float, pnl_pct: float
+    ) -> bool:
+        """Exit if volume dries up while in profit (momentum dying)."""
+        if not self.config.exit_vol_dryup:
+            return False
+        if pnl_pct <= 0:
+            return False  # Only exit profitable positions
+
+        try:
+            df = self.data_fetcher.get_candle_df()
+            if df is None or len(df) < 25:
+                return False
+
+            vol = df["volume"]
+            lookback = 5
+            recent_vol = vol.iloc[-lookback:].mean()
+            avg_vol = vol.iloc[-20:].mean()
+
+            if avg_vol > 0 and recent_vol < avg_vol * self.config.exit_vol_dryup_ratio:
+                logger.warning(
+                    f"VOL_DRYUP EXIT | Recent vol: {recent_vol:.0f} < "
+                    f"{self.config.exit_vol_dryup_ratio:.0%} × Avg: {avg_vol:.0f}"
+                )
+                close_side = "sell" if pos.side == "buy" else "buy"
+                order = await self.order_executor.place_market_order(close_side, pos.size)
+                if order:
+                    exit_price = float(order.get("average", 0)) or curr_price
+                    await self.close_position_with_pnl(pos, exit_price, "VOL_DRYUP")
+                    return True
+        except Exception as e:
+            logger.debug(f"Vol dryup check failed: {e}")
+
+        return False
+
+    async def _check_mom_fade_exit(
+        self, pos: Position, curr_price: float, pnl_pct: float
+    ) -> bool:
+        """Exit if price stalls for too long (momentum fade)."""
+        if not self.config.exit_mom_fade:
+            return False
+        if pos.bars_in_trade < self.config.exit_mom_fade_min_bars:
+            return False
+
+        try:
+            df = self.data_fetcher.get_candle_df()
+            if df is None or len(df) < 6:
+                return False
+
+            lookback = min(5, pos.bars_in_trade)
+            price_ago = df["close"].iloc[-lookback - 1]
+            if price_ago > 0:
+                price_change = abs(curr_price - price_ago) / price_ago
+                if price_change < self.config.exit_mom_fade_threshold:
+                    logger.warning(
+                        f"MOM_FADE EXIT | Price change: {price_change:.4f} < "
+                        f"threshold: {self.config.exit_mom_fade_threshold}"
+                    )
+                    close_side = "sell" if pos.side == "buy" else "buy"
+                    order = await self.order_executor.place_market_order(close_side, pos.size)
+                    if order:
+                        exit_price = float(order.get("average", 0)) or curr_price
+                        await self.close_position_with_pnl(pos, exit_price, "MOM_FADE")
+                        return True
+        except Exception as e:
+            logger.debug(f"Mom fade check failed: {e}")
+
+        return False
+
+    # =========================================================================
     # DRY-RUN & EXCHANGE CLOSE
     # =========================================================================
-    def _check_dry_sl_tp(self):
+    async def _check_dry_sl_tp(self):
         """Dry-run: simulate SL/TP fills using candle high/low (wick simulation)."""
         pos = self.position_manager.position
         if pos is None:
@@ -643,11 +712,11 @@ class ExitEngine:
 
         # SL takes priority when both hit (conservative)
         if hit_sl:
-            self.close_position_with_pnl(
+            await self.close_position_with_pnl(
                 pos, pos.stop_loss, "DRY_SL", cancel_orders=False
             )
         elif hit_tp:
-            self.close_position_with_pnl(
+            await self.close_position_with_pnl(
                 pos, pos.take_profit, "DRY_TP", cancel_orders=False
             )
 
@@ -661,9 +730,7 @@ class ExitEngine:
         for order_id, label in [(pos.sl_order_id, "SL"), (pos.tp_order_id, "TP")]:
             if order_id:
                 try:
-                    await asyncio.to_thread(
-                        self.order_executor.cancel_order, order_id
-                    )
+                    await self.order_executor.cancel_order(order_id)
                 except Exception as e:
                     logger.debug(f"{label} cancel after exchange close: {e}")
 
@@ -672,8 +739,7 @@ class ExitEngine:
         # Get accurate exit price from actual trade fills
         exit_price = self.data_fetcher.get_last_price()
         try:
-            recent_trades = await asyncio.to_thread(
-                self.exchange.fetch_my_trades,
+            recent_trades = await self.exchange.fetch_my_trades(
                 self.config.symbol,
                 limit=10,
             )
@@ -701,7 +767,7 @@ class ExitEngine:
         except Exception as e:
             logger.warning(f"Could not fetch accurate exit price: {e}")
 
-        self.close_position_with_pnl(pos, exit_price, "SL/TP", cancel_orders=False)
+        await self.close_position_with_pnl(pos, exit_price, "SL/TP", cancel_orders=False)
 
     # =========================================================================
     # PNL & CLOSE
@@ -732,7 +798,7 @@ class ExitEngine:
 
         return pnl_usdt, pnl_pct
 
-    def close_position_with_pnl(
+    async def close_position_with_pnl(
         self,
         pos: Position,
         exit_price: float,
@@ -743,9 +809,9 @@ class ExitEngine:
         # Cancel SL/TP orders
         if cancel_orders:
             if pos.sl_order_id:
-                self.order_executor.cancel_order(pos.sl_order_id)
+                await self.order_executor.cancel_order(pos.sl_order_id)
             if pos.tp_order_id:
-                self.order_executor.cancel_order(pos.tp_order_id)
+                await self.order_executor.cancel_order(pos.tp_order_id)
 
         pnl_usdt, pnl_pct = self.calculate_trade_pnl(pos, exit_price)
         self.balance += pnl_usdt

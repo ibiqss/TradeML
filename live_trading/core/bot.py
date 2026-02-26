@@ -12,7 +12,7 @@ from typing import Optional
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
-import ccxt
+import ccxt.pro as ccxt
 
 from .config import BotConfig, logger
 from .models import Position
@@ -158,12 +158,11 @@ class LiveTradingBot:
         )
 
         logger.info("Loading markets...")
-        await asyncio.to_thread(self.exchange.load_markets)
+        await self.exchange.load_markets()
 
         # Set leverage
         try:
-            await asyncio.to_thread(
-                self.exchange.set_leverage,
+            await self.exchange.set_leverage(
                 self.config.leverage,
                 self.config.symbol.replace("/", ""),
             )
@@ -249,15 +248,13 @@ class LiveTradingBot:
         # Start websocket + initial candle bootstrap for ALL symbols
         for sym, ctx in self.contexts.items():
             await ctx.data_fetcher.start_websocket()
-            await asyncio.to_thread(
-                ctx.data_fetcher.fetch_candles,
-                self.config.candle_fetch_limit,
+            await ctx.data_fetcher.fetch_candles(
+                self.config.candle_fetch_limit
             )
             # Set leverage per symbol (primary already set above)
             if sym != self.config.symbol:
                 try:
-                    await asyncio.to_thread(
-                        self.exchange.set_leverage,
+                    await self.exchange.set_leverage(
                         self.config.leverage,
                         sym.replace("/", ""),
                     )
@@ -363,9 +360,8 @@ class LiveTradingBot:
             return
 
         try:
-            positions = await asyncio.to_thread(
-                self.exchange.fetch_positions,
-                [self.config.symbol],
+            positions = await self.exchange.fetch_positions(
+                [self.config.symbol]
             )
             if self.risk_engine:
                 self.risk_engine.replace_exposure_snapshot(
@@ -378,9 +374,8 @@ class LiveTradingBot:
                     open_pos = p
                     break
 
-            open_orders = await asyncio.to_thread(
-                self.exchange.fetch_open_orders,
-                self.config.symbol,
+            open_orders = await self.exchange.fetch_open_orders(
+                self.config.symbol
             )
 
             if open_pos:
@@ -429,8 +424,7 @@ class LiveTradingBot:
                 logger.warning(f"Found {len(open_orders)} orphan orders, canceling...")
                 for order in open_orders:
                     try:
-                        await asyncio.to_thread(
-                            self.exchange.cancel_order,
+                        await self.exchange.cancel_order(
                             order["id"],
                             self.config.symbol,
                         )
@@ -455,9 +449,8 @@ class LiveTradingBot:
 
         try:
             internal_has_pos = self.position_manager.has_position()
-            positions = await asyncio.to_thread(
-                self.exchange.fetch_positions,
-                [self.config.symbol],
+            positions = await self.exchange.fetch_positions(
+                [self.config.symbol]
             )
             if self.risk_engine:
                 self.risk_engine.replace_exposure_snapshot(
@@ -471,14 +464,12 @@ class LiveTradingBot:
                 logger.warning("EXCHANGE CLOSE DETECTED - Syncing internal state")
                 # Cancel any orphan orders
                 try:
-                    open_orders = await asyncio.to_thread(
-                        self.exchange.fetch_open_orders,
-                        self.config.symbol,
+                    open_orders = await self.exchange.fetch_open_orders(
+                        self.config.symbol
                     )
                     for order in open_orders:
                         try:
-                            await asyncio.to_thread(
-                                self.exchange.cancel_order,
+                            await self.exchange.cancel_order(
                                 order["id"],
                                 self.config.symbol,
                             )
@@ -495,8 +486,7 @@ class LiveTradingBot:
                         # Get actual exit price from recent trades
                         exit_price = self.data_fetcher.get_last_price()
                         try:
-                            recent_trades = await asyncio.to_thread(
-                                self.exchange.fetch_my_trades,
+                            recent_trades = await self.exchange.fetch_my_trades(
                                 self.config.symbol,
                                 limit=10,
                             )
@@ -546,7 +536,7 @@ class LiveTradingBot:
             return
 
         try:
-            balance_data = await asyncio.to_thread(self.exchange.fetch_balance)
+            balance_data = await self.exchange.fetch_balance()
             bal = balance_data.get("USDT", {})
             free = float(bal.get("free", 0.0) or 0.0)
             used = float(bal.get("used", 0.0) or 0.0)
@@ -762,9 +752,9 @@ class LiveTradingBot:
 
         limit = max(200, int(self.config.candle_fetch_limit))
         if ctx.data_fetcher.candles is None:
-            await asyncio.to_thread(ctx.data_fetcher.fetch_candles, limit)
+            await ctx.data_fetcher.fetch_candles(limit)
         else:
-            await asyncio.to_thread(ctx.data_fetcher.fetch_candles_incremental, limit)
+            await ctx.data_fetcher.fetch_candles_incremental(limit)
         self._last_rest_refresh = now
 
     def _get_adaptive_interval(self) -> float:
@@ -820,7 +810,7 @@ class LiveTradingBot:
 
             try:
                 if self.exchange is not None:
-                    await asyncio.to_thread(self.exchange.close)
+                    await self.exchange.close()
             except Exception:
                 pass
 
@@ -837,7 +827,7 @@ class LiveTradingBot:
                     },
                 }
             )
-            await asyncio.to_thread(self.exchange.load_markets)
+            await self.exchange.load_markets()
 
             # Update all components with new exchange
             if self.data_fetcher:

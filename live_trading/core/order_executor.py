@@ -2,13 +2,12 @@
 """
 Order executor: market, SL, TP orders with Binance + dry-run support.
 Includes fill verification and slippage logging.
+All methods are async for native ccxt.pro integration.
 """
 from __future__ import annotations
 
-import time as _time
+import asyncio
 from typing import Optional
-
-import ccxt
 
 from .config import BotConfig, logger
 
@@ -21,6 +20,7 @@ class OrderExecutor:
     - SL/TP orders with 2x retry
     - Fill verification + slippage logging
     - Non-retryable error classification (fail fast on bad params)
+    - Native async (ccxt.pro) — no thread pool overhead
     """
 
     FILL_CHECK_DELAY = 0.5  # seconds to wait before checking fill
@@ -38,13 +38,14 @@ class OrderExecutor:
         "Account has insufficient balance",
     )
 
-    def __init__(self, exchange: ccxt.Exchange, config: BotConfig):
+    def __init__(self, exchange, config: BotConfig):
         self.exchange = exchange
         self.config = config
         self._dry_run_counter = 0
 
     def _next_dry_id(self) -> str:
         """Generate unique dry-run order ID."""
+        import time as _time
         self._dry_run_counter += 1
         return f"DRY_{int(_time.time())}_{self._dry_run_counter}"
 
@@ -57,7 +58,7 @@ class OrderExecutor:
                 return False
         return True
 
-    def place_market_order(
+    async def place_market_order(
         self, side: str, size: float, expected_price: float = 0.0
     ) -> Optional[dict]:
         """Place market order with retry + fill verification.
@@ -73,7 +74,7 @@ class OrderExecutor:
         if self.config.dry_run:
             fake_id = self._next_dry_id()
             try:
-                ticker = self.exchange.fetch_ticker(self.config.symbol)
+                ticker = await self.exchange.fetch_ticker(self.config.symbol)
                 price = ticker.get("last", 0)
             except Exception:
                 price = 0
@@ -95,14 +96,14 @@ class OrderExecutor:
                     f"Market {side.upper()} attempt {attempt + 1}/{self.MARKET_ORDER_RETRIES} "
                     f"| Size: {size}"
                 )
-                order = self.exchange.create_market_order(
+                order = await self.exchange.create_market_order(
                     symbol=self.config.symbol,
                     side=side,
                     amount=size,
                 )
 
                 # Verify fill price
-                fill_price = self._verify_fill(order, expected_price)
+                fill_price = await self._verify_fill(order, expected_price)
                 order["verified_price"] = fill_price
 
                 logger.info(f"Market order filled: {order['id']}")
@@ -120,7 +121,7 @@ class OrderExecutor:
                         f"Market order attempt {attempt + 1} failed, "
                         f"retrying in {wait}s: {e}"
                     )
-                    _time.sleep(wait)
+                    await asyncio.sleep(wait)
 
         logger.error(
             f"Market order FAILED after {self.MARKET_ORDER_RETRIES} attempts: {last_error}"
@@ -128,7 +129,7 @@ class OrderExecutor:
         logger.error(f"Side={side}, Size={size}, Symbol={self.config.symbol}")
         return None
 
-    def _verify_fill(self, order: dict, expected_price: float) -> float:
+    async def _verify_fill(self, order: dict, expected_price: float) -> float:
         """Check actual fill price and log slippage.
 
         Returns verified fill price.
@@ -139,8 +140,8 @@ class OrderExecutor:
         # If average is not in the response, try to fetch the order
         if fill_price <= 0 and order_id:
             try:
-                _time.sleep(self.FILL_CHECK_DELAY)
-                fetched = self.exchange.fetch_order(order_id, self.config.symbol)
+                await asyncio.sleep(self.FILL_CHECK_DELAY)
+                fetched = await self.exchange.fetch_order(order_id, self.config.symbol)
                 fill_price = float(fetched.get("average", 0) or 0)
 
                 if fetched.get("status") != "closed":
@@ -173,7 +174,7 @@ class OrderExecutor:
 
         return fill_price
 
-    def place_sl_order(
+    async def place_sl_order(
         self, close_side: str, size: float, stop_price: float
     ) -> Optional[str]:
         """Place stop-loss order with retry + verification."""
@@ -188,7 +189,7 @@ class OrderExecutor:
         last_error: Optional[Exception] = None
         for attempt in range(self.SL_TP_RETRIES):
             try:
-                order = self.exchange.create_order(
+                order = await self.exchange.create_order(
                     symbol=self.config.symbol,
                     type="STOP_MARKET",
                     side=close_side,
@@ -197,8 +198,8 @@ class OrderExecutor:
                 )
                 order_id = order["id"]
 
-                _time.sleep(0.3)
-                open_orders = self.exchange.fetch_open_orders(self.config.symbol)
+                await asyncio.sleep(0.3)
+                open_orders = await self.exchange.fetch_open_orders(self.config.symbol)
                 exists = any(o["id"] == order_id for o in open_orders)
 
                 if exists:
@@ -225,11 +226,12 @@ class OrderExecutor:
                         f"SL order attempt {attempt + 1} failed, "
                         f"retrying in {wait}s: {e}"
                     )
-                    _time.sleep(wait)
+                    await asyncio.sleep(wait)
 
         logger.error(f"SL order FAILED after retries: {last_error}")
         return None
-    def place_tp_order(
+
+    async def place_tp_order(
         self, close_side: str, size: float, stop_price: float
     ) -> Optional[str]:
         """Place take-profit order with retry (or simulate in dry-run)."""
@@ -244,7 +246,7 @@ class OrderExecutor:
         last_error: Optional[Exception] = None
         for attempt in range(self.SL_TP_RETRIES):
             try:
-                order = self.exchange.create_order(
+                order = await self.exchange.create_order(
                     symbol=self.config.symbol,
                     type="TAKE_PROFIT_MARKET",
                     side=close_side,
@@ -253,8 +255,8 @@ class OrderExecutor:
                 )
                 order_id = order["id"]
 
-                _time.sleep(0.3)
-                open_orders = self.exchange.fetch_open_orders(self.config.symbol)
+                await asyncio.sleep(0.3)
+                open_orders = await self.exchange.fetch_open_orders(self.config.symbol)
                 exists = any(o["id"] == order_id for o in open_orders)
 
                 if exists:
@@ -280,41 +282,41 @@ class OrderExecutor:
                         f"TP order attempt {attempt + 1} failed, "
                         f"retrying in {wait}s: {e}"
                     )
-                    _time.sleep(wait)
+                    await asyncio.sleep(wait)
 
         logger.warning(f"TP order failed after retries: {last_error}")
         return None
-    
-    def cancel_order(self, order_id: str, retries: int = 3) -> bool:
+
+    async def cancel_order(self, order_id: str, retries: int = 3) -> bool:
         """Cancel order by ID with retry and verification (skip in dry-run)."""
         if self.config.dry_run:
             logger.info(f"[DRY-RUN] Cancel order: {order_id}")
             return True
-        
+
         for attempt in range(retries):
             try:
-                self.exchange.cancel_order(order_id, self.config.symbol)
-                _time.sleep(0.3)
-                
-                open_orders = self.exchange.fetch_open_orders(self.config.symbol)
+                await self.exchange.cancel_order(order_id, self.config.symbol)
+                await asyncio.sleep(0.3)
+
+                open_orders = await self.exchange.fetch_open_orders(self.config.symbol)
                 still_exists = any(o['id'] == order_id for o in open_orders)
-                
+
                 if not still_exists:
                     logger.debug(f"Order cancelled + verified: {order_id}")
                     return True
                 else:
                     logger.warning(f"Order {order_id} still open after cancel, retrying...")
-                    
+
             except Exception as e:
                 error_msg = str(e)
                 if 'Unknown order' in error_msg or 'UNKNOWN_ORDER' in error_msg:
                     logger.debug(f"Order already closed: {order_id}")
                     return True
-                    
+
                 if attempt < retries - 1:
                     wait_time = 0.5 * (2 ** attempt)
                     logger.warning(f"Cancel attempt {attempt+1} failed, retrying in {wait_time}s: {e}")
-                    _time.sleep(wait_time)
+                    await asyncio.sleep(wait_time)
                 else:
                     logger.warning(f"Cancel failed after {retries} attempts for {order_id}: {e}")
                     return False

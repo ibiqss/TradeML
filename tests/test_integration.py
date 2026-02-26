@@ -58,20 +58,23 @@ def config():
 
 @pytest.fixture
 def mock_exchange():
-    """Mock exchange with realistic responses."""
+    """Mock exchange with realistic responses (async-compatible for ccxt.pro)."""
     exchange = MagicMock()
-    exchange.fetch_ticker.return_value = {"last": 150.0, "bid": 149.95, "ask": 150.05}
-    exchange.fetch_balance.return_value = {"USDT": {"free": 100.0, "used": 0.0}}
-    exchange.fetch_positions.return_value = []
-    exchange.fetch_open_orders.return_value = []
-    exchange.fetch_my_trades.return_value = []
-    exchange.amount_to_precision.side_effect = lambda sym, amt: f"{amt:.3f}"
-    exchange.create_market_order.return_value = {
+    exchange.fetch_ticker = AsyncMock(return_value={"last": 150.0, "bid": 149.95, "ask": 150.05})
+    exchange.fetch_balance = AsyncMock(return_value={"USDT": {"free": 100.0, "used": 0.0}})
+    exchange.fetch_positions = AsyncMock(return_value=[])
+    exchange.fetch_open_orders = AsyncMock(return_value=[])
+    exchange.fetch_my_trades = AsyncMock(return_value=[])
+    exchange.fetch_funding_rate = AsyncMock(return_value={"fundingRate": 0.0001})
+    exchange.create_market_order = AsyncMock(return_value={
         "id": "MARKET_001",
         "average": 150.0,
         "status": "closed",
-    }
-    exchange.fetch_order.return_value = {"average": 150.0, "status": "closed"}
+    })
+    exchange.create_order = AsyncMock(return_value={"id": "SL_001"})
+    exchange.cancel_order = AsyncMock(return_value={})
+    exchange.fetch_order = AsyncMock(return_value={"average": 150.0, "status": "closed"})
+    exchange.amount_to_precision.side_effect = lambda sym, amt: f"{amt:.3f}"
     return exchange
 
 
@@ -429,7 +432,7 @@ class TestExitConditions:
         pm.position = pos
         exit_engine.balance = 100.0
 
-        result = exit_engine._check_stale_exit(pos, 0.001)
+        result = asyncio.run(exit_engine._check_stale_exit(pos, 0.001))
 
         assert result is True, "Should exit on stale position"
 
@@ -443,7 +446,7 @@ class TestExitConditions:
             combo_max_bars=25,  # Override: exit at bar 25
         )
 
-        result = exit_engine._check_max_time_exit(pos, 150.0, 0.01)
+        result = asyncio.run(exit_engine._check_max_time_exit(pos, 150.0, 0.01))
         assert result is True, "combo_max_bars should trigger exit at bar 30 > 25"
 
     def test_max_time_exit_uses_config_when_no_combo(self, config, mock_exchange, candle_df):
@@ -456,7 +459,7 @@ class TestExitConditions:
             combo_max_bars=None,  # No override
         )
 
-        result = exit_engine._check_max_time_exit(pos, 150.0, 0.01)
+        result = asyncio.run(exit_engine._check_max_time_exit(pos, 150.0, 0.01))
         # config.max_bars_in_trade = 100, bars_in_trade = 30, should NOT exit
         assert result is False
 
@@ -476,7 +479,7 @@ class TestExitConditions:
         curr_price = 103.0
         pnl_pct = 0.03  # Current PnL only 3%
 
-        result = exit_engine._check_retrace_exit(pos, curr_price, pnl_pct)
+        result = asyncio.run(exit_engine._check_retrace_exit(pos, curr_price, pnl_pct))
 
         # retrace_pct = (110 - 103) / 110 = 6.36%
         # Should trigger if retrace_exit_pct <= 6.36%
@@ -503,7 +506,7 @@ class TestExitConditions:
         curr_price = 104.0  # +4.0 from entry > activation distance 3.0
         pnl_pct = 0.04
 
-        exit_engine._check_trailing_stop(pos, curr_price, pnl_pct)
+        asyncio.run(exit_engine._check_trailing_stop(pos, curr_price, pnl_pct))
 
         # New SL should be: curr_price - trail_step * ATR = 104 - 1.0 * 2.0 = 102.0
         new_pos = pm.position
@@ -529,7 +532,7 @@ class TestExitConditions:
         curr_price = 102.0
         pnl_pct = 0.02
 
-        exit_engine._check_trailing_stop(pos, curr_price, pnl_pct)
+        asyncio.run(exit_engine._check_trailing_stop(pos, curr_price, pnl_pct))
 
         # SL should be unchanged
         assert pm.position.stop_loss == 95.0
@@ -708,7 +711,7 @@ class TestClosePositionWithPnl:
         )
         pm.position = pos
 
-        exit_engine.close_position_with_pnl(pos, 105.0, "TEST_EXIT")
+        asyncio.run(exit_engine.close_position_with_pnl(pos, 105.0, "TEST_EXIT"))
 
         assert not pm.has_position(), "Position should be closed"
         assert th._save.called, "Trade should be saved to history"
@@ -723,7 +726,7 @@ class TestClosePositionWithPnl:
         pos = make_position(side="buy", entry_price=100.0, size=1.0)
         pm.position = pos
 
-        exit_engine.close_position_with_pnl(pos, 105.0, "TEST")
+        asyncio.run(exit_engine.close_position_with_pnl(pos, 105.0, "TEST"))
 
         assert risk.total_trades == 1
         assert risk.daily_pnl != 0.0  # Should have recorded PnL
@@ -738,7 +741,7 @@ class TestClosePositionWithPnl:
         pos = make_position()
         pm.position = pos
 
-        exit_engine.close_position_with_pnl(pos, 155.0, "TRAILING")
+        asyncio.run(exit_engine.close_position_with_pnl(pos, 155.0, "TRAILING"))
 
         assert len(notifications) > 0, "Should send exit notification"
         # Exit notifications should be critical
@@ -838,7 +841,7 @@ class TestNotificationCriticality:
         pos = make_position()
         pm.position = pos
 
-        exit_engine.close_position_with_pnl(pos, 155.0, "TEST")
+        asyncio.run(exit_engine.close_position_with_pnl(pos, 155.0, "TEST"))
 
         critical_notifs = [n for n in notifications if n["critical"]]
         assert len(critical_notifs) > 0, "Exit should send critical notification"

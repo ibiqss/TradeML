@@ -18,6 +18,7 @@ import argparse
 import json
 import logging
 import sys
+import threading
 from copy import deepcopy
 from pathlib import Path
 from typing import Optional
@@ -52,6 +53,7 @@ PARAM_SEARCH_SPACE = {
     "signal_fast_period": {"type": "int", "low": 3, "high": 18},
     "signal_slow_period": {"type": "int", "low": 15, "high": 70},
     "signal_mult": {"type": "float", "low": 1.0, "high": 5.0, "step": 0.1},
+    # SL/TP/Trailing
     "trailing_activation_atr": {"type": "float", "low": 0.5, "high": 3.0, "step": 0.1},
     "trailing_step_atr": {"type": "float", "low": 0.1, "high": 1.5, "step": 0.05},
     "hard_stop_loss_atr": {"type": "float", "low": 0.5, "high": 5.0, "step": 0.1},
@@ -59,10 +61,40 @@ PARAM_SEARCH_SPACE = {
     "max_bars": {"type": "int", "low": 3, "high": 60},
     "cooldown_bars": {"type": "int", "low": 0, "high": 15},
     "confirm_window": {"type": "int", "low": 1, "high": 8},
+    # Exit strategies (previously hardcoded!)
+    "stale_timeout_bars": {"type": "int", "low": 0, "high": 20},
+    "stale_min_profit": {"type": "float", "low": 0.001, "high": 0.01, "step": 0.001},
+    "partial_close_pct": {"type": "float", "low": 1.0, "high": 8.0, "step": 0.5},
+    "partial_size": {"type": "float", "low": 0.0, "high": 0.7, "step": 0.1},
+    "retrace_trigger": {"type": "float", "low": 2.0, "high": 8.0, "step": 0.5},
+    "retrace_exit_pct": {"type": "float", "low": 2.0, "high": 8.0, "step": 0.5},
 }
 
 # Extra trigger periods (optimized per-trigger)
 EXTRA_PERIOD_RANGE = {"type": "int", "low": 5, "high": 30}
+
+# Entry quality filter search space
+FILTER_SEARCH_SPACE = {
+    # Toggle filters on/off
+    "filter_volume_confirm": {"type": "cat", "choices": [True, False]},
+    "filter_volume_min_ratio": {"type": "float", "low": 0.4, "high": 1.2, "step": 0.1},
+    "filter_wick_rejection": {"type": "cat", "choices": [True, False]},
+    "filter_wick_min_pct": {"type": "float", "low": 0.05, "high": 0.35, "step": 0.05},
+    "filter_body_quality": {"type": "cat", "choices": [True, False]},
+    "filter_body_min_ratio": {"type": "float", "low": 0.05, "high": 0.30, "step": 0.05},
+    "filter_atr_regime": {"type": "cat", "choices": [True, False]},
+    "filter_atr_min_ratio": {"type": "float", "low": 0.3, "high": 0.8, "step": 0.1},
+    "filter_atr_max_ratio": {"type": "float", "low": 1.5, "high": 3.5, "step": 0.5},
+    "filter_rsi_guard": {"type": "cat", "choices": [True, False]},
+    "filter_rsi_ob": {"type": "float", "low": 65.0, "high": 85.0, "step": 5.0},
+    "filter_rsi_os": {"type": "float", "low": 15.0, "high": 35.0, "step": 5.0},
+    # Exit enhancements
+    "exit_vol_dryup": {"type": "cat", "choices": [True, False]},
+    "exit_vol_dryup_ratio": {"type": "float", "low": 0.2, "high": 0.6, "step": 0.1},
+    "exit_mom_fade": {"type": "cat", "choices": [True, False]},
+    "exit_mom_fade_threshold": {"type": "float", "low": 0.001, "high": 0.005, "step": 0.001},
+    "exit_mom_fade_min_bars": {"type": "int", "low": 5, "high": 20},
+}
 
 
 # ============================================================================
@@ -161,14 +193,34 @@ def _run_backtest(
             funding_rate_per_8h=0.0001,
             fixed_size_mode=True,
             max_bars=int(combo.get("max_bars", 20)),
-            stale_timeout_bars=0,
-            stale_min_profit=0.003,
-            partial_close_pct=999,
-            partial_size=0,
-            retrace_trigger=999,
-            retrace_exit_pct=999,
+            stale_timeout_bars=int(combo.get("stale_timeout_bars", 0)),
+            stale_min_profit=float(combo.get("stale_min_profit", 0.003)),
+            partial_close_pct=float(combo.get("partial_close_pct", 999)),
+            partial_size=float(combo.get("partial_size", 0)),
+            retrace_trigger=float(combo.get("retrace_trigger", 999)),
+            retrace_exit_pct=float(combo.get("retrace_exit_pct", 999)),
             loss_streak_trades=5,
             loss_streak_pnl_pct=-22,
+            # Entry quality filters (from combo, defaults if not present)
+            filter_volume_confirm=bool(combo.get("filter_volume_confirm", False)),
+            filter_volume_min_ratio=float(combo.get("filter_volume_min_ratio", 0.8)),
+            filter_wick_rejection=bool(combo.get("filter_wick_rejection", False)),
+            filter_wick_min_pct=float(combo.get("filter_wick_min_pct", 0.15)),
+            filter_body_quality=bool(combo.get("filter_body_quality", False)),
+            filter_body_min_ratio=float(combo.get("filter_body_min_ratio", 0.15)),
+            filter_body_max_ratio=float(combo.get("filter_body_max_ratio", 0.85)),
+            filter_atr_regime=bool(combo.get("filter_atr_regime", False)),
+            filter_atr_min_ratio=float(combo.get("filter_atr_min_ratio", 0.5)),
+            filter_atr_max_ratio=float(combo.get("filter_atr_max_ratio", 2.5)),
+            filter_rsi_guard=bool(combo.get("filter_rsi_guard", False)),
+            filter_rsi_ob=float(combo.get("filter_rsi_ob", 75.0)),
+            filter_rsi_os=float(combo.get("filter_rsi_os", 25.0)),
+            exit_vol_dryup=bool(combo.get("exit_vol_dryup", False)),
+            exit_vol_dryup_ratio=float(combo.get("exit_vol_dryup_ratio", 0.4)),
+            exit_vol_dryup_lookback=int(combo.get("exit_vol_dryup_lookback", 5)),
+            exit_mom_fade=bool(combo.get("exit_mom_fade", False)),
+            exit_mom_fade_threshold=float(combo.get("exit_mom_fade_threshold", 0.002)),
+            exit_mom_fade_min_bars=int(combo.get("exit_mom_fade_min_bars", 10)),
         )
         bt._external_signals = signals_dict
         result = bt.run(df)
@@ -244,6 +296,8 @@ class OptunaObjective:
         self.best_score = -999.0
         self.best_combo: Optional[dict] = None
         self.trial_count = 0
+        self.save_path: Optional[Path] = None  # Set by optimize() for auto-save
+        self._lock = threading.Lock()  # Thread-safety for parallel workers
 
     def __call__(self, trial: optuna.Trial) -> float:
         self.trial_count += 1
@@ -273,6 +327,18 @@ class OptunaObjective:
                 new_periods.append(p)
             combo["extra_periods"] = new_periods
 
+        # Suggest filter parameters
+        for key, spec in FILTER_SEARCH_SPACE.items():
+            if spec["type"] == "cat":
+                combo[key] = trial.suggest_categorical(key, spec["choices"])
+            elif spec["type"] == "int":
+                combo[key] = trial.suggest_int(key, spec["low"], spec["high"])
+            else:
+                combo[key] = trial.suggest_float(
+                    key, spec["low"], spec["high"],
+                    step=spec.get("step", None),
+                )
+
         # Evaluate on all windows and average
         scores = []
         for window_df in self.df_windows:
@@ -281,22 +347,45 @@ class OptunaObjective:
 
         avg_score = sum(scores) / len(scores) if scores else -999.0
 
-        # Track best
-        if avg_score > self.best_score:
-            self.best_score = avg_score
-            self.best_combo = deepcopy(combo)
-            # Get full metrics from first window for logging
-            result = _run_backtest(self.df_windows[0], combo, leverage=self.leverage)
-            if result:
-                logger.info(
-                    f"★ Trial {self.trial_count} NEW BEST | Score: {avg_score:.4f} | "
-                    f"PnL: +{result.get('total_pnl_pct', 0):.1f}% | "
-                    f"Sharpe: {result.get('sharpe_ratio', 0):.2f} | "
-                    f"WR: {result.get('win_rate', 0):.1f}% | "
-                    f"DD: {result.get('max_drawdown', 0):.1f}%"
-                )
+        # Track best (thread-safe)
+        with self._lock:
+            if avg_score > self.best_score:
+                self.best_score = avg_score
+                self.best_combo = deepcopy(combo)
+                # Get full metrics from first window for logging
+                result = _run_backtest(self.df_windows[0], combo, leverage=self.leverage)
+                if result:
+                    logger.info(
+                        f"★ Trial {self.trial_count} NEW BEST | Score: {avg_score:.4f} | "
+                        f"PnL: +{result.get('total_pnl_pct', 0):.1f}% | "
+                        f"Sharpe: {result.get('sharpe_ratio', 0):.2f} | "
+                        f"WR: {result.get('win_rate', 0):.1f}% | "
+                        f"DD: {result.get('max_drawdown', 0):.1f}%"
+                    )
+                # Auto-save on every new best
+                if self.save_path is not None:
+                    self._auto_save(combo, avg_score)
 
         return avg_score
+
+    def _auto_save(self, combo: dict, score: float) -> None:
+        """Auto-save best combo to disk (called within _lock)."""
+        try:
+            data = {
+                "strategy_type": "indicator_combo",
+                "combo": combo,
+                "meta": {
+                    "pipeline": "optuna_optimizer",
+                    "auto_saved": True,
+                    "best_score": round(score, 6),
+                    "trial_count": self.trial_count,
+                },
+            }
+            self.save_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(self.save_path, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2, ensure_ascii=False)
+        except Exception as e:
+            logger.warning(f"Auto-save failed: {e}")
 
 
 # ============================================================================
@@ -309,6 +398,7 @@ def optimize(
     n_trials: int = 200,
     n_windows: int = 4,
     leverage: int = 10,
+    n_jobs: int = 1,
     output_path: Optional[Path] = None,
 ) -> dict:
     """Run Optuna optimization on a strategy.
@@ -363,7 +453,9 @@ def optimize(
     logger.info(f"Baseline score: {baseline_avg:.4f}")
 
     # Optuna study
+    output_path_resolved = output_path or (ROOT / "analysis" / f"strategy_optimized_{safe_label}.json")
     objective = OptunaObjective(base_combo, df_windows, leverage=leverage)
+    objective.save_path = output_path_resolved  # Enable auto-save
 
     study = optuna.create_study(
         direction="maximize",
@@ -371,8 +463,8 @@ def optimize(
         pruner=optuna.pruners.MedianPruner(n_warmup_steps=10),
     )
 
-    logger.info(f"Starting Optuna optimization: {n_trials} trials...")
-    study.optimize(objective, n_trials=n_trials, show_progress_bar=True)
+    logger.info(f"Starting Optuna optimization: {n_trials} trials, {n_jobs} workers...")
+    study.optimize(objective, n_trials=n_trials, n_jobs=n_jobs, show_progress_bar=True)
 
     # Results
     best_combo = objective.best_combo or base_combo
@@ -440,6 +532,7 @@ def main() -> None:
     parser.add_argument("--trials", type=int, default=200, help="Number of Optuna trials")
     parser.add_argument("--windows", type=int, default=4, help="K-fold windows")
     parser.add_argument("--leverage", type=int, default=10, help="Leverage")
+    parser.add_argument("--workers", type=int, default=1, help="Parallel workers (n_jobs)")
     args = parser.parse_args()
 
     input_path = Path(args.input) if args.input else None
@@ -449,6 +542,7 @@ def main() -> None:
         n_trials=args.trials,
         n_windows=args.windows,
         leverage=args.leverage,
+        n_jobs=args.workers,
     )
 
 
