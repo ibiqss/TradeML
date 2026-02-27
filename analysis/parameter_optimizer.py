@@ -452,18 +452,37 @@ def optimize(
     baseline_avg = sum(baseline_scores) / len(baseline_scores)
     logger.info(f"Baseline score: {baseline_avg:.4f}")
 
-    # Optuna study
+    # Optuna study — in-memory with warm-start from input combo
     output_path_resolved = output_path or (ROOT / "analysis" / f"strategy_optimized_{safe_label}.json")
     objective = OptunaObjective(base_combo, df_windows, leverage=leverage)
     objective.save_path = output_path_resolved  # Enable auto-save
+    objective.best_score = baseline_avg  # Only log/save improvements over baseline
 
     study = optuna.create_study(
         direction="maximize",
-        sampler=optuna.samplers.TPESampler(seed=42, n_startup_trials=20),
+        sampler=optuna.samplers.TPESampler(seed=42, n_startup_trials=1),
         pruner=optuna.pruners.MedianPruner(n_warmup_steps=10),
     )
 
-    logger.info(f"Starting Optuna optimization: {n_trials} trials, {n_jobs} workers...")
+    # Warm-start: enqueue current combo params as first trial
+    seed_params = {}
+    for key in PARAM_SEARCH_SPACE:
+        if key in base_combo:
+            seed_params[key] = base_combo[key]
+    for key in FILTER_SEARCH_SPACE:
+        if key in base_combo:
+            seed_params[key] = base_combo[key]
+    extra_triggers = base_combo.get("extra_triggers", [])
+    for i, _ in enumerate(extra_triggers):
+        pk = f"extra_period_{i}"
+        if pk not in seed_params:
+            periods = base_combo.get("extra_periods", [8])
+            seed_params[pk] = periods[i] if i < len(periods) else 8
+    if seed_params:
+        study.enqueue_trial(seed_params)
+        logger.info(f"Warm-start: seeded {len(seed_params)} params (baseline={baseline_avg:.4f})")
+
+    logger.info(f"Starting Optuna: {n_trials} trials, {n_jobs} workers, baseline={baseline_avg:.4f}")
     study.optimize(objective, n_trials=n_trials, n_jobs=n_jobs, show_progress_bar=True)
 
     # Results

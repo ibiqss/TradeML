@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 SYMBOLS = {
     'SOL': 'SOL/USDT',
     'BTC': 'BTC/USDT',
+    'ETH': 'ETH/USDT',
 }
 
 

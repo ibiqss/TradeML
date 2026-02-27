@@ -200,7 +200,7 @@ class OrderExecutor:
 
                 await asyncio.sleep(0.3)
                 open_orders = await self.exchange.fetch_open_orders(self.config.symbol)
-                exists = any(o["id"] == order_id for o in open_orders)
+                exists = any(str(o["id"]) == str(order_id) for o in open_orders)
 
                 if exists:
                     logger.debug(
@@ -257,7 +257,7 @@ class OrderExecutor:
 
                 await asyncio.sleep(0.3)
                 open_orders = await self.exchange.fetch_open_orders(self.config.symbol)
-                exists = any(o["id"] == order_id for o in open_orders)
+                exists = any(str(o["id"]) == str(order_id) for o in open_orders)
 
                 if exists:
                     logger.debug(
@@ -299,7 +299,7 @@ class OrderExecutor:
                 await asyncio.sleep(0.3)
 
                 open_orders = await self.exchange.fetch_open_orders(self.config.symbol)
-                still_exists = any(o['id'] == order_id for o in open_orders)
+                still_exists = any(str(o['id']) == str(order_id) for o in open_orders)
 
                 if not still_exists:
                     logger.debug(f"Order cancelled + verified: {order_id}")
@@ -321,3 +321,34 @@ class OrderExecutor:
                     logger.warning(f"Cancel failed after {retries} attempts for {order_id}: {e}")
                     return False
         return False
+
+    async def cancel_all_open_orders(self) -> int:
+        """Cancel ALL open orders for the symbol. Nuclear cleanup after position close."""
+        if self.config.dry_run:
+            logger.info("[DRY-RUN] Cancel all open orders")
+            return 0
+
+        try:
+            open_orders = await self.exchange.fetch_open_orders(self.config.symbol)
+            if not open_orders:
+                return 0
+
+            cancelled = 0
+            for order in open_orders:
+                try:
+                    await self.exchange.cancel_order(order["id"], self.config.symbol)
+                    cancelled += 1
+                    logger.info(f"Cancelled stale order: {order['id']} ({order.get('type', '?')} {order.get('side', '?')})")
+                except Exception as e:
+                    if "Unknown order" in str(e) or "UNKNOWN_ORDER" in str(e):
+                        cancelled += 1  # Already gone
+                    else:
+                        logger.warning(f"Failed to cancel order {order['id']}: {e}")
+
+            if cancelled > 0:
+                logger.info(f"Cleaned up {cancelled} stale orders")
+            return cancelled
+
+        except Exception as e:
+            logger.error(f"cancel_all_open_orders failed: {e}")
+            return 0

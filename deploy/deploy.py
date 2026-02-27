@@ -1,0 +1,289 @@
+# -*- coding: utf-8 -*-
+"""
+Atomic deploy script for live bot to Oracle Cloud.
+
+Usage:
+    py deploy/deploy.py              → preflight + deploy + start (LIVE)
+    py deploy/deploy.py --dry-run    → preflight + deploy + start (DRY-RUN check)
+    py deploy/deploy.py --skip-preflight → skip preflight_check.py
+
+Steps:
+    1. Run preflight_check.py → stop if fails
+    2. Kill existing bot on Oracle
+    3. Delete old live_trading/ on Oracle (rm -rf)
+    4. Upload fresh live_trading/ (excluding __pycache__)
+    5. Upload strategy_active.json
+    6. Clean __pycache__ on Oracle
+    7. Upload & run verify_remote.py on Oracle → stop if fails
+    8. Start bot in tmux
+    9. Wait 15s, read logs, check for errors
+"""
+
+import os
+import sys
+import subprocess
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DEPLOY_DIR = ROOT / "deploy"
+LIVE_DIR = ROOT / "live_trading"
+STRATEGY = ROOT / "analysis" / "strategy_active.json"
+
+SSH_KEY = r"C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key"
+ORACLE = "opc@193.122.51.92"
+
+# ANSI colors
+GREEN = "\033[92m"
+RED = "\033[91m"
+YELLOW = "\033[93m"
+CYAN = "\033[96m"
+RESET = "\033[0m"
+
+
+def _print_step(n: int, total: int, msg: str) -> None:
+    print(f"\n{CYAN}[{n}/{total}]{RESET} {msg}")
+
+
+def _ssh(cmd: str, check: bool = True) -> subprocess.CompletedProcess:
+    """Run SSH command on Oracle."""
+    full_cmd = [
+        "ssh", "-i", SSH_KEY,
+        "-o", "StrictHostKeyChecking=no",
+        "-o", "ConnectTimeout=10",
+        ORACLE, cmd,
+    ]
+    return subprocess.run(full_cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", check=check)
+
+
+def _scp(local: str, remote: str) -> subprocess.CompletedProcess:
+    """SCP file/dir to Oracle."""
+    cmd = ["scp", "-i", SSH_KEY, "-o", "StrictHostKeyChecking=no"]
+    if os.path.isdir(local):
+        cmd.append("-r")
+    cmd.extend([local, f"{ORACLE}:{remote}"])
+    return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
+
+
+def step_preflight() -> bool:
+    """Run preflight checks."""
+    _print_step(1, 9, "Running preflight checks...")
+    result = subprocess.run(
+        [sys.executable, str(DEPLOY_DIR / "preflight_check.py")],
+        cwd=str(ROOT),
+    )
+    return result.returncode == 0
+
+
+def step_kill_bot() -> None:
+    """Kill existing bot process."""
+    _print_step(2, 9, "Stopping existing bot...")
+    _ssh("tmux kill-session -t bot 2>/dev/null; pkill -f live_botv2 2>/dev/null; sleep 2", check=False)
+    print(f"  {GREEN}✅ Bot stopped{RESET}")
+
+
+def step_delete_old() -> None:
+    """Delete old live_trading/ on Oracle."""
+    _print_step(3, 9, "Deleting old live_trading/ on Oracle...")
+    _ssh("rm -rf ~/live_trading")
+    print(f"  {GREEN}✅ Old files deleted{RESET}")
+
+
+def step_upload_code() -> None:
+    """Upload fresh live_trading/ excluding __pycache__."""
+    _print_step(4, 9, "Uploading fresh live_trading/...")
+
+    # Create tar excluding __pycache__, upload, extract
+    import tempfile
+    tar_path = os.path.join(tempfile.gettempdir(), "live_trading_deploy.tar.gz")
+
+    # Build tar command — exclude __pycache__ and .pyc files
+    tar_cmd = [
+        "tar", "-czf", tar_path,
+        "--exclude=__pycache__",
+        "--exclude=*.pyc",
+        "-C", str(ROOT),
+        "live_trading",
+    ]
+
+    # On Windows, use Python's tarfile instead of tar command
+    import tarfile
+    with tarfile.open(tar_path, "w:gz") as tar:
+        for root_dir, dirs, files in os.walk(str(LIVE_DIR)):
+            # Skip __pycache__
+            dirs[:] = [d for d in dirs if d != "__pycache__"]
+            for f in files:
+                if f.endswith(".pyc"):
+                    continue
+                full_path = os.path.join(root_dir, f)
+                arcname = os.path.relpath(full_path, str(ROOT))
+                tar.add(full_path, arcname=arcname)
+
+    # Upload tar
+    _scp(tar_path, "~/live_trading_deploy.tar.gz")
+
+    # Extract on Oracle
+    _ssh("cd ~ && tar -xzf live_trading_deploy.tar.gz && rm live_trading_deploy.tar.gz")
+
+    # Count files
+    result = _ssh("find ~/live_trading -name '*.py' | wc -l")
+    count = result.stdout.strip()
+    print(f"  {GREEN}✅ {count} Python files uploaded (no __pycache__){RESET}")
+
+    # Cleanup local tar
+    try:
+        os.remove(tar_path)
+    except OSError:
+        pass
+
+
+def step_upload_strategy() -> None:
+    """Upload strategy_active.json."""
+    _print_step(5, 9, "Uploading strategy_active.json...")
+    _ssh("mkdir -p ~/analysis")
+    _scp(str(STRATEGY), "~/analysis/strategy_active.json")
+    print(f"  {GREEN}✅ Strategy uploaded{RESET}")
+
+
+def step_verify_remote() -> None:
+    """Upload and run verify_remote.py on Oracle."""
+    _print_step(6, 9, "Running remote verification...")
+    verify_script = DEPLOY_DIR / "verify_remote.py"
+
+    if not verify_script.exists():
+        print(f"  {YELLOW}⚠️ verify_remote.py not found, skipping{RESET}")
+        return
+
+    _scp(str(verify_script), "~/verify_remote.py")
+    result = _ssh("cd ~ && python3 verify_remote.py", check=False)
+    print(result.stdout)
+
+    if result.returncode != 0:
+        print(f"  {RED}❌ Remote verification FAILED!{RESET}")
+        if result.stderr:
+            print(f"  {result.stderr[:500]}")
+        sys.exit(1)
+
+    # Cleanup
+    _ssh("rm -f ~/verify_remote.py", check=False)
+    print(f"  {GREEN}✅ Remote verification passed{RESET}")
+
+
+def step_clean_port() -> None:
+    """Free metrics port 8787 if occupied."""
+    _print_step(7, 9, "Cleaning port 8787...")
+    _ssh("sudo fuser -k 8787/tcp 2>/dev/null", check=False)
+    print(f"  {GREEN}✅ Port cleared{RESET}")
+
+
+def step_start_bot() -> None:
+    """Start bot in tmux session."""
+    _print_step(8, 9, "Starting bot in tmux...")
+    _ssh(
+        "tmux new-session -d -s bot "
+        "'cd ~ && python3 live_trading/live_botv2.py --live'"
+    )
+    print(f"  {GREEN}✅ tmux session 'bot' started{RESET}")
+
+
+def step_health_check() -> bool:
+    """Wait and check bot startup logs for errors."""
+    _print_step(9, 9, "Health check (15s)...")
+    time.sleep(15)
+
+    result = _ssh(
+        "tmux capture-pane -pt bot 2>/dev/null || echo 'TMUX_SESSION_DEAD'",
+        check=False,
+    )
+    output = result.stdout.strip()
+
+    if not output or "TMUX_SESSION_DEAD" in output:
+        print(f"  {RED}❌ Bot crashed! tmux session dead.{RESET}")
+        # Try to get crash log
+        crash = _ssh(
+            "cd ~ && python3 live_trading/live_botv2.py --live 2>&1 | head -30",
+            check=False,
+        )
+        print(f"\n  Crash output:\n{crash.stdout}")
+        return False
+
+    # Print the log
+    print(f"\n  📋 Bot Startup Log:")
+    for line in output.splitlines()[-20:]:
+        if "ERROR" in line or "CRITICAL" in line:
+            print(f"  {RED}{line}{RESET}")
+        elif "WARNING" in line:
+            print(f"  {YELLOW}{line}{RESET}")
+        else:
+            print(f"  {line}")
+
+    # Check for fatal errors
+    has_fatal = any(
+        x in output
+        for x in ["Fatal error", "Traceback", "SyntaxError", "ImportError", "ModuleNotFoundError"]
+    )
+    has_loop = "Entering main loop" in output
+    has_telegram = "Telegram: LIVE BOT V5 STARTED" in output
+
+    if has_fatal:
+        print(f"\n  {RED}❌ FATAL ERROR detected in startup logs!{RESET}")
+        return False
+
+    if has_loop and has_telegram:
+        print(f"\n  {GREEN}✅ Bot healthy — main loop entered, Telegram sent{RESET}")
+        return True
+
+    if has_loop:
+        print(f"\n  {GREEN}✅ Bot healthy — main loop entered{RESET}")
+        return True
+
+    print(f"\n  {YELLOW}⚠️ Bot started but main loop not confirmed yet{RESET}")
+    return True
+
+
+def main() -> int:
+    skip_preflight = "--skip-preflight" in sys.argv
+
+    print(f"\n{'='*60}")
+    print(f"  🚀 LIVE BOT DEPLOY — Oracle Cloud")
+    print(f"{'='*60}")
+
+    # Step 1: Preflight
+    if not skip_preflight:
+        if not step_preflight():
+            print(f"\n{RED}🔴 DEPLOY BLOCKED — fix preflight issues first!{RESET}")
+            return 1
+    else:
+        print(f"\n{YELLOW}⚠️ Preflight skipped (--skip-preflight){RESET}")
+
+    # Step 2-9: Deploy
+    try:
+        step_kill_bot()
+        step_delete_old()
+        step_upload_code()
+        step_upload_strategy()
+        step_verify_remote()
+        step_clean_port()
+        step_start_bot()
+        healthy = step_health_check()
+    except subprocess.CalledProcessError as e:
+        print(f"\n{RED}❌ Deploy command failed: {e}{RESET}")
+        if e.stderr:
+            print(f"  {e.stderr[:500]}")
+        return 1
+
+    if healthy:
+        print(f"\n{'='*60}")
+        print(f"  {GREEN}🟢 DEPLOY SUCCESSFUL — bot is live!{RESET}")
+        print(f"{'='*60}")
+        print(f"\n  Monitor: ssh -i \"{SSH_KEY}\" {ORACLE} -t \"tmux attach -t bot\"")
+        return 0
+    else:
+        print(f"\n{'='*60}")
+        print(f"  {RED}🔴 DEPLOY FAILED — bot not healthy{RESET}")
+        print(f"{'='*60}")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

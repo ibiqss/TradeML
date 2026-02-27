@@ -267,7 +267,11 @@ class EntryEngine:
     async def check_spread(self) -> bool:
         """Check bid-ask spread before entry. Returns True if acceptable."""
         try:
-            ticker = await self.exchange.fetch_ticker(self.config.symbol)
+            import inspect
+            ticker = self.exchange.fetch_ticker(self.config.symbol)
+            if inspect.isawaitable(ticker):
+                ticker = await ticker
+            
             bid = ticker.get("bid", 0)
             ask = ticker.get("ask", 0)
             if bid and ask and bid > 0:
@@ -286,7 +290,11 @@ class EntryEngine:
     async def check_funding_rate(self, side: str) -> bool:
         """Check funding rate before entry. Skip if against our direction."""
         try:
-            funding = await self.exchange.fetch_funding_rate(self.config.symbol)
+            import inspect
+            funding = self.exchange.fetch_funding_rate(self.config.symbol)
+            if inspect.isawaitable(funding):
+                funding = await funding
+            
             rate = funding.get("fundingRate", 0)
             if rate is None:
                 return True

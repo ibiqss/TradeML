@@ -83,6 +83,30 @@ class ExitEngine:
         self.position_manager.update_position(new_pos)
         return new_pos
 
+    async def _get_exchange_position_size(self, fallback: float) -> float:
+        """Fetch ACTUAL position size from exchange. Returns fallback if unavailable.
+
+        CRITICAL: Always close with exchange's real size, not internal pos.size.
+        pos.size can drift from reality after partial closes, restarts, or sync issues.
+        """
+        if self.config.dry_run:
+            return fallback
+        try:
+            positions = await self.exchange.fetch_positions(
+                [self.config.symbol]
+            )
+            for p in positions:
+                contracts = abs(float(p.get("contracts", 0)))
+                if contracts > 0:
+                    if contracts != fallback:
+                        logger.info(
+                            f"Exchange size differs: exchange={contracts} vs internal={fallback}"
+                        )
+                    return contracts
+        except Exception as e:
+            logger.warning(f"Could not fetch exchange position size: {e}")
+        return fallback
+
     # =========================================================================
     # POSITION STATUS DISPATCHER
     # =========================================================================
@@ -209,7 +233,9 @@ class ExitEngine:
 
         try:
             open_orders = await self.exchange.fetch_open_orders(self.config.symbol)
-            sl_exists = any(o["id"] == sl_order_id for o in open_orders)
+            # Compare as strings — ccxt may return int or str IDs
+            sl_id_str = str(sl_order_id)
+            sl_exists = any(str(o["id"]) == sl_id_str for o in open_orders)
 
             if sl_exists:
                 return  # SL is alive, all good
@@ -220,6 +246,8 @@ class ExitEngine:
                 f"Position is UNPROTECTED!"
             )
             await self._emergency_replace_sl(pos)
+            # Push next check far out to let new SL propagate
+            self._last_sl_check_time = _time.monotonic() + 60
 
         except Exception as e:
             logger.error(f"SL health check failed: {e}")
@@ -236,9 +264,12 @@ class ExitEngine:
         """Attempt to replace missing SL. Emergency market close if that fails too."""
         close_side = "sell" if pos.side == "buy" else "buy"
 
+        # Get real size from exchange, not internal pos.size
+        real_size = await self._get_exchange_position_size(pos.size)
+
         # Attempt 1: Place new SL at current stop_loss price
         new_sl_id = await self.order_executor.place_sl_order(
-            close_side, pos.size, pos.stop_loss
+            close_side, real_size, pos.stop_loss
         )
 
         if new_sl_id:
@@ -247,13 +278,8 @@ class ExitEngine:
                 f"@ ${pos.stop_loss:.2f}"
             )
             self._update_pos(pos, sl_order_id=new_sl_id)
-            self._notify(
-                "⚠️ <b>SL ORDER REPLACED</b>\n"
-                f"Old SL was missing from exchange!\n"
-                f"New SL: ${pos.stop_loss:.2f}\n"
-                "Position is protected again.",
-                critical=True,
-            )
+            # NOTE: No Telegram notification — SL replacement is logged only.
+            # Only CATASTROPHIC failures (can't place SL AND can't close) notify.
             return
 
         # Attempt 2: SL placement failed — EMERGENCY MARKET CLOSE
@@ -262,7 +288,7 @@ class ExitEngine:
         )
 
         close_order = await self.order_executor.place_market_order(
-            close_side, pos.size
+            close_side, real_size
         )
 
         if close_order:
@@ -356,16 +382,19 @@ class ExitEngine:
             # highest_pnl is decimal (0.025 = 2.5%), stale_min_profit is decimal (0.0014)
             # Compare both in decimal form (backtest multiplies by 100 because it uses pct form)
             if pos.highest_pnl < self.config.stale_min_profit:
+                close_size = await self._get_exchange_position_size(pos.size)
                 logger.warning(
-                    f"STALE EXIT | Bar {pos.bars_in_trade} | Best PnL: {pos.highest_pnl * 100:.1f}%"
+                    f"STALE EXIT | Bar {pos.bars_in_trade} | Best PnL: {pos.highest_pnl * 100:.1f}% | Size: {close_size}"
                 )
                 close_side = "sell" if pos.side == "buy" else "buy"
-                order = await self.order_executor.place_market_order(close_side, pos.size)
+                order = await self.order_executor.place_market_order(close_side, close_size)
                 if order:
                     exit_price = (
                         float(order.get("average", 0))
                         or self.data_fetcher.get_last_price()
                     )
+                    if close_size != pos.size:
+                        pos = _replace(pos, size=close_size)
                     await self.close_position_with_pnl(pos, exit_price, "STALE")
                     return True
         return False
@@ -377,13 +406,16 @@ class ExitEngine:
         # Use combo override if available, else config default
         max_bars = pos.combo_max_bars if pos.combo_max_bars is not None else self.config.max_bars_in_trade
         if pos.bars_in_trade >= max_bars:
+            close_size = await self._get_exchange_position_size(pos.size)
             logger.warning(
-                f"MAX_TIME EXIT | Bar {pos.bars_in_trade}/{max_bars}"
+                f"MAX_TIME EXIT | Bar {pos.bars_in_trade}/{max_bars} | Size: {close_size}"
             )
             close_side = "sell" if pos.side == "buy" else "buy"
-            order = await self.order_executor.place_market_order(close_side, pos.size)
+            order = await self.order_executor.place_market_order(close_side, close_size)
             if order:
                 exit_price = float(order.get("average", 0)) or curr_price
+                if close_size != pos.size:
+                    pos = _replace(pos, size=close_size)
                 await self.close_position_with_pnl(pos, exit_price, "MAX_TIME")
                 return True
         return False
@@ -399,13 +431,16 @@ class ExitEngine:
                 retrace_pct = (curr_price - pos.highest_price) / pos.highest_price
 
             if retrace_pct >= self.config.retrace_exit_pct:
+                close_size = await self._get_exchange_position_size(pos.size)
                 logger.warning(
-                    f"RETRACE EXIT | Peak: {pos.highest_pnl:.1f}% | Retrace: {retrace_pct * 100:.1f}%"
+                    f"RETRACE EXIT | Peak: {pos.highest_pnl:.1f}% | Retrace: {retrace_pct * 100:.1f}% | Size: {close_size}"
                 )
                 close_side = "sell" if pos.side == "buy" else "buy"
-                order = await self.order_executor.place_market_order(close_side, pos.size)
+                order = await self.order_executor.place_market_order(close_side, close_size)
                 if order:
                     exit_price = float(order.get("average", 0)) or curr_price
+                    if close_size != pos.size:
+                        pos = _replace(pos, size=close_size)
                     await self.close_position_with_pnl(pos, exit_price, "RETRACE")
                     return True
         return False
@@ -552,8 +587,10 @@ class ExitEngine:
 
             # Place-before-cancel: new SL first, then cancel old
             # This ensures position is NEVER without SL protection
+            # Get real exchange size for SL (must match actual position)
+            real_size = await self._get_exchange_position_size(pos.size)
             new_sl_id = await self.order_executor.place_sl_order(
-                close_side, pos.size, trailing_sl
+                close_side, real_size, trailing_sl
             )
             if new_sl_id:
                 # Only cancel old after new is confirmed
@@ -593,14 +630,23 @@ class ExitEngine:
 
             if (is_long and is_short_signal) or (not is_long and is_long_signal):
                 reversal_type = "SHORT" if is_short_signal else "LONG"
+
+                # Get ACTUAL size from exchange (don't trust internal pos.size)
+                close_size = await self._get_exchange_position_size(pos.size)
+
                 logger.warning(
                     f"SIGNAL REVERSAL | {pos.side.upper()} -> {reversal_type} | "
-                    f"Bar {pos.bars_in_trade} | PnL: {pnl_pct * 100:+.1f}%"
+                    f"Bar {pos.bars_in_trade} | PnL: {pnl_pct * 100:+.1f}% | "
+                    f"Size: {close_size} (exchange)"
                 )
                 close_side = "sell" if pos.side == "buy" else "buy"
-                order = await self.order_executor.place_market_order(close_side, pos.size)
+                order = await self.order_executor.place_market_order(close_side, close_size)
                 if order:
                     exit_price = float(order.get("average", 0)) or curr_price
+                    # Update pos with real exchange size for accurate PnL calc
+                    if close_size != pos.size:
+                        from dataclasses import replace as _replace
+                        pos = _replace(pos, size=close_size)
                     await self.close_position_with_pnl(pos, exit_price, "REVERSAL")
                     return True
         except Exception as e:
@@ -635,10 +681,13 @@ class ExitEngine:
                     f"VOL_DRYUP EXIT | Recent vol: {recent_vol:.0f} < "
                     f"{self.config.exit_vol_dryup_ratio:.0%} × Avg: {avg_vol:.0f}"
                 )
+                close_size = await self._get_exchange_position_size(pos.size)
                 close_side = "sell" if pos.side == "buy" else "buy"
-                order = await self.order_executor.place_market_order(close_side, pos.size)
+                order = await self.order_executor.place_market_order(close_side, close_size)
                 if order:
                     exit_price = float(order.get("average", 0)) or curr_price
+                    if close_size != pos.size:
+                        pos = _replace(pos, size=close_size)
                     await self.close_position_with_pnl(pos, exit_price, "VOL_DRYUP")
                     return True
         except Exception as e:
@@ -669,10 +718,13 @@ class ExitEngine:
                         f"MOM_FADE EXIT | Price change: {price_change:.4f} < "
                         f"threshold: {self.config.exit_mom_fade_threshold}"
                     )
+                    close_size = await self._get_exchange_position_size(pos.size)
                     close_side = "sell" if pos.side == "buy" else "buy"
-                    order = await self.order_executor.place_market_order(close_side, pos.size)
+                    order = await self.order_executor.place_market_order(close_side, close_size)
                     if order:
                         exit_price = float(order.get("average", 0)) or curr_price
+                        if close_size != pos.size:
+                            pos = _replace(pos, size=close_size)
                         await self.close_position_with_pnl(pos, exit_price, "MOM_FADE")
                         return True
         except Exception as e:
@@ -812,9 +864,28 @@ class ExitEngine:
                 await self.order_executor.cancel_order(pos.sl_order_id)
             if pos.tp_order_id:
                 await self.order_executor.cancel_order(pos.tp_order_id)
+            # Nuclear cleanup: cancel any remaining orphaned orders
+            await self.order_executor.cancel_all_open_orders()
 
         pnl_usdt, pnl_pct = self.calculate_trade_pnl(pos, exit_price)
         self.balance += pnl_usdt
+
+        # Sync real balance from exchange for verification
+        balance_before = self.balance
+        try:
+            await self._sync_balance()
+            real_balance = self.balance
+            real_pnl = real_balance - (balance_before - pnl_usdt)  # real_balance - pre_trade_balance
+            pnl_diff = real_pnl - pnl_usdt
+            if abs(pnl_diff) > 0.01:
+                logger.info(
+                    f"PnL verification: calculated=${pnl_usdt:+.4f} vs exchange=${real_pnl:+.4f} "
+                    f"(diff=${pnl_diff:+.4f})"
+                )
+        except Exception as e:
+            real_balance = self.balance
+            real_pnl = pnl_usdt
+            logger.debug(f"Post-trade balance sync failed: {e}")
 
         # Update stats
         if pnl_usdt > 0:
@@ -831,6 +902,8 @@ class ExitEngine:
             pos.size * pos.entry_price,
             decrement_position=True,
         )
+        # Update ATH with real exchange balance
+        self.risk_engine.update_highest_balance(real_balance)
 
         duration_minutes = (datetime.now() - pos.entry_time).total_seconds() / 60
 
@@ -854,7 +927,7 @@ class ExitEngine:
             exit_time=datetime.now().isoformat(),
             rr_ratio=round(rr_ratio, 2),
             leverage=self.config.leverage,
-            balance_after=round(self.balance, 2),
+            balance_after=round(real_balance, 2),
         )
         self.trade_history.record_trade(trade_result)
 
@@ -863,7 +936,8 @@ class ExitEngine:
         logger.info(
             f"{emoji} TRADE CLOSED | {pos.side.upper()} | {exit_type} | "
             f"PnL: ${pnl_usdt:+.2f} ({pnl_pct * 100:+.1f}%) | "
-            f"${pos.entry_price:.2f} -> ${exit_price:.2f}"
+            f"${pos.entry_price:.2f} -> ${exit_price:.2f} | "
+            f"Balance: ${real_balance:.2f}"
         )
 
         # 2. Telegram Notification (robust)
@@ -877,6 +951,8 @@ class ExitEngine:
                 rr_ratio,
                 duration_minutes,
             )
+            # Append real balance info
+            msg += f"\n💰 Balance: ${real_balance:.2f}"
             self._notify(msg, critical=True)
         except Exception as e:
             logger.error(f"Failed to send exit notification: {e}")
@@ -887,7 +963,7 @@ class ExitEngine:
             f"Entry ${pos.entry_price:.2f} -> Exit ${exit_price:.2f} | "
             f"PnL: {pnl_usdt:+.4f} ({pnl_pct * 100:+.1f}%) | "
             f"Bars: {pos.bars_in_trade} | R:R {rr_ratio:.1f} | "
-            f"Bal: ${self.balance:.2f}"
+            f"Bal: ${real_balance:.2f}"
         )
 
         self.position_manager.close_position()

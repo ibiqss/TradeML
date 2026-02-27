@@ -13,6 +13,7 @@ from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
 import ccxt.pro as ccxt
+import traceback
 
 from .config import BotConfig, logger
 from .models import Position
@@ -70,6 +71,7 @@ class LiveTradingBot:
 
         # State
         self.running = False
+        self._paused = False  # Telegram /stop sets True, /start sets False
         self.balance = 0.0
         self.last_candle_time = None
         self._last_balance_snapshot = 0.0
@@ -97,6 +99,11 @@ class LiveTradingBot:
         # Telegram
         if telegram_token and telegram_chat_id:
             self.telegram = TelegramNotifier(telegram_token, telegram_chat_id)
+            self.telegram.register_commands(
+                on_stop=self._cmd_stop,
+                on_start=self._cmd_start,
+                on_status=self._cmd_status,
+            )
 
         self.runtime_dir = Path(__file__).parent.parent.parent / "logs" / "runtime"
         self.runtime_dir.mkdir(parents=True, exist_ok=True)
@@ -314,6 +321,10 @@ class LiveTradingBot:
             f"Safety: Spread + DailyLimit + WeeklyLimit + Cooldown"
         )
 
+        # Start Telegram command polling
+        if self.telegram:
+            await self.telegram.start_polling()
+
         await self._main_loop()
 
     # =========================================================================
@@ -504,7 +515,7 @@ class LiveTradingBot:
                         except Exception:
                             pass
 
-                        self.exit_engine.close_position_with_pnl(
+                        await self.exit_engine.close_position_with_pnl(
                             pos, exit_price, "EXCHANGE_SYNC", cancel_orders=False
                         )
                         self.balance = self.exit_engine.balance
@@ -583,6 +594,11 @@ class LiveTradingBot:
 
         while self.running:
             try:
+                # Check Telegram pause
+                if self._paused:
+                    await asyncio.sleep(5)
+                    continue
+
                 # ---- Periodic checks (shared across all symbols) ----
                 now = datetime.now(timezone.utc)
 
@@ -626,7 +642,8 @@ class LiveTradingBot:
                     except Exception as e:
                         ctx.consecutive_errors += 1
                         logger.error(
-                            f"[{sym}] Loop error ({ctx.consecutive_errors}x): {e}"
+                            f"[{sym}] Loop error ({ctx.consecutive_errors}x): {e}\n"
+                            f"{traceback.format_exc()}"
                         )
                         if ctx.consecutive_errors >= 5:
                             logger.warning(
@@ -653,7 +670,10 @@ class LiveTradingBot:
 
             except Exception as e:
                 self._consecutive_errors += 1
-                logger.error(f"Main loop error ({self._consecutive_errors}x): {e}")
+                logger.error(
+                    f"Main loop error ({self._consecutive_errors}x): {e}\n"
+                    f"{traceback.format_exc()}"
+                )
 
                 if self._consecutive_errors >= 5:
                     logger.warning("5 consecutive errors — attempting reconnection...")
@@ -1003,8 +1023,67 @@ class LiveTradingBot:
             self.risk_engine._save_state()
         if self.data_fetcher:
             await self.data_fetcher.stop_websocket()
-        # StrategyRulesLoader is readonly — no stop needed
+        if self.telegram:
+            await self.telegram.stop_polling()
         if hasattr(self, "_metrics_server"):
             await self._metrics_server.stop()
         self._notify("<b>BOT STOPPED</b>", critical=True)
         logger.info("Bot stopped (state saved)")
+
+    # =========================================================================
+    # TELEGRAM COMMANDS
+    # =========================================================================
+    def _cmd_stop(self):
+        """Handle /stop command from Telegram."""
+        self._paused = True
+        logger.info("Bot PAUSED via Telegram /stop command")
+        self._notify(
+            "⏸️ <b>BOT PAUSED</b>\n"
+            "Trading durdu. Mevcut pozisyonlar korunuyor.\n"
+            "Devam etmek için /start gönderin.",
+            critical=True,
+        )
+
+    def _cmd_start(self):
+        """Handle /start command from Telegram."""
+        self._paused = False
+        logger.info("Bot RESUMED via Telegram /start command")
+        self._notify(
+            "▶️ <b>BOT RESUMED</b>\n"
+            f"Trading devam ediyor.\n"
+            f"Balance: ${self.balance:.2f}",
+            critical=True,
+        )
+
+    def _cmd_status(self) -> str:
+        """Handle /status command from Telegram. Returns status string."""
+        pos = self.position_manager.position if self.position_manager else None
+        pos_text = "Yok"
+        if pos:
+            curr = self.data_fetcher.get_last_price() if self.data_fetcher else 0
+            pnl = (curr - pos.entry_price) / pos.entry_price * 100
+            if pos.side == "sell":
+                pnl = -pnl
+            pos_text = (
+                f"{pos.side.upper()} {pos.size} @ ${pos.entry_price:.2f}\n"
+                f"PnL: {pnl:+.1f}% | Bar: {pos.bars_in_trade}"
+            )
+
+        paused = "⏸️ PAUSED" if self._paused else "▶️ ACTIVE"
+        trades = self.stats.get('trades', 0)
+        wins = self.stats.get('wins', 0)
+        losses = self.stats.get('losses', 0)
+
+        return (
+            f"📊 <b>BOT STATUS</b>\n"
+            f"{'─' * 24}\n"
+            f"Status: {paused}\n"
+            f"Balance: ${self.balance:.2f}\n"
+            f"ATH: ${self.risk_engine.highest_balance:.2f}\n"
+            f"{'─' * 24}\n"
+            f"Position: {pos_text}\n"
+            f"{'─' * 24}\n"
+            f"Trades: {trades} ({wins}W/{losses}L)\n"
+            f"Strategy: {self.config.strategy_mode}"
+        )
+
