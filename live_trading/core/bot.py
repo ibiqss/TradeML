@@ -423,7 +423,7 @@ class LiveTradingBot:
                     size=contracts,
                     stop_loss=sl_price,
                     take_profit=tp_price,
-                    entry_time=datetime.now(),
+                    entry_time=datetime.now(timezone.utc),
                     sl_order_id=sl_id,
                     tp_order_id=tp_id,
                 )
@@ -728,7 +728,7 @@ class LiveTradingBot:
                         return
 
                 analysis_df = ctx.data_fetcher.get_analysis_candles(
-                    min_bars=120,
+                    min_bars=2000,
                     closed_only=True,
                 )
                 setup = ctx.signal_engine.analyze(analysis_df)

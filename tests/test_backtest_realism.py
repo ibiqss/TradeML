@@ -134,7 +134,9 @@ def test_funding_cost_applied_on_schedule():
     bt._apply_funding_cost(pd.Timestamp("2026-01-01 08:00:00"))
 
     assert bt.capital < capital_before
-    assert round(capital_before - bt.capital, 2) == 1.0
+    # notional = size * price (size already leveraged) = 1.0 * 100.0 = 100
+    # funding = 100 * 0.001 = 0.1
+    assert round(capital_before - bt.capital, 2) == 0.1
 
 
 def test_tp_exit_uses_maker_fee_rate():

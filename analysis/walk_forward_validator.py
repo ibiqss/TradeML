@@ -38,7 +38,7 @@ logging.basicConfig(
 logger = logging.getLogger("WalkForwardValidator")
 
 # Minimum acceptable ratio: test_score / train_score
-ROBUSTNESS_THRESHOLD = 0.40  # test must be >= 40% of train
+ROBUSTNESS_THRESHOLD = 0.55  # test/train ratio — tightened from 0.40 to reduce overfitting
 
 
 # ============================================================================
@@ -283,10 +283,10 @@ def validate_walk_forward(
 
     # Promotion gates
     promoted = (
-        avg_test > 0.05  # Positive out-of-sample
-        and robustness > ROBUSTNESS_THRESHOLD  # Not severely overfit
-        and stress_score > 0.0  # Survives stress test
-        and len(valid_windows) >= n_windows // 2  # Enough valid windows
+        avg_test > 0.08   # was 0.05 — more meaningful OOS performance
+        and robustness > ROBUSTNESS_THRESHOLD  # was 0.40, now 0.55
+        and stress_score > 0.02   # was 0.0 — stress test must be meaningful
+        and len(valid_windows) >= max(3, n_windows // 2)
     )
 
     logger.info(

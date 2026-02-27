@@ -4,52 +4,78 @@ description: Dead code tespiti ve güvenli temizlik. Kullanılmayan import, fonk
 
 # /refactor-clean — Dead Code Temizlik Workflow
 
-Kullanılmayan kodu güvenli bir şekilde tespit eder ve temizler.
+Kullanılmayan kodu güvenli şekilde tespit eder ve temizler.
 
-## Adımlar
+## Ne Zaman Kullanılır
+- Modül kaldırıldıktan sonra referansları temizlemek
+- Büyük refactoring sonrası bakım
+- `ruff` veya lint hataları temizlemek
 
-### 1. Dead Code Analizi
-Şu araçları kullan:
-```bash
-# Kullanılmayan import'ları bul
-ruff check --select F401 .
+---
 
-# Kullanılmayan değişkenleri bul
-ruff check --select F841 .
+## Adım 1: Dead Code Analizi
 
-# Kullanılmayan fonksiyonları bul (grep ile)
-# Her public fonksiyonu grep'le, kullanılmayanları listele
+```powershell
+# Kullanılmayan import'lar
+python -m ruff check --select F401 live_trading/
+
+# Kullanılmayan değişkenler
+python -m ruff check --select F841 live_trading/
+
+# Belirli bir sembolün referanslarını bul
+grep -r "indicator_discoverer" --include="*.py" .
+grep -r "ml_rules" --include="*.py" .
+grep -r "breakeven" --include="*.py" .
+grep -r "early_exit" --include="*.py" .
 ```
 
-### 2. Bulguları Kategorize Et
-- **GÜVENLİ**: Test dosyaları, kullanılmayan utility'ler, unused import'lar
-- **DİKKATLİ**: API endpoint'leri, public fonksiyonlar (dışarıdan kullanılıyor olabilir)
-- **TEHLİKELİ**: Config dosyaları, entry point'ler, __init__.py içindeki export'lar
+**Bu projede kesinlikle dead olan semboller** (refı varsa sil):
+- `ml_rules`, `ml_shadow_strategy` (modül kaldırıldı)
+- `indicator_discoverer` (strategy_pipeline.py ile değiştirildi)
+- `discovery_runs/checkpoints` (pipeline_runs/ kullanılıyor)
+- `breakeven`, `early_exit`, `profit_protection` (trailing stop ile değiştirildi)
 
-### 3. Rapor Oluştur
-`.reports/dead-code-analysis.md` dosyasına yaz:
-- Dosya yolu
-- Kullanılmayan öğe
-- Kategori (GÜVENLİ/DİKKATLİ/TEHLİKELİ)
-- Önerilen aksiyon
+---
 
-### 4. Güvenli Silme Prosedürü
-Sadece **GÜVENLİ** kategorisindekiler için:
+## Adım 2: Bulguları Kategorize Et
 
-1. Mevcut testleri çalıştır → hepsinin geçtiğini doğrula
-2. Dead code'u sil
-3. Testleri tekrar çalıştır → hepsinin hâlâ geçtiğini doğrula
-4. Test başarısız olursa → silmeyi geri al
+- **GÜVENLİ**: Kullanılmayan import, unused local variable, eski yorum
+- **DİKKATLİ**: Public fonksiyonlar, strateji dosyaları, JSON field'ları
+- **TEHLİKELİ**: `__init__.py` export'ları, config field'ları, test mock'larında kullanılanlar
 
-### 5. Özet
+---
+
+## Adım 3: Testlerle Doğrula — Her Silme İşlemi İçin
+
+```powershell
+# Silmeden önce
+python -m pytest tests/ -q --tb=short
+
+# Sil
+# ... silme işlemi ...
+
+# Sildikten sonra — mutlaka çalıştır
+python -m pytest tests/ -q --tb=short
+```
+
+❌ Test fail → silmeyi geri al (`git checkout` veya undo).
+
+---
+
+## Adım 4: Özet
+
 ```
 🗑️ Silinen: X öğe
-⚠️ Manuel inceleme gerektiren: Y öğe
-✅ Testler: Hepsi geçti
+  - unused import: X
+  - dead function: X
+  - stale comment/reference: X
+⚠️ Manuel inceleme: Y öğe (DİKKATLİ kategorisi)
+✅ pytest: 130 passed, 0 failed
 ```
 
-## Önemli Kurallar
-- **Asla** test çalıştırmadan kod silme
-- **DİKKATLİ** kategorisindekiler için kullanıcı onayı al
-- **TEHLİKELİ** kategorisindekilerine dokunma
-- Şüphen varsa → silme, kullanıcıya sor
+## Kritik Kurallar
+- **Asla** test çalıştırmadan silme
+- **DİKKATLİ** kategorisi → kullanıcı onayı al
+- **TEHLİKELİ** kategorisine dokunma
+- `Position` dataclass'tan alan kaldırmak → tüm `_replace()` çağrılarını kontrol et
+- `BotConfig`'ten alan kaldırmak → `PARAM_MAP` ve tüm `self.config.X` referanslarını kontrol et

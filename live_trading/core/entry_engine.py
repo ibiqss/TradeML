@@ -215,13 +215,25 @@ class EntryEngine:
                 trail_step = meta.get("combo_trail_step")
                 combo_max = meta.get("combo_max_bars")
                 combo_cd = meta.get("combo_cooldown")
+                combo_partial_pct = meta.get("combo_partial_close_pct")
+                combo_partial_sz = meta.get("combo_partial_size")
+                combo_stale_profit = meta.get("combo_stale_min_profit")
+                combo_stale_bars = meta.get("combo_stale_timeout_bars")
+                combo_retrace_trig = meta.get("combo_retrace_trigger")
+                combo_retrace_exit = meta.get("combo_retrace_exit_pct")
                 updated = _replace(
                     self.position_manager.position,
                     entry_atr=atr,
-                    combo_trail_activation=float(trail_act) if trail_act else None,
-                    combo_trail_step=float(trail_step) if trail_step else None,
-                    combo_max_bars=int(combo_max) if combo_max else None,
-                    combo_cooldown=int(combo_cd) if combo_cd else None,
+                    combo_trail_activation=float(trail_act) if trail_act is not None else None,
+                    combo_trail_step=float(trail_step) if trail_step is not None else None,
+                    combo_max_bars=int(combo_max) if combo_max is not None else None,
+                    combo_cooldown=int(combo_cd) if combo_cd is not None else None,
+                    combo_partial_close_pct=float(combo_partial_pct) if combo_partial_pct is not None else None,
+                    combo_partial_size=float(combo_partial_sz) if combo_partial_sz is not None else None,
+                    combo_stale_min_profit=float(combo_stale_profit) if combo_stale_profit is not None else None,
+                    combo_stale_timeout_bars=int(combo_stale_bars) if combo_stale_bars is not None else None,
+                    combo_retrace_trigger=float(combo_retrace_trig) if combo_retrace_trig is not None else None,
+                    combo_retrace_exit_pct=float(combo_retrace_exit) if combo_retrace_exit is not None else None,
                 )
                 self.position_manager.update_position(updated)
 

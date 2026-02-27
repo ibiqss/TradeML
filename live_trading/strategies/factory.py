@@ -24,40 +24,17 @@ def build_strategy(name: str, config: "BotConfig") -> BaseStrategy:
     - indicator_combo → IndicatorComboStrategy (default)
     - ml_rules / legacy → MLRulesStrategy
     """
-    key = str(name or "").strip().lower()
-    if key in {"indicator_combo", "combo"}:
+    mode = str(name or "").strip().lower()
+    if mode in {"indicator_combo", "combo"}:
         logger.info("Using IndicatorComboStrategy (explicit mode)")
         return IndicatorComboStrategy(config)
 
-    # Try to detect strategy type from JSON
+    # Delegate path lookup to StrategyRulesLoader (single source of truth)
     try:
-        configured = Path(str(config.strategy_rules_path).strip())
-        if not configured.is_absolute():
-            configured = Path(__file__).resolve().parent.parent.parent / configured
+        from live_trading.core.strategy_builder import StrategyRulesLoader
 
-        active = configured.with_name("strategy_active.json")
-        candidate = configured.with_name("strategy_candidate.json")
-        legacy = configured.with_name("strategy_rules.json")
-
-        if bool(getattr(config, "strategy_require_active", False)):
-            paths = [active]
-        elif configured.name == "strategy_active.json":
-            paths = [configured, legacy, candidate]
-        elif configured.name == "strategy_candidate.json":
-            paths = [active, configured, legacy]
-        else:
-            paths = [active, configured, legacy, candidate]
-
-        seen: set[str] = set()
-        uniq_paths: list[Path] = []
-        for p in paths:
-            key = str(p)
-            if key in seen:
-                continue
-            seen.add(key)
-            uniq_paths.append(p)
-
-        for rules_path in uniq_paths:
+        loader = StrategyRulesLoader(config)
+        for rules_path in loader._candidate_paths():
             if not rules_path.exists():
                 continue
             with open(rules_path, "r", encoding="utf-8") as f:
@@ -72,3 +49,4 @@ def build_strategy(name: str, config: "BotConfig") -> BaseStrategy:
     # Default: IndicatorComboStrategy
     logger.info("Defaulting to IndicatorComboStrategy")
     return IndicatorComboStrategy(config)
+

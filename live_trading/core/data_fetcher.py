@@ -102,10 +102,30 @@ class DataFetcher:
             )
 
     def _to_dataframe(self, ohlcv: list) -> pd.DataFrame:
-        df = pd.DataFrame(
-            ohlcv,
-            columns=["timestamp", "open", "high", "low", "close", "volume"],
-        )
+        """Convert raw klines list to DataFrame.
+
+        Supports both:
+        - 6-column OHLCV (legacy ccxt format)
+        - 12-column Binance raw klines (includes taker_buy_volume at index 9)
+        """
+        if not ohlcv:
+            return pd.DataFrame()
+
+        n_cols = len(ohlcv[0]) if ohlcv else 6
+
+        if n_cols >= 10:  # Binance raw klines format
+            df = pd.DataFrame(ohlcv)
+            df = df.iloc[:, [0, 1, 2, 3, 4, 5, 9]]  # ts, O, H, L, C, vol, taker_buy
+            df.columns = ["timestamp", "open", "high", "low", "close", "volume", "taker_buy_volume"]
+            for col in ["open", "high", "low", "close", "volume", "taker_buy_volume"]:
+                df[col] = pd.to_numeric(df[col], errors="coerce")
+        else:  # Standard 6-column OHLCV
+            df = pd.DataFrame(
+                ohlcv,
+                columns=["timestamp", "open", "high", "low", "close", "volume"],
+            )
+            df["taker_buy_volume"] = 0.0  # fallback — no real data
+
         df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms")
         df = df.set_index("timestamp")
         return df
@@ -156,42 +176,52 @@ class DataFetcher:
     async def fetch_candles(
         self, limit: int = 200, since: Optional[int] = None
     ) -> pd.DataFrame:
-        """Fetch OHLCV data with exponential backoff retry.
+        """Fetch OHLCV + taker_buy_volume with exponential backoff retry.
 
-        Raises after MAX_RETRIES failures so the main loop can handle it.
+        Uses Binance raw klines API to get real taker buy volume (needed for
+        accurate CVD calculation). Falls back to standard fetch_ohlcv if needed.
         """
         last_error: Optional[BaseException] = None
 
+        # Binance symbol: SOL/USDT:USDT → SOLUSDT
+        binance_symbol = self.config.symbol.split("/")[0] + "USDT"
+
         for attempt in range(self.MAX_RETRIES):
             try:
-                kwargs = {"limit": limit}
+                params: dict = {"limit": limit, "symbol": binance_symbol,
+                                "interval": self.config.timeframe}
                 if since is not None:
-                    kwargs["since"] = since
+                    params["startTime"] = since
 
-                ohlcv = await self.exchange.fetch_ohlcv(
-                    self.config.symbol,
-                    self.config.timeframe,
-                    **kwargs,
-                )
+                # Raw klines for taker_buy_volume (index 9)
+                raw = await self.exchange.publicGetFapiV1Klines(params)
 
-                df = self._to_dataframe(ohlcv)
+                df = self._to_dataframe(raw)
                 return self._merge_candles(df)
 
-            except (ccxt.NetworkError, ccxt.ExchangeNotAvailable) as e:
-                last_error = e
-                delay = self.BASE_DELAY * (2**attempt)
-                logger.warning(
-                    f"Data fetch failed (attempt {attempt + 1}/{self.MAX_RETRIES}): {e}. "
-                    f"Retrying in {delay:.1f}s..."
-                )
-                await asyncio.sleep(delay)
+            except Exception as e:
+                # Fallback to standard fetch_ohlcv
+                try:
+                    kwargs = {"limit": limit}
+                    if since is not None:
+                        kwargs["since"] = since
+                    ohlcv = await self.exchange.fetch_ohlcv(
+                        self.config.symbol, self.config.timeframe, **kwargs
+                    )
+                    df = self._to_dataframe(ohlcv)
+                    return self._merge_candles(df)
+                except (ccxt.NetworkError, ccxt.ExchangeNotAvailable) as e2:
+                    last_error = e2
+                    delay = self.BASE_DELAY * (2**attempt)
+                    logger.warning(
+                        f"Data fetch failed (attempt {attempt + 1}/{self.MAX_RETRIES}): {e2}. "
+                        f"Retrying in {delay:.1f}s..."
+                    )
+                    await asyncio.sleep(delay)
+                except ccxt.ExchangeError as e2:
+                    logger.error(f"Exchange error (non-retryable): {e2}")
+                    raise
 
-            except ccxt.ExchangeError as e:
-                # Non-retryable exchange error
-                logger.error(f"Exchange error (non-retryable): {e}")
-                raise
-
-        # All retries exhausted
         logger.error(f"Data fetch failed after {self.MAX_RETRIES} retries")
         if last_error is not None:
             raise last_error

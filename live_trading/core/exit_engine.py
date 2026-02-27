@@ -10,7 +10,7 @@ import asyncio
 import time as _time
 
 from dataclasses import replace as _replace
-from datetime import datetime
+from datetime import datetime, timezone
 
 from .config import BotConfig, logger, trade_logger
 from .models import Position
@@ -378,13 +378,13 @@ class ExitEngine:
     # =========================================================================
     async def _check_stale_exit(self, pos: Position, pnl_pct: float) -> bool:
         """Exit if trade going nowhere after N bars."""
-        if pos.bars_in_trade >= self.config.stale_timeout_bars:
-            # highest_pnl is decimal (0.025 = 2.5%), stale_min_profit is decimal (0.0014)
-            # Compare both in decimal form (backtest multiplies by 100 because it uses pct form)
-            if pos.highest_pnl < self.config.stale_min_profit:
+        timeout_bars = pos.combo_stale_timeout_bars if pos.combo_stale_timeout_bars is not None else self.config.stale_timeout_bars
+        min_profit = pos.combo_stale_min_profit if pos.combo_stale_min_profit is not None else self.config.stale_min_profit
+        if pos.bars_in_trade >= timeout_bars:
+            if pos.highest_pnl < min_profit:
                 close_size = await self._get_exchange_position_size(pos.size)
                 logger.warning(
-                    f"STALE EXIT | Bar {pos.bars_in_trade} | Best PnL: {pos.highest_pnl * 100:.1f}% | Size: {close_size}"
+                    f"STALE EXIT | Bar {pos.bars_in_trade}/{timeout_bars} | Best PnL: {pos.highest_pnl * 100:.1f}% < {min_profit * 100:.1f}% | Size: {close_size}"
                 )
                 close_side = "sell" if pos.side == "buy" else "buy"
                 order = await self.order_executor.place_market_order(close_side, close_size)
@@ -424,16 +424,18 @@ class ExitEngine:
         self, pos: Position, curr_price: float, pnl_pct: float
     ) -> bool:
         """Exit if made profit but gave too much back."""
-        if pos.highest_pnl >= self.config.retrace_trigger_pct:
+        retrace_trigger = pos.combo_retrace_trigger if pos.combo_retrace_trigger is not None else self.config.retrace_trigger_pct
+        retrace_exit_pct = pos.combo_retrace_exit_pct if pos.combo_retrace_exit_pct is not None else self.config.retrace_exit_pct
+        if pos.highest_pnl >= retrace_trigger:
             if pos.side == "buy":
                 retrace_pct = (pos.highest_price - curr_price) / pos.highest_price
             else:
                 retrace_pct = (curr_price - pos.highest_price) / pos.highest_price
 
-            if retrace_pct >= self.config.retrace_exit_pct:
+            if retrace_pct >= retrace_exit_pct:
                 close_size = await self._get_exchange_position_size(pos.size)
                 logger.warning(
-                    f"RETRACE EXIT | Peak: {pos.highest_pnl:.1f}% | Retrace: {retrace_pct * 100:.1f}% | Size: {close_size}"
+                    f"RETRACE EXIT | Peak: {pos.highest_pnl * 100:.1f}% | Retrace: {retrace_pct * 100:.1f}% | Size: {close_size}"
                 )
                 close_side = "sell" if pos.side == "buy" else "buy"
                 order = await self.order_executor.place_market_order(close_side, close_size)
@@ -450,9 +452,12 @@ class ExitEngine:
         self, pos: Position, curr_price: float, pnl_pct: float
     ) -> bool:
         """Close position at partial close target (100% = full close at target)."""
-        if pnl_pct >= self.config.partial_close_pct and not pos.partial_close_done:
+        # Use combo override if available — config default was wrong scale (2.2% vs needed 8%)
+        partial_pct = pos.combo_partial_close_pct if pos.combo_partial_close_pct is not None else self.config.partial_close_pct
+        partial_sz = pos.combo_partial_size if pos.combo_partial_size is not None else self.config.partial_size
+        if pnl_pct >= partial_pct and not pos.partial_close_done:
             close_side = "sell" if pos.side == "buy" else "buy"
-            partial_amount = pos.size * self.config.partial_size
+            partial_amount = pos.size * partial_sz
             partial_notional = partial_amount * curr_price
 
             if partial_notional < self.config.min_notional:
@@ -466,11 +471,11 @@ class ExitEngine:
             if order:
                 exit_price = float(order.get("average", 0)) or curr_price
 
-                if self.config.partial_size >= 1.0:
+                if partial_sz >= 1.0:
                     await self.close_position_with_pnl(pos, exit_price, "PARTIAL_FULL")
                     return True
                 else:
-                    remaining_size = pos.size * (1.0 - self.config.partial_size)
+                    remaining_size = pos.size * (1.0 - partial_sz)
                     old_sl_id, old_tp_id = pos.sl_order_id, pos.tp_order_id
 
                     # PLACE-BEFORE-CANCEL: new SL/TP first, then cancel old
@@ -522,9 +527,9 @@ class ExitEngine:
                     )
 
                     self._notify(
-                        f"PARTIAL CLOSE <b>{self.config.partial_size * 100:.0f}%</b>\n"
+                        f"PARTIAL CLOSE <b>{partial_sz * 100:.0f}%</b>\n"
                         f"@ +{pnl_pct * 100:.1f}% profit\n"
-                        f"Trailing on {(1 - self.config.partial_size) * 100:.0f}%"
+                        f"Trailing on {(1 - partial_sz) * 100:.0f}%"
                     )
         return False
 
@@ -896,6 +901,10 @@ class ExitEngine:
         self.stats["trades"] += 1
 
         self.risk_engine.record_pnl(pnl_usdt)
+        # Apply combo cooldown: if combo_cooldown_bars is set, reset bars_since_loss
+        # to negative value so cooldown_bars bars must pass before next trade
+        if pos.combo_cooldown is not None and pos.combo_cooldown > 0:
+            self.risk_engine.bars_since_loss = -pos.combo_cooldown
         self.risk_engine.register_close_exposure(
             self.config.symbol,
             pos.side,
@@ -905,7 +914,8 @@ class ExitEngine:
         # Update ATH with real exchange balance
         self.risk_engine.update_highest_balance(real_balance)
 
-        duration_minutes = (datetime.now() - pos.entry_time).total_seconds() / 60
+        entry_time_aware = pos.entry_time.replace(tzinfo=timezone.utc) if pos.entry_time.tzinfo is None else pos.entry_time
+        duration_minutes = (datetime.now(timezone.utc) - entry_time_aware).total_seconds() / 60
 
         sl_distance = abs(pos.entry_price - pos.stop_loss)
         rr_ratio = (
@@ -924,7 +934,7 @@ class ExitEngine:
             duration_bars=pos.bars_in_trade,
             duration_minutes=round(duration_minutes, 1),
             entry_time=pos.entry_time.isoformat(),
-            exit_time=datetime.now().isoformat(),
+            exit_time=datetime.now(timezone.utc).isoformat(),
             rr_ratio=round(rr_ratio, 2),
             leverage=self.config.leverage,
             balance_after=round(real_balance, 2),

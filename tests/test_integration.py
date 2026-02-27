@@ -557,17 +557,17 @@ class TestPartialCloseSafety:
         pm.position = pos
 
         # Simulate: SL placement always fails in dry-run
-        exit_engine.order_executor.place_sl_order = MagicMock(return_value=None)
-        exit_engine.order_executor.place_tp_order = MagicMock(return_value="NEW_TP")
-        exit_engine.order_executor.place_market_order = MagicMock(
+        exit_engine.order_executor.place_sl_order = AsyncMock(return_value=None)
+        exit_engine.order_executor.place_tp_order = AsyncMock(return_value="NEW_TP")
+        exit_engine.order_executor.place_market_order = AsyncMock(
             return_value={"id": "CLOSE", "average": 155.0, "status": "closed"}
         )
-        exit_engine.order_executor.cancel_order = MagicMock(return_value=True)
+        exit_engine.order_executor.cancel_order = AsyncMock(return_value=True)
 
         config.partial_close_pct = 0.02  # 2% trigger
         config.partial_size = 0.5
 
-        exit_engine._check_partial_close(pos, 155.0, 0.05)
+        asyncio.run(exit_engine._check_partial_close(pos, 155.0, 0.05))
 
         # Old SL should NOT have been cancelled
         cancel_calls = exit_engine.order_executor.cancel_order.call_args_list

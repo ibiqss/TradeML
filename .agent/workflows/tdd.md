@@ -6,82 +6,97 @@ description: Test-Driven Development döngüsü. Önce test yaz (RED), minimal i
 
 TDD döngüsünü takip ederek güvenli ve test edilmiş kod üretir.
 
-## TDD Döngüsü
 ```
 RED → GREEN → REFACTOR → REPEAT
-
-RED:      Başarısız test yaz
-GREEN:    Testi geçecek minimal kodu yaz
-REFACTOR: Kodu iyileştir, testleri geçer tut
-REPEAT:   Sonraki feature/senaryo
 ```
 
 ## Ne Zaman Kullanılır
-- Yeni feature implementasyonunda
-- Yeni fonksiyonlar/bileşenler eklerken
+- Yeni exit parametresi eklerken
+- `Position` dataclass'a alan eklerken
+- `ExitEngine`, `EntryEngine`, `RiskEngine` değişikliklerinde
 - Bug düzeltirken (önce bug'ı tekrarlayan test yaz)
-- Mevcut kodu refactor ederken
-- Kritik iş mantığı yazarken
 
-## Adımlar
+---
 
-### 1. Interface/Tip Tanımları
-- Input/output tipleri için interface veya dataclass tanımla
-- Fonksiyon imzalarını belirle
+## Adım 1: Test Yaz (RED)
 
-### 2. Test Yaz (RED)
-- Beklenen davranışı test eden test yaz
-- pytest kullan
-- Testi çalıştır ve **BAŞARISIZ** olduğunu doğrula
+```powershell
+# Test çalıştır — BAŞARISIZ olmasını bekliyoruz
+python -m pytest tests/test_live_core.py::TestExitConditions -v --tb=short
+```
+
+Test yapısı:
 ```python
+# tests/test_live_core.py veya test_integration.py
 import pytest
+from unittest.mock import MagicMock, AsyncMock
+from live_trading.core.models import Position
+from live_trading.core.exit_engine import ExitEngine
 
-def test_calculate_signal():
-    result = calculate_signal(price_data, params)
-    assert result.direction == "BUY"
-    assert result.confidence > 0.7
+@pytest.mark.asyncio
+async def test_partial_close_uses_combo_param():
+    """combo_partial_close_pct, config default yerine kullanılmalı."""
+    pos = Position(
+        ...
+        combo_partial_close_pct=0.03,   # %3 combo override
+        combo_partial_size=0.5,
+    )
+    # config'de partial_close_pct=0.022 (eski default)
+    # combo değeri 0.03 → bu tetiklenmeli
+    result = await engine._check_partial_close(pos, curr_price=100.0, pnl_pct=0.031)
+    assert result is True
 ```
 
-### 3. Minimal İmplementasyon (GREEN)
-- Testi geçecek EN AZ kodu yaz
-- Fazla kod yazma, sadece testi geçir
-- Testi çalıştır ve **BAŞARILI** olduğunu doğrula
+---
 
-### 4. Refactor (IMPROVE)
-- Kodu iyileştir (isim değişiklikleri, duplication kaldırma)
-- Testlerin hâlâ geçtiğini doğrula
-- Asla testleri bozma
+## Adım 2: Minimal İmplementasyon (GREEN)
 
-### 5. Coverage Kontrolü
-```bash
-pytest --cov=src --cov-report=term-missing
+Sadece testi geçirecek kodu yaz. Fazla kod yazma.
+
+```powershell
+# Testi tekrar çalıştır — BAŞARILI olmasını bekliyoruz
+python -m pytest tests/test_live_core.py::TestExitConditions -v --tb=short
 ```
-- **%80 minimum** tüm kod için
-- **%100 gerekli** finansal hesaplamalar, güvenlik kritik kod, çekirdek iş mantığı için
 
-## Test Türleri
+---
 
-### Unit Tests (Fonksiyon seviyesi)
-- Happy path senaryoları
-- Edge case'ler (boş, None, max değerler)
-- Hata koşulları
-- Sınır değerleri
+## Adım 3: Refactor (IMPROVE)
 
-### Integration Tests (Bileşen seviyesi)
-- API endpoints
-- Veritabanı operasyonları
-- Dış servis çağrıları
+Kodu iyileştir, testlerin hâlâ geçtiğini doğrula:
 
-## Yapılacaklar / Yapılmayacaklar
+```powershell
+# Tüm suite çalıştır
+python -m pytest tests/ -q --tb=short
+# 130 passed bekleniyor
+```
 
-**YAP:**
-- ✅ Önce test yaz, sonra implementasyon
-- ✅ Her değişiklikten sonra testleri çalıştır
-- ✅ Edge case ve hata senaryolarını ekle
-- ✅ pytest.mark ile testleri kategorize et
+---
 
-**YAPMA:**
-- ❌ Testten önce implementasyon yazma
-- ❌ Testleri çalıştırmayı atlatma
-- ❌ Bir seferde çok fazla kod yazma
-- ❌ İmplementasyon detaylarını test etme (davranışı test et)
+## Adım 4: Coverage
+
+```powershell
+python -m pytest tests/ --cov=live_trading --cov-report=term-missing -q
+```
+
+Hedef: **%80 minimum**, exit/entry logic için **%100**.
+
+---
+
+## Proje Test Dosyaları
+
+| Dosya | Kapsam |
+|-------|--------|
+| `tests/test_live_core.py` | DataFetcher, Telegram, temel bot modülleri |
+| `tests/test_integration.py` | ExitEngine, EntryEngine, tam trade döngüsü |
+| `tests/test_risk_and_config.py` | RiskEngine, state persistence, BotConfig |
+| `tests/test_backtest_realism.py` | OptimizedBacktest, slippage, commission |
+| `tests/test_strategy_pipeline.py` | ml/strategy_pipeline.py |
+| `tests/test_websocket.py` | DataFetcher WebSocket |
+
+---
+
+## Önemli Kurallar
+- Önce test yaz, sonra implementasyon
+- `Position` mock'larında yeni `combo_*` alanlarını `None` olarak başlat
+- API çağrılarını `MagicMock` / `AsyncMock` ile mock'la — gerçek exchange'e bağlanma
+- Her değişiklikten sonra full suite çalıştır

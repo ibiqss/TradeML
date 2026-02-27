@@ -1,82 +1,129 @@
 ---
-description: GA (Genetik Algoritma) ile indikatör kombinasyonu keşfet, Optuna ile fine-tune et, walk-forward ile doğrula.
+description: Strategy Pipeline V2 ile sinyal keşfet, Optuna ile fine-tune et, walk-forward ile doğrula.
 ---
 
 # /optimize — Strateji Keşif & Optimizasyon Pipeline
 
-Full pipeline: GA keşif → Optuna fine-tune → Walk-forward validation → Deploy
+**Gerçek pipeline**: `ml/strategy_pipeline.py` — 4 aşamalı sistematik keşif.
+GA tabanlı sistem kullanılmıyor, bunun yerine: Signal Screening → Combo Building → Optuna → Walk-Forward.
+
+---
 
 ## Ne Zaman Kullanılır
-- Yeni indikatör kombinasyonu aramak istediğinde
-- Önceki GA run'ını devam ettirmek istediğinde (`--resume`)
-- Bulunan combo'yu Optuna ile fine-tune etmek istediğinde
-- Stratejiyi OOS ile doğrulamak istediğinde
+- Yeni sinyal kombinasyonu aramak istediğinde
+- Mevcut stratejinin edge'i zayıfladığında
+- Optuna ile sadece exit parametrelerini fine-tune etmek istediğinde
+- OOS doğrulama yapmak istediğinde
 
-## Pipeline Adımları
+---
 
-### 1. GA Keşif — `ml/indicator_discoverer.py`
+## Veri Güncel mi?
+
 ```powershell
-# Normal run
-py ml/indicator_discoverer.py --symbol SOL --population 50 --generations 30
-
-# Checkpoint'ten devam
-py ml/indicator_discoverer.py --symbol SOL --resume
-
-# ML-guided (indicator_analysis.json kullanır)
-py ml/indicator_discoverer.py --symbol SOL --population 50 --generations 30 --ml-guided
+python -c "import pandas as pd; df=pd.read_csv('data/historical/SOLUSDT_15m.csv',index_col=0,parse_dates=True); print('Son bar:', df.index[-1], '| Bar sayısı:', len(df))"
 ```
-- Gate: Sharpe ≥ 1.2, MaxDD ≤ 12%, PF ≥ 1.25, trades ≥ 80
-- Checkpoint: `analysis/discovery_runs/checkpoints/latest.json`
-- Sonuç: `analysis/strategy_candidate.json`
 
-### 2. Optuna Fine-tune (Opsiyonel) — `analysis/parameter_optimizer.py`
+Gerekli: ≥ 6000 bar (~2.5 ay). Eksikse → `/data-update`.
+
+---
+
+## Seçenek A — Full Pipeline (Tüm 4 Aşama)
+
 ```powershell
-py analysis/parameter_optimizer.py --symbol SOL --trials 100
+# Baştan sona tam çalıştır
+python ml/strategy_pipeline.py --symbol SOL --trials 200 --wf-windows 6
+
+# Belirli bir aşamadan devam et (örn. Phase 3'ten)
+python ml/strategy_pipeline.py --symbol SOL --trials 200 --skip-to 3
+
+# Farklı parametre dene
+python ml/strategy_pipeline.py --symbol SOL --trials 300 --top-combos 30 --top-optimize 15
 ```
-- Input: `strategy_candidate.json` veya `strategy_active.json`
-- Optimize eder: SL/TP ATR multiplier, trailing activation/step, partial close, stale/retrace params
-- Output: `analysis/strategy_optimized_{combo_name}.json`
 
-### 3. Walk-Forward Validation (Opsiyonel) — `analysis/walk_forward_validator.py`
-```powershell
-py analysis/walk_forward_validator.py --symbol SOL
+**Aşamalar:**
+| Aşama | Dosya | Ne Yapar |
+|-------|-------|----------|
+| 1 - Signal Screening | `ml/signal_screener.py` | 18 sinyali tek tek test eder, viable olanları seçer |
+| 2 - Combo Building | `ml/combo_builder.py` | Uncorrelated sinyalleri kombine eder, backtest ile ranklar |
+| 3 - Optuna | `analysis/parameter_optimizer.py` | En iyi N combo'yu fine-tune eder |
+| 4 - Walk-Forward | `analysis/walk_forward_validator.py` | OOS robustness test, `promoted=True` olanları seçer |
+
+**Çıktılar:**
 ```
-- Rolling walk-forward: 3 aylık IS window, 1 aylık OOS window
-- Overfitting tespiti: OOS vs IS consistency
-- Output: Pass/fail raporu
+analysis/pipeline_runs/{run_id}/
+  phase1_screening.json   ← Viable sinyaller
+  phase2_combos.json      ← Ranked combolar
+  phase3_optimized.json   ← Optuna sonuçları
+  phase4_walkforward.json ← WF sonuçları
+  strategy_final.json     ← En iyi promoted combo
+analysis/strategy_candidate.json  ← Pipeline çıktısı buraya kopyalanır
+```
 
-### 4. Stratejiyi Aktifleştir
-Gate'i geçen aday varsa:
+---
+
+## Seçenek B — Sadece Optuna (Mevcut Stratejiyi Fine-tune)
+
+`strategy_active.json` veya `strategy_candidate.json`'u fine-tune etmek için:
+
 ```powershell
-# GA çıktısını aktifleştir
+# Aktif stratejiyi fine-tune
+python analysis/parameter_optimizer.py --input analysis/strategy_active.json --symbol SOL --trials 300
+
+# Candidate'i fine-tune
+python analysis/parameter_optimizer.py --input analysis/strategy_candidate.json --symbol SOL --trials 200
+```
+
+Çıktı: `analysis/strategy_optimized_{combo_name}.json`
+
+---
+
+## Seçenek C — Sadece Walk-Forward (Phase 4 Re-run)
+
+```powershell
+python analysis/walk_forward_validator.py --symbol SOL --input analysis/pipeline_runs/latest/phase3_optimized.json --windows 6
+```
+
+---
+
+## Promotion Kriterleri (Walk-Forward Gate)
+
+Walk-forward'dan geçmesi için:
+
+| Kriter | Minimum |
+|--------|---------|
+| avg_test_score | > 0.05 |
+| robustness_ratio (test/train) | > 0.40 |
+| stress_test_score | > 0.0 |
+| Geçerli window sayısı | ≥ n_windows / 2 |
+
+---
+
+## Stratejiyi Aktifleştir
+
+Pipeline bitince `strategy_candidate.json` otomatik oluşur.
+
+```powershell
+# Son pipeline sonucunu kontrol et
+python -c "
+import json
+d = json.load(open('analysis/strategy_candidate.json'))
+c = d.get('combo', {})
+m = d.get('meta', {})
+print('Strateji:', c.get('signal_trigger'), '+', c.get('extra_triggers'))
+print('SL:', c.get('hard_stop_loss_atr'), '| TP:', c.get('tp_atr_mult'))
+print('partial_pct:', c.get('partial_close_pct'), '(% birim)')
+print('WF robustness:', m.get('robustness_ratio'))
+print('WF avg_test_score:', m.get('avg_test_score'))
+"
+
+# Aktif yap
 Copy-Item "analysis/strategy_candidate.json" "analysis/strategy_active.json"
-
-# Veya Optuna optimize edilmiş versiyonu
-Copy-Item "analysis/strategy_optimized_*.json" "analysis/strategy_active.json"
 ```
 
-### 5. Deploy
-```powershell
-# /live-deploy workflow'unu çalıştır
-```
+---
 
-## Ön Kontroller
-- Veri dosyası: `data/historical/SOLUSDT_15m.csv`
-- Checkpoint: `analysis/discovery_runs/checkpoints/latest.json`
-- İndikatör analizi: `analysis/indicator_analysis.json`
-
-## Klasör Yapısı
-```
-analysis/discovery_runs/
-  results/       ← Tamamlanmış run sonuçları (governance artifact)
-  checkpoints/   ← Her generation checkpoint (resume için)
-    latest.json  ← En son checkpoint
-  progress/      ← Run event log (JSONL stream)
-    latest.json  ← Son run özeti
-```
-
-## Önemli Kurallar
-- GA bitmeden `Ctrl+C` ile durdurmak güvenli — checkpoint otomatik kaydedilir
-- `--resume` ile aynı run'a devam edilir
-- Overfitting riski: çok fazla generation çalıştırma, walk-forward ile doğrula
-- Optuna sonuçlarını mutlaka walk-forward ile test et
+## Kritik Kurallar
+- Pipeline çıktısı `analysis/pipeline_runs/latest/` altında her zaman var
+- `--skip-to 3` ile Phase 1-2'yi atlayıp sadece Optuna + WF çalıştırabilirsin
+- `partial_close_pct` JSON'da % formdadır (örn `8.0`), `indicator_combo.py` `/100` dönüşümünü yapar — JSON'a decimal yazma
+- Yeni exit parametresi eklersen: `PARAM_MAP` (config.py) + `Position` (models.py) + `indicator_combo.py` metadata + `entry_engine.py` + `exit_engine.py` — hepsini güncelle (bkz. `/code-review` "Backtest Paritesi")

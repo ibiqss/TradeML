@@ -53,21 +53,28 @@ PARAM_SEARCH_SPACE = {
     "signal_fast_period": {"type": "int", "low": 3, "high": 18},
     "signal_slow_period": {"type": "int", "low": 15, "high": 70},
     "signal_mult": {"type": "float", "low": 1.0, "high": 5.0, "step": 0.1},
-    # SL/TP/Trailing
-    "trailing_activation_atr": {"type": "float", "low": 0.5, "high": 3.0, "step": 0.1},
-    "trailing_step_atr": {"type": "float", "low": 0.1, "high": 1.5, "step": 0.05},
-    "hard_stop_loss_atr": {"type": "float", "low": 0.5, "high": 5.0, "step": 0.1},
-    "tp_atr_mult": {"type": "float", "low": 1.0, "high": 10.0, "step": 0.1},
-    "max_bars": {"type": "int", "low": 3, "high": 60},
-    "cooldown_bars": {"type": "int", "low": 0, "high": 15},
-    "confirm_window": {"type": "int", "low": 1, "high": 8},
-    # Exit strategies (previously hardcoded!)
+    # SL/TP/Trailing — narrowed to avoid overfitting wide ranges
+    "trailing_activation_atr": {"type": "float", "low": 1.0, "high": 2.5, "step": 0.1},
+    "trailing_step_atr": {"type": "float", "low": 0.2, "high": 1.0, "step": 0.05},
+    "hard_stop_loss_atr": {"type": "float", "low": 1.5, "high": 3.5, "step": 0.1},
+    "tp_atr_mult": {"type": "float", "low": 2.0, "high": 6.0, "step": 0.1},
+    "max_bars": {"type": "int", "low": 10, "high": 40},
+    "cooldown_bars": {"type": "int", "low": 1, "high": 8},
+    "confirm_window": {"type": "int", "low": 1, "high": 6},
+    # Exit strategies
     "stale_timeout_bars": {"type": "int", "low": 0, "high": 20},
     "stale_min_profit": {"type": "float", "low": 0.001, "high": 0.01, "step": 0.001},
-    "partial_close_pct": {"type": "float", "low": 1.0, "high": 8.0, "step": 0.5},
+    "partial_close_pct": {"type": "float", "low": 3.0, "high": 12.0, "step": 0.5},  # % margin, /100 in live
     "partial_size": {"type": "float", "low": 0.0, "high": 0.7, "step": 0.1},
     "retrace_trigger": {"type": "float", "low": 2.0, "high": 8.0, "step": 0.5},
     "retrace_exit_pct": {"type": "float", "low": 2.0, "high": 8.0, "step": 0.5},
+}
+
+# Parameters that should NEVER be optimized — fixed for live/backtest parity
+FIXED_PARAMS = {
+    "leverage": 10,
+    "risk_per_trade": 0.02,
+    "fee_rate": 0.001,   # Binance Futures taker (maker ~0.0002 but conservative)
 }
 
 # Extra trigger periods (optimized per-trigger)
@@ -144,10 +151,10 @@ def _auto_find_strategy() -> Path:
 def _run_backtest(
     df: pd.DataFrame,
     combo: dict,
-    leverage: int = 10,
-    risk_per_trade: float = 0.02,
+    leverage: int = FIXED_PARAMS["leverage"],
+    risk_per_trade: float = FIXED_PARAMS["risk_per_trade"],
 ) -> Optional[dict]:
-    """Run backtest on a combo — mirrors GA's _run_backtest exactly."""
+    """Run backtest on a combo — mirrors live bot params exactly."""
     try:
         # Build regime series
         regime_series: Optional[pd.Series] = None
@@ -177,15 +184,15 @@ def _run_backtest(
         # Run backtest with combo's own exit params (same as GA)
         bt = OptimizedBacktest(
             initial_capital=10_000,
-            risk_per_trade=risk_per_trade,
-            leverage=leverage,
+            risk_per_trade=FIXED_PARAMS["risk_per_trade"],
+            leverage=FIXED_PARAMS["leverage"],
             sl_atr_mult=float(combo.get("hard_stop_loss_atr", 2.0)),
             tp_atr_mult=float(combo.get("tp_atr_mult", 4.0)),
             trail_start=float(combo.get("trailing_activation_atr", 2.0)),
             trail_mult_low=float(combo.get("trailing_step_atr", 0.5)),
             trail_mult_mid=float(combo.get("trailing_step_atr", 0.5)),
             trail_mult_high=float(combo.get("trailing_step_atr", 0.5)),
-            fee_rate=0.001,
+            fee_rate=FIXED_PARAMS["fee_rate"],
             slippage=0.0005,
             slippage_model="fixed",
             dual_hit_policy="conservative",
@@ -199,7 +206,7 @@ def _run_backtest(
             partial_size=float(combo.get("partial_size", 0)),
             retrace_trigger=float(combo.get("retrace_trigger", 999)),
             retrace_exit_pct=float(combo.get("retrace_exit_pct", 999)),
-            loss_streak_trades=5,
+            loss_streak_trades=3,   # live parity: 3 losses → 2h pause
             loss_streak_pnl_pct=-22,
             # Entry quality filters (from combo, defaults if not present)
             filter_volume_confirm=bool(combo.get("filter_volume_confirm", False)),
@@ -466,18 +473,44 @@ def optimize(
 
     # Warm-start: enqueue current combo params as first trial
     seed_params = {}
-    for key in PARAM_SEARCH_SPACE:
+
+    # Seed PARAM_SEARCH_SPACE values (clamp to bounds)
+    for key, spec in PARAM_SEARCH_SPACE.items():
         if key in base_combo:
-            seed_params[key] = base_combo[key]
-    for key in FILTER_SEARCH_SPACE:
+            val = base_combo[key]
+            if spec["type"] == "int":
+                val = max(spec["low"], min(spec["high"], int(val)))
+            else:
+                val = max(spec["low"], min(spec["high"], float(val)))
+                step = spec.get("step")
+                if step:
+                    val = round(round(val / step) * step, 10)
+            seed_params[key] = val
+
+    # Seed FILTER_SEARCH_SPACE values
+    for key, spec in FILTER_SEARCH_SPACE.items():
         if key in base_combo:
-            seed_params[key] = base_combo[key]
+            val = base_combo[key]
+            if spec["type"] == "cat":
+                if val in spec["choices"]:
+                    seed_params[key] = val
+            elif spec["type"] == "int":
+                seed_params[key] = max(spec["low"], min(spec["high"], int(val)))
+            else:
+                val = max(spec["low"], min(spec["high"], float(val)))
+                step = spec.get("step")
+                if step:
+                    val = round(round(val / step) * step, 10)
+                seed_params[key] = val
+
+    # Seed extra trigger periods — key MUST match objective format: extra_period_{i}_{trig}
     extra_triggers = base_combo.get("extra_triggers", [])
-    for i, _ in enumerate(extra_triggers):
-        pk = f"extra_period_{i}"
-        if pk not in seed_params:
-            periods = base_combo.get("extra_periods", [8])
-            seed_params[pk] = periods[i] if i < len(periods) else 8
+    extra_periods = base_combo.get("extra_periods", [])
+    for i, trig in enumerate(extra_triggers):
+        period_val = extra_periods[i] if i < len(extra_periods) else 8
+        period_val = max(EXTRA_PERIOD_RANGE["low"], min(EXTRA_PERIOD_RANGE["high"], int(period_val)))
+        seed_params[f"extra_period_{i}_{trig}"] = period_val
+
     if seed_params:
         study.enqueue_trial(seed_params)
         logger.info(f"Warm-start: seeded {len(seed_params)} params (baseline={baseline_avg:.4f})")
@@ -552,9 +585,11 @@ def main() -> None:
     parser.add_argument("--windows", type=int, default=4, help="K-fold windows")
     parser.add_argument("--leverage", type=int, default=10, help="Leverage")
     parser.add_argument("--workers", type=int, default=1, help="Parallel workers (n_jobs)")
+    parser.add_argument("--output", type=str, default=None, help="Output path for optimized strategy JSON")
     args = parser.parse_args()
 
     input_path = Path(args.input) if args.input else None
+    output_path = Path(args.output) if args.output else None
     optimize(
         input_path=input_path,
         symbol=args.symbol,
@@ -562,6 +597,7 @@ def main() -> None:
         n_windows=args.windows,
         leverage=args.leverage,
         n_jobs=args.workers,
+        output_path=output_path,
     )
 
 

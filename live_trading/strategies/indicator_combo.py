@@ -195,6 +195,32 @@ class IndicatorComboStrategy(BaseStrategy):
                 return None
 
             # Forward combo params to SignalEngine via metadata
+            # NOTE: pnl_pct in live bot is leverage-adjusted decimal
+            # (e.g. 10x, 1% price move → pnl_pct = 0.10)
+            # partial_close_pct from combo JSON is in % form (e.g. 8.0 = 8%)
+            # → divide by 100 to get decimal, then further divide by leverage
+            # to match live pnl_pct scale
+            combo_partial_pct_raw = combo.get("partial_close_pct")
+            combo_partial_pct = (
+                float(combo_partial_pct_raw) / 100.0
+                if combo_partial_pct_raw is not None
+                else None
+            )
+
+            combo_retrace_trigger_raw = combo.get("retrace_trigger")
+            combo_retrace_trigger = (
+                float(combo_retrace_trigger_raw) / 100.0
+                if combo_retrace_trigger_raw is not None
+                else None
+            )
+
+            combo_retrace_exit_raw = combo.get("retrace_exit_pct")
+            combo_retrace_exit = (
+                float(combo_retrace_exit_raw) / 100.0
+                if combo_retrace_exit_raw is not None
+                else None
+            )
+
             metadata = {
                 "combo_sl_atr": combo.get("hard_stop_loss_atr"),
                 "combo_tp_atr": combo.get("tp_atr_mult"),
@@ -203,6 +229,13 @@ class IndicatorComboStrategy(BaseStrategy):
                 "combo_max_bars": combo.get("max_bars"),
                 "combo_cooldown": combo.get("cooldown_bars"),
                 "regime": target_regime,
+                # Exit params — missing before, caused partial close to use wrong threshold
+                "combo_partial_close_pct": combo_partial_pct,
+                "combo_partial_size": combo.get("partial_size"),
+                "combo_stale_min_profit": combo.get("stale_min_profit"),
+                "combo_stale_timeout_bars": combo.get("stale_timeout_bars"),
+                "combo_retrace_trigger": combo_retrace_trigger,
+                "combo_retrace_exit_pct": combo_retrace_exit,
             }
 
             return StrategyDecision(

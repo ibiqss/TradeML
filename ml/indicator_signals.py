@@ -191,25 +191,36 @@ def signal_keltner_breakout(
 
 def signal_cvd_divergence(
     open_: pd.Series, close: pd.Series, volume: pd.Series,
-    period: int = 14
+    period: int = 14,
+    taker_buy_volume: pd.Series | None = None,
 ) -> tuple[pd.Series, pd.Series]:
     """CVD (Cumulative Volume Delta) divergence — hidden absorption detection.
 
-    Without tick data, we approximate CVD using candle direction:
-    - Up candle → volume counted as buy pressure
-    - Down candle → volume counted as sell pressure
+    Uses real taker_buy_volume from Binance klines when available:
+        real_delta = taker_buy_volume - (volume - taker_buy_volume)
+                   = 2 * taker_buy_volume - volume
+
+    Falls back to OHLCV approximation when taker_buy_volume is not available:
+        signed_vol = volume * sign(close - open)  ← less accurate
 
     Divergence: price makes new low but CVD makes higher low (bullish)
     or price makes new high but CVD makes lower high (bearish).
     This reveals institutional accumulation/distribution.
     """
-    # Approximate signed volume from candle direction
-    direction = np.sign(close - open_)
-    # Doji bars (open == close) → split volume evenly (0)
-    signed_vol = volume * direction
-    cvd = signed_vol.cumsum()
-
     lookback = max(5, period)
+
+    if taker_buy_volume is not None and not taker_buy_volume.isna().all() and (taker_buy_volume > 0).any():
+        # Real CVD: buy_vol - sell_vol = 2 * taker_buy - total_vol
+        sell_vol = volume - taker_buy_volume
+        signed_vol = taker_buy_volume - sell_vol   # = 2*taker_buy - volume
+    else:
+        # Fallback: candle direction approximation
+        direction = np.sign(close - open_)
+        signed_vol = volume * direction
+
+    # Windowed rolling CVD — eliminates path-dependency (live ≠ backtest start)
+    window = lookback * 3
+    cvd = signed_vol.rolling(window, min_periods=lookback).sum()
 
     # Rolling lows/highs for divergence detection
     price_low = close.rolling(lookback).min()
@@ -728,7 +739,8 @@ def _dispatch_signal(
     elif trigger == "keltner_breakout":
         return signal_keltner_breakout(h, l, c, period=period, mult=mult)
     elif trigger == "cvd_divergence":
-        return signal_cvd_divergence(o, c, v, period=period)
+        taker_buy = df.get("taker_buy_volume", None)
+        return signal_cvd_divergence(o, c, v, period=period, taker_buy_volume=taker_buy)
     elif trigger == "rsi_div":
         return signal_rsi_div(c, l, h, period=period)
     elif trigger == "bollinger_reversion":

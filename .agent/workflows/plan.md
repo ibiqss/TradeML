@@ -4,63 +4,67 @@ description: Yeni feature veya büyük değişiklik öncesi detaylı planlama. G
 
 # /plan — Feature Planlama Workflow
 
-Bu workflow, herhangi bir kod yazmadan önce kapsamlı bir uygulama planı oluşturmak için kullanılır.
+Kod yazmadan önce kapsamlı bir uygulama planı oluşturmak için kullanılır.
 
 ## Ne Zaman Kullanılır
-- Yeni feature başlatırken
-- Büyük mimari değişiklikler yaparken
-- Karmaşık refactoring işlemlerinde
-- Birden fazla dosya/bileşen etkilenecekse
+- Yeni exit parametresi veya sinyal eklerken
+- Live bot mimarisinde değişiklik yaparken
+- Birden fazla dosya etkilenecekse (`models.py` + `indicator_combo.py` + `entry_engine` + `exit_engine`)
+- Büyük refactoring veya yeni pipeline aşaması eklerken
 
-## Adımlar
+---
 
-### 1. Gereksinim Analizi
-- Kullanıcının isteğini net olarak yeniden ifade et
+## Adım 1: Gereksinim Analizi
+- İsteği net olarak yeniden ifade et
 - Başarı kriterlerini listele
-- Varsayımları ve kısıtlamaları belirle
-- Gerekirse açıklayıcı sorular sor
+- **Bu projeye özel**: Backtest-live parity etkisi var mı?
+  - Yeni parametre → `models.py` + `indicator_combo.py` + `entry_engine.py` + `exit_engine.py` zinciri
+  - Birim değişikliği → JSON (%) ile kod (decimal) birbirinden farklı mı?
 
-### 2. Mevcut Yapı İncelemesi
-- Mevcut codebase yapısını analiz et
-- Etkilenecek bileşenleri belirle
-- Benzer implementasyonları incele
-- Tekrar kullanılabilir pattern'leri değerlendir
+---
 
-### 3. Adım Planı Oluştur
-Her adım için şunları belirt:
-- Spesifik, uygulanabilir aksiyon
-- Dosya yolları ve konumları
-- Adımlar arası bağımlılıklar
-- Tahmini karmaşıklık (Yüksek/Orta/Düşük)
-- Potansiyel riskler
+## Adım 2: Etkilenen Dosyaları Belirle
 
-### 4. Plan Formatı
+Live bot değişikliklerinde standart kontrol listesi:
+- [ ] `live_trading/core/models.py` → Position alanı eklendi mi?
+- [ ] `live_trading/strategies/indicator_combo.py` → metadata'ya eklendi mi?
+- [ ] `live_trading/core/entry_engine.py` → Position'a yazıldı mı?
+- [ ] `live_trading/core/exit_engine.py` → önce pos.combo_* okunuyor mu?
+- [ ] `live_trading/core/config.py` → PARAM_MAP güncellendi mi?
+- [ ] `tests/` → yeni test yazılacak mı?
+
+---
+
+## Adım 3: Uygulama Planı
+
 ```markdown
 # Uygulama Planı: [Feature Adı]
 
 ## Gereksinimler
 - [Gereksinim 1]
-- [Gereksinim 2]
 
-## Uygulama Aşamaları
+## Değişen Dosyalar
+1. **models.py** — Position'a X alanı eklenir
+2. **indicator_combo.py** — analyze() metadata'ya X eklenir
+3. **entry_engine.py** — _execute_entry'de Position._replace() güncellenir
+4. **exit_engine.py** — _check_X() fonksiyonu combo değeri önce okur
+5. **config.py** — PARAM_MAP'e X eklenir
 
-### Aşama 1: [Aşama Adı]
-1. **[Adım]** (Dosya: dosya/yolu.py)
-   - Aksiyon: Yapılacak
-   - Neden: Sebep
-   - Bağımlılık: Yok / Adım X gerekli
-   - Risk: Düşük/Orta/Yüksek
+## Riskler
+- Risk: [açıklama]
+  - Azaltma: [nasıl çözülür]
 
-## Riskler & Azaltma Yolları
-- **Risk**: [Açıklama]
-  - Azaltma: [Nasıl çözülür]
+## Test Planı
+- [ ] pytest tests/ hepsi geçmeli
 
-## Başarı Kriterleri
-- [ ] Kriter 1
-- [ ] Kriter 2
+## Backtest Parity Notu
+- JSON birimi: % mi decimal mi?
+- indicator_combo.py /100 dönüşümü yapıyor mu?
 ```
 
-### 5. Kullanıcı Onayı BEKLEyin
-- Planı sunun ve "Devam edeyim mi?" diye sorun
-- **KRİTİK**: Kullanıcı onay vermeden KESİNLİKLE kod yazmayın
-- Değişiklik isterlerse planı güncelleyin
+---
+
+## Adım 4: Kullanıcı Onayı BEKLEyin
+- Planı sun ve "Devam edeyim mi?" diye sor
+- **KRİTİK**: Onay gelmeden KESİNLİKLE kod yazma
+- Değişiklik isterlerse planı güncelle

@@ -4,75 +4,105 @@ description: İki farklı strateji veya indikatör kombinasyonunu A/B karşıla�
 
 # /strategy-compare — Strateji A/B Karşılaştırma Workflow
 
-İki farklı `IndicatorCombo`'yu aynı veri üzerinde karşılaştırır.
+İki farklı combo'yu aynı veri üzerinde karşılaştırır.
 
 ## Ne Zaman Kullanılır
-- Yeni GA combo ile mevcut aktif stratejiyi karşılaştırmak istediğinde
-- Optuna optimize edilmiş vs orijinal combo'yu karşılaştırmak istediğinde
-- Farklı SL/TP multiplier'larının etkisini ölçmek istediğinde
-- `strategy_candidate.json` → `strategy_active.json` geçişini onaylamak istediğinde
+- `strategy_candidate.json` → `strategy_active.json` geçişini onaylamak
+- Optuna optimize edilmiş vs orijinal combo'yu karşılaştırmak
+- Pipeline sonrası farklı promoted combo'ları ölçmek
+- Farklı SL/TP multiplier'larının etkisini ölçmek
 
-## Adımlar
+---
 
-### 1. Karşılaştırılacak Setleri Belirle
-- **Set A**: `analysis/strategy_active.json` (mevcut aktif)
-- **Set B**: `analysis/strategy_candidate.json` veya `strategy_optimized_*.json` (yeni aday)
-- Ya da kullanıcının verdiği iki farklı `IndicatorCombo` dict'i
+## Adım 1: Karşılaştırılacak Strateji Dosyalarını Belirle
 
-### 2. Sinyalleri Üret
 ```python
-from ml.indicator_discoverer import compute_combo_signals, IndicatorCombo
-
-combo_a = IndicatorCombo(**json.load(open("analysis/strategy_active.json"))["combo"])
-combo_b = IndicatorCombo(**json.load(open("analysis/strategy_candidate.json"))["combo"])
-
-signals_a = {ts: s for ts, s in compute_combo_signals(df, combo_a.to_dict()).items() if s in ("LONG","SHORT")}
-signals_b = {ts: s for ts, s in compute_combo_signals(df, combo_b.to_dict()).items() if s in ("LONG","SHORT")}
+import json
+combo_a = json.load(open("analysis/strategy_active.json"))["combo"]         # Mevcut
+combo_b = json.load(open("analysis/strategy_candidate.json"))["combo"]      # Aday
+# veya
+combo_b = json.load(open("analysis/strategy_optimized_cvd_divergence_fvg.json"))["combo"]
 ```
 
-### 3. Her İkisini Aynı Veriyle Backtest Et
+---
+
+## Adım 2: Sinyalleri Üret
+
+```python
+import pandas as pd
+from ml.indicator_signals import compute_combo_signals
+
+df = pd.read_csv("data/historical/SOLUSDT_15m.csv", index_col=0, parse_dates=True)
+
+signals_a = {ts: s for ts, s in compute_combo_signals(df, combo_a).items() if s in ("LONG","SHORT")}
+signals_b = {ts: s for ts, s in compute_combo_signals(df, combo_b).items() if s in ("LONG","SHORT")}
+print(f"A: {len(signals_a)} sinyal | B: {len(signals_b)} sinyal")
+```
+
+---
+
+## Adım 3: Her İkisini Aynı Veriyle Backtest Et
+
 ```python
 from analysis.optimized_backtest import OptimizedBacktest
 
 def run_bt(signals, combo, df):
     bt = OptimizedBacktest(
         sl_atr_mult=combo.get("hard_stop_loss_atr", 2.5),
-        tp_atr_mult=combo.get("tp_atr_mult", 2.5),
+        tp_atr_mult=combo.get("tp_atr_mult", 4.0),
+        trail_start=combo.get("trailing_activation_atr", 2.5),
+        trail_mult_low=combo.get("trailing_step_atr", 0.5),
+        trail_mult_mid=combo.get("trailing_step_atr", 0.5),
+        trail_mult_high=combo.get("trailing_step_atr", 0.5),
+        max_bars=int(combo.get("max_bars", 30)),
+        partial_close_pct=float(combo.get("partial_close_pct", 999)),
+        partial_size=float(combo.get("partial_size", 0)),
+        stale_timeout_bars=int(combo.get("stale_timeout_bars", 0)),
+        stale_min_profit=float(combo.get("stale_min_profit", 0.003)),
+        retrace_trigger=float(combo.get("retrace_trigger", 999)),
+        retrace_exit_pct=float(combo.get("retrace_exit_pct", 999)),
         fixed_size_mode=True,
         fee_rate=0.001,
-        slippage_model="dynamic",
+        slippage_model="fixed",
         dual_hit_policy="conservative",
     )
     bt._external_signals = signals
     return bt.run(df)
 
-res_a = run_bt(signals_a, combo_a_dict, df_oos)
-res_b = run_bt(signals_b, combo_b_dict, df_oos)
+# OOS verisi üzerinde karşılaştır
+oos_df = df.iloc[-int(len(df)*0.25):]   # Son %25 bar
+res_a = run_bt(signals_a, combo_a, oos_df)
+res_b = run_bt(signals_b, combo_b, oos_df)
 ```
 
-### 4. Karşılaştırma Tablosu
+---
+
+## Adım 4: Karşılaştırma Tablosu
+
 ```
-| Metrik            | Set A (Aktif) | Set B (Aday)  | Fark    |
-|-------------------|---------------|---------------|---------|
-| Total Return %    |          12.5 |          15.2 | +2.7 ✅ |
-| Win Rate %        |          58.3 |          55.1 | -3.2 ⚠️ |
-| Profit Factor     |          1.85 |          2.10 | +0.25 ✅|
-| Max Drawdown %    |          -8.2 |         -11.5 | -3.3 ⚠️ |
-| Sharpe Ratio      |          1.42 |          1.65 | +0.23 ✅|
-| Sortino Ratio     |          1.80 |          2.10 | +0.30 ✅|
-| Calmar Ratio      |          0.65 |          0.72 | +0.07 ✅|
-| Total Trades      |           156 |           143 | -13     |
-| TP Hit Rate %     |          42.0 |          48.0 | +6.0 ✅ |
+| Metrik              | Set A (Aktif) | Set B (Aday)  | Fark     |
+|---------------------|---------------|---------------|----------|
+| Total Return %      |          12.5 |          15.2 | +2.7 ✅  |
+| Win Rate %          |          58.3 |          55.1 | -3.2 ⚠️  |
+| Profit Factor       |          1.85 |          2.10 | +0.25 ✅  |
+| Max Drawdown %      |          -8.2 |         -11.5 | -3.3 ⚠️  |
+| Sharpe Ratio        |          1.42 |          1.65 | +0.23 ✅  |
+| Total Trades        |           156 |           143 | -13       |
+| Partial Close hits  |            32 |            28 |           |
+| Stale Exit hits     |             8 |            12 |           |
 ```
 
-### 5. Karar Kriterleri
-- Sharpe, Sortino ve Calmar'da **aynı anda** iyileşme → güçlü sinyal
-- DrawDown artıyorsa → ⚠️ dikkat et  
-- Trade sayısı %25'ten fazla düştüyse → ⚠️ istatistiksel anlam azaldı
-- Walk-forward sonuçlarıyla tutarlı mı? → tek dönem parlama olabilir
+---
 
-## Önemli Kurallar
-- **Aynı OOS verisi** kullan — eğitim seti değil
-- `analysis/discovery_runs/results/` altındaki governance artifact'ları referans al
+## Adım 5: Karar
+
+- Sharpe, Sortino **ve** Calmar üçü birden iyileştiyse → güçlü sinyal
+- Max Drawdown artıyorsa → ⚠️ dikkat
+- Trade sayısı %25+ düştüyse → ⚠️ istatistiksel anlam azaldı
+- Walk-forward sonuçlarıyla tutarlı mı? (pipeline_runs/latest/phase4_walkforward.json)
+
+## Kritik Kurallar
+- **Aynı OOS verisi** kullan — eğitim verisinde karşılaştırma yanıltıcıdır
+- `compute_combo_signals` → `ml/indicator_signals.py`'den import et (indicator_discoverer.py yok)
 - Risk-adjusted metrikler (Sharpe, Sortino, Calmar) raw return'den önemli
-- Optuna sonuçlarını mutlaka walk-forward ile doğrula
+- Tercihini pipeline walk-forward skoru destekliyorsa → aktifleştir

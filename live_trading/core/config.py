@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 from dataclasses import dataclass, fields
 from typing import Any, Optional
 
@@ -121,7 +121,7 @@ class BotConfig:
     ws_url: str = "wss://fstream.binance.com/ws"
     ws_stale_seconds: int = 90
     rest_refresh_seconds: int = 45
-    candle_fetch_limit: int = 500
+    candle_fetch_limit: int = 2000  # 2000 bars for CVD warmup (increased from 500)
     data_skew_guard_enabled: bool = True
     data_skew_max_bps: float = 15.0
     data_skew_max_age_seconds: int = 1800
@@ -134,8 +134,8 @@ class BotConfig:
     strategy_require_active: bool = True
 
     # ML rollout controls
-    ml_shadow_mode: bool = True
-    ml_shadow_strategy: str = "ml_rules"
+    ml_shadow_mode: bool = False  # ml_rules module removed — disabled
+    ml_shadow_strategy: str = ""  # Set to active strategy name to enable shadow mode
     ml_min_confidence: float = 0.55
 
     # Auto strategy discovery (model self-build)

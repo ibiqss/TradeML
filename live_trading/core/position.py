@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from typing import Optional, List
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 from dataclasses import dataclass, asdict
 
 from .config import logger
@@ -80,7 +80,7 @@ class TradeResult:
     pnl_usdt: float
     pnl_pct: float
     exit_type: (
-        str  # SL, TP, STALE, MAX_TIME, RETRACE, EARLY, PARTIAL, PROFIT_PROT, EXCHANGE
+        str  # SL, TP, STALE, MAX_TIME, RETRACE, TRAILING, PARTIAL, REVERSAL, EXCHANGE
     )
     duration_bars: int
     duration_minutes: float
@@ -118,7 +118,7 @@ class TradeHistoryManager:
         """Save trade history with stats."""
         stats = self.get_stats()
         data = {
-            "last_updated": datetime.now().isoformat(),
+            "last_updated": datetime.now(timezone.utc).isoformat(),
             "stats": stats,
             "trades": self._trades,
         }
@@ -163,7 +163,7 @@ class TradeHistoryManager:
 
     def get_today_stats(self) -> dict:
         """Get today's stats only."""
-        today = datetime.now().strftime("%Y-%m-%d")
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         today_trades = [t for t in self._trades if t["exit_time"].startswith(today)]
         if not today_trades:
             return {

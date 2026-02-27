@@ -14,7 +14,7 @@ import asyncio
 import json
 from pathlib import Path
 from datetime import datetime, timezone
-from typing import Optional
+from typing import List, Optional
 
 from .config import logger
 
@@ -38,7 +38,7 @@ class MetricsServer:
         self._start_time = datetime.now(timezone.utc)
 
         # SSE subscribers: list of asyncio.Queue for each connected client
-        self._sse_subscribers: list[asyncio.Queue] = []
+        self._sse_subscribers: List[asyncio.Queue] = []
 
     async def start(self):
         """Start the metrics server in background."""
@@ -64,7 +64,7 @@ class MetricsServer:
         Dead subscribers are cleaned up automatically.
         """
         payload = f"data: {json.dumps(data)}\n\n"
-        dead: list[asyncio.Queue] = []
+        dead: List[asyncio.Queue] = []
 
         for queue in self._sse_subscribers:
             try:

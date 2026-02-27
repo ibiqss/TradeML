@@ -118,6 +118,10 @@ class OptimizedBacktest:
         self.trades = []
         self.equity_curve = []
 
+        # Loss streak pause (live parity: 3 losses → 2h pause ≈ 8 bars on 15m)
+        self._consecutive_losses: int = 0
+        self._pause_until_bar: int = 0  # bar index until which entries are blocked
+
         # Indicator params removed — signals come from ML rules
 
         # SL/TP & fees
@@ -316,7 +320,7 @@ class OptimizedBacktest:
             pos["next_funding_ts"] = next_funding_ts
 
         while ts >= next_funding_ts and self.position is not None:
-            notional = pos["size"] * pos["entry_price"] * self.leverage
+            notional = pos["size"] * pos["entry_price"]  # size already leveraged
             rate = self.funding_rate_per_8h
             if pos["side"] == "LONG":
                 funding_pnl = -notional * rate
@@ -529,6 +533,18 @@ class OptimizedBacktest:
         )
 
         self.position = None
+
+        # Loss streak tracking (backtest–live parity)
+        if pnl < 0:
+            self._consecutive_losses += 1
+            if self._consecutive_losses >= self.loss_streak_trades:
+                # Live: 3 consecutive losses → 2h pause ≈ 8 bars on 15m timeframe
+                pause_bars = 8
+                bar_idx = getattr(self, "_current_bar_idx", 0)
+                self._pause_until_bar = bar_idx + pause_bars
+                self._consecutive_losses = 0  # reset after pause triggered
+        else:
+            self._consecutive_losses = 0
 
     def _calculate_results(self):
         """Calculate backtest statistics"""
@@ -779,6 +795,11 @@ class OptimizedBacktest:
                 signal_side = None
 
             if signal_side is None:
+                continue
+
+            # === LOSS STREAK PAUSE (live parity) ===
+            self._current_bar_idx = i
+            if i < self._pause_until_bar:
                 continue
 
             # === ENTRY QUALITY FILTERS ===

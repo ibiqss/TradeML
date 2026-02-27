@@ -20,7 +20,6 @@ from live_trading.core.strategy_builder import StrategyRulesLoader
 from live_trading.strategies.base import StrategyDecision
 from live_trading.strategies.factory import build_strategy
 from live_trading.strategies.indicator_combo import IndicatorComboStrategy
-from live_trading.strategies.ml_rules import MLRulesStrategy
 
 
 def _dummy_df(rows: int = 220) -> pd.DataFrame:
@@ -45,11 +44,6 @@ def test_factory_builds_indicator_combo_strategy():
     assert isinstance(strategy, IndicatorComboStrategy)
 
 
-def test_factory_builds_ml_rules_when_explicit_mode():
-    config = BotConfig(strategy_mode="ml_rules")
-    strategy = build_strategy("ml_rules", config)
-    assert strategy.name == "ml_rules"
-    assert isinstance(strategy, MLRulesStrategy)
 
 
 def test_signal_engine_uses_primary_strategy_and_records_shadow():
@@ -119,36 +113,6 @@ def test_signal_engine_invalid_signal_does_not_default_to_short():
     assert setup is None
 
 
-def test_ml_rules_strategy_hot_reloads_file(tmp_path):
-    rules_path = tmp_path / "strategy_rules.json"
-
-    def _write_rules(long_feature: str, short_feature: str):
-        payload = {
-            "long_rules": [{"feature": long_feature, "op": ">", "value": -1.0}],
-            "short_rules": [{"feature": short_feature, "op": "<", "value": 1.0}],
-            "min_rules_match": 1,
-        }
-        rules_path.write_text(json.dumps(payload), encoding="utf-8")
-        now = time.time() + 2.0
-        os.utime(rules_path, (now, now))
-
-    _write_rules("return_1", "missing_feature")
-    config = BotConfig(
-        strategy_mode="ml_rules",
-        strategy_rules_path=str(rules_path),
-        strategy_require_active=False,
-        ml_min_confidence=0.0,
-    )
-    strategy = MLRulesStrategy(config)
-
-    first = strategy.analyze(_dummy_df())
-    assert first is not None
-    assert first.signal == "LONG"
-
-    _write_rules("missing_feature", "return_1")
-    second = strategy.analyze(_dummy_df())
-    assert second is not None
-    assert second.signal == "SHORT"
 
 
 def test_rules_loader_accepts_indicator_combo_schema(tmp_path):
@@ -258,12 +222,3 @@ def test_indicator_combo_strategy_respects_active_policy_path(tmp_path):
     assert strategy._combo_path.name == "strategy_active.json"
 
 
-def test_ml_rules_strategy_respects_active_policy_path(tmp_path):
-    candidate_path = tmp_path / "strategy_candidate.json"
-    config = BotConfig(
-        strategy_mode="ml_rules",
-        strategy_rules_path=str(candidate_path),
-        strategy_require_active=True,
-    )
-    strategy = MLRulesStrategy(config)
-    assert strategy._rules_path.name == "strategy_active.json"

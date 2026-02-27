@@ -6,7 +6,7 @@ Shared data models: Signal, TradeSetup, Position (immutable).
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Dict, Optional
 from dataclasses import dataclass, field, replace
 from enum import Enum
 
@@ -26,7 +26,7 @@ class TradeSetup:
     atr: float
     reason: str = ""
     confidence: float = 1.0
-    metadata: dict[str, Any] = field(default_factory=dict)
+    metadata: Dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -55,3 +55,10 @@ class Position:
     combo_trail_step: Optional[float] = None  # ATR mult for trail distance
     combo_max_bars: Optional[int] = None  # Max bars before force exit
     combo_cooldown: Optional[int] = None  # Cooldown bars after trade
+    # Combo exit params — were missing (live was using outdated config defaults)
+    combo_partial_close_pct: Optional[float] = None  # pnl_pct threshold (leverage-adjusted decimal)
+    combo_partial_size: Optional[float] = None  # fraction to close (0.3 = 30%)
+    combo_stale_min_profit: Optional[float] = None  # min profit to avoid stale exit (decimal)
+    combo_stale_timeout_bars: Optional[int] = None  # bars before stale check
+    combo_retrace_trigger: Optional[float] = None  # peak pnl to arm retrace exit (decimal)
+    combo_retrace_exit_pct: Optional[float] = None  # retrace fraction to trigger exit (decimal)
