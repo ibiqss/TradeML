@@ -554,6 +554,45 @@ class LiveTradingBot:
         except Exception as e:
             logger.debug(f"Balance sync error: {e}")
 
+    def _build_no_trade_diagnosis(self) -> str:
+        checks = int(self.stats.get("signal_checks", 0))
+        generated = int(self.stats.get("signals_generated", 0))
+        entries = int(self.stats.get("trades", 0))
+        none = int(self.stats.get("signal_none", 0))
+        skew = int(self.stats.get("skew_blocks", 0))
+        b_spread = int(self.stats.get("block_spread", 0))
+        b_funding = int(self.stats.get("block_funding", 0))
+        b_streak = int(self.stats.get("block_loss_streak", 0))
+        b_rsi = int(self.stats.get("block_rsi_guard", 0))
+        b_combo = int(self.stats.get("block_combo_filter", 0))
+        b_exp = int(self.stats.get("block_exposure", 0))
+        b_risk = int(self.stats.get("block_risk_guard", 0))
+
+        return (
+            "NO-TRADE DIAG | "
+            f"checks={checks} generated={generated} entries={entries} none={none} skew_warns={skew} "
+            f"blocks[spread={b_spread},funding={b_funding},streak={b_streak},"
+            f"rsi={b_rsi},combo={b_combo},exposure={b_exp},risk={b_risk}]"
+        )
+
+    def _reset_signal_health_stats(self) -> None:
+        keys = [
+            "signal_checks",
+            "signals_generated",
+            "signal_none",
+            "skew_blocks",
+            "cvd_parity_blocks",
+            "block_spread",
+            "block_funding",
+            "block_loss_streak",
+            "block_rsi_guard",
+            "block_combo_filter",
+            "block_exposure",
+            "block_risk_guard",
+        ]
+        for k in keys:
+            self.stats[k] = 0
+
     async def _heartbeat(self):
         """Periodic state save + metrics export (every 30 min)."""
         now = datetime.now(timezone.utc)
@@ -613,7 +652,9 @@ class LiveTradingBot:
                 if today != self._last_reset_date:
                     summary = self.risk_engine.get_daily_summary(self.balance)
                     logger.info(f"Daily summary:\n{summary}")
+                    logger.info(self._build_no_trade_diagnosis())
                     self.risk_engine.reset_daily(self.balance)
+                    self._reset_signal_health_stats()
                     self._last_reset_date = today
                     logger.info("Daily stats reset")
 
@@ -757,6 +798,7 @@ class LiveTradingBot:
                             other_ctx.exit_engine.balance = self.balance
                         ctx.signal_pending = False
                     else:
+                        self.stats["block_risk_guard"] = int(self.stats.get("block_risk_guard", 0)) + 1
                         logger.warning(f"[{ctx.symbol}] Risk blocked: {msg}")
                         ctx.signal_pending = False
                 else:
@@ -767,9 +809,18 @@ class LiveTradingBot:
                         none = int(self.stats.get("signal_none", 0))
                         skew = int(self.stats.get("skew_blocks", 0))
                         cvd_blk = int(self.stats.get("cvd_parity_blocks", 0))
+                        b_spread = int(self.stats.get("block_spread", 0))
+                        b_funding = int(self.stats.get("block_funding", 0))
+                        b_streak = int(self.stats.get("block_loss_streak", 0))
+                        b_rsi = int(self.stats.get("block_rsi_guard", 0))
+                        b_combo = int(self.stats.get("block_combo_filter", 0))
+                        b_exp = int(self.stats.get("block_exposure", 0))
+                        b_risk = int(self.stats.get("block_risk_guard", 0))
                         logger.info(
                             f"SIGNAL HEALTH | checks={checks} generated={gen} none={none} "
-                            f"skew_warns={skew} cvd_blocks={cvd_blk}"
+                            f"skew_warns={skew} cvd_blocks={cvd_blk} "
+                            f"blocks[spread={b_spread},funding={b_funding},streak={b_streak},"
+                            f"rsi={b_rsi},combo={b_combo},exposure={b_exp},risk={b_risk}]"
                         )
                     logger.debug(f"📊 [{ctx.symbol}] Signal: NONE")
                     ctx.signal_pending = False

@@ -45,6 +45,13 @@ class EntryEngine:
         self._notify = notify_fn or (lambda msg, **kwargs: None)
         self._is_entering = False
 
+    @staticmethod
+    def _inc_stat(stats: dict, key: str) -> None:
+        try:
+            stats[key] = int(stats.get(key, 0)) + 1
+        except Exception:
+            pass
+
     async def execute_entry(
         self, setup: TradeSetup, candle_time, balance: float, stats: dict
     ) -> float:
@@ -68,23 +75,37 @@ class EntryEngine:
             # Pre-entry checks
             spread_ok = await self.check_spread()
             if not spread_ok:
+                self._inc_stat(stats, "block_spread")
                 return balance
 
             side = "buy" if setup.signal == Signal.LONG else "sell"
             funding_ok = await self.check_funding_rate(side)
             if not funding_ok:
+                self._inc_stat(stats, "block_funding")
                 return balance
 
             # Loss streak protection (backtest parity)
             if not self._check_loss_streak():
                 logger.warning("LOSS STREAK — entry blocked")
+                self._inc_stat(stats, "block_loss_streak")
                 return balance
 
-            # RSI extreme guard (from Optuna optimizer)
-            if self.config.filter_rsi_guard:
-                rsi_blocked = self._check_rsi_guard(setup.signal)
+            # RSI extreme guard — use combo thresholds if available
+            meta = setup.metadata or {}
+            rsi_guard_active = meta.get("combo_filter_rsi_ob") is not None or self.config.filter_rsi_guard
+            if rsi_guard_active:
+                rsi_ob = float(meta["combo_filter_rsi_ob"]) if meta.get("combo_filter_rsi_ob") is not None else self.config.filter_rsi_ob
+                rsi_os = float(meta["combo_filter_rsi_os"]) if meta.get("combo_filter_rsi_os") is not None else self.config.filter_rsi_os
+                rsi_blocked = self._check_rsi_guard(setup.signal, rsi_ob=rsi_ob, rsi_os=rsi_os)
                 if rsi_blocked:
+                    self._inc_stat(stats, "block_rsi_guard")
                     return balance
+
+            # Combo entry quality filters (backtest-live parity)
+            filter_blocked = self._check_combo_entry_filters(setup)
+            if filter_blocked:
+                self._inc_stat(stats, "block_combo_filter")
+                return balance
 
             size, notional = self.risk_engine.calculate_position_size(
                 balance, setup.entry_price, setup.stop_loss
@@ -123,6 +144,7 @@ class EntryEngine:
             )
             if not exposure_ok:
                 logger.warning(f"Portfolio risk blocked: {exposure_msg}")
+                self._inc_stat(stats, "block_exposure")
                 return balance
 
             logger.info(
@@ -234,6 +256,26 @@ class EntryEngine:
                     combo_stale_timeout_bars=int(combo_stale_bars) if combo_stale_bars is not None else None,
                     combo_retrace_trigger=float(combo_retrace_trig) if combo_retrace_trig is not None else None,
                     combo_retrace_exit_pct=float(combo_retrace_exit) if combo_retrace_exit is not None else None,
+                    # Entry filter overrides
+                    combo_filter_wick_rejection=bool(meta.get("combo_filter_wick_rejection")) if meta.get("combo_filter_wick_rejection") is not None else None,
+                    combo_filter_wick_min_pct=float(meta.get("combo_filter_wick_min_pct")) if meta.get("combo_filter_wick_min_pct") is not None else None,
+                    combo_filter_atr_regime=bool(meta.get("combo_filter_atr_regime")) if meta.get("combo_filter_atr_regime") is not None else None,
+                    combo_filter_atr_min_ratio=float(meta.get("combo_filter_atr_min_ratio")) if meta.get("combo_filter_atr_min_ratio") is not None else None,
+                    combo_filter_atr_max_ratio=float(meta.get("combo_filter_atr_max_ratio")) if meta.get("combo_filter_atr_max_ratio") is not None else None,
+                    combo_filter_volume_confirm=bool(meta.get("combo_filter_volume_confirm")) if meta.get("combo_filter_volume_confirm") is not None else None,
+                    combo_filter_volume_min_ratio=float(meta.get("combo_filter_volume_min_ratio")) if meta.get("combo_filter_volume_min_ratio") is not None else None,
+                    combo_filter_body_quality=bool(meta.get("combo_filter_body_quality")) if meta.get("combo_filter_body_quality") is not None else None,
+                    combo_filter_body_min_ratio=float(meta.get("combo_filter_body_min_ratio")) if meta.get("combo_filter_body_min_ratio") is not None else None,
+                    combo_filter_body_max_ratio=float(meta.get("combo_filter_body_max_ratio")) if meta.get("combo_filter_body_max_ratio") is not None else None,
+                    combo_filter_rsi_ob=float(meta.get("combo_filter_rsi_ob")) if meta.get("combo_filter_rsi_ob") is not None else None,
+                    combo_filter_rsi_os=float(meta.get("combo_filter_rsi_os")) if meta.get("combo_filter_rsi_os") is not None else None,
+                    # Exit overrides
+                    combo_exit_vol_dryup=bool(meta.get("combo_exit_vol_dryup")) if meta.get("combo_exit_vol_dryup") is not None else None,
+                    combo_exit_vol_dryup_ratio=float(meta.get("combo_exit_vol_dryup_ratio")) if meta.get("combo_exit_vol_dryup_ratio") is not None else None,
+                    combo_exit_vol_dryup_lookback=int(meta.get("combo_exit_vol_dryup_lookback")) if meta.get("combo_exit_vol_dryup_lookback") is not None else None,
+                    combo_exit_mom_fade=bool(meta.get("combo_exit_mom_fade")) if meta.get("combo_exit_mom_fade") is not None else None,
+                    combo_exit_mom_fade_threshold=float(meta.get("combo_exit_mom_fade_threshold")) if meta.get("combo_exit_mom_fade_threshold") is not None else None,
+                    combo_exit_mom_fade_min_bars=int(meta.get("combo_exit_mom_fade_min_bars")) if meta.get("combo_exit_mom_fade_min_bars") is not None else None,
                 )
                 self.position_manager.update_position(updated)
 
@@ -371,15 +413,25 @@ class EntryEngine:
 
         return True
 
-    def _check_rsi_guard(self, signal) -> bool:
+    def _check_rsi_guard(
+        self,
+        signal,
+        rsi_ob: float = 75.0,
+        rsi_os: float = 25.0,
+    ) -> bool:
         """Block entry if RSI is at extreme level opposing the signal.
+
+        Args:
+            signal: Signal.LONG or Signal.SHORT
+            rsi_ob: Overbought threshold (combo or config)
+            rsi_os: Oversold threshold (combo or config)
 
         Returns True if entry should be BLOCKED.
         """
         try:
             df = self.data_fetcher.get_candle_df()
             if df is None or len(df) < 20:
-                return False  # Not enough data, allow entry
+                return False
 
             close = df["close"]
             delta = close.diff()
@@ -395,17 +447,116 @@ class EntryEngine:
             rsi = 100 - (100 / (1 + rs))
 
             from .models import Signal
-            if signal == Signal.LONG and rsi > self.config.filter_rsi_ob:
+            if signal == Signal.LONG and rsi > rsi_ob:
                 logger.info(
-                    f"RSI GUARD blocked LONG | RSI: {rsi:.1f} > OB: {self.config.filter_rsi_ob}"
+                    f"RSI GUARD blocked LONG | RSI: {rsi:.1f} > OB: {rsi_ob}"
                 )
                 return True
-            if signal == Signal.SHORT and rsi < self.config.filter_rsi_os:
+            if signal == Signal.SHORT and rsi < rsi_os:
                 logger.info(
-                    f"RSI GUARD blocked SHORT | RSI: {rsi:.1f} < OS: {self.config.filter_rsi_os}"
+                    f"RSI GUARD blocked SHORT | RSI: {rsi:.1f} < OS: {rsi_os}"
                 )
                 return True
         except Exception as e:
             logger.debug(f"RSI guard check failed: {e}")
+
+        return False
+
+    def _check_combo_entry_filters(self, setup) -> bool:
+        """Check combo-specific entry quality filters (backtest parity).
+
+        Mirrors OptimizedBacktest filter logic:
+        - filter_wick_rejection: reject candles with small wick ratio
+        - filter_atr_regime: reject when ATR is abnormally low/high
+        - filter_volume_confirm: reject when volume is below average
+        - filter_body_quality: reject when body ratio is outside range
+
+        Returns True if entry should be BLOCKED.
+        """
+        meta = setup.metadata or {}
+
+        try:
+            df = self.data_fetcher.get_candle_df()
+            if df is None or len(df) < 20:
+                return False
+
+            last = df.iloc[-1]
+            h, l, o, c = last["high"], last["low"], last["open"], last["close"]
+            candle_range = h - l
+
+            if candle_range <= 0:
+                return False
+
+            # --- Wick Rejection Filter ---
+            wick_active = meta.get("combo_filter_wick_rejection")
+            if wick_active:
+                min_pct = float(meta.get("combo_filter_wick_min_pct", 0.15))
+                if c >= o:  # Bullish candle
+                    upper_wick = h - c
+                    lower_wick = o - l
+                else:  # Bearish candle
+                    upper_wick = h - o
+                    lower_wick = c - l
+
+                from .models import Signal
+                if setup.signal == Signal.LONG:
+                    wick_ratio = lower_wick / candle_range
+                else:
+                    wick_ratio = upper_wick / candle_range
+
+                if wick_ratio < min_pct:
+                    logger.info(
+                        f"WICK FILTER blocked | ratio={wick_ratio:.3f} < {min_pct}"
+                    )
+                    return True
+
+            # --- ATR Regime Filter ---
+            atr_active = meta.get("combo_filter_atr_regime")
+            if atr_active:
+                from strategy.indicators import calc_atr
+                atr_series = calc_atr(df["high"], df["low"], df["close"], 14)
+                if len(atr_series) >= 100:
+                    current_atr = atr_series.iloc[-1]
+                    avg_atr = atr_series.iloc[-100:].mean()
+                    if avg_atr > 0:
+                        ratio = current_atr / avg_atr
+                        min_r = float(meta.get("combo_filter_atr_min_ratio", 0.5))
+                        max_r = float(meta.get("combo_filter_atr_max_ratio", 2.5))
+                        if ratio < min_r or ratio > max_r:
+                            logger.info(
+                                f"ATR REGIME FILTER blocked | ratio={ratio:.2f} "
+                                f"(range: {min_r}-{max_r})"
+                            )
+                            return True
+
+            # --- Volume Confirm Filter ---
+            vol_active = meta.get("combo_filter_volume_confirm")
+            if vol_active and "volume" in df.columns:
+                min_ratio = float(meta.get("combo_filter_volume_min_ratio", 0.8))
+                curr_vol = df["volume"].iloc[-1]
+                avg_vol = df["volume"].iloc[-20:].mean()
+                if avg_vol > 0 and curr_vol < avg_vol * min_ratio:
+                    logger.info(
+                        f"VOLUME FILTER blocked | vol={curr_vol:.0f} < "
+                        f"{min_ratio:.0%} × avg={avg_vol:.0f}"
+                    )
+                    return True
+
+            # --- Body Quality Filter ---
+            body_active = meta.get("combo_filter_body_quality")
+            if body_active:
+                body = abs(c - o)
+                body_ratio = body / candle_range if candle_range > 0 else 0
+                min_br = float(meta.get("combo_filter_body_min_ratio", 0.15))
+                max_br = float(meta.get("combo_filter_body_max_ratio", 0.85))
+                if body_ratio < min_br or body_ratio > max_br:
+                    logger.info(
+                        f"BODY FILTER blocked | ratio={body_ratio:.3f} "
+                        f"(range: {min_br}-{max_br})"
+                    )
+                    return True
+
+        except Exception as e:
+            logger.debug(f"Combo entry filter check failed: {e}")
 
         return False
