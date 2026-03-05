@@ -45,6 +45,8 @@ class DataFetcher:
         self._skew_max_bps = 0.0
         self._last_skew_bps = 0.0
         self._last_skew_ts: Optional[pd.Timestamp] = None
+        self._last_raw_klines_ok: Optional[bool] = None
+        self._raw_klines_failures: int = 0
         # Signal: WS candle just closed → main loop should process immediately
         self._candle_closed_event: Optional[asyncio.Event] = None
 
@@ -95,7 +97,11 @@ class DataFetcher:
 
         if max_bps >= self.SKEW_ALERT_BPS:
             self._skew_events += 1
-            log_fn = logger.warning if max_bps >= self.config.data_skew_max_bps else logger.debug
+            log_fn = (
+                logger.warning
+                if max_bps >= self.config.data_skew_max_bps
+                else logger.debug
+            )
             log_fn(
                 f"Data skew detected on overlap candles: {max_bps:.2f} bps "
                 f"(events={self._skew_events})"
@@ -116,7 +122,15 @@ class DataFetcher:
         if n_cols >= 10:  # Binance raw klines format
             df = pd.DataFrame(ohlcv)
             df = df.iloc[:, [0, 1, 2, 3, 4, 5, 9]]  # ts, O, H, L, C, vol, taker_buy
-            df.columns = ["timestamp", "open", "high", "low", "close", "volume", "taker_buy_volume"]
+            df.columns = [
+                "timestamp",
+                "open",
+                "high",
+                "low",
+                "close",
+                "volume",
+                "taker_buy_volume",
+            ]
             for col in ["open", "high", "low", "close", "volume", "taker_buy_volume"]:
                 df[col] = pd.to_numeric(df[col], errors="coerce")
         else:  # Standard 6-column OHLCV
@@ -124,9 +138,13 @@ class DataFetcher:
                 ohlcv,
                 columns=["timestamp", "open", "high", "low", "close", "volume"],
             )
-            df["taker_buy_volume"] = 0.0  # fallback — no real data
+            df["taker_buy_volume"] = float(
+                "nan"
+            )  # NaN → CVD function detects & uses OHLCV fallback
 
-        df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms")
+        df["timestamp"] = pd.to_datetime(
+            pd.to_numeric(df["timestamp"], errors="coerce"), unit="ms"
+        )
         df = df.set_index("timestamp")
         return df
 
@@ -135,6 +153,31 @@ class DataFetcher:
             if self.candles is None or self.candles.empty:
                 merged = self._normalize_index(incoming)
             else:
+                # Preserve existing taker_buy_volume for overlapping timestamps
+                # when incoming rows are missing that field (common in WS updates).
+                if "taker_buy_volume" in self.candles.columns:
+                    if "taker_buy_volume" not in incoming.columns:
+                        incoming = incoming.copy()
+                        incoming["taker_buy_volume"] = float("nan")
+
+                    overlap = self.candles.index.intersection(incoming.index)
+                    if len(overlap) > 0:
+                        prev_taker = pd.to_numeric(
+                            self.candles.loc[overlap, "taker_buy_volume"],
+                            errors="coerce",
+                        )
+                        curr_taker = pd.to_numeric(
+                            incoming.loc[overlap, "taker_buy_volume"],
+                            errors="coerce",
+                        )
+                        fill_mask = curr_taker.isna() & prev_taker.notna()
+                        if fill_mask.any():
+                            incoming = incoming.copy()
+                            fill_idx = overlap[fill_mask]
+                            incoming.loc[fill_idx, "taker_buy_volume"] = (
+                                prev_taker.loc[fill_idx].astype(float).values
+                            )
+
                 self._record_overlap_skew(self.candles, incoming)
                 merged = pd.concat([self.candles, incoming])
                 merged = self._normalize_index(merged)
@@ -183,24 +226,38 @@ class DataFetcher:
         """
         last_error: Optional[BaseException] = None
 
-        # Binance symbol: SOL/USDT:USDT → SOLUSDT
-        binance_symbol = self.config.symbol.split("/")[0] + "USDT"
+        # Binance symbol normalization: SOL/USDT or SOL/USDT:USDT → SOLUSDT
+        base = str(self.config.symbol).split("/")[0].split(":")[0].strip().upper()
+        quote = "USDT"
+        binance_symbol = f"{base}{quote}"
 
         for attempt in range(self.MAX_RETRIES):
             try:
-                params: dict = {"limit": limit, "symbol": binance_symbol,
-                                "interval": self.config.timeframe}
+                # Binance fapi klines max limit is 1500
+                api_limit = min(limit, 1500)
+                params: dict = {
+                    "limit": api_limit,
+                    "symbol": binance_symbol,
+                    "interval": self.config.timeframe,
+                }
                 if since is not None:
                     params["startTime"] = since
 
                 # Raw klines for taker_buy_volume (index 9)
-                raw = await self.exchange.publicGetFapiV1Klines(params)
+                raw = await self.exchange.fapiPublicGetKlines(params)
 
                 df = self._to_dataframe(raw)
+                self._last_raw_klines_ok = True
                 return self._merge_candles(df)
 
             except Exception as e:
-                # Fallback to standard fetch_ohlcv
+                # Fallback to standard fetch_ohlcv (no taker_buy_volume!)
+                self._last_raw_klines_ok = False
+                self._raw_klines_failures += 1
+                logger.warning(
+                    f"Raw klines API failed ({e}), falling back to fetch_ohlcv. "
+                    f"CVD will use OHLCV approximation — signals may differ from backtest."
+                )
                 try:
                     kwargs = {"limit": limit}
                     if since is not None:
@@ -318,17 +375,13 @@ class DataFetcher:
 
                         # Force reconnect before Binance 24h limit
                         if time.time() - connect_time > ws_max_lifetime:
-                            logger.info(
-                                "WS approaching 24h limit, reconnecting..."
-                            )
+                            logger.info("WS approaching 24h limit, reconnecting...")
                             break
 
             except asyncio.CancelledError:
                 break
             except Exception as e:
-                logger.warning(
-                    f"WebSocket disconnected: {e}. Reconnect in {backoff}s"
-                )
+                logger.warning(f"WebSocket disconnected: {e}. Reconnect in {backoff}s")
                 await asyncio.sleep(backoff)
                 backoff = min(backoff * 2, 60)
 
@@ -353,19 +406,13 @@ class DataFetcher:
                 "close": float(kline["c"]),
                 "volume": float(kline["v"]),
             }
+            if "V" in kline:
+                row["taker_buy_volume"] = float(kline["V"])
         except Exception:
             return
 
-        with self._candles_lock:
-            if self.candles is None or self.candles.empty:
-                self.candles = pd.DataFrame([row], index=[ts])
-            else:
-                new_row = pd.DataFrame([row], index=[ts])
-                merged = pd.concat([self.candles, new_row])
-                merged = self._normalize_index(merged)
-                if len(merged) > self.MAX_KEEP_CANDLES:
-                    merged = merged.iloc[-self.MAX_KEEP_CANDLES :]
-                self.candles = merged
+        new_row = pd.DataFrame([row], index=[ts])
+        self._merge_candles(new_row)
 
         self._last_ws_event = datetime.now(timezone.utc)
 
@@ -385,9 +432,7 @@ class DataFetcher:
             self._candle_closed_event = asyncio.Event()
 
         try:
-            await asyncio.wait_for(
-                self._candle_closed_event.wait(), timeout=timeout
-            )
+            await asyncio.wait_for(self._candle_closed_event.wait(), timeout=timeout)
             self._candle_closed_event.clear()
             return True
         except asyncio.TimeoutError:
@@ -466,4 +511,6 @@ class DataFetcher:
             "last_skew_ts": self._last_skew_ts.isoformat()
             if self._last_skew_ts is not None
             else None,
+            "raw_klines_ok": self._last_raw_klines_ok,
+            "raw_klines_failures": int(self._raw_klines_failures),
         }

@@ -50,6 +50,7 @@ def run_pipeline(
     top_optimize: int = 10,
     skip_to: int = 1,
     run_dir: Optional[Path] = None,
+    holdout_ratio: float = 0.2,
 ) -> dict:
     """Run the full strategy discovery pipeline.
 
@@ -99,7 +100,24 @@ def run_pipeline(
     df = df.sort_index()
     logger.info(f"Loaded {len(df):,} bars ({df.index[0]} → {df.index[-1]})")
 
-    pipeline_result = {"run_id": run_id, "symbol": symbol}
+    # Anti-lookahead split: pipeline optimization on dev set only,
+    # final walk-forward validation on unseen holdout set.
+    holdout_ratio = max(0.05, min(float(holdout_ratio), 0.40))
+    split_idx = int(len(df) * (1.0 - holdout_ratio))
+    df_dev = df.iloc[:split_idx].copy()
+    df_holdout = df.iloc[split_idx:].copy()
+    logger.info(
+        f"Data split | dev={len(df_dev):,} bars ({df_dev.index[0]} → {df_dev.index[-1]}) | "
+        f"holdout={len(df_holdout):,} bars ({df_holdout.index[0]} → {df_holdout.index[-1]})"
+    )
+
+    pipeline_result = {
+        "run_id": run_id,
+        "symbol": symbol,
+        "holdout_ratio": holdout_ratio,
+        "dev_bars": len(df_dev),
+        "holdout_bars": len(df_holdout),
+    }
 
     # ===== PHASE 1: SIGNAL SCREENING =====
     if skip_to <= 1:
@@ -109,7 +127,7 @@ def run_pipeline(
 
         from ml.signal_screener import screen_all_signals, save_screening
 
-        reports, summaries = screen_all_signals(df)
+        reports, summaries = screen_all_signals(df_dev)
         save_screening(reports, summaries, run_dir)
 
         viable_count = sum(1 for s in summaries if s.viable)
@@ -139,9 +157,9 @@ def run_pipeline(
         _, summaries = load_screening(p1_path)
         viable = [s for s in summaries if s.viable]
 
-        corr_matrix = compute_signal_correlation(df, viable)
+        corr_matrix = compute_signal_correlation(df_dev, viable)
         candidates = generate_combos(viable, corr_matrix)
-        ranked = rank_combos(candidates, df, top_n=top_combos)
+        ranked = rank_combos(candidates, df_dev, top_n=top_combos)
         save_combos(ranked, corr_matrix, run_dir)
 
         pipeline_result["phase2"] = {
@@ -159,7 +177,7 @@ def run_pipeline(
         logger.info("=" * 70)
 
         from ml.combo_builder import load_combos
-        from analysis.parameter_optimizer import optimize
+        from ml.parameter_optimizer import optimize
 
         p2_path = run_dir / "phase2_combos.json"
         combos = load_combos(p2_path)
@@ -202,6 +220,7 @@ def run_pipeline(
                     symbol=symbol,
                     n_trials=n_trials,
                     n_windows=4,
+                    df_override=df_dev,
                 )
                 optimized_results.append({
                     "rank": i + 1,
@@ -237,14 +256,15 @@ def run_pipeline(
         logger.info("PHASE 4: WALK-FORWARD VALIDATION")
         logger.info("=" * 70)
 
-        from analysis.walk_forward_validator import validate_batch, save_walkforward
+        from ml.walk_forward_validator import validate_batch, save_walkforward
 
         p3_path = run_dir / "phase3_optimized.json"
         with open(p3_path, "r", encoding="utf-8") as f:
             p3_data = json.load(f)
 
         combos = [entry["combo"] for entry in p3_data.get("optimized", [])]
-        wf_results = validate_batch(combos, df, n_windows=n_wf_windows)
+        wf_dataset = df_holdout if len(df_holdout) >= 500 else df_dev.tail(max(2000, len(df_dev) // 2))
+        wf_results = validate_batch(combos, wf_dataset, n_windows=n_wf_windows)
         save_walkforward(wf_results, run_dir)
 
         promoted = [r for r in wf_results if r.promoted]
@@ -313,6 +333,7 @@ def main() -> None:
     parser.add_argument("--top-optimize", type=int, default=10, help="Combos to optimize")
     parser.add_argument("--skip-to", type=int, default=1, help="Skip to phase N")
     parser.add_argument("--output", type=str, default=None, help="Run output dir")
+    parser.add_argument("--holdout-ratio", type=float, default=0.2, help="Final unseen holdout ratio (0.05-0.40)")
     args = parser.parse_args()
 
     run_dir = Path(args.output) if args.output else None
@@ -324,6 +345,7 @@ def main() -> None:
         top_optimize=args.top_optimize,
         skip_to=args.skip_to,
         run_dir=run_dir,
+        holdout_ratio=args.holdout_ratio,
     )
 
 

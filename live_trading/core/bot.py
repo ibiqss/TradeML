@@ -68,7 +68,6 @@ class LiveTradingBot:
         self.entry_engine: Optional[EntryEngine] = None
         self.exit_engine: Optional[ExitEngine] = None
 
-
         # State
         self.running = False
         self._paused = False  # Telegram /stop sets True, /start sets False
@@ -94,6 +93,12 @@ class LiveTradingBot:
             "losses": 0,
             "total_pnl": 0.0,
             "start_time": None,
+            # Signal health telemetry
+            "signal_checks": 0,
+            "signals_generated": 0,
+            "signal_none": 0,
+            "skew_blocks": 0,
+            "cvd_parity_blocks": 0,
         }
 
         # Telegram
@@ -132,8 +137,8 @@ class LiveTradingBot:
         logger.info(f"   Timeframe: {self.config.timeframe}")
         logger.info(f"   Leverage: {self.config.leverage}x")
         logger.info(f"   Strategy: {self.config.strategy_mode}")
-        logger.info(f"   Risk/Trade: {self.config.risk_per_trade*100:.1f}%")
-        logger.info(f"   Max DD: {self.config.max_total_drawdown*100:.0f}%")
+        logger.info(f"   Risk/Trade: {self.config.risk_per_trade * 100:.1f}%")
+        logger.info(f"   Max DD: {self.config.max_total_drawdown * 100:.0f}%")
         logger.info(f"   WebSocket: {'ON' if self.config.use_websocket else 'OFF'}")
         logger.info("=" * 60)
 
@@ -250,14 +255,10 @@ class LiveTradingBot:
                 )
             self.contexts[sym] = ctx
 
-
-
         # Start websocket + initial candle bootstrap for ALL symbols
         for sym, ctx in self.contexts.items():
             await ctx.data_fetcher.start_websocket()
-            await ctx.data_fetcher.fetch_candles(
-                self.config.candle_fetch_limit
-            )
+            await ctx.data_fetcher.fetch_candles(self.config.candle_fetch_limit)
             # Set leverage per symbol (primary already set above)
             if sym != self.config.symbol:
                 try:
@@ -371,9 +372,7 @@ class LiveTradingBot:
             return
 
         try:
-            positions = await self.exchange.fetch_positions(
-                [self.config.symbol]
-            )
+            positions = await self.exchange.fetch_positions([self.config.symbol])
             if self.risk_engine:
                 self.risk_engine.replace_exposure_snapshot(
                     self._build_exposure_snapshot(positions)
@@ -385,9 +384,7 @@ class LiveTradingBot:
                     open_pos = p
                     break
 
-            open_orders = await self.exchange.fetch_open_orders(
-                self.config.symbol
-            )
+            open_orders = await self.exchange.fetch_open_orders(self.config.symbol)
 
             if open_pos:
                 contracts = abs(float(open_pos["contracts"]))
@@ -460,9 +457,7 @@ class LiveTradingBot:
 
         try:
             internal_has_pos = self.position_manager.has_position()
-            positions = await self.exchange.fetch_positions(
-                [self.config.symbol]
-            )
+            positions = await self.exchange.fetch_positions([self.config.symbol])
             if self.risk_engine:
                 self.risk_engine.replace_exposure_snapshot(
                     self._build_exposure_snapshot(positions)
@@ -505,7 +500,8 @@ class LiveTradingBot:
                                 # Filter by close side for accuracy
                                 close_side = "sell" if pos.side == "buy" else "buy"
                                 matching = [
-                                    t for t in recent_trades
+                                    t
+                                    for t in recent_trades
                                     if t.get("side", "").lower() == close_side
                                 ]
                                 if matching:
@@ -579,11 +575,11 @@ class LiveTradingBot:
             stats=self.stats,
             risk_state=self.metrics.build_risk_dict(self.risk_engine),
             config_summary=self.metrics.build_config_dict(self.config),
-            strategy_state=self.signal_engine.get_status() if self.signal_engine else {},
+            strategy_state=self.signal_engine.get_status()
+            if self.signal_engine
+            else {},
             data_state=self.data_fetcher.get_status() if self.data_fetcher else {},
         )
-
-
 
     # =========================================================================
     # MAIN LOOP
@@ -664,7 +660,9 @@ class LiveTradingBot:
                         timeout=sleep_time
                     )
                     if ws_triggered:
-                        logger.debug("WS candle close detected — processing immediately")
+                        logger.debug(
+                            "WS candle close detected — processing immediately"
+                        )
                 else:
                     await asyncio.sleep(sleep_time)
 
@@ -721,18 +719,35 @@ class LiveTradingBot:
                         max_age_seconds=self.config.data_skew_max_age_seconds,
                     )
                     if not skew_ok:
+                        # Warn-only mode: keep processing but track telemetry.
+                        self.stats["skew_blocks"] = int(self.stats.get("skew_blocks", 0)) + 1
                         logger.warning(
-                            f"[{ctx.symbol}] Data skew guard blocked signal: {skew_msg}"
+                            f"[{ctx.symbol}] Data skew detected (warn-only): {skew_msg}"
                         )
-                        ctx.signal_pending = False
-                        return
 
+                required_bars = max(1500, int(self.config.candle_fetch_limit))
                 analysis_df = ctx.data_fetcher.get_analysis_candles(
-                    min_bars=2000,
+                    min_bars=required_bars,
                     closed_only=True,
                 )
+                if analysis_df is None:
+                    status = ctx.data_fetcher.get_status()
+                    have = int(status.get("analysis_candle_count", 0))
+                    logger.info(
+                        f"[{ctx.symbol}] Warmup: {have}/{required_bars} closed bars "
+                        "(signal analysis waiting)"
+                    )
+                    ctx.signal_pending = False
+                    return
+                self.stats["signal_checks"] = int(self.stats.get("signal_checks", 0)) + 1
                 setup = ctx.signal_engine.analyze(analysis_df)
                 if setup:
+                    self.stats["signals_generated"] = int(self.stats.get("signals_generated", 0)) + 1
+                    logger.info(
+                        f"📊 [{ctx.symbol}] Signal: {setup.signal.value.upper()} "
+                        f"| Entry: {setup.entry_price:.2f} | SL: {setup.stop_loss:.2f} "
+                        f"| TP: {setup.take_profit:.2f} | {setup.reason}"
+                    )
                     can_trade, msg = self.risk_engine.can_trade(self.balance)
                     if can_trade:
                         self.balance = await ctx.entry_engine.execute_entry(
@@ -745,6 +760,18 @@ class LiveTradingBot:
                         logger.warning(f"[{ctx.symbol}] Risk blocked: {msg}")
                         ctx.signal_pending = False
                 else:
+                    self.stats["signal_none"] = int(self.stats.get("signal_none", 0)) + 1
+                    checks = int(self.stats.get("signal_checks", 0))
+                    if checks > 0 and checks % 50 == 0:
+                        gen = int(self.stats.get("signals_generated", 0))
+                        none = int(self.stats.get("signal_none", 0))
+                        skew = int(self.stats.get("skew_blocks", 0))
+                        cvd_blk = int(self.stats.get("cvd_parity_blocks", 0))
+                        logger.info(
+                            f"SIGNAL HEALTH | checks={checks} generated={gen} none={none} "
+                            f"skew_warns={skew} cvd_blocks={cvd_blk}"
+                        )
+                    logger.debug(f"📊 [{ctx.symbol}] Signal: NONE")
                     ctx.signal_pending = False
             else:
                 logger.debug(f"[{ctx.symbol}] Waiting for candle close...")
@@ -925,6 +952,23 @@ class LiveTradingBot:
                     "combo_trail_step": pos.combo_trail_step,
                     "combo_max_bars": pos.combo_max_bars,
                     "combo_cooldown": pos.combo_cooldown,
+                    "combo_partial_close_pct": pos.combo_partial_close_pct,
+                    "combo_partial_size": pos.combo_partial_size,
+                    "combo_stale_min_profit": pos.combo_stale_min_profit,
+                    "combo_stale_timeout_bars": pos.combo_stale_timeout_bars,
+                    "combo_retrace_trigger": pos.combo_retrace_trigger,
+                    "combo_retrace_exit_pct": pos.combo_retrace_exit_pct,
+                    # Entry filter overrides
+                    "combo_filter_wick_rejection": pos.combo_filter_wick_rejection,
+                    "combo_filter_atr_regime": pos.combo_filter_atr_regime,
+                    "combo_filter_volume_confirm": pos.combo_filter_volume_confirm,
+                    "combo_filter_body_quality": pos.combo_filter_body_quality,
+                    "combo_filter_rsi_ob": pos.combo_filter_rsi_ob,
+                    "combo_filter_rsi_os": pos.combo_filter_rsi_os,
+                    # Exit overrides
+                    "combo_exit_vol_dryup": pos.combo_exit_vol_dryup,
+                    "combo_exit_vol_dryup_ratio": pos.combo_exit_vol_dryup_ratio,
+                    "combo_exit_mom_fade": pos.combo_exit_mom_fade,
                 }
             self._POSITION_STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
             with open(self._POSITION_STATE_FILE, "w") as f:
@@ -961,18 +1005,68 @@ class LiveTradingBot:
                 # Enrich with saved metadata that exchange doesn't have.
                 pos = self.position_manager.position
                 from dataclasses import replace as _dc_replace
+
                 enriched = _dc_replace(
                     pos,
                     entry_atr=p.get("entry_atr", pos.entry_atr),
                     bars_in_trade=p.get("bars_in_trade", pos.bars_in_trade),
                     highest_pnl=p.get("highest_pnl", pos.highest_pnl),
                     highest_price=p.get("highest_price", pos.highest_price),
-                    partial_close_done=p.get("partial_close_done", pos.partial_close_done),
+                    partial_close_done=p.get(
+                        "partial_close_done", pos.partial_close_done
+                    ),
                     entry_volume=p.get("entry_volume", pos.entry_volume),
-                    combo_trail_activation=p.get("combo_trail_activation", pos.combo_trail_activation),
+                    combo_trail_activation=p.get(
+                        "combo_trail_activation", pos.combo_trail_activation
+                    ),
                     combo_trail_step=p.get("combo_trail_step", pos.combo_trail_step),
                     combo_max_bars=p.get("combo_max_bars", pos.combo_max_bars),
                     combo_cooldown=p.get("combo_cooldown", pos.combo_cooldown),
+                    combo_partial_close_pct=p.get(
+                        "combo_partial_close_pct", pos.combo_partial_close_pct
+                    ),
+                    combo_partial_size=p.get(
+                        "combo_partial_size", pos.combo_partial_size
+                    ),
+                    combo_stale_min_profit=p.get(
+                        "combo_stale_min_profit", pos.combo_stale_min_profit
+                    ),
+                    combo_stale_timeout_bars=p.get(
+                        "combo_stale_timeout_bars", pos.combo_stale_timeout_bars
+                    ),
+                    combo_retrace_trigger=p.get(
+                        "combo_retrace_trigger", pos.combo_retrace_trigger
+                    ),
+                    combo_retrace_exit_pct=p.get(
+                        "combo_retrace_exit_pct", pos.combo_retrace_exit_pct
+                    ),
+                    combo_filter_wick_rejection=p.get(
+                        "combo_filter_wick_rejection", pos.combo_filter_wick_rejection
+                    ),
+                    combo_filter_atr_regime=p.get(
+                        "combo_filter_atr_regime", pos.combo_filter_atr_regime
+                    ),
+                    combo_filter_volume_confirm=p.get(
+                        "combo_filter_volume_confirm", pos.combo_filter_volume_confirm
+                    ),
+                    combo_filter_body_quality=p.get(
+                        "combo_filter_body_quality", pos.combo_filter_body_quality
+                    ),
+                    combo_filter_rsi_ob=p.get(
+                        "combo_filter_rsi_ob", pos.combo_filter_rsi_ob
+                    ),
+                    combo_filter_rsi_os=p.get(
+                        "combo_filter_rsi_os", pos.combo_filter_rsi_os
+                    ),
+                    combo_exit_vol_dryup=p.get(
+                        "combo_exit_vol_dryup", pos.combo_exit_vol_dryup
+                    ),
+                    combo_exit_vol_dryup_ratio=p.get(
+                        "combo_exit_vol_dryup_ratio", pos.combo_exit_vol_dryup_ratio
+                    ),
+                    combo_exit_mom_fade=p.get(
+                        "combo_exit_mom_fade", pos.combo_exit_mom_fade
+                    ),
                 )
                 self.position_manager.update_position(enriched)
                 logger.info(
@@ -1001,6 +1095,21 @@ class LiveTradingBot:
                     combo_trail_step=p.get("combo_trail_step"),
                     combo_max_bars=p.get("combo_max_bars"),
                     combo_cooldown=p.get("combo_cooldown"),
+                    combo_partial_close_pct=p.get("combo_partial_close_pct"),
+                    combo_partial_size=p.get("combo_partial_size"),
+                    combo_stale_min_profit=p.get("combo_stale_min_profit"),
+                    combo_stale_timeout_bars=p.get("combo_stale_timeout_bars"),
+                    combo_retrace_trigger=p.get("combo_retrace_trigger"),
+                    combo_retrace_exit_pct=p.get("combo_retrace_exit_pct"),
+                    combo_filter_wick_rejection=p.get("combo_filter_wick_rejection"),
+                    combo_filter_atr_regime=p.get("combo_filter_atr_regime"),
+                    combo_filter_volume_confirm=p.get("combo_filter_volume_confirm"),
+                    combo_filter_body_quality=p.get("combo_filter_body_quality"),
+                    combo_filter_rsi_ob=p.get("combo_filter_rsi_ob"),
+                    combo_filter_rsi_os=p.get("combo_filter_rsi_os"),
+                    combo_exit_vol_dryup=p.get("combo_exit_vol_dryup"),
+                    combo_exit_vol_dryup_ratio=p.get("combo_exit_vol_dryup_ratio"),
+                    combo_exit_mom_fade=p.get("combo_exit_mom_fade"),
                 )
                 self.position_manager.position = pos
                 logger.info(
@@ -1070,9 +1179,9 @@ class LiveTradingBot:
             )
 
         paused = "⏸️ PAUSED" if self._paused else "▶️ ACTIVE"
-        trades = self.stats.get('trades', 0)
-        wins = self.stats.get('wins', 0)
-        losses = self.stats.get('losses', 0)
+        trades = self.stats.get("trades", 0)
+        wins = self.stats.get("wins", 0)
+        losses = self.stats.get("losses", 0)
 
         return (
             f"📊 <b>BOT STATUS</b>\n"
@@ -1086,4 +1195,3 @@ class LiveTradingBot:
             f"Trades: {trades} ({wins}W/{losses}L)\n"
             f"Strategy: {self.config.strategy_mode}"
         )
-
