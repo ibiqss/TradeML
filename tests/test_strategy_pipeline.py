@@ -134,7 +134,7 @@ def test_rules_loader_accepts_indicator_combo_schema(tmp_path):
         },
         "meta": {"pipeline": "indicator_discoverer"},
     }
-    rules_path = tmp_path / "strategy_active.json"
+    rules_path = tmp_path / "active.json"
     rules_path.write_text(json.dumps(payload), encoding="utf-8")
 
     config = BotConfig(strategy_rules_path=str(rules_path))
@@ -219,6 +219,6 @@ def test_indicator_combo_strategy_respects_active_policy_path(tmp_path):
         strategy_require_active=True,
     )
     strategy = IndicatorComboStrategy(config)
-    assert strategy._combo_path.name == "strategy_active.json"
+    assert strategy._combo_path.name == "active.json"
 
 

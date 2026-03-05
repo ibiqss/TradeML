@@ -29,6 +29,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from analysis.optimized_backtest import OptimizedBacktest  # noqa: E402
+from analysis.scoring import score_result, FIXED_PARAMS, PIPELINE_BT_DEFAULTS  # noqa: E402
 from ml.indicator_signals import _dispatch_signal, compute_combo_signals  # noqa: E402
 from ml.regime_detector import RegimeDetector  # noqa: E402
 from ml.signal_screener import (  # noqa: E402
@@ -36,19 +37,6 @@ from ml.signal_screener import (  # noqa: E402
     load_screening,
     _compute_regime_series,
 )
-
-# Default backtest params for quick ranking
-DEFAULT_BT_PARAMS = {
-    "sl_atr_mult": 2.5,
-    "tp_atr_mult": 4.0,
-    "trail_start": 2.5,
-    "trail_mult_low": 0.5,
-    "trail_mult_mid": 0.5,
-    "trail_mult_high": 0.5,
-    "max_bars": 30,
-    "fee_rate": 0.001,
-    "slippage": 0.0005,
-}
 
 logging.basicConfig(
     level=logging.INFO,
@@ -258,22 +246,13 @@ def rank_combos(
                 continue
 
             bt = OptimizedBacktest(
-                initial_capital=10_000,
-                risk_per_trade=0.02,
-                leverage=10,
-                fixed_size_mode=True,
-                slippage_model="fixed",
-                dual_hit_policy="conservative",
-                spread_bps=1.5,
-                funding_rate_per_8h=0.0001,
-                stale_timeout_bars=0,
-                partial_close_pct=999,
-                partial_size=0,
-                retrace_trigger=999,
-                retrace_exit_pct=999,
-                loss_streak_trades=5,
-                loss_streak_pnl_pct=-22,
-                **DEFAULT_BT_PARAMS,
+                initial_capital=FIXED_PARAMS["initial_capital"],
+                risk_per_trade=FIXED_PARAMS["risk_per_trade"],
+                leverage=FIXED_PARAMS["leverage"],
+                fee_rate=FIXED_PARAMS["fee_rate"],
+                loss_streak_trades=FIXED_PARAMS["loss_streak_trades"],
+                loss_streak_pnl_pct=FIXED_PARAMS["loss_streak_pnl_pct"],
+                **PIPELINE_BT_DEFAULTS,
             )
             bt._external_signals = signals_dict
             result = bt.run(df)
@@ -281,27 +260,9 @@ def rank_combos(
             if result is None or result.get("total_trades", 0) < 5:
                 continue
 
-            sharpe = float(result.get("sharpe_ratio", 0.0))
-            pnl = float(result.get("total_pnl_pct", 0.0))
-            wr = float(result.get("win_rate", 0.0))
-            dd = float(result.get("max_drawdown", 0.0))
-            pf = float(result.get("profit_factor", 0.0))
-            trades = int(result.get("total_trades", 0))
-
-            if dd > 45.0:
+            s = score_result(result, n_bars=len(df))
+            if s <= -999.0:
                 continue
-
-            # Score
-            wr_norm = wr / 100.0
-            pnl_capped = min(pnl, 200.0) / 200.0
-            score = (
-                0.30 * min(sharpe / 5.0, 1.0)
-                + 0.25 * pnl_capped
-                + 0.15 * wr_norm
-                + 0.15 * min(pf / 3.0, 1.0)
-                + 0.10 * max(0, 1.0 - dd / 30.0)
-                + 0.05 * min(trades / 300.0, 1.0)
-            )
 
             results.append(ComboCandidate(
                 primary=combo["signal_trigger"],
@@ -309,13 +270,13 @@ def rank_combos(
                 regime=combo["regime_target"],
                 primary_period=combo["signal_period"],
                 confirm_periods=tuple(combo["extra_periods"]),
-                sharpe=round(sharpe, 4),
-                total_pnl_pct=round(pnl, 2),
-                win_rate=round(wr, 2),
-                max_drawdown=round(dd, 2),
-                profit_factor=round(pf, 4),
-                total_trades=trades,
-                score=round(score, 6),
+                sharpe=round(float(result.get("sharpe_ratio", 0.0)), 4),
+                total_pnl_pct=round(float(result.get("total_pnl_pct", 0.0)), 2),
+                win_rate=round(float(result.get("win_rate", 0.0)), 2),
+                max_drawdown=round(float(result.get("max_drawdown", 0.0)), 2),
+                profit_factor=round(float(result.get("profit_factor", 0.0)), 4),
+                total_trades=int(result.get("total_trades", 0)),
+                score=round(s, 6),
                 correlation_avg=combo.get("avg_correlation", 0.0),
             ))
 

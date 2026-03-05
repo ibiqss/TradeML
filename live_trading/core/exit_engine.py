@@ -666,7 +666,9 @@ class ExitEngine:
         self, pos: Position, curr_price: float, pnl_pct: float
     ) -> bool:
         """Exit if volume dries up while in profit (momentum dying)."""
-        if not self.config.exit_vol_dryup:
+        # Combo override → config fallback
+        vol_active = pos.combo_exit_vol_dryup if pos.combo_exit_vol_dryup is not None else self.config.exit_vol_dryup
+        if not vol_active:
             return False
         if pnl_pct <= 0:
             return False  # Only exit profitable positions
@@ -677,14 +679,15 @@ class ExitEngine:
                 return False
 
             vol = df["volume"]
-            lookback = 5
+            lookback = pos.combo_exit_vol_dryup_lookback if pos.combo_exit_vol_dryup_lookback is not None else 5
+            vol_ratio = pos.combo_exit_vol_dryup_ratio if pos.combo_exit_vol_dryup_ratio is not None else self.config.exit_vol_dryup_ratio
             recent_vol = vol.iloc[-lookback:].mean()
             avg_vol = vol.iloc[-20:].mean()
 
-            if avg_vol > 0 and recent_vol < avg_vol * self.config.exit_vol_dryup_ratio:
+            if avg_vol > 0 and recent_vol < avg_vol * vol_ratio:
                 logger.warning(
                     f"VOL_DRYUP EXIT | Recent vol: {recent_vol:.0f} < "
-                    f"{self.config.exit_vol_dryup_ratio:.0%} × Avg: {avg_vol:.0f}"
+                    f"{vol_ratio:.0%} × Avg: {avg_vol:.0f}"
                 )
                 close_size = await self._get_exchange_position_size(pos.size)
                 close_side = "sell" if pos.side == "buy" else "buy"
@@ -704,9 +707,12 @@ class ExitEngine:
         self, pos: Position, curr_price: float, pnl_pct: float
     ) -> bool:
         """Exit if price stalls for too long (momentum fade)."""
-        if not self.config.exit_mom_fade:
+        # Combo override → config fallback
+        fade_active = pos.combo_exit_mom_fade if pos.combo_exit_mom_fade is not None else self.config.exit_mom_fade
+        if not fade_active:
             return False
-        if pos.bars_in_trade < self.config.exit_mom_fade_min_bars:
+        min_bars = pos.combo_exit_mom_fade_min_bars if pos.combo_exit_mom_fade_min_bars is not None else self.config.exit_mom_fade_min_bars
+        if pos.bars_in_trade < min_bars:
             return False
 
         try:
@@ -718,10 +724,11 @@ class ExitEngine:
             price_ago = df["close"].iloc[-lookback - 1]
             if price_ago > 0:
                 price_change = abs(curr_price - price_ago) / price_ago
-                if price_change < self.config.exit_mom_fade_threshold:
+                threshold = pos.combo_exit_mom_fade_threshold if pos.combo_exit_mom_fade_threshold is not None else self.config.exit_mom_fade_threshold
+                if price_change < threshold:
                     logger.warning(
                         f"MOM_FADE EXIT | Price change: {price_change:.4f} < "
-                        f"threshold: {self.config.exit_mom_fade_threshold}"
+                        f"threshold: {threshold}"
                     )
                     close_size = await self._get_exchange_position_size(pos.size)
                     close_side = "sell" if pos.side == "buy" else "buy"

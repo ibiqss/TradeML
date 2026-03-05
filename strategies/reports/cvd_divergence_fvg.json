@@ -1,0 +1,47 @@
+{
+  "label": "cvd_divergence+fvg",
+  "n_bars": 67200,
+  "stages": {
+    "walk_forward": {
+      "passed": true,
+      "avg_train_score": 0.849418,
+      "avg_test_score": 0.753849,
+      "robustness_ratio": 0.8875,
+      "stress_test_score": 0.822648,
+      "n_windows": 6
+    },
+    "oos_holdout": {
+      "passed": true,
+      "reason": "PASS",
+      "n_bars": 13440,
+      "period_start": "2025-10-10 17:30:00",
+      "period_end": "2026-02-27 17:15:00",
+      "pnl_pct": 78.51,
+      "sharpe": 9.5104,
+      "win_rate": 84.95,
+      "max_drawdown": 3.62,
+      "total_trades": 485
+    },
+    "monte_carlo": {
+      "passed": true,
+      "n_simulations": 1000,
+      "n_trades": 2200,
+      "original_pnl_pct": 444.97,
+      "original_sharpe": 8.6777,
+      "original_max_dd": 3.17,
+      "mean_pnl_pct": 531.49,
+      "median_pnl_pct": 530.47,
+      "std_pnl_pct": 32.37,
+      "p5_pnl_pct": 478.01,
+      "p25_pnl_pct": 510.22,
+      "p75_pnl_pct": 553.15,
+      "p95_pnl_pct": 584.83,
+      "mean_max_dd": 3.3,
+      "p95_max_dd": 5.33,
+      "pct_profitable": 100.0,
+      "pct_beat_baseline": 99.4,
+      "edge_confidence": "STRONG ✅"
+    }
+  },
+  "verdict": "PASS ✅"
+}

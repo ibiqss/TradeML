@@ -37,6 +37,7 @@ def fetcher(config):
 # Stream name construction
 # ============================================================
 
+
 class TestStreamName:
     """_build_stream_name constructs correct Binance WS stream."""
 
@@ -57,6 +58,7 @@ class TestStreamName:
 # ============================================================
 # WebSocket URL construction
 # ============================================================
+
 
 class TestWSUrl:
     """_build_ws_url handles various base URL formats."""
@@ -89,22 +91,25 @@ class TestWSUrl:
 # WS message handling
 # ============================================================
 
+
 class TestHandleWSMessage:
     """_handle_ws_message parses Binance kline payloads."""
 
     def _make_kline_msg(self, ts_ms: int = 1700000000000) -> str:
-        return json.dumps({
-            "data": {
-                "k": {
-                    "t": ts_ms,
-                    "o": "100.0",
-                    "h": "101.0",
-                    "l": "99.0",
-                    "c": "100.5",
-                    "v": "1000.0",
+        return json.dumps(
+            {
+                "data": {
+                    "k": {
+                        "t": ts_ms,
+                        "o": "100.0",
+                        "h": "101.0",
+                        "l": "99.0",
+                        "c": "100.5",
+                        "v": "1000.0",
+                    }
                 }
             }
-        })
+        )
 
     def test_valid_message_creates_candle(self, fetcher):
         msg = self._make_kline_msg()
@@ -117,18 +122,20 @@ class TestHandleWSMessage:
         ts = 1700000000000
         fetcher._handle_ws_message(self._make_kline_msg(ts))
         # Same timestamp, different close
-        msg = json.dumps({
-            "data": {
-                "k": {
-                    "t": ts,
-                    "o": "100.0",
-                    "h": "102.0",
-                    "l": "98.0",
-                    "c": "101.5",
-                    "v": "2000.0",
+        msg = json.dumps(
+            {
+                "data": {
+                    "k": {
+                        "t": ts,
+                        "o": "100.0",
+                        "h": "102.0",
+                        "l": "98.0",
+                        "c": "101.5",
+                        "v": "2000.0",
+                    }
                 }
             }
-        })
+        )
         fetcher._handle_ws_message(msg)
         assert len(fetcher.candles) == 1
         assert fetcher.candles.iloc[0]["close"] == 101.5
@@ -148,10 +155,63 @@ class TestHandleWSMessage:
         # Should be sorted by timestamp
         assert fetcher.candles.index[0] < fetcher.candles.index[1]
 
+    def test_ws_update_preserves_existing_taker_buy_volume(self, fetcher):
+        ts = pd.Timestamp("2026-03-03 04:15:00")
+        fetcher.candles = pd.DataFrame(
+            {
+                "open": [100.0],
+                "high": [101.0],
+                "low": [99.0],
+                "close": [100.5],
+                "volume": [1000.0],
+                "taker_buy_volume": [620.0],
+            },
+            index=[ts],
+        )
+
+        msg = json.dumps(
+            {
+                "data": {
+                    "k": {
+                        "t": int(ts.timestamp() * 1000),
+                        "o": "100.0",
+                        "h": "101.2",
+                        "l": "98.8",
+                        "c": "100.2",
+                        "v": "1200.0",
+                    }
+                }
+            }
+        )
+        fetcher._handle_ws_message(msg)
+        assert fetcher.candles.loc[ts, "taker_buy_volume"] == 620.0
+
+    def test_ws_message_uses_taker_buy_volume_when_present(self, fetcher):
+        ts = 1700000000000
+        msg = json.dumps(
+            {
+                "data": {
+                    "k": {
+                        "t": ts,
+                        "o": "100.0",
+                        "h": "101.0",
+                        "l": "99.0",
+                        "c": "100.5",
+                        "v": "1000.0",
+                        "V": "555.5",
+                    }
+                }
+            }
+        )
+        fetcher._handle_ws_message(msg)
+        assert "taker_buy_volume" in fetcher.candles.columns
+        assert fetcher.candles.iloc[0]["taker_buy_volume"] == pytest.approx(555.5)
+
 
 # ============================================================
 # Recent data check
 # ============================================================
+
 
 class TestRecentWSData:
     """has_recent_ws_data checks freshness of WS data."""
@@ -172,6 +232,7 @@ class TestRecentWSData:
 # Max candle limit
 # ============================================================
 
+
 class TestMaxCandles:
     """DataFetcher trims candles to MAX_KEEP_CANDLES."""
 
@@ -180,17 +241,19 @@ class TestMaxCandles:
         fetcher.MAX_KEEP_CANDLES = 5
         for i in range(10):
             ts = 1700000000000 + (i * 60000)
-            msg = json.dumps({
-                "data": {
-                    "k": {
-                        "t": ts,
-                        "o": "100.0",
-                        "h": "101.0",
-                        "l": "99.0",
-                        "c": str(100.0 + i),
-                        "v": "100.0",
+            msg = json.dumps(
+                {
+                    "data": {
+                        "k": {
+                            "t": ts,
+                            "o": "100.0",
+                            "h": "101.0",
+                            "l": "99.0",
+                            "c": str(100.0 + i),
+                            "v": "100.0",
+                        }
                     }
                 }
-            })
+            )
             fetcher._handle_ws_message(msg)
         assert len(fetcher.candles) == 5

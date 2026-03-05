@@ -28,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DEPLOY_DIR = ROOT / "deploy"
 LIVE_DIR = ROOT / "live_trading"
-STRATEGY = ROOT / "analysis" / "strategy_active.json"
+STRATEGY = ROOT / "strategies" / "active.json"
 
 SSH_KEY = r"C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key"
 ORACLE = "opc@193.122.51.92"
@@ -84,40 +84,37 @@ def step_kill_bot() -> None:
 
 def step_delete_old() -> None:
     """Delete old live_trading/ on Oracle."""
-    _print_step(3, 9, "Deleting old live_trading/ on Oracle...")
-    _ssh("rm -rf ~/live_trading")
+    _print_step(3, 9, "Deleting old code on Oracle...")
+    _ssh("rm -rf ~/live_trading ~/ml ~/strategy ~/strategies")
     print(f"  {GREEN}✅ Old files deleted{RESET}")
 
 
 def step_upload_code() -> None:
     """Upload fresh live_trading/ excluding __pycache__."""
-    _print_step(4, 9, "Uploading fresh live_trading/...")
+    _print_step(4, 9, "Uploading code...")
 
     # Create tar excluding __pycache__, upload, extract
     import tempfile
     tar_path = os.path.join(tempfile.gettempdir(), "live_trading_deploy.tar.gz")
 
-    # Build tar command — exclude __pycache__ and .pyc files
-    tar_cmd = [
-        "tar", "-czf", tar_path,
-        "--exclude=__pycache__",
-        "--exclude=*.pyc",
-        "-C", str(ROOT),
-        "live_trading",
-    ]
+    # Dirs to deploy: live_trading/ (full), ml/ + strategy/ (minimal runtime deps)
+    DEPLOY_DIRS = {
+        "live_trading": ROOT / "live_trading",
+        "ml": ROOT / "ml",
+        "strategy": ROOT / "strategy",
+    }
 
-    # On Windows, use Python's tarfile instead of tar command
     import tarfile
     with tarfile.open(tar_path, "w:gz") as tar:
-        for root_dir, dirs, files in os.walk(str(LIVE_DIR)):
-            # Skip __pycache__
-            dirs[:] = [d for d in dirs if d != "__pycache__"]
-            for f in files:
-                if f.endswith(".pyc"):
-                    continue
-                full_path = os.path.join(root_dir, f)
-                arcname = os.path.relpath(full_path, str(ROOT))
-                tar.add(full_path, arcname=arcname)
+        for dir_label, dir_path in DEPLOY_DIRS.items():
+            for root_dir, dirs, files in os.walk(str(dir_path)):
+                dirs[:] = [d for d in dirs if d != "__pycache__"]
+                for f in files:
+                    if f.endswith(".pyc"):
+                        continue
+                    full_path = os.path.join(root_dir, f)
+                    arcname = os.path.relpath(full_path, str(ROOT))
+                    tar.add(full_path, arcname=arcname)
 
     # Upload tar
     _scp(tar_path, "~/live_trading_deploy.tar.gz")
@@ -126,7 +123,7 @@ def step_upload_code() -> None:
     _ssh("cd ~ && tar -xzf live_trading_deploy.tar.gz && rm live_trading_deploy.tar.gz")
 
     # Count files
-    result = _ssh("find ~/live_trading -name '*.py' | wc -l")
+    result = _ssh("find ~/live_trading ~/ml ~/strategy -name '*.py' | wc -l")
     count = result.stdout.strip()
     print(f"  {GREEN}✅ {count} Python files uploaded (no __pycache__){RESET}")
 
@@ -140,8 +137,8 @@ def step_upload_code() -> None:
 def step_upload_strategy() -> None:
     """Upload strategy_active.json."""
     _print_step(5, 9, "Uploading strategy_active.json...")
-    _ssh("mkdir -p ~/analysis")
-    _scp(str(STRATEGY), "~/analysis/strategy_active.json")
+    _ssh("mkdir -p ~/strategies")
+    _scp(str(STRATEGY), "~/strategies/active.json")
     print(f"  {GREEN}✅ Strategy uploaded{RESET}")
 
 
@@ -176,14 +173,21 @@ def step_clean_port() -> None:
     print(f"  {GREEN}✅ Port cleared{RESET}")
 
 
-def step_start_bot() -> None:
+def step_start_bot(dry_run: bool = False) -> None:
     """Start bot in tmux session."""
     _print_step(8, 9, "Starting bot in tmux...")
-    _ssh(
-        "tmux new-session -d -s bot "
-        "'cd ~ && python3 live_trading/live_botv2.py --live'"
-    )
-    print(f"  {GREEN}✅ tmux session 'bot' started{RESET}")
+    if dry_run:
+        _ssh(
+            "tmux new-session -d -s bot "
+            "'cd ~ && python3 live_trading/live_botv2.py'"
+        )
+        print(f"  {GREEN}✅ tmux session 'bot' started (DRY-RUN){RESET}")
+    else:
+        _ssh(
+            "tmux new-session -d -s bot "
+            "'cd ~ && python3 live_trading/live_botv2.py --live'"
+        )
+        print(f"  {GREEN}✅ tmux session 'bot' started (LIVE){RESET}")
 
 
 def step_health_check() -> bool:
@@ -243,6 +247,7 @@ def step_health_check() -> bool:
 
 def main() -> int:
     skip_preflight = "--skip-preflight" in sys.argv
+    dry_run = "--dry-run" in sys.argv
 
     print(f"\n{'='*60}")
     print(f"  🚀 LIVE BOT DEPLOY — Oracle Cloud")
@@ -264,7 +269,7 @@ def main() -> int:
         step_upload_strategy()
         step_verify_remote()
         step_clean_port()
-        step_start_bot()
+        step_start_bot(dry_run=dry_run)
         healthy = step_health_check()
     except subprocess.CalledProcessError as e:
         print(f"\n{RED}❌ Deploy command failed: {e}{RESET}")

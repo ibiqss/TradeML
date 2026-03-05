@@ -1,55 +1,20 @@
-# General Trading Settings — OPTIMIZED 2026-02-12
+# General Settings — Cleaned 2026-02-28
+# Only override values that DIFFER from BotConfig defaults.
+# All strategy params come from combo JSON, not here.
 
 trading:
-  initial_capital: 100.0
-  base_currency: "USDT"
-  default_timeframe: 15m
   symbol: "SOL/USDT"
+  timeframe: 15m
   leverage: 10
-  dry_run: true  # 🧪 Paper trading mode
-  
-# Data Settings
+  dry_run: true  # Deploy script --live overrides this
+
 data:
-  historical_path: "data/historical"
-  cache_enabled: true
-  cache_path: "data/cache"
+  candle_fetch_limit: 1500  # Binance single-request cap
   ws_stale_seconds: 90
   rest_refresh_seconds: 45
-  candle_fetch_limit: 500
-  data_skew_guard_enabled: true
-  data_skew_max_bps: 15.0
-  data_skew_max_age_seconds: 1800
 
-# Logging Settings
-logging:
-  level: "INFO"
-  file_path: "logs/trading.log"
-  console_output: true
-
-# Strategy — Optimized params from genetic optimizer
 strategy:
-  name: "WAE_T3_EMA_Scalping"
-  version: "v5.1_optimized"
-  # All strategy params are in live_trading/live_botv2.py BotConfig
-  params_source: "analysis/optimization_results.json"
   mode: "indicator_combo"
-  strategy_rules_path: "analysis/strategy_active.json"
+  strategy_rules_path: "strategies/active.json"
   strategy_require_active: true
-  auto_discovery: true
-  discovery_interval_minutes: 360
-  discovery_initial_delay_seconds: 60
-  discovery_min_bars: 3000
-  discovery_train_days: 90
-  discovery_test_days: 30
-  discovery_forward_bars: 6
-  discovery_threshold_pct: 0.3
-  discovery_top_n_features: 8
-  discovery_min_rules: 3
-  ml_shadow_mode: true
-  ml_shadow_strategy: "ml_rules"
-  ml_min_confidence: 0.55
-    
-# Dashboard Settings
-dashboard:
-  enabled: true
-  auto_refresh: 5  # seconds
+  ml_shadow_mode: false  # ml_rules module removed — never enable

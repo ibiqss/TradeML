@@ -30,6 +30,7 @@ import pandas as pd
 # CORE MATH HELPERS
 # =============================================================================
 
+
 def _ema(series: pd.Series, span: int) -> pd.Series:
     return series.ewm(span=span, adjust=False).mean()
 
@@ -59,11 +60,14 @@ def _hma(series: pd.Series, period: int) -> pd.Series:
 def _atr(
     high: pd.Series, low: pd.Series, close: pd.Series, period: int = 14
 ) -> pd.Series:
-    tr = pd.concat([
-        high - low,
-        (high - close.shift(1)).abs(),
-        (low - close.shift(1)).abs(),
-    ], axis=1).max(axis=1)
+    tr = pd.concat(
+        [
+            high - low,
+            (high - close.shift(1)).abs(),
+            (low - close.shift(1)).abs(),
+        ],
+        axis=1,
+    ).max(axis=1)
     return tr.rolling(period).mean()
 
 
@@ -89,9 +93,13 @@ def _bollinger(
 # TIER 1 — OHLCV SIGNALS
 # =============================================================================
 
+
 def signal_supertrend(
-    high: pd.Series, low: pd.Series, close: pd.Series,
-    period: int = 10, mult: float = 3.0
+    high: pd.Series,
+    low: pd.Series,
+    close: pd.Series,
+    period: int = 10,
+    mult: float = 3.0,
 ) -> tuple[pd.Series, pd.Series]:
     """Supertrend breakout signal."""
     hl2 = (high + low) / 2
@@ -107,22 +115,22 @@ def signal_supertrend(
     close_arr = close.values
 
     for i in range(1, len(close)):
-        if basic_ub.iloc[i] < final_ub[i-1] or close_arr[i-1] > final_ub[i-1]:
+        if basic_ub.iloc[i] < final_ub[i - 1] or close_arr[i - 1] > final_ub[i - 1]:
             final_ub[i] = basic_ub.iloc[i]
         else:
-            final_ub[i] = final_ub[i-1]
+            final_ub[i] = final_ub[i - 1]
 
-        if basic_lb.iloc[i] > final_lb[i-1] or close_arr[i-1] < final_lb[i-1]:
+        if basic_lb.iloc[i] > final_lb[i - 1] or close_arr[i - 1] < final_lb[i - 1]:
             final_lb[i] = basic_lb.iloc[i]
         else:
-            final_lb[i] = final_lb[i-1]
+            final_lb[i] = final_lb[i - 1]
 
-        if trend[i-1] == 1 and close_arr[i] < final_lb[i]:
+        if trend[i - 1] == 1 and close_arr[i] < final_lb[i]:
             trend[i] = -1
-        elif trend[i-1] == -1 and close_arr[i] > final_ub[i]:
+        elif trend[i - 1] == -1 and close_arr[i] > final_ub[i]:
             trend[i] = 1
         else:
-            trend[i] = trend[i-1]
+            trend[i] = trend[i - 1]
 
     trend_s = pd.Series(trend, index=close.index)
     long_sig = (trend_s == 1) & (trend_s.shift(1) == -1)
@@ -167,8 +175,11 @@ def signal_hull_cross(
 
 
 def signal_keltner_breakout(
-    high: pd.Series, low: pd.Series, close: pd.Series,
-    period: int = 15, mult: float = 2.0
+    high: pd.Series,
+    low: pd.Series,
+    close: pd.Series,
+    period: int = 15,
+    mult: float = 2.0,
 ) -> tuple[pd.Series, pd.Series]:
     """Keltner Channel breakout — ATR-based, smoother than Bollinger.
 
@@ -190,7 +201,9 @@ def signal_keltner_breakout(
 
 
 def signal_cvd_divergence(
-    open_: pd.Series, close: pd.Series, volume: pd.Series,
+    open_: pd.Series,
+    close: pd.Series,
+    volume: pd.Series,
     period: int = 14,
     taker_buy_volume: pd.Series | None = None,
 ) -> tuple[pd.Series, pd.Series]:
@@ -209,10 +222,14 @@ def signal_cvd_divergence(
     """
     lookback = max(5, period)
 
-    if taker_buy_volume is not None and not taker_buy_volume.isna().all() and (taker_buy_volume > 0).any():
+    if (
+        taker_buy_volume is not None
+        and not taker_buy_volume.isna().all()
+        and (taker_buy_volume > 0).any()
+    ):
         # Real CVD: buy_vol - sell_vol = 2 * taker_buy - total_vol
         sell_vol = volume - taker_buy_volume
-        signed_vol = taker_buy_volume - sell_vol   # = 2*taker_buy - volume
+        signed_vol = taker_buy_volume - sell_vol  # = 2*taker_buy - volume
     else:
         # Fallback: candle direction approximation
         direction = np.sign(close - open_)
@@ -242,8 +259,7 @@ def signal_cvd_divergence(
 
 
 def signal_rsi_div(
-    close: pd.Series, low: pd.Series, high: pd.Series,
-    period: int = 14
+    close: pd.Series, low: pd.Series, high: pd.Series, period: int = 14
 ) -> tuple[pd.Series, pd.Series]:
     """RSI extreme + reversal (proxy for divergence)."""
     rsi_s = _rsi(close, period)
@@ -263,8 +279,7 @@ def signal_bollinger_reversion(
 
 
 def signal_vwap_dev(
-    high: pd.Series, low: pd.Series, close: pd.Series,
-    vol: pd.Series, period: int = 14
+    high: pd.Series, low: pd.Series, close: pd.Series, vol: pd.Series, period: int = 14
 ) -> tuple[pd.Series, pd.Series]:
     """VWAP deviation band breakout."""
     typ = (high + low + close) / 3
@@ -287,9 +302,13 @@ def signal_vwap_dev(
 # TIER 1B — SMART MONEY CONCEPTS (SMC) & ADVANCED MOMENTUM
 # =============================================================================
 
+
 def signal_fvg(
-    open_: pd.Series, high: pd.Series, low: pd.Series, close: pd.Series,
-    period: int = 14
+    open_: pd.Series,
+    high: pd.Series,
+    low: pd.Series,
+    close: pd.Series,
+    period: int = 14,
 ) -> tuple[pd.Series, pd.Series]:
     """Fair Value Gap (FVG / Imbalance) — 3-candle gap detection.
 
@@ -301,36 +320,64 @@ def signal_fvg(
     'period' is used as lookback for FVG detection window.
     """
     n = len(close)
-    bull_fvg = pd.Series(False, index=close.index)
-    bear_fvg = pd.Series(False, index=close.index)
+    bull_fvg = pd.Series(False, index=close.index, dtype=bool)
+    bear_fvg = pd.Series(False, index=close.index, dtype=bool)
 
-    # Detect FVG zones
+    max_age = max(1, int(period))
+    active_bull: list[tuple[int, float]] = []
+    active_bear: list[tuple[int, float]] = []
+
+    # Causal implementation (no look-ahead):
+    # 1) detect FVG on bar i using i and i-2
+    # 2) wait for FUTURE bars to fill gap midpoint within max_age bars
     for i in range(2, n):
-        # Bullish FVG: gap between candle[i-2].high and candle[i].low
-        if low.iloc[i] > high.iloc[i - 2]:
-            # Gap exists — mark zone. Signal fires when price dips into gap
-            gap_top = low.iloc[i]
-            gap_bottom = high.iloc[i - 2]
-            gap_mid = (gap_top + gap_bottom) / 2
+        curr_low = float(low.iloc[i])
+        curr_high = float(high.iloc[i])
+        prev2_high = float(high.iloc[i - 2])
+        prev2_low = float(low.iloc[i - 2])
 
-            # Check if current or recent bars fill the gap
-            lookback = min(period, i)
-            for j in range(max(0, i - lookback), i + 1):
-                if low.iloc[j] <= gap_mid <= high.iloc[j]:
-                    bull_fvg.iloc[j] = True
-                    break
+        # Bullish FVG: gap between candle[i-2].high and candle[i].low
+        if np.isfinite(curr_low) and np.isfinite(prev2_high) and curr_low > prev2_high:
+            gap_mid = (curr_low + prev2_high) / 2.0
+            active_bull.append((i, gap_mid))
 
         # Bearish FVG: gap between candle[i].high and candle[i-2].low
-        if high.iloc[i] < low.iloc[i - 2]:
-            gap_top = low.iloc[i - 2]
-            gap_bottom = high.iloc[i]
-            gap_mid = (gap_top + gap_bottom) / 2
+        if np.isfinite(curr_high) and np.isfinite(prev2_low) and curr_high < prev2_low:
+            gap_mid = (prev2_low + curr_high) / 2.0
+            active_bear.append((i, gap_mid))
 
-            lookback = min(period, i)
-            for j in range(max(0, i - lookback), i + 1):
-                if low.iloc[j] <= gap_mid <= high.iloc[j]:
-                    bear_fvg.iloc[j] = True
-                    break
+        if not (np.isfinite(curr_low) and np.isfinite(curr_high)):
+            continue
+
+        # Fill detection for previously created bullish gaps
+        next_bull: list[tuple[int, float]] = []
+        for created_i, gap_mid in active_bull:
+            age = i - created_i
+            if age <= 0:
+                next_bull.append((created_i, gap_mid))
+                continue
+            if age > max_age:
+                continue
+            if curr_low <= gap_mid <= curr_high:
+                bull_fvg.iloc[i] = True
+                continue
+            next_bull.append((created_i, gap_mid))
+        active_bull = next_bull
+
+        # Fill detection for previously created bearish gaps
+        next_bear: list[tuple[int, float]] = []
+        for created_i, gap_mid in active_bear:
+            age = i - created_i
+            if age <= 0:
+                next_bear.append((created_i, gap_mid))
+                continue
+            if age > max_age:
+                continue
+            if curr_low <= gap_mid <= curr_high:
+                bear_fvg.iloc[i] = True
+                continue
+            next_bear.append((created_i, gap_mid))
+        active_bear = next_bear
 
     # Signal: price bouncing from FVG fill + direction confirmation
     long_sig = bull_fvg & (close > open_)
@@ -339,8 +386,7 @@ def signal_fvg(
 
 
 def signal_msb(
-    high: pd.Series, low: pd.Series, close: pd.Series,
-    period: int = 14
+    high: pd.Series, low: pd.Series, close: pd.Series, period: int = 14
 ) -> tuple[pd.Series, pd.Series]:
     """Market Structure Break (MSB/BOS) — swing HH/LL detection.
 
@@ -368,8 +414,11 @@ def signal_msb(
 
 
 def signal_liquidity_sweep(
-    high: pd.Series, low: pd.Series, close: pd.Series, open_: pd.Series,
-    period: int = 14
+    high: pd.Series,
+    low: pd.Series,
+    close: pd.Series,
+    open_: pd.Series,
+    period: int = 14,
 ) -> tuple[pd.Series, pd.Series]:
     """Liquidity Sweep (Stop Hunt) — wick beyond swing then reversal.
 
@@ -436,9 +485,7 @@ def signal_obv_divergence(
     return long_sig, short_sig
 
 
-def signal_stoch_rsi(
-    close: pd.Series, period: int = 14
-) -> tuple[pd.Series, pd.Series]:
+def signal_stoch_rsi(close: pd.Series, period: int = 14) -> tuple[pd.Series, pd.Series]:
     """Stochastic RSI — RSI's stochastic, much faster reaction.
 
     Applies the Stochastic formula to RSI values instead of price.
@@ -461,16 +508,12 @@ def signal_stoch_rsi(
 
     # Bullish: %K crosses above %D in oversold zone (<0.20)
     long_sig = (
-        (k_line > d_line)
-        & (k_line.shift(1) <= d_line.shift(1))
-        & (d_line < 0.20)
+        (k_line > d_line) & (k_line.shift(1) <= d_line.shift(1)) & (d_line < 0.20)
     )
 
     # Bearish: %K crosses below %D in overbought zone (>0.80)
     short_sig = (
-        (k_line < d_line)
-        & (k_line.shift(1) >= d_line.shift(1))
-        & (d_line > 0.80)
+        (k_line < d_line) & (k_line.shift(1) >= d_line.shift(1)) & (d_line > 0.80)
     )
 
     return long_sig, short_sig
@@ -480,9 +523,13 @@ def signal_stoch_rsi(
 # TIER 1C — ADVANCED HYBRID & FILTER SIGNALS
 # =============================================================================
 
+
 def signal_squeeze_momentum(
-    high: pd.Series, low: pd.Series, close: pd.Series,
-    period: int = 20, mult: float = 2.0
+    high: pd.Series,
+    low: pd.Series,
+    close: pd.Series,
+    period: int = 20,
+    mult: float = 2.0,
 ) -> tuple[pd.Series, pd.Series]:
     """TTM Squeeze Momentum — Bollinger + Keltner hybrid.
 
@@ -524,8 +571,11 @@ def signal_squeeze_momentum(
 
 
 def signal_heikin_ashi(
-    open_: pd.Series, high: pd.Series, low: pd.Series, close: pd.Series,
-    period: int = 14
+    open_: pd.Series,
+    high: pd.Series,
+    low: pd.Series,
+    close: pd.Series,
+    period: int = 14,
 ) -> tuple[pd.Series, pd.Series]:
     """Heikin Ashi momentum — noise-filtered trend change detection.
 
@@ -578,8 +628,7 @@ def signal_heikin_ashi(
 
 
 def signal_choppiness(
-    high: pd.Series, low: pd.Series, close: pd.Series,
-    period: int = 14
+    high: pd.Series, low: pd.Series, close: pd.Series, period: int = 14
 ) -> tuple[pd.Series, pd.Series]:
     """Choppiness Index — trend quality filter as entry signal.
 
@@ -618,6 +667,7 @@ def signal_choppiness(
 # TIER 2 — DERIVATIVES SIGNALS (require funding_rate / open_interest columns)
 # =============================================================================
 
+
 def signal_funding_extreme(
     df: pd.DataFrame, period: int = 14
 ) -> tuple[pd.Series, pd.Series]:
@@ -648,9 +698,7 @@ def signal_funding_extreme(
     return long_sig, short_sig
 
 
-def signal_oi_spike(
-    df: pd.DataFrame, period: int = 14
-) -> tuple[pd.Series, pd.Series]:
+def signal_oi_spike(df: pd.DataFrame, period: int = 14) -> tuple[pd.Series, pd.Series]:
     """Open Interest delta spike — position buildup detection.
 
     Large OI increase + price rise → new longs opening → trend continuation
@@ -688,14 +736,14 @@ def signal_oi_spike(
 # COMBO DISPATCHER & REGIME FILTER
 # =============================================================================
 
+
 def apply_regime_filter(
-    long_sig: pd.Series, short_sig: pd.Series,
-    regime_s: pd.Series, target_regime: str
+    long_sig: pd.Series, short_sig: pd.Series, regime_s: pd.Series, target_regime: str
 ) -> tuple[pd.Series, pd.Series]:
     """Filters signals so they ONLY fire during the specified regime."""
     if target_regime == "any":
         return long_sig, short_sig
-    mask = (regime_s == target_regime)
+    mask = regime_s == target_regime
     return long_sig & mask, short_sig & mask
 
 
@@ -784,8 +832,12 @@ def _apply_confirm_window(
     Returns filtered (long, short) boolean Series.
     """
     # Rolling max creates a "was True in last N bars" mask
-    confirm_long_window = confirm_long.astype(float).rolling(window, min_periods=1).max().astype(bool)
-    confirm_short_window = confirm_short.astype(float).rolling(window, min_periods=1).max().astype(bool)
+    confirm_long_window = (
+        confirm_long.astype(float).rolling(window, min_periods=1).max().astype(bool)
+    )
+    confirm_short_window = (
+        confirm_short.astype(float).rolling(window, min_periods=1).max().astype(bool)
+    )
 
     # Primary fires AND confirming was active within window
     combined_long = primary_long & confirm_long_window
@@ -841,8 +893,7 @@ def compute_combo_signals(
             extra_trig, df, period=extra_period, mult=mult, fast=fast, slow=slow
         )
         long_sig, short_sig = _apply_confirm_window(
-            long_sig, short_sig, long_confirm, short_confirm,
-            window=confirm_window
+            long_sig, short_sig, long_confirm, short_confirm, window=confirm_window
         )
 
     # Apply Regime Filter (if regime_series provided)

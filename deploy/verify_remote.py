@@ -88,7 +88,7 @@ def check_config():
 def check_strategy():
     """Validate strategy_active.json."""
     print("\n🔍 Strategy Validation")
-    path = os.path.expanduser("~/analysis/strategy_active.json")
+    path = os.path.expanduser("~/strategies/active.json")
 
     if not os.path.exists(path):
         fail("strategy_active.json not found", path)

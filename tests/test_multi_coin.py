@@ -47,7 +47,7 @@ def run_bt(df, combo, label):
     return bt.run(df)
 
 
-combo = json.load(open("analysis/strategy_active.json"))["combo"]
+combo = json.load(open("strategies/active.json"))["combo"]
 
 coins = {
     "SOL": "data/historical/SOLUSDT_15m.csv",

@@ -8,7 +8,7 @@ from analysis.optimized_backtest import OptimizedBacktest
 from ml.indicator_signals import compute_combo_signals
 
 # Load strategy
-combo = json.load(open("analysis/strategy_active.json"))["combo"]
+combo = json.load(open("strategies/active.json"))["combo"]
 df = pd.read_csv("data/historical/SOLUSDT_15m.csv", parse_dates=["timestamp"])
 df.set_index("timestamp", inplace=True)
 df = df.sort_index()

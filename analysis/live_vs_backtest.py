@@ -36,7 +36,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger("LiveVsBacktest")
 
-STRATEGY_PATH = ROOT / "analysis" / "strategy_active.json"
+STRATEGY_PATH = ROOT / "strategies" / "active.json"
 
 
 # ============================================================================

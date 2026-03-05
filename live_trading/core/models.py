@@ -62,3 +62,23 @@ class Position:
     combo_stale_timeout_bars: Optional[int] = None  # bars before stale check
     combo_retrace_trigger: Optional[float] = None  # peak pnl to arm retrace exit (decimal)
     combo_retrace_exit_pct: Optional[float] = None  # retrace fraction to trigger exit (decimal)
+    # Entry filter overrides (backtest-live parity)
+    combo_filter_wick_rejection: Optional[bool] = None
+    combo_filter_wick_min_pct: Optional[float] = None
+    combo_filter_atr_regime: Optional[bool] = None
+    combo_filter_atr_min_ratio: Optional[float] = None
+    combo_filter_atr_max_ratio: Optional[float] = None
+    combo_filter_volume_confirm: Optional[bool] = None
+    combo_filter_volume_min_ratio: Optional[float] = None
+    combo_filter_body_quality: Optional[bool] = None
+    combo_filter_body_min_ratio: Optional[float] = None
+    combo_filter_body_max_ratio: Optional[float] = None
+    combo_filter_rsi_ob: Optional[float] = None
+    combo_filter_rsi_os: Optional[float] = None
+    # Exit overrides
+    combo_exit_vol_dryup: Optional[bool] = None
+    combo_exit_vol_dryup_ratio: Optional[float] = None
+    combo_exit_vol_dryup_lookback: Optional[int] = None
+    combo_exit_mom_fade: Optional[bool] = None
+    combo_exit_mom_fade_threshold: Optional[float] = None
+    combo_exit_mom_fade_min_bars: Optional[int] = None

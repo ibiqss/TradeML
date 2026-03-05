@@ -1,0 +1,57 @@
+{
+  "strategy_type": "indicator_combo",
+  "combo": {
+    "signal_trigger": "cvd_divergence",
+    "extra_triggers": [
+      "fvg"
+    ],
+    "signal_period": 9,
+    "extra_periods": [
+      8
+    ],
+    "regime_target": "any",
+    "confirm_window": 5,
+    "hard_stop_loss_atr": 3.2,
+    "tp_atr_mult": 3.5,
+    "trailing_activation_atr": 2.3,
+    "trailing_step_atr": 0.65,
+    "signal_fast_period": 12,
+    "signal_slow_period": 44,
+    "signal_mult": 4.5,
+    "max_bars": 40,
+    "cooldown_bars": 2,
+    "stale_timeout_bars": 18,
+    "stale_min_profit": 0.008,
+    "partial_close_pct": 3.5,
+    "partial_size": 0.1,
+    "retrace_trigger": 7.5,
+    "retrace_exit_pct": 6.0,
+    "filter_volume_confirm": false,
+    "filter_volume_min_ratio": 0.8,
+    "filter_wick_rejection": false,
+    "filter_wick_min_pct": 0.05,
+    "filter_body_quality": false,
+    "filter_body_min_ratio": 0.15000000000000002,
+    "filter_atr_regime": true,
+    "filter_atr_min_ratio": 0.5,
+    "filter_atr_max_ratio": 2.0,
+    "filter_rsi_guard": true,
+    "filter_rsi_ob": 80.0,
+    "filter_rsi_os": 30.0,
+    "exit_vol_dryup": true,
+    "exit_vol_dryup_ratio": 0.4,
+    "exit_mom_fade": false,
+    "exit_mom_fade_threshold": 0.005,
+    "exit_mom_fade_min_bars": 10
+  },
+  "meta": {
+    "pipeline": "optuna_optimizer",
+    "label": "cvd_divergence+fvg",
+    "source": "strategy_optimized_cvd_divergence_fvg.json",
+    "baseline_score": 0.790446,
+    "optimized_score": 0.809681,
+    "improvement_pct": 2.43,
+    "n_trials": 1000,
+    "n_windows": 4
+  }
+}

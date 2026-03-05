@@ -1,39 +1,10 @@
-# Risk Management Configuration — SAFE DEFAULTS 2026-02-17
-# ⚠️ Previous config used 15.6% risk_per_trade — reduced to 2% for safety
-
-position_limits:
-  max_position_size: 0.05       # 5% of portfolio per position (safe)
-  max_positions: 3              # Up to 3 concurrent positions (multi-pair ready)
-  max_portfolio_risk: 0.06      # Max 6% total portfolio risk across all positions
-  symbols:                      # Multi-pair trading symbols
-    - "SOL/USDT"
-    - "ETH/USDT"
-    - "BTC/USDT"
-
-stop_loss:
-  enabled: true
-  sl_atr_mult: 1.71             # 1.71x ATR stop loss (optimized)
-  trailing_enabled: true
-  trailing_atr_mult: 1.5        # ATR-based trailing distance
-
-take_profit:
-  enabled: true
-  tp_atr_mult: 1.0              # 1.0x ATR take profit (optimized)
-  partial_close_pct: 0.011      # Partial close at 1.1% profit
-  partial_size: 0.861           # Close 86.1% at partial target
-
-drawdown:
-  max_daily_drawdown: 0.05      # 5% max daily drawdown
-  max_weekly_drawdown: 0.10     # 10% max weekly drawdown (NEW)
-  max_total_drawdown: 0.15      # 15% max total drawdown (was 20%)
-  max_loss_per_trade: 0.03      # 3% max loss per single trade (was 10%)
-  pause_on_breach: true
+# Risk Configuration — Cleaned 2026-02-28
+# Only general risk limits. SL/TP/partial come from combo JSON.
 
 position_sizing:
-  method: "fixed_risk"          # ATR-based risk per trade
-  risk_per_trade: 0.02          # 2% per trade ← FIXED from 15.6%
+  risk_per_trade: 0.02  # 2% per trade
 
-exposure:
-  max_long_exposure: 0.5        # 50% max long (multi-pair safe)
-  max_short_exposure: 0.5       # 50% max short
-  max_total_exposure: 0.6       # 60% total (leaves 40% cash buffer)
+drawdown:
+  max_daily_drawdown: 0.05
+  max_weekly_drawdown: 0.10
+  max_total_drawdown: 0.10  # 10% max ATH drawdown

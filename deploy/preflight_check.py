@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LIVE_DIR = ROOT / "live_trading"
 CORE_DIR = LIVE_DIR / "core"
 STRATEGY_DIR = LIVE_DIR / "strategies"
-STRATEGY_ACTIVE = ROOT / "analysis" / "strategy_active.json"
+STRATEGY_ACTIVE = ROOT / "strategies" / "active.json"
 
 # SSH config for Oracle
 SSH_KEY = r"C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key"

@@ -73,7 +73,9 @@ class BotConfig:
     size_precision: int = 3
 
     # Loss streak protection
-    loss_streak_trades: int = 5
+    loss_streak_trades: int = (
+        3  # 3 losses → 2h pause (backtest parity: scoring.FIXED_PARAMS)
+    )
     loss_streak_pnl_pct: float = -22.0
 
     # Dynamic Position Management
@@ -121,7 +123,9 @@ class BotConfig:
     ws_url: str = "wss://fstream.binance.com/ws"
     ws_stale_seconds: int = 90
     rest_refresh_seconds: int = 45
-    candle_fetch_limit: int = 2000  # 2000 bars for CVD warmup (increased from 500)
+    candle_fetch_limit: int = (
+        1500  # Binance single-request cap, matches live warmup gate
+    )
     data_skew_guard_enabled: bool = True
     data_skew_max_bps: float = 15.0
     data_skew_max_age_seconds: int = 1800
@@ -130,7 +134,7 @@ class BotConfig:
 
     # Strategy routing
     strategy_mode: str = "indicator_combo"  # GA-discovered combo strategy
-    strategy_rules_path: str = "analysis/strategy_active.json"
+    strategy_rules_path: str = "strategies/active.json"
     strategy_require_active: bool = True
 
     # ML rollout controls

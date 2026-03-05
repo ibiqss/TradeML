@@ -52,16 +52,16 @@ class StrategyRulesLoader:
         Order favors active strategy if present.
         """
         configured = self._rules_path()
-        active = configured.with_name("strategy_active.json")
+        active = configured.with_name("active.json")
         candidate = configured.with_name("strategy_candidate.json")
         legacy = configured.with_name("strategy_rules.json")
 
         if bool(getattr(self.config, "strategy_require_active", False)):
-            if configured.name == "strategy_active.json":
+            if configured.name == "active.json":
                 order = [configured]
             else:
                 order = [active]
-        elif configured.name == "strategy_active.json":
+        elif configured.name == "active.json":
             order = [configured, legacy, candidate]
         elif configured.name == "strategy_candidate.json":
             order = [active, configured, legacy]
