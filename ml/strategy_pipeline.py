@@ -21,6 +21,7 @@ import json
 import logging
 import shutil
 import sys
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
@@ -256,7 +257,17 @@ def run_pipeline(
         logger.info("PHASE 4: WALK-FORWARD VALIDATION")
         logger.info("=" * 70)
 
-        from ml.walk_forward_validator import validate_batch, save_walkforward
+        from ml.walk_forward_validator import (
+            validate_batch,
+            save_walkforward,
+            ROBUSTNESS_THRESHOLD,
+            MIN_TEST_SCORE,
+            MIN_STRESS_SCORE,
+            MIN_TRADES_PER_WINDOW,
+            MIN_VALID_WINDOWS_RATIO,
+            MAX_TEST_SCORE_STD,
+            MAX_TRADE_COUNT_CV,
+        )
 
         p3_path = run_dir / "phase3_optimized.json"
         with open(p3_path, "r", encoding="utf-8") as f:
@@ -268,9 +279,32 @@ def run_pipeline(
         save_walkforward(wf_results, run_dir)
 
         promoted = [r for r in wf_results if r.promoted]
+        rejected = [r for r in wf_results if not r.promoted]
+        reject_hist = Counter()
+        for r in rejected:
+            for reason in r.reject_reasons:
+                reject_hist[reason] += 1
+
+        avg_holdout_test = (
+            sum(float(r.avg_test_score) for r in wf_results) / len(wf_results)
+            if wf_results
+            else 0.0
+        )
         pipeline_result["phase4"] = {
             "validated": len(wf_results),
             "promoted": len(promoted),
+            "rejected": len(rejected),
+            "avg_holdout_test_score": round(avg_holdout_test, 6),
+            "top_reject_reasons": dict(reject_hist.most_common(10)),
+            "gate_thresholds": {
+                "robustness_threshold": ROBUSTNESS_THRESHOLD,
+                "min_test_score": MIN_TEST_SCORE,
+                "min_stress_score": MIN_STRESS_SCORE,
+                "min_trades_per_window": MIN_TRADES_PER_WINDOW,
+                "min_valid_windows_ratio": MIN_VALID_WINDOWS_RATIO,
+                "max_test_score_std": MAX_TEST_SCORE_STD,
+                "max_trade_count_cv": MAX_TRADE_COUNT_CV,
+            },
         }
 
         # Write best promoted strategy

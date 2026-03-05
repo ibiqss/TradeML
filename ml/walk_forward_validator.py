@@ -21,6 +21,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Optional
 
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -35,8 +36,14 @@ logging.basicConfig(
 )
 logger = logging.getLogger("WalkForwardValidator")
 
-# Minimum acceptable ratio: test_score / train_score
-ROBUSTNESS_THRESHOLD = 0.55  # test/train ratio — tightened from 0.40 to reduce overfitting
+# Gate thresholds (single source)
+ROBUSTNESS_THRESHOLD = 0.55
+MIN_TEST_SCORE = 0.08
+MIN_STRESS_SCORE = 0.02
+MIN_TRADES_PER_WINDOW = 20
+MIN_VALID_WINDOWS_RATIO = 0.60
+MAX_TEST_SCORE_STD = 0.35
+MAX_TRADE_COUNT_CV = 0.80
 
 
 # ============================================================================
@@ -75,6 +82,15 @@ class WalkForwardResult:
     avg_test_pnl: float
     avg_test_sharpe: float
     stress_test_score: float  # with harsh execution params
+    valid_windows: int
+    min_window_trades: int
+    test_score_std: float
+    test_pnl_std: float
+    test_sharpe_std: float
+    trade_count_cv: float
+    gate_results: dict
+    reject_reasons: list[str]
+    promote_reason_summary: str
     promoted: bool  # passes all gates
 
 
@@ -160,42 +176,95 @@ def validate_walk_forward(
 
     if not valid_windows:
         return WalkForwardResult(
-            combo_label=combo_label, combo=combo, windows=windows,
-            avg_train_score=-999, avg_test_score=-999,
-            robustness_ratio=0, avg_test_pnl=0, avg_test_sharpe=0,
-            stress_test_score=-999, promoted=False,
+            combo_label=combo_label,
+            combo=combo,
+            windows=[asdict(w) for w in windows],
+            avg_train_score=-999,
+            avg_test_score=-999,
+            robustness_ratio=0,
+            avg_test_pnl=0,
+            avg_test_sharpe=0,
+            stress_test_score=-999,
+            valid_windows=0,
+            min_window_trades=0,
+            test_score_std=0,
+            test_pnl_std=0,
+            test_sharpe_std=0,
+            trade_count_cv=0,
+            gate_results={"has_valid_windows": False},
+            reject_reasons=["no_valid_windows"],
+            promote_reason_summary="rejected:no_valid_windows",
+            promoted=False,
         )
 
     avg_train = sum(w.train_score for w in valid_windows) / len(valid_windows)
     avg_test = sum(w.test_score for w in valid_windows) / len(valid_windows)
 
     # Robustness must only be computed when train score is meaningfully positive.
-    # If train <= 0, treat as non-robust (prevents inflated ratios from tiny denominator).
     if avg_train <= 0.0:
         robustness = 0.0
         robustness_valid = False
     else:
         robustness = avg_test / avg_train
         robustness_valid = True
+
     avg_test_pnl = sum(w.test_pnl for w in valid_windows) / len(valid_windows)
     avg_test_sharpe = sum(w.test_sharpe for w in valid_windows) / len(valid_windows)
+
+    test_scores = [float(w.test_score) for w in valid_windows]
+    test_pnls = [float(w.test_pnl) for w in valid_windows]
+    test_sharpes = [float(w.test_sharpe) for w in valid_windows]
+    test_trades = [int(w.test_trades) for w in valid_windows]
+
+    test_score_std = float(np.std(test_scores)) if len(test_scores) > 1 else 0.0
+    test_pnl_std = float(np.std(test_pnls)) if len(test_pnls) > 1 else 0.0
+    test_sharpe_std = float(np.std(test_sharpes)) if len(test_sharpes) > 1 else 0.0
+    mean_trades = float(np.mean(test_trades)) if test_trades else 0.0
+    trade_count_cv = float(np.std(test_trades) / mean_trades) if mean_trades > 0 else 0.0
+    min_window_trades = min(test_trades) if test_trades else 0
 
     # Stress test on full data
     stress_result = _backtest_combo(df, combo, stress=True)
     stress_score = _score_result(stress_result)
 
-    # Promotion gates
-    promoted = (
-        avg_test > 0.08   # was 0.05 — more meaningful OOS performance
-        and robustness_valid
-        and robustness > ROBUSTNESS_THRESHOLD  # was 0.40, now 0.55
-        and stress_score > 0.02   # was 0.0 — stress test must be meaningful
-        and len(valid_windows) >= max(3, n_windows // 2)
-    )
+    min_valid_windows = max(1, int(np.ceil(n_windows * MIN_VALID_WINDOWS_RATIO)))
+
+    gate_results = {
+        "test_score": avg_test > MIN_TEST_SCORE,
+        "robustness_valid": robustness_valid,
+        "robustness_ratio": robustness > ROBUSTNESS_THRESHOLD,
+        "stress_score": stress_score > MIN_STRESS_SCORE,
+        "valid_windows": len(valid_windows) >= min_valid_windows,
+        "min_trades_per_window": min_window_trades >= MIN_TRADES_PER_WINDOW,
+        "test_score_std": test_score_std <= MAX_TEST_SCORE_STD,
+        "trade_count_cv": trade_count_cv <= MAX_TRADE_COUNT_CV,
+    }
+
+    reject_reasons: list[str] = []
+    if not gate_results["test_score"]:
+        reject_reasons.append("low_test_score")
+    if not gate_results["robustness_valid"]:
+        reject_reasons.append("invalid_robustness_train_nonpositive")
+    elif not gate_results["robustness_ratio"]:
+        reject_reasons.append("low_robustness_ratio")
+    if not gate_results["stress_score"]:
+        reject_reasons.append("low_stress_score")
+    if not gate_results["valid_windows"]:
+        reject_reasons.append("insufficient_valid_windows")
+    if not gate_results["min_trades_per_window"]:
+        reject_reasons.append("low_trades_per_window")
+    if not gate_results["test_score_std"]:
+        reject_reasons.append("unstable_test_score_std")
+    if not gate_results["trade_count_cv"]:
+        reject_reasons.append("unstable_trade_count_cv")
+
+    promoted = len(reject_reasons) == 0
+    promote_reason_summary = "promoted:all_gates_passed" if promoted else "rejected:" + ",".join(reject_reasons)
 
     logger.info(
         f"  {combo_label:40s} | train={avg_train:.4f} test={avg_test:.4f} "
         f"ratio={robustness:.2f} | stress={stress_score:.4f} | "
+        f"std={test_score_std:.3f} cv={trade_count_cv:.2f} | "
         f"{'✓ PROMOTED' if promoted else '✗ rejected'}"
     )
 
@@ -209,6 +278,15 @@ def validate_walk_forward(
         avg_test_pnl=round(avg_test_pnl, 2),
         avg_test_sharpe=round(avg_test_sharpe, 4),
         stress_test_score=round(stress_score, 6),
+        valid_windows=len(valid_windows),
+        min_window_trades=min_window_trades,
+        test_score_std=round(test_score_std, 6),
+        test_pnl_std=round(test_pnl_std, 6),
+        test_sharpe_std=round(test_sharpe_std, 6),
+        trade_count_cv=round(trade_count_cv, 6),
+        gate_results=gate_results,
+        reject_reasons=reject_reasons,
+        promote_reason_summary=promote_reason_summary,
         promoted=promoted,
     )
 
@@ -253,11 +331,26 @@ def save_walkforward(results: list[WalkForwardResult], output_dir: Path) -> Path
     output_dir.mkdir(parents=True, exist_ok=True)
     output_path = output_dir / "phase4_walkforward.json"
 
+    reject_hist: dict[str, int] = {}
+    for r in results:
+        for reason in r.reject_reasons:
+            reject_hist[reason] = int(reject_hist.get(reason, 0)) + 1
+
     payload = {
         "phase": 4,
         "total_validated": len(results),
         "promoted_count": sum(1 for r in results if r.promoted),
-        "robustness_threshold": ROBUSTNESS_THRESHOLD,
+        "rejected_count": sum(1 for r in results if not r.promoted),
+        "gate_thresholds": {
+            "robustness_threshold": ROBUSTNESS_THRESHOLD,
+            "min_test_score": MIN_TEST_SCORE,
+            "min_stress_score": MIN_STRESS_SCORE,
+            "min_trades_per_window": MIN_TRADES_PER_WINDOW,
+            "min_valid_windows_ratio": MIN_VALID_WINDOWS_RATIO,
+            "max_test_score_std": MAX_TEST_SCORE_STD,
+            "max_trade_count_cv": MAX_TRADE_COUNT_CV,
+        },
+        "reject_reason_histogram": reject_hist,
         "results": [asdict(r) for r in results],
     }
 
