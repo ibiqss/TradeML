@@ -608,6 +608,7 @@ class LiveTradingBot:
         pos = self.position_manager.position
 
         # Export metrics for dashboard
+        data_state = self.data_fetcher.get_status() if self.data_fetcher else {}
         self.metrics.export(
             balance=self.balance,
             position=self.metrics.build_position_dict(pos),
@@ -617,7 +618,16 @@ class LiveTradingBot:
             strategy_state=self.signal_engine.get_status()
             if self.signal_engine
             else {},
-            data_state=self.data_fetcher.get_status() if self.data_fetcher else {},
+            data_state=data_state,
+        )
+
+        logger.info(
+            "PARITY HEALTH | raw_ok=%s raw_failures=%s skew_events=%s last_skew_bps=%.2f cvd_blocks=%s",
+            data_state.get("raw_klines_ok"),
+            data_state.get("raw_klines_failures", 0),
+            data_state.get("skew_events", 0),
+            float(data_state.get("last_skew_bps", 0.0) or 0.0),
+            int(self.stats.get("cvd_parity_blocks", 0)),
         )
 
     # =========================================================================
@@ -782,6 +792,11 @@ class LiveTradingBot:
                     return
                 self.stats["signal_checks"] = int(self.stats.get("signal_checks", 0)) + 1
                 setup = ctx.signal_engine.analyze(analysis_df)
+                try:
+                    cvd_blocks = int(getattr(ctx.signal_engine.primary_strategy, "cvd_parity_blocks", 0))
+                    self.stats["cvd_parity_blocks"] = max(int(self.stats.get("cvd_parity_blocks", 0)), cvd_blocks)
+                except Exception:
+                    pass
                 if setup:
                     self.stats["signals_generated"] = int(self.stats.get("signals_generated", 0)) + 1
                     logger.info(

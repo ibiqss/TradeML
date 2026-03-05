@@ -44,6 +44,7 @@ class IndicatorComboStrategy(BaseStrategy):
         self._combo_path = self._resolve_rules_path()
         self._combo_mtime: Optional[float] = None
         self._missing_warned = False
+        self.cvd_parity_blocks = 0
         # Cached regime series — recomputed on each analyze call
         self._regime_series: Optional[pd.Series] = None
 
@@ -177,6 +178,7 @@ class IndicatorComboStrategy(BaseStrategy):
             str(t).lower() for t in combo.get("extra_triggers", [])
         ]
         if "cvd_divergence" in triggers and not self._cvd_data_reliable(df):
+            self.cvd_parity_blocks += 1
             logger.warning(
                 "CVD parity guard: taker_buy_volume quality is insufficient; "
                 "skipping CVD-based signal generation"
