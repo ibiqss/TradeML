@@ -192,6 +192,10 @@ def generate_combos(
             primary = sorted_sigs[0]
             confirmations = tuple(sorted_sigs[1:])
 
+            primary_events = float(signal_events.get(primary, 0))
+            confirm_events = float(np.mean([signal_events.get(s, 0) for s in confirmations])) if confirmations else 0.0
+            heuristic_score = (primary_events * 0.7 + confirm_events * 0.3) / max(1.0, (1.0 + avg_corr * 2.0))
+
             candidates.append({
                 "signal_trigger": primary,
                 "extra_triggers": list(confirmations),
@@ -200,6 +204,7 @@ def generate_combos(
                 "regime_target": "any",  # Phase 3 will optimize
                 "confirm_window": 3,
                 "avg_correlation": round(avg_corr, 4),
+                "heuristic_score": round(float(heuristic_score), 4),
                 # Use defaults for exit params (Phase 3 optimizes these)
                 "hard_stop_loss_atr": 2.5,
                 "tp_atr_mult": 4.0,
@@ -224,8 +229,21 @@ def rank_combos(
     candidates: list[dict],
     df: pd.DataFrame,
     top_n: int = TOP_COMBOS,
+    max_candidates: int = 700,
 ) -> list[ComboCandidate]:
-    """Backtest all candidate combos and rank by score."""
+    """Backtest candidate combos and rank by score.
+
+    Uses heuristic pre-ranking to cap expensive backtests for speed.
+    """
+    if max_candidates and len(candidates) > max_candidates:
+        sorted_candidates = sorted(
+            candidates,
+            key=lambda c: float(c.get("heuristic_score", 0.0)),
+            reverse=True,
+        )
+        candidates = sorted_candidates[: int(max_candidates)]
+        logger.info(f"Phase2 speed cap: evaluating top {len(candidates)} heuristic candidates")
+
     logger.info(f"Backtesting {len(candidates)} combos...")
 
     regime_series = _compute_regime_series(df)
@@ -346,6 +364,7 @@ def main() -> None:
     parser.add_argument("--input", type=str, default=None, help="Phase 1 screening JSON")
     parser.add_argument("--output", type=str, default=None)
     parser.add_argument("--top", type=int, default=TOP_COMBOS, help="Top N combos to keep")
+    parser.add_argument("--max-candidates", type=int, default=700, help="Max heuristic-ranked candidates to fully backtest")
     args = parser.parse_args()
 
     # Load Phase 1 results
@@ -379,7 +398,7 @@ def main() -> None:
     candidates = generate_combos(viable, corr_matrix)
 
     # Phase 2c: Rank combos
-    ranked = rank_combos(candidates, df, top_n=args.top)
+    ranked = rank_combos(candidates, df, top_n=args.top, max_candidates=args.max_candidates)
 
     # Save
     output_dir = Path(args.output) if args.output else ROOT / "analysis" / "pipeline_runs" / "latest"

@@ -52,6 +52,8 @@ def run_pipeline(
     skip_to: int = 1,
     run_dir: Optional[Path] = None,
     holdout_ratio: float = 0.2,
+    max_phase2_candidates: int = 700,
+    resume_auto: bool = False,
 ) -> dict:
     """Run the full strategy discovery pipeline.
 
@@ -118,7 +120,30 @@ def run_pipeline(
         "holdout_ratio": holdout_ratio,
         "dev_bars": len(df_dev),
         "holdout_bars": len(df_holdout),
+        "max_phase2_candidates": int(max_phase2_candidates),
     }
+
+    def _save_run_state(last_completed_phase: int) -> None:
+        state = {
+            "run_id": run_id,
+            "last_completed_phase": int(last_completed_phase),
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }
+        with open(run_dir / "run_state.json", "w", encoding="utf-8") as sf:
+            json.dump(state, sf, indent=2, ensure_ascii=False)
+
+    if resume_auto and skip_to <= 1:
+        phase_files = {
+            4: run_dir / "phase4_walkforward.json",
+            3: run_dir / "phase3_optimized.json",
+            2: run_dir / "phase2_combos.json",
+            1: run_dir / "phase1_screening.json",
+        }
+        for phase in [4, 3, 2, 1]:
+            if phase_files[phase].exists():
+                skip_to = min(phase + 1, 4)
+                logger.info(f"Resume-auto active: detected phase {phase} output, skip_to set to {skip_to}")
+                break
 
     # ===== PHASE 1: SIGNAL SCREENING =====
     if skip_to <= 1:
@@ -136,6 +161,7 @@ def run_pipeline(
             "total_signals": len(summaries),
             "viable": viable_count,
         }
+        _save_run_state(1)
         logger.info(f"Phase 1 done: {viable_count} viable signals")
     else:
         logger.info("Skipping Phase 1 (--skip-to)")
@@ -160,13 +186,20 @@ def run_pipeline(
 
         corr_matrix = compute_signal_correlation(df_dev, viable)
         candidates = generate_combos(viable, corr_matrix)
-        ranked = rank_combos(candidates, df_dev, top_n=top_combos)
+        ranked = rank_combos(
+            candidates,
+            df_dev,
+            top_n=top_combos,
+            max_candidates=max_phase2_candidates,
+        )
         save_combos(ranked, corr_matrix, run_dir)
 
         pipeline_result["phase2"] = {
             "candidates_generated": len(candidates),
+            "candidates_evaluated": min(len(candidates), int(max_phase2_candidates)),
             "top_combos": len(ranked),
         }
+        _save_run_state(2)
         logger.info(f"Phase 2 done: {len(ranked)} combos ranked")
     else:
         logger.info("Skipping Phase 2 (--skip-to)")
@@ -247,6 +280,7 @@ def run_pipeline(
         pipeline_result["phase3"] = {
             "optimized_count": len(optimized_results),
         }
+        _save_run_state(3)
         logger.info(f"Phase 3 done: {len(optimized_results)} combos optimized")
     else:
         logger.info("Skipping Phase 3 (--skip-to)")
@@ -337,6 +371,7 @@ def run_pipeline(
             logger.warning("No strategy passed walk-forward validation!")
             pipeline_result["best_strategy"] = None
 
+        _save_run_state(4)
         logger.info(f"Phase 4 done: {len(promoted)} promoted")
 
     # ===== SUMMARY =====
@@ -368,6 +403,8 @@ def main() -> None:
     parser.add_argument("--skip-to", type=int, default=1, help="Skip to phase N")
     parser.add_argument("--output", type=str, default=None, help="Run output dir")
     parser.add_argument("--holdout-ratio", type=float, default=0.2, help="Final unseen holdout ratio (0.05-0.40)")
+    parser.add_argument("--max-phase2-candidates", type=int, default=700, help="Speed cap for expensive phase2 backtests")
+    parser.add_argument("--resume-auto", action="store_true", help="Auto-detect latest completed phase files and resume")
     args = parser.parse_args()
 
     run_dir = Path(args.output) if args.output else None
@@ -380,6 +417,8 @@ def main() -> None:
         skip_to=args.skip_to,
         run_dir=run_dir,
         holdout_ratio=args.holdout_ratio,
+        max_phase2_candidates=args.max_phase2_candidates,
+        resume_auto=args.resume_auto,
     )
 
 
