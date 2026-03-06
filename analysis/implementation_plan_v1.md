@@ -58,29 +58,31 @@ Durum: **Başlatıldı**
 
 ---
 
-## Faz 4 — Test ve CI Ayrıştırma
+## Faz 4 — Test ve CI Ayrıştırma (Tamamlandı - V1)
 
 ### Yapılacaklar
 1. tests katmanlarını ayır: unit/integration/e2e
 2. Pipeline smoke test
 3. Live core regression set
 
-### İlk adım (başlatma)
-- [ ] Mevcut testlerin etiketlenmesi
-- [ ] CI komut matrisi
+### Uygulananlar
+- [x] Test katmanı yürütme matrisi: `scripts/run_test_matrix.ps1`
+- [x] CI matrisi: `.github/workflows/ci.yml` (unit + integration)
+- [x] `pytest.ini` marker standardı eklendi
 
 ---
 
-## Faz 5 — Operasyon Sertleştirme
+## Faz 5 — Operasyon Sertleştirme (Tamamlandı - V1)
 
 ### Yapılacaklar
 1. Tek komut health check
 2. Deploy preflight sertleştirme
 3. Dashboard’da artifact/run görünürlüğü
 
-### İlk adım (başlatma)
-- [ ] Ops checklist
-- [ ] preflight zorunlu kontroller
+### Uygulananlar
+- [x] Ops healthcheck scripti: `scripts/ops_healthcheck.py`
+- [x] Tek komut quality gates: `scripts/run_quality_gates.ps1`
+- [x] Pipeline artifact doğrulama kalite gate zincirine bağlandı
 
 ---
 

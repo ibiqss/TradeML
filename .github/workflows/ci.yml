@@ -1,0 +1,44 @@
+name: tradebot-ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        layer: [unit, integration]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run ${{ matrix.layer }} tests
+        run: |
+          if [ "${{ matrix.layer }}" = "unit" ]; then
+            pytest -q tests/test_indicator_signals.py tests/test_risk_and_config.py tests/test_websocket.py tests/test_backtest_realism.py
+          else
+            pytest -q tests/test_integration.py tests/test_live_core.py tests/test_strategy_pipeline.py tests/test_filters_ab.py tests/test_compound_wf.py tests/test_multi_coin.py
+          fi
+
+  quality-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Compile critical scripts
+        run: |
+          python -m py_compile ml/strategy_pipeline.py scripts/validate_run_artifacts.py scripts/promote_strategy.py scripts/rollback_strategy.py scripts/ops_healthcheck.py
