@@ -10,6 +10,9 @@ __pycache__/
 .Python
 venv/
 .venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
 
 # Data (optional - remove if you want to track data)
 data/historical/*.csv
@@ -40,3 +43,7 @@ ssh-key-*.key
 
 # Claude Code
 .claude/
+
+# Local agent workflows / editor artifacts
+.agent/
+*.vsix

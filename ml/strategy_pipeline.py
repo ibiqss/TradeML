@@ -20,6 +20,7 @@ import argparse
 import json
 import logging
 import shutil
+import subprocess
 import sys
 from collections import Counter
 from datetime import datetime, timezone
@@ -39,6 +40,20 @@ logging.basicConfig(
 logger = logging.getLogger("StrategyPipeline")
 
 
+def _git_sha() -> str:
+    try:
+        out = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True)
+        return out.strip()
+    except Exception:
+        return "unknown"
+
+
+def _write_json(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, ensure_ascii=False)
+
+
 # ============================================================================
 # PIPELINE
 # ============================================================================
@@ -53,6 +68,8 @@ def run_pipeline(
     run_dir: Optional[Path] = None,
     holdout_ratio: float = 0.2,
     max_phase2_candidates: int = 700,
+    min_primary_events: int = 300,
+    min_confirm_avg_events: int = 120,
     resume_auto: bool = False,
 ) -> dict:
     """Run the full strategy discovery pipeline.
@@ -121,7 +138,44 @@ def run_pipeline(
         "dev_bars": len(df_dev),
         "holdout_bars": len(df_holdout),
         "max_phase2_candidates": int(max_phase2_candidates),
+        "min_primary_events": int(min_primary_events),
+        "min_confirm_avg_events": int(min_confirm_avg_events),
     }
+
+    manifest = {
+        "run_id": run_id,
+        "symbol": symbol,
+        "started_at": datetime.now(timezone.utc).isoformat(),
+        "git_sha": _git_sha(),
+        "params": {
+            "n_trials": int(n_trials),
+            "n_wf_windows": int(n_wf_windows),
+            "top_combos": int(top_combos),
+            "top_optimize": int(top_optimize),
+            "holdout_ratio": float(holdout_ratio),
+            "max_phase2_candidates": int(max_phase2_candidates),
+            "min_primary_events": int(min_primary_events),
+            "min_confirm_avg_events": int(min_confirm_avg_events),
+        },
+        "data": {
+            "source": str(data_path.relative_to(ROOT)).replace("\\", "/"),
+            "start": str(df.index[0]),
+            "end": str(df.index[-1]),
+            "bars": int(len(df)),
+            "dev_bars": int(len(df_dev)),
+            "holdout_bars": int(len(df_holdout)),
+        },
+        "phase_outputs": {},
+    }
+
+    phase_metrics = {
+        "run_id": run_id,
+        "symbol": symbol,
+        "phases": {},
+    }
+
+    _write_json(run_dir / "manifest.json", manifest)
+    _write_json(run_dir / "metrics.json", phase_metrics)
 
     def _save_run_state(last_completed_phase: int) -> None:
         state = {
@@ -161,6 +215,13 @@ def run_pipeline(
             "total_signals": len(summaries),
             "viable": viable_count,
         }
+        manifest["phase_outputs"]["phase1"] = "phase1_screening.json"
+        phase_metrics["phases"]["phase1"] = {
+            "total_signals": int(len(summaries)),
+            "viable": int(viable_count),
+        }
+        _write_json(run_dir / "manifest.json", manifest)
+        _write_json(run_dir / "metrics.json", phase_metrics)
         _save_run_state(1)
         logger.info(f"Phase 1 done: {viable_count} viable signals")
     else:
@@ -185,7 +246,12 @@ def run_pipeline(
         viable = [s for s in summaries if s.viable]
 
         corr_matrix = compute_signal_correlation(df_dev, viable)
-        candidates = generate_combos(viable, corr_matrix)
+        candidates = generate_combos(
+            viable,
+            corr_matrix,
+            min_primary_events=min_primary_events,
+            min_confirm_avg_events=min_confirm_avg_events,
+        )
         ranked = rank_combos(
             candidates,
             df_dev,
@@ -199,6 +265,14 @@ def run_pipeline(
             "candidates_evaluated": min(len(candidates), int(max_phase2_candidates)),
             "top_combos": len(ranked),
         }
+        manifest["phase_outputs"]["phase2"] = "phase2_combos.json"
+        phase_metrics["phases"]["phase2"] = {
+            "candidates_generated": int(len(candidates)),
+            "candidates_evaluated": int(min(len(candidates), int(max_phase2_candidates))),
+            "top_combos": int(len(ranked)),
+        }
+        _write_json(run_dir / "manifest.json", manifest)
+        _write_json(run_dir / "metrics.json", phase_metrics)
         _save_run_state(2)
         logger.info(f"Phase 2 done: {len(ranked)} combos ranked")
     else:
@@ -280,6 +354,12 @@ def run_pipeline(
         pipeline_result["phase3"] = {
             "optimized_count": len(optimized_results),
         }
+        manifest["phase_outputs"]["phase3"] = "phase3_optimized.json"
+        phase_metrics["phases"]["phase3"] = {
+            "optimized_count": int(len(optimized_results)),
+        }
+        _write_json(run_dir / "manifest.json", manifest)
+        _write_json(run_dir / "metrics.json", phase_metrics)
         _save_run_state(3)
         logger.info(f"Phase 3 done: {len(optimized_results)} combos optimized")
     else:
@@ -324,22 +404,36 @@ def run_pipeline(
             if wf_results
             else 0.0
         )
+        gate_thresholds = {
+            "robustness_threshold": ROBUSTNESS_THRESHOLD,
+            "min_test_score": MIN_TEST_SCORE,
+            "min_stress_score": MIN_STRESS_SCORE,
+            "min_trades_per_window": MIN_TRADES_PER_WINDOW,
+            "min_valid_windows_ratio": MIN_VALID_WINDOWS_RATIO,
+            "max_test_score_std": MAX_TEST_SCORE_STD,
+            "max_trade_count_cv": MAX_TRADE_COUNT_CV,
+        }
         pipeline_result["phase4"] = {
             "validated": len(wf_results),
             "promoted": len(promoted),
             "rejected": len(rejected),
             "avg_holdout_test_score": round(avg_holdout_test, 6),
             "top_reject_reasons": dict(reject_hist.most_common(10)),
-            "gate_thresholds": {
-                "robustness_threshold": ROBUSTNESS_THRESHOLD,
-                "min_test_score": MIN_TEST_SCORE,
-                "min_stress_score": MIN_STRESS_SCORE,
-                "min_trades_per_window": MIN_TRADES_PER_WINDOW,
-                "min_valid_windows_ratio": MIN_VALID_WINDOWS_RATIO,
-                "max_test_score_std": MAX_TEST_SCORE_STD,
-                "max_trade_count_cv": MAX_TRADE_COUNT_CV,
-            },
+            "gate_thresholds": gate_thresholds,
         }
+
+        deploy_gate = {
+            "run_id": run_id,
+            "go_candidate": len(promoted) > 0,
+            "promoted_count": len(promoted),
+            "rejected_count": len(rejected),
+            "avg_holdout_test_score": round(avg_holdout_test, 6),
+            "top_reject_reasons": dict(reject_hist.most_common(10)),
+            "gate_thresholds": gate_thresholds,
+            "notes": "GO-CANDIDATE requires parity/risk checks before live activation",
+        }
+        with open(run_dir / "deploy_gate_report.json", "w", encoding="utf-8") as f:
+            json.dump(deploy_gate, f, indent=2, ensure_ascii=False)
 
         # Write best promoted strategy
         if promoted:
@@ -353,6 +447,7 @@ def run_pipeline(
                     "avg_test_score": best.avg_test_score,
                     "robustness_ratio": best.robustness_ratio,
                     "stress_test_score": best.stress_test_score,
+                    "deploy_gate_report": "analysis/pipeline_runs/{}/deploy_gate_report.json".format(run_id),
                 },
             }
 
@@ -371,6 +466,16 @@ def run_pipeline(
             logger.warning("No strategy passed walk-forward validation!")
             pipeline_result["best_strategy"] = None
 
+        manifest["phase_outputs"]["phase4"] = "phase4_walkforward.json"
+        manifest["phase_outputs"]["gate_report"] = "deploy_gate_report.json"
+        phase_metrics["phases"]["phase4"] = {
+            "validated": int(len(wf_results)),
+            "promoted": int(len(promoted)),
+            "rejected": int(len(rejected)),
+            "avg_holdout_test_score": round(avg_holdout_test, 6),
+        }
+        _write_json(run_dir / "manifest.json", manifest)
+        _write_json(run_dir / "metrics.json", phase_metrics)
         _save_run_state(4)
         logger.info(f"Phase 4 done: {len(promoted)} promoted")
 
@@ -379,6 +484,9 @@ def run_pipeline(
     logger.info("PIPELINE COMPLETE")
     logger.info("=" * 70)
     logger.info(json.dumps(pipeline_result, indent=2))
+
+    manifest["finished_at"] = datetime.now(timezone.utc).isoformat()
+    _write_json(run_dir / "manifest.json", manifest)
 
     # Save pipeline summary
     with open(run_dir / "pipeline_summary.json", "w", encoding="utf-8") as f:
@@ -404,6 +512,8 @@ def main() -> None:
     parser.add_argument("--output", type=str, default=None, help="Run output dir")
     parser.add_argument("--holdout-ratio", type=float, default=0.2, help="Final unseen holdout ratio (0.05-0.40)")
     parser.add_argument("--max-phase2-candidates", type=int, default=700, help="Speed cap for expensive phase2 backtests")
+    parser.add_argument("--min-primary-events", type=int, default=300, help="Minimum event count for primary signal in combo generation")
+    parser.add_argument("--min-confirm-avg-events", type=int, default=120, help="Minimum average event count across confirmation signals")
     parser.add_argument("--resume-auto", action="store_true", help="Auto-detect latest completed phase files and resume")
     args = parser.parse_args()
 
@@ -418,6 +528,8 @@ def main() -> None:
         run_dir=run_dir,
         holdout_ratio=args.holdout_ratio,
         max_phase2_candidates=args.max_phase2_candidates,
+        min_primary_events=args.min_primary_events,
+        min_confirm_avg_events=args.min_confirm_avg_events,
         resume_auto=args.resume_auto,
     )
 
