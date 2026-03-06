@@ -3,7 +3,10 @@
 
 from __future__ import annotations
 
+import pytest
 import sys
+
+pytestmark = pytest.mark.unit
 from pathlib import Path
 
 import pandas as pd

@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
 """Tests for DataFetcher WebSocket functionality (no real WS connection)."""
 
+import pytest
 import json
+
+pytestmark = pytest.mark.unit
 import time
 from datetime import datetime, timezone, timedelta
 from pathlib import Path

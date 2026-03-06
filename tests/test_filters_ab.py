@@ -1,6 +1,10 @@
 """Quick A/B test: filters ON vs OFF."""
+import pytest
 import pandas as pd
 import sys
+from pathlib import Path
+
+pytestmark = pytest.mark.integration
 import json
 
 sys.path.insert(0, ".")
@@ -8,7 +12,16 @@ from analysis.optimized_backtest import OptimizedBacktest
 from ml.indicator_signals import compute_combo_signals
 
 # Load strategy
-combo = json.load(open("strategies/active.json"))["combo"]
+ptr_path = Path("strategies/active/active.json")
+if ptr_path.exists():
+    ptr = json.load(open(ptr_path, encoding="utf-8"))
+    target = ptr.get("active_strategy")
+    if target:
+        combo = json.load(open(target, encoding="utf-8"))["combo"]
+    else:
+        combo = json.load(open("strategies/active.json", encoding="utf-8"))["combo"]
+else:
+    combo = json.load(open("strategies/active.json", encoding="utf-8"))["combo"]
 df = pd.read_csv("data/historical/SOLUSDT_15m.csv", parse_dates=["timestamp"])
 df.set_index("timestamp", inplace=True)
 df = df.sort_index()

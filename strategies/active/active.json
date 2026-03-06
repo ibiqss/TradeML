@@ -1,0 +1,6 @@
+{
+  "active_strategy": "strategies/approved/strategy_migrated_20260306T122505Z.json",
+  "promoted_at": "2026-03-06T12:25:05.936228+00:00",
+  "source_candidate": "C:\\Users\\ibiş\\Desktop\\TradeBOTU\\strategies\\active.json",
+  "migration": "legacy_active_json_to_pointer_v1"
+}

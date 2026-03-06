@@ -1,6 +1,10 @@
-"""Multi-coin backtest — SOL vs BTC vs ETH with the same optimized strategy."""
+"""Multi-coin backtest - SOL vs BTC vs ETH with the same optimized strategy."""
+import pytest
 import json
 import sys
+from pathlib import Path
+
+pytestmark = pytest.mark.integration
 sys.path.insert(0, ".")
 
 import pandas as pd
@@ -47,7 +51,16 @@ def run_bt(df, combo, label):
     return bt.run(df)
 
 
-combo = json.load(open("strategies/active.json"))["combo"]
+ptr_path = Path("strategies/active/active.json")
+if ptr_path.exists():
+    ptr = json.load(open(ptr_path, encoding="utf-8"))
+    target = ptr.get("active_strategy")
+    if target:
+        combo = json.load(open(target, encoding="utf-8"))["combo"]
+    else:
+        combo = json.load(open("strategies/active.json", encoding="utf-8"))["combo"]
+else:
+    combo = json.load(open("strategies/active.json", encoding="utf-8"))["combo"]
 
 coins = {
     "SOL": "data/historical/SOLUSDT_15m.csv",
@@ -56,7 +69,7 @@ coins = {
 }
 
 print("=" * 80)
-print(f"{'MULTI-COIN BACKTEST — SOL-optimized strategy on all coins':^80}")
+print(f"{'MULTI-COIN BACKTEST - SOL-optimized strategy on all coins':^80}")
 print("=" * 80)
 print(f"{'Coin':>6} | {'Trades':>7} | {'WR':>6} | {'PnL':>10} | {'Sharpe':>7} | {'DD':>6} | {'PF':>6} | {'$10K →':>12}")
 print("-" * 80)
@@ -74,6 +87,6 @@ for coin, path in coins.items():
             f"${r['final_capital']:>10,.0f}"
         )
     else:
-        print(f"{coin:>6} | ERROR — backtest returned None")
+        print(f"{coin:>6} | ERROR - backtest returned None")
 
 print("=" * 80)

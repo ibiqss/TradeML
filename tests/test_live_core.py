@@ -6,6 +6,8 @@ Tests: RiskEngine, DataFetcher (mock), Telegram, OrderExecutor, Position immutab
 """
 
 import pytest
+
+pytestmark = pytest.mark.integration
 import asyncio
 from unittest.mock import MagicMock, patch, AsyncMock
 from datetime import datetime, timedelta

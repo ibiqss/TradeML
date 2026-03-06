@@ -1,8 +1,11 @@
 # -*- coding: utf-8 -*-
 """Tests for strategy routing and shadow-mode behavior."""
 
+import pytest
 import json
 import os
+
+pytestmark = pytest.mark.integration
 import time
 from pathlib import Path
 from unittest.mock import MagicMock

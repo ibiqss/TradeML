@@ -86,16 +86,29 @@ def check_config():
 
 
 def check_strategy():
-    """Validate strategy_active.json."""
+    """Validate strategy pointer and resolved active strategy."""
     print("\n🔍 Strategy Validation")
-    path = os.path.expanduser("~/strategies/active.json")
+    ptr_path = os.path.expanduser("~/strategies/active/active.json")
 
-    if not os.path.exists(path):
-        fail("strategy_active.json not found", path)
+    if not os.path.exists(ptr_path):
+        fail("active pointer not found", ptr_path)
         return
 
     try:
-        with open(path) as f:
+        with open(ptr_path) as f:
+            ptr = json.load(f)
+
+        rel = str(ptr.get("active_strategy", "")).strip()
+        if not rel:
+            fail("active pointer missing active_strategy", ptr_path)
+            return
+
+        target = os.path.expanduser("~/" + rel)
+        if not os.path.exists(target):
+            fail("active strategy target not found", target)
+            return
+
+        with open(target) as f:
             data = json.load(f)
 
         combo = data.get("combo", {})
@@ -109,7 +122,7 @@ def check_strategy():
             fail("Combo missing required keys", f"SL={sl} TP={tp} Trail={trail}")
 
     except Exception as e:
-        fail("strategy_active.json parse error", str(e))
+        fail("active strategy parse error", str(e))
 
 
 def check_no_pycache():

@@ -12,6 +12,8 @@ Tests full trade cycles with mock exchange:
 
 import pytest
 import asyncio
+
+pytestmark = pytest.mark.integration
 import json
 from unittest.mock import MagicMock, AsyncMock, patch
 from datetime import datetime, timedelta

@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Backtest engine realism tests — signal-agnostic."""
+"""Backtest engine realism tests - signal-agnostic."""
 
+import pytest
 import sys
+
+pytestmark = pytest.mark.unit
 from pathlib import Path
 
 import numpy as np
@@ -221,7 +224,7 @@ def test_entry_with_zero_latency_exits_next_bar():
 
     bt.run(df)
 
-    # Trade should still happen — just exits on next bar, not same bar
+    # Trade should still happen - just exits on next bar, not same bar
     assert len(bt.trades) >= 1
     assert bt.trades[-1]["reason"] in {"SL", "TS", "BE", "EOD", "MAX_TIME"}
 

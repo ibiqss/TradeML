@@ -1,3 +1,7 @@
+param(
+  [switch]$StrictArtifacts
+)
+
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 
@@ -15,7 +19,11 @@ $runRoot = 'analysis/pipeline_runs'
 if (Test-Path $runRoot) {
   $latest = Get-ChildItem $runRoot -Directory | Sort-Object LastWriteTime -Descending | Select-Object -First 1
   if ($latest) {
-    python scripts/validate_run_artifacts.py $latest.FullName
+    if ($StrictArtifacts) {
+      python scripts/validate_run_artifacts.py $latest.FullName --strict
+    } else {
+      python scripts/validate_run_artifacts.py $latest.FullName
+    }
   } else {
     Write-Host '[WARN] no run dir found'
   }

@@ -28,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DEPLOY_DIR = ROOT / "deploy"
 LIVE_DIR = ROOT / "live_trading"
-STRATEGY = ROOT / "strategies" / "active.json"
+STRATEGY_PTR = ROOT / "strategies" / "active" / "active.json"
 
 SSH_KEY = r"C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key"
 ORACLE = "opc@193.122.51.92"
@@ -135,11 +135,34 @@ def step_upload_code() -> None:
 
 
 def step_upload_strategy() -> None:
-    """Upload strategy_active.json."""
-    _print_step(5, 9, "Uploading strategy_active.json...")
-    _ssh("mkdir -p ~/strategies")
-    _scp(str(STRATEGY), "~/strategies/active.json")
-    print(f"  {GREEN}✅ Strategy uploaded{RESET}")
+    """Upload strategy pointer + approved strategy file."""
+    _print_step(5, 9, "Uploading strategy pointer...")
+
+    if not STRATEGY_PTR.exists():
+        print(f"  {RED}❌ strategy pointer not found: {STRATEGY_PTR}{RESET}")
+        sys.exit(1)
+
+    with open(STRATEGY_PTR, "r", encoding="utf-8") as f:
+        ptr = json.load(f)
+    rel = str(ptr.get("active_strategy", "")).strip()
+    if not rel:
+        print(f"  {RED}❌ active_strategy missing in pointer{RESET}")
+        sys.exit(1)
+
+    target = ROOT / rel
+    if not target.exists():
+        print(f"  {RED}❌ active strategy target missing: {target}{RESET}")
+        sys.exit(1)
+
+    _ssh("mkdir -p ~/strategies/active ~/strategies/approved")
+    _scp(str(STRATEGY_PTR), "~/strategies/active/active.json")
+
+    remote_target = "~/" + rel.replace('\\', '/')
+    remote_dir = remote_target.rsplit('/', 1)[0]
+    _ssh(f"mkdir -p {remote_dir}")
+    _scp(str(target), remote_target)
+
+    print(f"  {GREEN}✅ Strategy pointer + target uploaded{RESET}")
 
 
 def step_verify_remote() -> None:

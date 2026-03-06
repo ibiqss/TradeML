@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
 """Tests for risk_engine drawdown protections and config loading."""
 
+import pytest
 import json
+
+pytestmark = pytest.mark.unit
 import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock

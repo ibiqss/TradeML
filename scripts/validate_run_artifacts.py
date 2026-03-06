@@ -19,8 +19,8 @@ RECOMMENDED = [
 ]
 
 
-def validate_run(run_dir: Path) -> int:
-    print(f"[INFO] validating run: {run_dir}")
+def validate_run(run_dir: Path, strict: bool = False) -> int:
+    print(f"[INFO] validating run: {run_dir} | strict={strict}")
     if not run_dir.exists() or not run_dir.is_dir():
         print("[ERR] run dir not found")
         return 2
@@ -40,6 +40,11 @@ def validate_run(run_dir: Path) -> int:
 
     print("[OK] required files present")
     if missing_recommended:
+        if strict:
+            print("[ERR] strict mode: missing recommended files:")
+            for f in missing_recommended:
+                print(f"  - {f}")
+            return 1
         print("[WARN] missing recommended files:")
         for f in missing_recommended:
             print(f"  - {f}")
@@ -52,9 +57,10 @@ def validate_run(run_dir: Path) -> int:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Validate pipeline run artifact completeness")
     parser.add_argument("run_dir", type=str, help="Path to analysis/pipeline_runs/<run_id>")
+    parser.add_argument("--strict", action="store_true", help="Fail when recommended files are missing")
     args = parser.parse_args()
 
-    code = validate_run(Path(args.run_dir))
+    code = validate_run(Path(args.run_dir), strict=args.strict)
     raise SystemExit(code)
 
 

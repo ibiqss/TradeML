@@ -134,7 +134,7 @@ class BotConfig:
 
     # Strategy routing
     strategy_mode: str = "indicator_combo"  # GA-discovered combo strategy
-    strategy_rules_path: str = "strategies/active.json"
+    strategy_rules_path: str = "strategies/active/active.json"
     strategy_require_active: bool = True
 
     # ML rollout controls
@@ -160,6 +160,9 @@ class BotConfig:
     max_symbol_exposure_pct: float = 0.95
     max_long_exposure_pct: float = 0.95
     max_short_exposure_pct: float = 0.95
+    enable_correlation_throttle: bool = True
+    max_positions_per_correlation_group: int = 1
+    correlation_groups: list = None  # e.g. [["SOLUSDT", "ETHUSDT"]]
 
     @classmethod
     def from_project_config(
@@ -321,6 +324,19 @@ class BotConfig:
                 cfg.max_long_exposure_pct = float(exposure_cfg["max_long_exposure"])
             if "max_short_exposure" in exposure_cfg:
                 cfg.max_short_exposure_pct = float(exposure_cfg["max_short_exposure"])
+            if "enable_correlation_throttle" in exposure_cfg:
+                cfg.enable_correlation_throttle = bool(exposure_cfg["enable_correlation_throttle"])
+            if "max_positions_per_correlation_group" in exposure_cfg:
+                cfg.max_positions_per_correlation_group = int(exposure_cfg["max_positions_per_correlation_group"])
+            if "correlation_groups" in exposure_cfg:
+                raw_groups = exposure_cfg["correlation_groups"]
+                if isinstance(raw_groups, list):
+                    norm_groups = []
+                    for g in raw_groups:
+                        if isinstance(g, list) and len(g) >= 2:
+                            norm_groups.append([str(x).replace("/", "").upper() for x in g])
+                    if norm_groups:
+                        cfg.correlation_groups = norm_groups
 
         binance_cfg = (
             exchanges.get("binance", {}) if isinstance(exchanges, dict) else {}
@@ -355,6 +371,7 @@ class BotConfig:
         cfg.max_short_exposure_pct = max(
             0.1, min(float(cfg.max_short_exposure_pct), 1.5)
         )
+        cfg.max_positions_per_correlation_group = max(1, int(cfg.max_positions_per_correlation_group))
         cfg.discovery_interval_minutes = max(5, int(cfg.discovery_interval_minutes))
         cfg.discovery_initial_delay_seconds = max(
             0, int(cfg.discovery_initial_delay_seconds)

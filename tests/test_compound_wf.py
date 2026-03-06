@@ -1,6 +1,10 @@
 """Compound backtest + walk-forward analysis for active strategy."""
+import pytest
 import json
 import sys
+from pathlib import Path
+
+pytestmark = pytest.mark.integration
 sys.path.insert(0, ".")
 
 import pandas as pd
@@ -51,7 +55,16 @@ def run_backtest(df, combo, fixed_size=True):
 
 
 # Load
-combo = json.load(open("strategies/active.json"))["combo"]
+ptr_path = Path("strategies/active/active.json")
+if ptr_path.exists():
+    ptr = json.load(open(ptr_path, encoding="utf-8"))
+    target = ptr.get("active_strategy")
+    if target:
+        combo = json.load(open(target, encoding="utf-8"))["combo"]
+    else:
+        combo = json.load(open("strategies/active.json", encoding="utf-8"))["combo"]
+else:
+    combo = json.load(open("strategies/active.json", encoding="utf-8"))["combo"]
 df = pd.read_csv("data/historical/SOLUSDT_15m.csv", parse_dates=["timestamp"])
 df.set_index("timestamp", inplace=True)
 df = df.sort_index()

@@ -15,6 +15,6 @@ data:
 
 strategy:
   mode: "indicator_combo"
-  strategy_rules_path: "strategies/active.json"
+  strategy_rules_path: "strategies/active/active.json"
   strategy_require_active: true
   ml_shadow_mode: false  # ml_rules module removed — never enable
