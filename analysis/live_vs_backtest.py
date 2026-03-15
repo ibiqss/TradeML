@@ -29,6 +29,7 @@ if str(ROOT) not in sys.path:
 
 from analysis.optimized_backtest import OptimizedBacktest  # noqa: E402
 from ml.indicator_signals import compute_combo_signals  # noqa: E402
+from strategy.active_strategy import active_pointer_path, load_strategy_payload  # noqa: E402
 
 logging.basicConfig(
     level=logging.INFO,
@@ -36,12 +37,13 @@ logging.basicConfig(
 )
 logger = logging.getLogger("LiveVsBacktest")
 
-STRATEGY_PATH = ROOT / "strategies" / "active.json"
+STRATEGY_PATH = active_pointer_path(ROOT)
 
 
 # ============================================================================
 # DATA FETCHER
 # ============================================================================
+
 
 def fetch_recent_ohlcv(
     symbol: str,
@@ -66,7 +68,9 @@ def fetch_recent_ohlcv(
 
     while cursor < until_ms:
         try:
-            candles = exchange.fetch_ohlcv(pair, timeframe=timeframe, since=cursor, limit=1000)
+            candles = exchange.fetch_ohlcv(
+                pair, timeframe=timeframe, since=cursor, limit=1000
+            )
         except Exception as e:
             logger.warning(f"Fetch error: {e}, retrying...")
             time.sleep(2)
@@ -96,11 +100,13 @@ def fetch_recent_ohlcv(
 # BACKTEST RUNNER (returns full trade list)
 # ============================================================================
 
+
 def run_backtest_detailed(df: pd.DataFrame, combo: dict, leverage: int = 10) -> dict:
     """Run backtest and return result with full trade details."""
     signals = compute_combo_signals(df, combo, regime_series=None)
     signals_dict = {
-        ts: sig for ts, sig in signals.items()
+        ts: sig
+        for ts, sig in signals.items()
         if isinstance(sig, str) and sig in ("LONG", "SHORT")
     }
     logger.info(
@@ -162,6 +168,7 @@ def run_backtest_detailed(df: pd.DataFrame, combo: dict, leverage: int = 10) -> 
 # PRINT TRADE TABLE
 # ============================================================================
 
+
 def print_trade_table(result: dict, title: str) -> None:
     """Print trade-by-trade details."""
     trades_df = result.get("trades")
@@ -180,8 +187,10 @@ def print_trade_table(result: dict, title: str) -> None:
     print(f"\n{'=' * 105}")
     print(f"  {title}")
     print(f"{'=' * 105}")
-    print(f"  {'#':<4} {'Entry Time (UTC)':<20} {'Exit Time (UTC)':<20} {'Side':<6} "
-          f"{'Entry':>8} {'Exit':>8} {'PnL%':>7} {'Reason':<12}")
+    print(
+        f"  {'#':<4} {'Entry Time (UTC)':<20} {'Exit Time (UTC)':<20} {'Side':<6} "
+        f"{'Entry':>8} {'Exit':>8} {'PnL%':>7} {'Reason':<12}"
+    )
     print(f"  {'-' * 101}")
 
     total_pnl = 0.0
@@ -195,14 +204,18 @@ def print_trade_table(result: dict, title: str) -> None:
         reason = t["reason"]
         total_pnl += pnl_pct
         flag = "🟢" if pnl_pct > 0 else "🔴"
-        print(f"  {i:<4} {entry_time:<20} {exit_time:<20} {side:<6} "
-              f"{entry_px:>8.3f} {exit_px:>8.3f} {pnl_pct:>+6.2f}% {reason:<12} {flag}")
+        print(
+            f"  {i:<4} {entry_time:<20} {exit_time:<20} {side:<6} "
+            f"{entry_px:>8.3f} {exit_px:>8.3f} {pnl_pct:>+6.2f}% {reason:<12} {flag}"
+        )
 
     print(f"  {'-' * 101}")
-    print(f"  Toplam: {len(core)} trade | Net PnL: {total_pnl:+.2f}% | "
-          f"Sharpe: {result.get('sharpe_ratio', 0):.2f} | "
-          f"WR: {result.get('win_rate', 0):.1f}% | "
-          f"Max DD: {result.get('max_drawdown', 0):.2f}%")
+    print(
+        f"  Toplam: {len(core)} trade | Net PnL: {total_pnl:+.2f}% | "
+        f"Sharpe: {result.get('sharpe_ratio', 0):.2f} | "
+        f"WR: {result.get('win_rate', 0):.1f}% | "
+        f"Max DD: {result.get('max_drawdown', 0):.2f}%"
+    )
     print(f"{'=' * 105}")
 
 
@@ -210,44 +223,65 @@ def print_trade_table(result: dict, title: str) -> None:
 # CLI
 # ============================================================================
 
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Live vs Backtest comparison")
     parser.add_argument("--symbol", type=str, default="SOL")
     parser.add_argument("--days", type=int, default=2, help="Last N days (default: 2)")
-    parser.add_argument("--from", dest="from_dt", type=str, default=None,
-                        help="Start datetime: '2026-02-26 00:00'")
-    parser.add_argument("--to", dest="to_dt", type=str, default=None,
-                        help="End datetime: '2026-02-27 23:59'")
-    parser.add_argument("--strategy", type=str, default=str(STRATEGY_PATH),
-                        help="Strategy JSON path (default: strategy_active.json)")
+    parser.add_argument(
+        "--from",
+        dest="from_dt",
+        type=str,
+        default=None,
+        help="Start datetime: '2026-02-26 00:00'",
+    )
+    parser.add_argument(
+        "--to",
+        dest="to_dt",
+        type=str,
+        default=None,
+        help="End datetime: '2026-02-27 23:59'",
+    )
+    parser.add_argument(
+        "--strategy",
+        type=str,
+        default=str(STRATEGY_PATH),
+        help="Strategy JSON path (default: strategy_active.json)",
+    )
     parser.add_argument("--leverage", type=int, default=10)
     args = parser.parse_args()
 
     # Load strategy
     strategy_path = Path(args.strategy)
-    with open(strategy_path, "r", encoding="utf-8") as f:
-        data = json.load(f)
+    data, resolved_strategy_path, _pointer_path = load_strategy_payload(
+        strategy_path, ROOT
+    )
     combo = data.get("combo")
     if combo is None:
         raise ValueError(f"No 'combo' in {strategy_path}")
     trigger = combo.get("signal_trigger", "?")
     extra = combo.get("extra_triggers", [])
     label = f"{trigger}+{'+'.join(str(t) for t in extra)}" if extra else trigger
-    logger.info(f"Strategy: {label} | Source: {strategy_path.name}")
+    logger.info(f"Strategy: {label} | Source: {resolved_strategy_path.name}")
 
     # Time range
     now = datetime.now(timezone.utc)
     if args.from_dt:
-        start_dt = datetime.strptime(args.from_dt, "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc)
+        start_dt = datetime.strptime(args.from_dt, "%Y-%m-%d %H:%M").replace(
+            tzinfo=timezone.utc
+        )
         end_dt = (
             datetime.strptime(args.to_dt, "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc)
-            if args.to_dt else now
+            if args.to_dt
+            else now
         )
     else:
         end_dt = now.replace(minute=0, second=0, microsecond=0)
         start_dt = end_dt - timedelta(days=args.days)
 
-    logger.info(f"Period: {start_dt.strftime('%Y-%m-%d %H:%M')} → {end_dt.strftime('%Y-%m-%d %H:%M')} UTC")
+    logger.info(
+        f"Period: {start_dt.strftime('%Y-%m-%d %H:%M')} → {end_dt.strftime('%Y-%m-%d %H:%M')} UTC"
+    )
 
     # Fetch data
     df = fetch_recent_ohlcv(args.symbol, start_dt, end_dt)
@@ -261,7 +295,9 @@ def main() -> None:
         sys.exit(1)
 
     # Print trade table
-    print_trade_table(result, f"BACKTEST TRADES — {args.symbol} ({start_dt.date()} → {end_dt.date()})")
+    print_trade_table(
+        result, f"BACKTEST TRADES — {args.symbol} ({start_dt.date()} → {end_dt.date()})"
+    )
 
     print("\n💡 Şimdi live bot trade loglarını yapıştır, karşılaştıralım.")
     print("   (Oracle'dan: cat ~/logs/trades.json veya Telegram geçmişi)")

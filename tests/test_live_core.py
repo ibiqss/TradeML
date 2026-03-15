@@ -159,6 +159,9 @@ class TestDataFetcher:
         return DataFetcher(exchange, config)
 
     def test_fetch_candles_success(self, fetcher):
+        fetcher.exchange.fapiPublicGetKlines = AsyncMock(
+            side_effect=Exception("raw unavailable")
+        )
         fetcher.exchange.fetch_ohlcv.return_value = [
             [1000000, 100.0, 105.0, 95.0, 102.0, 500.0],
             [1001000, 102.0, 108.0, 100.0, 106.0, 600.0],
@@ -170,6 +173,9 @@ class TestDataFetcher:
 
     def test_fetch_candles_creates_new_df(self, fetcher):
         """Verify no inplace mutation — each call returns a fresh df."""
+        fetcher.exchange.fapiPublicGetKlines = AsyncMock(
+            side_effect=Exception("raw unavailable")
+        )
         fetcher.exchange.fetch_ohlcv.return_value = [
             [1000000, 100.0, 105.0, 95.0, 102.0, 500.0],
         ]
@@ -181,6 +187,9 @@ class TestDataFetcher:
     def test_fetch_candles_retries_on_network_error(self, mock_sleep, fetcher):
         import ccxt.pro as ccxt
 
+        fetcher.exchange.fapiPublicGetKlines = AsyncMock(
+            side_effect=Exception("raw unavailable")
+        )
         fetcher.exchange.fetch_ohlcv.side_effect = [
             ccxt.NetworkError("timeout"),
             [[1000000, 100.0, 105.0, 95.0, 102.0, 500.0]],
@@ -194,10 +203,58 @@ class TestDataFetcher:
     def test_fetch_candles_raises_after_max_retries(self, mock_sleep, fetcher):
         import ccxt.pro as ccxt
 
+        fetcher.exchange.fapiPublicGetKlines = AsyncMock(
+            side_effect=Exception("raw unavailable")
+        )
         fetcher.exchange.fetch_ohlcv.side_effect = ccxt.NetworkError("timeout")
         with pytest.raises(ccxt.NetworkError):
             asyncio.run(fetcher.fetch_candles(limit=1))
         assert fetcher.exchange.fetch_ohlcv.call_count == 3  # MAX_RETRIES
+
+    def test_fetch_candles_uses_raw_klines_with_normalized_symbol(self, fetcher):
+        fetcher.config.symbol = "SOL/USDT:USDT"
+        fetcher.exchange.fapiPublicGetKlines = AsyncMock(
+            return_value=[
+                [
+                    1000000,
+                    "100.0",
+                    "105.0",
+                    "95.0",
+                    "102.0",
+                    "500.0",
+                    0,
+                    0,
+                    0,
+                    "320.0",
+                    0,
+                    0,
+                ],
+                [
+                    1001000,
+                    "102.0",
+                    "108.0",
+                    "100.0",
+                    "106.0",
+                    "600.0",
+                    0,
+                    0,
+                    0,
+                    "410.0",
+                    0,
+                    0,
+                ],
+            ]
+        )
+        fetcher.exchange.fetch_ohlcv = AsyncMock()
+
+        df = asyncio.run(fetcher.fetch_candles(limit=2))
+
+        assert len(df) == 2
+        assert "taker_buy_volume" in df.columns
+        assert df["taker_buy_volume"].iloc[-1] == 410.0
+        params = fetcher.exchange.fapiPublicGetKlines.call_args.args[0]
+        assert params["symbol"] == "SOLUSDT"
+        assert fetcher.exchange.fetch_ohlcv.call_count == 0
 
     def test_get_last_price_empty(self, fetcher):
         assert fetcher.get_last_price() == 0.0
@@ -236,6 +293,33 @@ class TestDataFetcher:
         assert (
             fetcher._build_ws_url() == "wss://fstream.binance.com/ws/solusdt@kline_15m"
         )
+
+    def test_bot_exposure_snapshot_normalizes_linear_symbol_suffix(self):
+        from live_trading.core.bot import LiveTradingBot
+        from live_trading.core.config import BotConfig
+
+        bot = LiveTradingBot(
+            api_key="", api_secret="", config=BotConfig(symbol="SOL/USDT:USDT")
+        )
+        snapshot = bot._build_exposure_snapshot(
+            [
+                {
+                    "symbol": "SOL/USDT:USDT",
+                    "side": "long",
+                    "contracts": 2,
+                    "markPrice": 100.0,
+                },
+                {
+                    "symbol": "SOLUSDT",
+                    "side": "short",
+                    "contracts": 1,
+                    "markPrice": 105.0,
+                },
+            ]
+        )
+
+        assert snapshot["SOLUSDT"]["long"] == 200.0
+        assert snapshot["SOLUSDT"]["short"] == 105.0
 
     def test_data_fetcher_status_contains_health_fields(self, fetcher):
         status = fetcher.get_status()
@@ -387,6 +471,47 @@ class TestOrderExecutor:
         id1 = asyncio.run(executor.place_sl_order("sell", 1.0, 95.0))
         id2 = asyncio.run(executor.place_sl_order("sell", 1.0, 95.0))
         assert id1 != id2
+
+    def test_verified_fill_promotes_average_price(self):
+        from live_trading.core.order_executor import OrderExecutor
+        from live_trading.core.config import BotConfig
+
+        exchange = MagicMock()
+        exchange.create_market_order = AsyncMock(
+            return_value={"id": "M1", "average": 0.0, "status": "closed"}
+        )
+        exchange.fetch_order = AsyncMock(
+            return_value={"id": "M1", "average": 101.25, "status": "closed"}
+        )
+        executor = OrderExecutor(exchange, BotConfig(dry_run=False))
+
+        order = asyncio.run(
+            executor.place_market_order("buy", 1.0, expected_price=100.0)
+        )
+
+        assert order is not None
+        assert order["average"] == pytest.approx(101.25)
+        assert order["verified_price"] == pytest.approx(101.25)
+
+    def test_close_position_market_sets_reduce_only(self):
+        from live_trading.core.order_executor import OrderExecutor
+        from live_trading.core.config import BotConfig
+
+        exchange = MagicMock()
+        exchange.create_market_order = AsyncMock(
+            return_value={"id": "M2", "average": 100.0, "status": "closed"}
+        )
+        executor = OrderExecutor(exchange, BotConfig(dry_run=False))
+
+        order = asyncio.run(
+            executor.close_position_market("sell", 0.5, expected_price=100.0)
+        )
+
+        assert order is not None
+        assert (
+            exchange.create_market_order.call_args.kwargs["params"]["reduceOnly"]
+            is True
+        )
 
 
 # =========================================================================

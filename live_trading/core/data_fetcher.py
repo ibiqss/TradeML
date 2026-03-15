@@ -22,6 +22,7 @@ except Exception:  # pragma: no cover - optional runtime dependency
     websockets = None
 
 from .config import BotConfig, logger
+from .symbols import normalize_binance_symbol, normalize_stream_symbol
 
 
 class DataFetcher:
@@ -216,6 +217,14 @@ class DataFetcher:
             return None
         return df
 
+    def get_candle_df(
+        self,
+        min_bars: int = 1,
+        closed_only: bool = True,
+    ) -> Optional[pd.DataFrame]:
+        """Backward-compatible alias for stable closed-candle access."""
+        return self.get_analysis_candles(min_bars=min_bars, closed_only=closed_only)
+
     async def fetch_candles(
         self, limit: int = 200, since: Optional[int] = None
     ) -> pd.DataFrame:
@@ -226,10 +235,8 @@ class DataFetcher:
         """
         last_error: Optional[BaseException] = None
 
-        # Binance symbol normalization: SOL/USDT or SOL/USDT:USDT → SOLUSDT
-        base = str(self.config.symbol).split("/")[0].split(":")[0].strip().upper()
-        quote = "USDT"
-        binance_symbol = f"{base}{quote}"
+        # Binance symbol normalization: SOL/USDT or SOL/USDT:USDT -> SOLUSDT
+        binance_symbol = normalize_binance_symbol(self.config.symbol)
 
         for attempt in range(self.MAX_RETRIES):
             try:
@@ -307,7 +314,7 @@ class DataFetcher:
         return age <= max_age_seconds
 
     def _build_stream_name(self) -> str:
-        symbol = self.config.symbol.replace("/", "").lower()
+        symbol = normalize_stream_symbol(self.config.symbol)
         tf = self.config.timeframe.lower()
         return f"{symbol}@kline_{tf}"
 

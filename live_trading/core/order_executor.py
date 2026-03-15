@@ -4,9 +4,13 @@ Order executor: market, SL, TP orders with Binance + dry-run support.
 Includes fill verification and slippage logging.
 All methods are async for native ccxt.pro integration.
 """
+
 from __future__ import annotations
 
 import asyncio
+import json
+from pathlib import Path
+from datetime import datetime, timezone
 from typing import Optional
 
 from .config import BotConfig, logger
@@ -38,14 +42,33 @@ class OrderExecutor:
         "Account has insufficient balance",
     )
 
+    SLIPPAGE_FILE = (
+        Path(__file__).parent.parent.parent / "logs" / "runtime" / "slippage_stats.json"
+    )
+
     def __init__(self, exchange, config: BotConfig):
         self.exchange = exchange
         self.config = config
         self._dry_run_counter = 0
 
+    @staticmethod
+    def get_fill_price(order: Optional[dict], fallback: float = 0.0) -> float:
+        """Return canonical fill price from verified/live order payload."""
+        if not isinstance(order, dict):
+            return float(fallback)
+        for key in ("average", "verified_price", "price"):
+            try:
+                val = float(order.get(key, 0) or 0)
+            except Exception:
+                val = 0.0
+            if val > 0:
+                return val
+        return float(fallback)
+
     def _next_dry_id(self) -> str:
         """Generate unique dry-run order ID."""
         import time as _time
+
         self._dry_run_counter += 1
         return f"DRY_{int(_time.time())}_{self._dry_run_counter}"
 
@@ -59,7 +82,11 @@ class OrderExecutor:
         return True
 
     async def place_market_order(
-        self, side: str, size: float, expected_price: float = 0.0
+        self,
+        side: str,
+        size: float,
+        expected_price: float = 0.0,
+        reduce_only: bool = False,
     ) -> Optional[dict]:
         """Place market order with retry + fill verification.
 
@@ -87,6 +114,7 @@ class OrderExecutor:
                 "status": "closed",
                 "dry_run": True,
                 "slippage_pct": 0.0,
+                "reduce_only": bool(reduce_only),
             }
 
         last_error: Optional[Exception] = None
@@ -96,15 +124,21 @@ class OrderExecutor:
                     f"Market {side.upper()} attempt {attempt + 1}/{self.MARKET_ORDER_RETRIES} "
                     f"| Size: {size}"
                 )
-                order = await self.exchange.create_market_order(
-                    symbol=self.config.symbol,
-                    side=side,
-                    amount=size,
-                )
+                kwargs = {
+                    "symbol": self.config.symbol,
+                    "side": side,
+                    "amount": size,
+                }
+                if reduce_only:
+                    kwargs["params"] = {"reduceOnly": True}
+                order = await self.exchange.create_market_order(**kwargs)
 
                 # Verify fill price
                 fill_price = await self._verify_fill(order, expected_price)
                 order["verified_price"] = fill_price
+                if fill_price > 0:
+                    order["average"] = fill_price
+                order["reduce_only"] = bool(reduce_only)
 
                 logger.info(f"Market order filled: {order['id']}")
                 return order
@@ -128,6 +162,53 @@ class OrderExecutor:
         )
         logger.error(f"Side={side}, Size={size}, Symbol={self.config.symbol}")
         return None
+
+    async def close_position_market(
+        self, side: str, size: float, expected_price: float = 0.0
+    ) -> Optional[dict]:
+        """Close position with reduce-only market order."""
+        return await self.place_market_order(
+            side=side,
+            size=size,
+            expected_price=expected_price,
+            reduce_only=True,
+        )
+
+    def _record_slippage(self, slippage_pct: float) -> None:
+        """Persist realized slippage stats for backtest feedback loop."""
+        try:
+            self.SLIPPAGE_FILE.parent.mkdir(parents=True, exist_ok=True)
+            payload = {
+                "symbol": self.config.symbol,
+                "samples": 0,
+                "sum_pct": 0.0,
+                "avg_pct": 0.0,
+                "max_pct": 0.0,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            }
+            if self.SLIPPAGE_FILE.exists():
+                with open(self.SLIPPAGE_FILE, "r", encoding="utf-8") as f:
+                    prev = json.load(f) or {}
+                if isinstance(prev, dict):
+                    payload.update(prev)
+
+            payload["samples"] = int(payload.get("samples", 0)) + 1
+            payload["sum_pct"] = float(payload.get("sum_pct", 0.0)) + float(
+                slippage_pct
+            )
+            payload["avg_pct"] = float(payload["sum_pct"]) / max(
+                int(payload["samples"]), 1
+            )
+            payload["max_pct"] = max(
+                float(payload.get("max_pct", 0.0)), float(slippage_pct)
+            )
+            payload["symbol"] = self.config.symbol
+            payload["updated_at"] = datetime.now(timezone.utc).isoformat()
+
+            with open(self.SLIPPAGE_FILE, "w", encoding="utf-8") as f:
+                json.dump(payload, f, indent=2, ensure_ascii=False)
+        except Exception as e:
+            logger.debug(f"slippage stats write failed: {e}")
 
     async def _verify_fill(self, order: dict, expected_price: float) -> float:
         """Check actual fill price and log slippage.
@@ -154,10 +235,10 @@ class OrderExecutor:
 
         # Calculate and log slippage
         if expected_price > 0 and fill_price > 0:
-            slippage_pct = (
-                abs(fill_price - expected_price) / expected_price * 100
-            )
+            slippage_pct = abs(fill_price - expected_price) / expected_price * 100
             order["slippage_pct"] = slippage_pct
+
+            self._record_slippage(slippage_pct)
 
             if slippage_pct > 0.05:  # > 5 bps
                 logger.warning(
@@ -166,8 +247,7 @@ class OrderExecutor:
                 )
             else:
                 logger.debug(
-                    f"Fill verified: {fill_price:.4f} "
-                    f"(slippage: {slippage_pct:.3f}%)"
+                    f"Fill verified: {fill_price:.4f} (slippage: {slippage_pct:.3f}%)"
                 )
         else:
             order["slippage_pct"] = 0.0
@@ -198,21 +278,15 @@ class OrderExecutor:
                 )
                 order_id = order["id"]
 
-                await asyncio.sleep(0.3)
-                open_orders = await self.exchange.fetch_open_orders(self.config.symbol)
-                exists = any(str(o["id"]) == str(order_id) for o in open_orders)
-
-                if exists:
+                if await self._verify_open_order_exists(order_id):
                     logger.debug(
-                        f"SL order placed + verified: {order_id} "
-                        f"@ ${stop_price:.2f}"
+                        f"SL order placed + verified: {order_id} @ ${stop_price:.2f}"
                     )
-                else:
-                    logger.warning(
-                        f"SL order {order_id} not found in open orders "
-                        f"(may have filled)"
-                    )
-                return order_id
+                    return order_id
+
+                logger.warning(
+                    f"SL order {order_id} could not be verified in open orders"
+                )
 
             except Exception as e:
                 last_error = e
@@ -255,20 +329,15 @@ class OrderExecutor:
                 )
                 order_id = order["id"]
 
-                await asyncio.sleep(0.3)
-                open_orders = await self.exchange.fetch_open_orders(self.config.symbol)
-                exists = any(str(o["id"]) == str(order_id) for o in open_orders)
-
-                if exists:
+                if await self._verify_open_order_exists(order_id):
                     logger.debug(
-                        f"TP order placed + verified: {order_id} "
-                        f"@ ${stop_price:.2f}"
+                        f"TP order placed + verified: {order_id} @ ${stop_price:.2f}"
                     )
-                else:
-                    logger.warning(
-                        f"TP order {order_id} not found in open orders"
-                    )
-                return order_id
+                    return order_id
+
+                logger.warning(
+                    f"TP order {order_id} could not be verified in open orders"
+                )
 
             except Exception as e:
                 last_error = e
@@ -287,6 +356,28 @@ class OrderExecutor:
         logger.warning(f"TP order failed after retries: {last_error}")
         return None
 
+    async def _verify_open_order_exists(self, order_id: str) -> bool:
+        """Verify stop/TP order still exists as an open order."""
+        if self.config.dry_run:
+            return True
+
+        try:
+            await asyncio.sleep(0.3)
+            open_orders = await self.exchange.fetch_open_orders(self.config.symbol)
+            if any(str(o.get("id")) == str(order_id) for o in open_orders):
+                return True
+
+            fetched = await self.exchange.fetch_order(order_id, self.config.symbol)
+            status = str((fetched or {}).get("status", "")).lower()
+            if status in {"open", "new"}:
+                return True
+            logger.warning(
+                f"Order {order_id} verification status={status or 'unknown'}"
+            )
+        except Exception as e:
+            logger.warning(f"Order verification failed for {order_id}: {e}")
+        return False
+
     async def cancel_order(self, order_id: str, retries: int = 3) -> bool:
         """Cancel order by ID with retry and verification (skip in dry-run)."""
         if self.config.dry_run:
@@ -299,26 +390,32 @@ class OrderExecutor:
                 await asyncio.sleep(0.3)
 
                 open_orders = await self.exchange.fetch_open_orders(self.config.symbol)
-                still_exists = any(str(o['id']) == str(order_id) for o in open_orders)
+                still_exists = any(str(o["id"]) == str(order_id) for o in open_orders)
 
                 if not still_exists:
                     logger.debug(f"Order cancelled + verified: {order_id}")
                     return True
                 else:
-                    logger.warning(f"Order {order_id} still open after cancel, retrying...")
+                    logger.warning(
+                        f"Order {order_id} still open after cancel, retrying..."
+                    )
 
             except Exception as e:
                 error_msg = str(e)
-                if 'Unknown order' in error_msg or 'UNKNOWN_ORDER' in error_msg:
+                if "Unknown order" in error_msg or "UNKNOWN_ORDER" in error_msg:
                     logger.debug(f"Order already closed: {order_id}")
                     return True
 
                 if attempt < retries - 1:
-                    wait_time = 0.5 * (2 ** attempt)
-                    logger.warning(f"Cancel attempt {attempt+1} failed, retrying in {wait_time}s: {e}")
+                    wait_time = 0.5 * (2**attempt)
+                    logger.warning(
+                        f"Cancel attempt {attempt + 1} failed, retrying in {wait_time}s: {e}"
+                    )
                     await asyncio.sleep(wait_time)
                 else:
-                    logger.warning(f"Cancel failed after {retries} attempts for {order_id}: {e}")
+                    logger.warning(
+                        f"Cancel failed after {retries} attempts for {order_id}: {e}"
+                    )
                     return False
         return False
 
@@ -338,7 +435,9 @@ class OrderExecutor:
                 try:
                     await self.exchange.cancel_order(order["id"], self.config.symbol)
                     cancelled += 1
-                    logger.info(f"Cancelled stale order: {order['id']} ({order.get('type', '?')} {order.get('side', '?')})")
+                    logger.info(
+                        f"Cancelled stale order: {order['id']} ({order.get('type', '?')} {order.get('side', '?')})"
+                    )
                 except Exception as e:
                     if "Unknown order" in str(e) or "UNKNOWN_ORDER" in str(e):
                         cancelled += 1  # Already gone

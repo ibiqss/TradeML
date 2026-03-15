@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """A/B filter comparison — shows impact of each filter on performance."""
-import json
+
 import sys
 from pathlib import Path
 
@@ -10,10 +10,14 @@ sys.path.insert(0, str(ROOT))
 from analysis.optimized_backtest import OptimizedBacktest
 from analysis.scoring import FIXED_PARAMS
 from ml.indicator_signals import compute_combo_signals
+from strategy.active_strategy import active_pointer_path, load_strategy_payload
 import pandas as pd
 
-combo = json.load(open(ROOT / "strategies" / "active.json"))["combo"]
-df = pd.read_csv(ROOT / "data" / "historical" / "SOLUSDT_15m.csv", parse_dates=["timestamp"])
+combo, _, _ = load_strategy_payload(active_pointer_path(ROOT), ROOT)
+combo = combo["combo"]
+df = pd.read_csv(
+    ROOT / "data" / "historical" / "SOLUSDT_15m.csv", parse_dates=["timestamp"]
+)
 df = df.set_index("timestamp").sort_index()
 df = df[~df.index.duplicated(keep="last")]
 
@@ -42,16 +46,25 @@ def run_bt(label: str, **overrides) -> None:
     dd = r.get("max_drawdown", 0)
     pf = r.get("profit_factor", 0)
     sh = r.get("sharpe_ratio", 0)
-    print(f"  {label:30s} | {n:5d} | {wr:5.1f}% | {pnl:+9.1f}% | {dd:5.1f}% | {pf:5.2f} | {sh:5.2f}")
+    print(
+        f"  {label:30s} | {n:5d} | {wr:5.1f}% | {pnl:+9.1f}% | {dd:5.1f}% | {pf:5.2f} | {sh:5.2f}"
+    )
 
 
 FILTER_ON = dict(
-    filter_wick_rejection=True, filter_wick_min_pct=0.05,
-    filter_atr_regime=True, filter_atr_min_ratio=0.5, filter_atr_max_ratio=2.0,
-    filter_rsi_guard=True, filter_rsi_ob=80.0, filter_rsi_os=30.0,
+    filter_wick_rejection=True,
+    filter_wick_min_pct=0.05,
+    filter_atr_regime=True,
+    filter_atr_min_ratio=0.5,
+    filter_atr_max_ratio=2.0,
+    filter_rsi_guard=True,
+    filter_rsi_ob=80.0,
+    filter_rsi_os=30.0,
 )
 
-print(f"\n  {'Config':30s} | {'Trd':>5s} | {'WR':>5s}  | {'PnL':>9s}  | {'DD':>5s}  | {'PF':>5s} | Sharpe")
+print(
+    f"\n  {'Config':30s} | {'Trd':>5s} | {'WR':>5s}  | {'PnL':>9s}  | {'DD':>5s}  | {'PF':>5s} | Sharpe"
+)
 print("  " + "-" * 90)
 
 # All ON

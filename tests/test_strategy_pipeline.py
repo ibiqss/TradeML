@@ -23,6 +23,7 @@ from live_trading.core.strategy_builder import StrategyRulesLoader
 from live_trading.strategies.base import StrategyDecision
 from live_trading.strategies.factory import build_strategy
 from live_trading.strategies.indicator_combo import IndicatorComboStrategy
+import live_trading.strategies.indicator_combo as indicator_combo_module
 
 
 def _dummy_df(rows: int = 220) -> pd.DataFrame:
@@ -45,8 +46,6 @@ def test_factory_builds_indicator_combo_strategy():
     strategy = build_strategy("indicator_combo", config)
     assert strategy.name == "indicator_combo"
     assert isinstance(strategy, IndicatorComboStrategy)
-
-
 
 
 def test_signal_engine_uses_primary_strategy_and_records_shadow():
@@ -114,8 +113,6 @@ def test_signal_engine_invalid_signal_does_not_default_to_short():
 
     setup = engine.analyze(_dummy_df())
     assert setup is None
-
-
 
 
 def test_rules_loader_accepts_indicator_combo_schema(tmp_path):
@@ -225,3 +222,27 @@ def test_indicator_combo_strategy_respects_active_policy_path(tmp_path):
     assert strategy._combo_path.name == "active.json"
 
 
+def test_indicator_combo_strategy_does_not_fallback_to_legacy_when_active_required(
+    tmp_path, monkeypatch
+):
+    active_dir = tmp_path / "strategies" / "active"
+    active_dir.mkdir(parents=True)
+
+    legacy_payload = {
+        "strategy_type": "indicator_combo",
+        "combo": {"signal_trigger": "fvg", "hard_stop_loss_atr": 2.0},
+    }
+    (tmp_path / "strategies" / "active.json").write_text(
+        json.dumps(legacy_payload), encoding="utf-8"
+    )
+
+    monkeypatch.setattr(indicator_combo_module, "_PROJECT_ROOT", tmp_path)
+
+    config = BotConfig(
+        strategy_mode="indicator_combo",
+        strategy_rules_path="strategies/active/active.json",
+        strategy_require_active=True,
+    )
+    strategy = IndicatorComboStrategy(config)
+
+    assert strategy._load_combo() is None

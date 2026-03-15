@@ -6,13 +6,14 @@ Python 3.9 incompatibility, order ID type issues, etc.
 
 Usage:
     py deploy/preflight_check.py
-    
+
 Exit code 0 = all checks passed, safe to deploy.
 Exit code 1 = BLOCKED — fix issues before deploying.
 """
 
 import sys
 import os
+
 # Force UTF-8 output on Windows (cp1254 doesn't support emoji)
 if sys.platform == "win32":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -25,10 +26,15 @@ from typing import List, Tuple
 
 # Project root
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from strategy.active_strategy import active_pointer_path, load_strategy_payload
+
 LIVE_DIR = ROOT / "live_trading"
 CORE_DIR = LIVE_DIR / "core"
 STRATEGY_DIR = LIVE_DIR / "strategies"
-STRATEGY_ACTIVE = ROOT / "strategies" / "active.json"
+STRATEGY_ACTIVE = active_pointer_path(ROOT)
 
 # SSH config for Oracle
 SSH_KEY = r"C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key"
@@ -108,7 +114,7 @@ def check_python39_compat() -> None:
                 continue
             # Look for `type | type` patterns in annotations (not bitwise OR)
             # Match patterns like `: int | None`, `-> str | None`, `: Optional[dict] | list`
-            if re.search(r'(?:->|:)\s*[A-Za-z_][\w\[\], ]*\s*\|\s*[A-Za-z_]', stripped):
+            if re.search(r"(?:->|:)\s*[A-Za-z_][\w\[\], ]*\s*\|\s*[A-Za-z_]", stripped):
                 issues.append((f.relative_to(ROOT), i, stripped))
 
     if issues:
@@ -128,10 +134,17 @@ def check_await_audit() -> None:
 
     # Exchange methods that MUST be awaited
     exchange_methods = [
-        "fetch_ohlcv", "fetch_ticker", "fetch_balance",
-        "fetch_positions", "fetch_open_orders", "fetch_order",
-        "fetch_funding_rate", "create_order", "create_market_order",
-        "cancel_order", "close",
+        "fetch_ohlcv",
+        "fetch_ticker",
+        "fetch_balance",
+        "fetch_positions",
+        "fetch_open_orders",
+        "fetch_order",
+        "fetch_funding_rate",
+        "create_order",
+        "create_market_order",
+        "cancel_order",
+        "close",
     ]
 
     issues = []
@@ -153,9 +166,7 @@ def check_await_audit() -> None:
                     has_isawaitable = "isawaitable" in nearby
 
                     is_assignment_without_await = (
-                        "=" in stripped
-                        and not has_await
-                        and not has_isawaitable
+                        "=" in stripped and not has_await and not has_isawaitable
                     )
 
                     if is_assignment_without_await:
@@ -184,10 +195,10 @@ def check_order_id_safety() -> None:
         for i, line in enumerate(lines, 1):
             stripped = line.strip()
             # Match direct ID comparison without str()
-            if re.search(r'o\[.id.\]\s*==\s*(?!str\()', stripped):
+            if re.search(r"o\[.id.\]\s*==\s*(?!str\()", stripped):
                 issues.append((f.relative_to(ROOT), i, stripped[:80]))
             # Also check the reverse: var == o["id"]
-            if re.search(r'==\s*o\[.id.\]', stripped) and "str(" not in stripped:
+            if re.search(r"==\s*o\[.id.\]", stripped) and "str(" not in stripped:
                 issues.append((f.relative_to(ROOT), i, stripped[:80]))
 
     if issues:
@@ -221,7 +232,7 @@ def check_config_parity() -> None:
             if line.strip().startswith("def ") or line.strip().startswith("class "):
                 if "@" not in line:
                     break
-            match = re.match(r'\s+(\w+)\s*:\s*\w+', line)
+            match = re.match(r"\s+(\w+)\s*:\s*\w+", line)
             if match:
                 config_fields.add(match.group(1))
 
@@ -235,19 +246,24 @@ def check_config_parity() -> None:
         if f.name == "config.py":
             continue
         content = f.read_text(encoding="utf-8", errors="replace")
-        for match in re.finditer(r'self\.config\.(\w+)', content):
+        for match in re.finditer(r"self\.config\.(\w+)", content):
             field = match.group(1)
             used_fields.add(field)
             if field not in config_fields:
                 # Find line number
-                line_num = content[:match.start()].count('\n') + 1
+                line_num = content[: match.start()].count("\n") + 1
                 missing.append((f.relative_to(ROOT), line_num, field))
 
     if missing:
         for path, line, field in missing:
-            _fail(f"Missing config field: {path}:{line}", f"self.config.{field} — not in BotConfig")
+            _fail(
+                f"Missing config field: {path}:{line}",
+                f"self.config.{field} — not in BotConfig",
+            )
     else:
-        _ok(f"Config parity OK — {len(used_fields)} fields used, all exist in BotConfig")
+        _ok(
+            f"Config parity OK — {len(used_fields)} fields used, all exist in BotConfig"
+        )
 
 
 # =========================================================================
@@ -261,10 +277,14 @@ def check_strategy_active() -> None:
         return
 
     try:
-        with open(STRATEGY_ACTIVE, "r") as f:
-            data = json.load(f)
+        data, resolved_strategy_path, _pointer_path = load_strategy_payload(
+            STRATEGY_ACTIVE, ROOT
+        )
     except json.JSONDecodeError as e:
         _fail("strategy_active.json is invalid JSON!", str(e))
+        return
+    except Exception as e:
+        _fail("strategy_active.json could not be resolved!", str(e))
         return
 
     combo = data.get("combo", {})
@@ -273,11 +293,15 @@ def check_strategy_active() -> None:
     missing_keys = [k for k in required_keys if k not in combo]
     if missing_keys:
         _fail(f"Missing combo keys: {missing_keys}")
-    else:
-        sl = combo.get("hard_stop_loss_atr")
-        tp = combo.get("tp_atr_mult")
-        trail = combo.get("trailing_step_atr")
-        _ok(f"Strategy valid — SL={sl} ATR, TP={tp} ATR, Trail={trail} ATR")
+        return
+
+    sl = combo.get("hard_stop_loss_atr")
+    tp = combo.get("tp_atr_mult")
+    trail = combo.get("trailing_step_atr")
+    _ok(
+        f"strategy_active.json OK -> {resolved_strategy_path.name} "
+        f"(SL={sl} ATR, TP={tp} ATR, Trail={trail} ATR)"
+    )
 
 
 # =========================================================================
@@ -288,8 +312,11 @@ def check_no_secrets() -> None:
     py_files = list(LIVE_DIR.rglob("*.py"))
     py_files = [f for f in py_files if "__pycache__" not in str(f)]
 
+    # NOTE: Keep this conservative to avoid false positives from long identifiers/paths.
+    # Heuristic: quoted token-like strings of length >= 32 with only [A-Za-z0-9],
+    # plus explicit api_key/secret/password assignments.
     secret_patterns = [
-        (r'["\'][\w]{30,}["\']', "possible API key"),
+        (r'["\'][A-Za-z0-9]{32,}["\']', "possible API key"),
         (r'api_key\s*=\s*["\'][^"\']+["\']', "hardcoded api_key"),
         (r'secret\s*=\s*["\'][^"\']+["\']', "hardcoded secret"),
         (r'password\s*=\s*["\'][^"\']+["\']', "hardcoded password"),
@@ -302,16 +329,47 @@ def check_no_secrets() -> None:
             for match in re.finditer(pattern, content):
                 # Exclude obvious non-secrets
                 val = match.group()
-                if any(x in val.lower() for x in [
-                    "test", "example", "placeholder", "none", "null",
-                    "default", "dry_run", "cpython", "wss://", "http",
-                    "solusdt", "binance", "kline", "stream",
-                    "discovery", "strategy", "indicator", "config",
-                    "interval", "seconds", "minutes", "delay",
-                    "notional", "threshold", "timeout", "initial",
-                ]):
+                # Extra guard: skip tokens that are not "key-like" (require digit+letter)
+                inner = val.strip("\"'")
+                if pattern == r'["\'][A-Za-z0-9]{32,}["\']':
+                    if not (
+                        any(c.isdigit() for c in inner)
+                        and any(c.isalpha() for c in inner)
+                    ):
+                        continue
+                if any(
+                    x in val.lower()
+                    for x in [
+                        "test",
+                        "example",
+                        "placeholder",
+                        "none",
+                        "null",
+                        "default",
+                        "dry_run",
+                        "cpython",
+                        "wss://",
+                        "http",
+                        "solusdt",
+                        "binance",
+                        "kline",
+                        "stream",
+                        "discovery",
+                        "strategy",
+                        "indicator",
+                        "config",
+                        "interval",
+                        "seconds",
+                        "minutes",
+                        "delay",
+                        "notional",
+                        "threshold",
+                        "timeout",
+                        "initial",
+                    ]
+                ):
                     continue
-                line_num = content[:match.start()].count('\n') + 1
+                line_num = content[: match.start()].count("\n") + 1
                 issues.append((f.relative_to(ROOT), line_num, desc))
 
     if issues:

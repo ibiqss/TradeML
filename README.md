@@ -1,148 +1,91 @@
-# 🤖 TradeBOTU — ML-Powered Crypto Scalping Bot
+# TradeBOTU
 
-Production-grade cryptocurrency trading bot for Binance Futures. Uses a systematic 4-phase pipeline to discover optimal indicator combinations, validates them via walk-forward testing, then deploys to live trading.
+Binance Futures scalping bot + strategy discovery pipeline.
 
-## ⚡ Quick Start
+## Quick Start
 
 ```bash
-# 1. Install dependencies
 pip install -r requirements.txt
-
-# 2. Configure environment
 cp .env.example .env
-# Add your Binance API keys and Telegram bot token
 
-# 3. Run Strategy Pipeline V2 (discover + optimize + validate)
+# Discover, optimize, and validate a candidate
 python ml/strategy_pipeline.py --symbol SOL --trials 200
 
-# 4. Activate best strategy
-cp analysis/strategy_candidate.json analysis/strategy_active.json
+# Promote the approved strategy into the active pointer
+python scripts/promote_strategy.py --input analysis/strategy_candidate.json
 
-# 5. Run bot (live)
+# Run the live bot
 python live_trading/live_botv2.py --live
 ```
 
-## 🔬 Strategy Pipeline V2
+## Strategy Lifecycle
 
-4-phase systematic discovery replacing the old GA approach:
-
-```
-Phase 1: Signal Screening    (ml/signal_screener.py)
-         Test 18+ signals individually → viable signals
-         ↓
-Phase 2: Combo Building      (ml/combo_builder.py)
-         Combine uncorrelated signals → ranked combos
-         ↓
-Phase 3: Optuna Optimization (analysis/parameter_optimizer.py)
-         Fine-tune SL/TP/trailing/partial/stale/retrace params
-         ↓
-Phase 4: Walk-Forward        (analysis/walk_forward_validator.py)
-         OOS robustness test → promoted combos only
-         ↓
-         analysis/strategy_candidate.json → strategy_active.json
-         ↓
-         live_botv2.py reads strategy_active.json → trades live
+```text
+ml/strategy_pipeline.py
+  -> analysis/strategy_candidate.json
+  -> strategies/approved/<strategy>.json
+  -> strategies/active/active.json
+  -> live_trading/live_botv2.py reads the pointer
 ```
 
-**Skip to a phase:**
+- Canonical active strategy path: `strategies/active/active.json`
+- The pointer resolves to a real strategy file under `strategies/approved/`
+- Legacy `strategies/active.json` remains only for backward-compatible tooling
+
+## Pipeline
+
+```text
+Phase 1: ml/signal_screener.py
+Phase 2: ml/combo_builder.py
+Phase 3: ml/parameter_optimizer.py
+Phase 4: ml/walk_forward_validator.py
+```
+
+Useful commands:
+
 ```bash
-# Re-run from Phase 3 (skip screening + combo building)
 python ml/strategy_pipeline.py --symbol SOL --trials 300 --skip-to 3
-
-# Just Optuna on existing strategy
-python analysis/parameter_optimizer.py --input analysis/strategy_active.json --trials 300
-
-# Just Walk-Forward re-validate
-python analysis/walk_forward_validator.py --symbol SOL
+python ml/parameter_optimizer.py --input strategies/active/active.json --trials 300
+python ml/walk_forward_validator.py --symbol SOL
+python analysis/live_vs_backtest.py --strategy strategies/active/active.json
+python deploy/preflight_check.py
+python -m pytest tests/ -q
 ```
 
-### Indicator Signals Available
-SuperTrend, T3, RSI, MACD, ATR, ADX/DI, Stochastic, Bollinger Bands, VWAP, CVD Divergence, FVG, Choppiness, Volume Surge, Trend MSB, Liq Sweep, and more.
+## Live Runtime
 
-## 📊 Backtest Engine
+- Entry point: `live_trading/live_botv2.py`
+- Orchestrator: `live_trading/core/bot.py`
+- Live strategy loader: `live_trading/strategies/indicator_combo.py`
+- Active config loader: `live_trading/core/config.py`
+- Market data: `live_trading/core/data_fetcher.py`
+- Order safety: `live_trading/core/order_executor.py`, `live_trading/core/entry_engine.py`, `live_trading/core/exit_engine.py`
 
-`analysis/optimized_backtest.py` — `OptimizedBacktest` class
+## Key Runtime Guarantees
 
-Signals come via `_external_signals` dict (`compute_combo_signals()` from `ml/indicator_signals.py`).
+- Active strategy resolution is pointer-aware and shared across live/tools
+- Binance symbol normalization is shared across REST, WebSocket, leverage, and exposure tracking
+- Exit flows use reduce-only market closes for safety-critical position reductions
+- Closed-candle analysis is used for live signal/filter checks to reduce live/backtest drift
 
-| Exit Rule | Trigger |
-|-----------|---------|
-| SL | ATR × sl_mult (market order) |
-| TP | ATR × tp_mult (limit order) |
-| Trailing Stop | ATR-based, 3-tier multiplier |
-| Partial Close | +X% margin profit |
-| Stale Exit | > N bars & < min_profit |
-| Max Time | > max_bars |
-| Retrace | Peak drawdown > retrace% |
-| Signal Reversal | Opposing signal on new bar |
+## Important Paths
 
-**Results include:** `sharpe_ratio`, `sortino_ratio`, `calmar_ratio`, `profit_factor`, `max_drawdown`, `tp_hit_rate`, `avg_holding_bars`
-
-## 📁 Project Structure
-
-```
-TradeBOTU/
-├── ml/
-│   ├── strategy_pipeline.py   # Pipeline orchestrator (4 phases)
-│   ├── signal_screener.py     # Phase 1: screen individual signals
-│   ├── combo_builder.py       # Phase 2: build + rank combos
-│   ├── indicator_signals.py   # All indicator computations + compute_combo_signals()
-│   ├── feature_engine.py      # Feature generation
-│   ├── regime_detector.py     # Market regime detection
-│   └── discovery_store.py     # Run history
-├── analysis/
-│   ├── optimized_backtest.py  # Backtest engine (OptimizedBacktest)
-│   ├── parameter_optimizer.py # Phase 3: Optuna fine-tuning
-│   ├── walk_forward_validator.py # Phase 4: OOS validation
-│   ├── pipeline_runs/         # Pipeline run artifacts (latest/ symlink)
-│   ├── strategy_active.json   # ← Live bot reads this
-│   └── strategy_candidate.json # Pipeline output, review before activating
-├── live_trading/
-│   ├── live_botv2.py          # Bot entrypoint (--live flag required)
-│   ├── core/
-│   │   ├── config.py          # BotConfig + PARAM_MAP
-│   │   ├── bot.py             # Orchestrator
-│   │   ├── entry_engine.py    # Entry logic
-│   │   ├── exit_engine.py     # Exit logic (all exit types)
-│   │   ├── risk_engine.py     # Position sizing + drawdown
-│   │   ├── order_executor.py  # 3x market / 2x SL/TP retry
-│   │   ├── data_fetcher.py    # REST + WebSocket (2000 bar warmup)
-│   │   ├── models.py          # Position (immutable frozen dataclass)
-│   │   └── signal_engine.py   # Strategy routing
-│   └── strategies/
-│       └── indicator_combo.py # Combo strategy → live signals
-├── data/historical/           # {SYMBOL}USDT_15m.csv
-├── tests/                     # 130 tests (pytest)
-├── deploy/                    # Oracle Cloud deploy scripts
-└── requirements.txt
+```text
+analysis/strategy_candidate.json
+strategies/active/active.json
+strategies/approved/*.json
+logs/runtime/trade_history.json
+logs/runtime/position_state.json
+config/settings.yaml
+config/risk.yaml
 ```
 
-## 🔑 Key Design Principles
+## Deploy
 
-**Backtest–Live Parity**: Every exit parameter in `strategy_active.json` must flow through:
-`indicator_combo.py` metadata → `entry_engine.py` Position → `exit_engine.py` check (Position first, config fallback)
-
-**Parameter Units**: `partial_close_pct` and retrace params are stored as **percentages** in JSON (e.g. `8.0` = 8%). `indicator_combo.py` converts with `/100`. Never write decimals to JSON.
-
-**Warmup**: `candle_fetch_limit=2000` — CVD requires sufficient history to converge.
-
-## 📱 Telegram Notifications
-
-Trade entry/exit and CRITICAL alerts only. Daily summary to log file.
-
-## 🔧 Environment Variables (.env)
-
-```env
-BINANCE_API_KEY=your_api_key
-BINANCE_API_SECRET=your_secret
-TELEGRAM_BOT_TOKEN=your_bot_token   # optional
-TELEGRAM_CHAT_ID=your_chat_id       # optional
+```bash
+python deploy/preflight_check.py
+python deploy/deploy.py --dry-run
+python deploy/deploy.py
 ```
 
-## ⚠️ Disclaimer
-
-This software is for educational purposes only. Cryptocurrency trading carries significant risk. Past performance does not guarantee future results. Trade at your own risk.
-
-## 📝 License
-
-MIT License
+`deploy/deploy.py` uploads runtime code, `config/`, and the active strategy pointer + target.

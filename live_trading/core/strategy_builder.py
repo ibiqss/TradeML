@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Optional
 
 from .config import BotConfig, logger
+from strategy.active_strategy import load_strategy_payload, strategy_file_candidates
 
 
 class StrategyRulesLoader:
@@ -47,37 +48,11 @@ class StrategyRulesLoader:
         return self._project_root() / path
 
     def _candidate_paths(self) -> list[Path]:
-        """Return preferred strategy file lookup order.
-
-        Order favors active strategy if present.
-        """
-        configured = self._rules_path()
-        active = configured.with_name("active.json")
-        candidate = configured.with_name("strategy_candidate.json")
-        legacy = configured.with_name("strategy_rules.json")
-
-        if bool(getattr(self.config, "strategy_require_active", False)):
-            if configured.name == "active.json":
-                order = [configured]
-            else:
-                order = [active]
-        elif configured.name == "active.json":
-            order = [configured, legacy, candidate]
-        elif configured.name == "strategy_candidate.json":
-            order = [active, configured, legacy]
-        else:
-            order = [active, configured, legacy, candidate]
-
-        # De-duplicate while preserving order
-        seen: set[str] = set()
-        unique: list[Path] = []
-        for p in order:
-            key = str(p.resolve()) if p.exists() else str(p)
-            if key in seen:
-                continue
-            seen.add(key)
-            unique.append(p)
-        return unique
+        return strategy_file_candidates(
+            root=self._project_root(),
+            configured_path=self.config.strategy_rules_path,
+            require_active=bool(getattr(self.config, "strategy_require_active", False)),
+        )
 
     @staticmethod
     def _detect_strategy_type(data: dict) -> Optional[str]:
@@ -104,8 +79,9 @@ class StrategyRulesLoader:
             if not rules_path.exists():
                 continue
             try:
-                with open(rules_path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
+                data, source_path, _pointer_path = load_strategy_payload(
+                    rules_path, root=self._project_root()
+                )
 
                 detected = self._detect_strategy_type(data)
                 if detected is None:
@@ -117,7 +93,7 @@ class StrategyRulesLoader:
                 self._rules = data
                 self._loaded_at = datetime.now(timezone.utc)
                 self._error = None
-                self._source_path = rules_path
+                self._source_path = source_path
                 self._strategy_type = detected
 
                 meta = data.get("meta", {}) or data.get("diagnostics", {})
@@ -130,14 +106,14 @@ class StrategyRulesLoader:
                     )
                     logger.info(
                         f"Loaded strategy ({detected}): {combo_label} "
-                        f"(source: {source}) from {rules_path}"
+                        f"(source: {source}) from {source_path}"
                     )
                 else:
                     n_long = len(data.get("long_rules", []))
                     n_short = len(data.get("short_rules", []))
                     logger.info(
                         f"Loaded strategy ({detected}): {n_long} long / {n_short} short "
-                        f"(source: {source}) from {rules_path}"
+                        f"(source: {source}) from {source_path}"
                     )
 
                 return data

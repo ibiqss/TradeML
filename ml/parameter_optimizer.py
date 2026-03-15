@@ -35,6 +35,7 @@ from analysis.optimized_backtest import OptimizedBacktest  # noqa: E402
 from analysis.scoring import score_result as _score_result, FIXED_PARAMS  # noqa: E402
 from ml.indicator_signals import compute_combo_signals  # noqa: E402
 from ml.regime_detector import RegimeDetector  # noqa: E402
+from strategy.active_strategy import load_strategy_payload, strategy_file_candidates  # noqa: E402
 
 logging.basicConfig(
     level=logging.INFO,
@@ -65,7 +66,12 @@ PARAM_SEARCH_SPACE = {
     # Exit strategies
     "stale_timeout_bars": {"type": "int", "low": 0, "high": 20},
     "stale_min_profit": {"type": "float", "low": 0.001, "high": 0.01, "step": 0.001},
-    "partial_close_pct": {"type": "float", "low": 3.0, "high": 12.0, "step": 0.5},  # % margin, /100 in live
+    "partial_close_pct": {
+        "type": "float",
+        "low": 3.0,
+        "high": 12.0,
+        "step": 0.5,
+    },  # % margin, /100 in live
     "partial_size": {"type": "float", "low": 0.0, "high": 0.7, "step": 0.1},
     "retrace_trigger": {"type": "float", "low": 2.0, "high": 8.0, "step": 0.5},
     "retrace_exit_pct": {"type": "float", "low": 2.0, "high": 8.0, "step": 0.5},
@@ -95,7 +101,12 @@ FILTER_SEARCH_SPACE = {
     "exit_vol_dryup": {"type": "cat", "choices": [True, False]},
     "exit_vol_dryup_ratio": {"type": "float", "low": 0.2, "high": 0.6, "step": 0.1},
     "exit_mom_fade": {"type": "cat", "choices": [True, False]},
-    "exit_mom_fade_threshold": {"type": "float", "low": 0.001, "high": 0.005, "step": 0.001},
+    "exit_mom_fade_threshold": {
+        "type": "float",
+        "low": 0.001,
+        "high": 0.005,
+        "step": 0.001,
+    },
     "exit_mom_fade_min_bars": {"type": "int", "low": 5, "high": 20},
 }
 
@@ -103,6 +114,7 @@ FILTER_SEARCH_SPACE = {
 # ============================================================================
 # STRATEGY LOADER
 # ============================================================================
+
 
 def _load_strategy(path: Path) -> dict:
     """Load strategy JSON and extract combo dict."""
@@ -117,10 +129,8 @@ def _load_strategy(path: Path) -> dict:
 def _auto_find_strategy() -> Path:
     """Find best available strategy file."""
     analysis_dir = ROOT / "analysis"
-    candidates = [
-        analysis_dir / "strategy_candidate.json",
-        ROOT / "strategies" / "active.json",
-    ]
+    candidates = [analysis_dir / "strategy_candidate.json"]
+    candidates.extend(strategy_file_candidates(ROOT, require_active=False))
     # Also check recent results
     results_dir = analysis_dir / "discovery_runs" / "results"
     if results_dir.exists():
@@ -130,10 +140,9 @@ def _auto_find_strategy() -> Path:
     for path in candidates:
         if path.exists():
             try:
-                with open(path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
+                data, source_path, _pointer_path = load_strategy_payload(path, ROOT)
                 if "combo" in data:
-                    return path
+                    return source_path
             except Exception:
                 continue
 
@@ -145,11 +154,20 @@ def _auto_find_strategy() -> Path:
 # ============================================================================
 
 # Keys that affect signal generation (if these change → must recompute)
-_SIGNAL_AFFECTING_KEYS = frozenset({
-    "signal_trigger", "signal_period", "signal_fast_period", "signal_slow_period",
-    "signal_mult", "extra_triggers", "extra_periods", "regime_target",
-    "confirm_window", "cooldown_bars",
-})
+_SIGNAL_AFFECTING_KEYS = frozenset(
+    {
+        "signal_trigger",
+        "signal_period",
+        "signal_fast_period",
+        "signal_slow_period",
+        "signal_mult",
+        "extra_triggers",
+        "extra_periods",
+        "regime_target",
+        "confirm_window",
+        "cooldown_bars",
+    }
+)
 
 
 def _signal_cache_key(combo: dict) -> tuple:
@@ -169,7 +187,8 @@ _MAX_CACHE_SIZE = 200
 
 
 def _get_cached_signals(
-    df: pd.DataFrame, combo: dict,
+    df: pd.DataFrame,
+    combo: dict,
 ) -> dict:
     """Get signals from cache or compute fresh. ~3-5x speedup when only exit params change."""
     global _signal_cache
@@ -214,6 +233,7 @@ def _get_cached_signals(
 # BACKTEST RUNNER
 # ============================================================================
 
+
 def _run_backtest(
     df: pd.DataFrame,
     combo: dict,
@@ -253,7 +273,7 @@ def _run_backtest(
             partial_size=float(combo.get("partial_size", 0)),
             retrace_trigger=float(combo.get("retrace_trigger", 999)),
             retrace_exit_pct=float(combo.get("retrace_exit_pct", 999)),
-            loss_streak_trades=3,   # live parity: 3 losses → 2h pause
+            loss_streak_trades=3,  # live parity: 3 losses → 2h pause
             loss_streak_pnl_pct=-22,
             # Entry quality filters
             filter_volume_confirm=bool(combo.get("filter_volume_confirm", False)),
@@ -302,6 +322,7 @@ def _run_backtest(
 # OPTUNA OBJECTIVE
 # ============================================================================
 
+
 class OptunaObjective:
     """Optuna objective that fixes signal combo and optimizes numeric params."""
 
@@ -331,7 +352,9 @@ class OptunaObjective:
                 combo[key] = trial.suggest_int(key, spec["low"], spec["high"])
             else:
                 combo[key] = trial.suggest_float(
-                    key, spec["low"], spec["high"],
+                    key,
+                    spec["low"],
+                    spec["high"],
                     step=spec.get("step", None),
                 )
 
@@ -356,18 +379,29 @@ class OptunaObjective:
                 combo[key] = trial.suggest_int(key, spec["low"], spec["high"])
             else:
                 combo[key] = trial.suggest_float(
-                    key, spec["low"], spec["high"],
+                    key,
+                    spec["low"],
+                    spec["high"],
                     step=spec.get("step", None),
                 )
 
-        # K-fold: backtest on ALL windows and average score
-        # OOS validation is Phase 4's job — keep optimization and validation separate
+        # K-fold scoring with invalid-window handling.
+        # OOS validation is Phase 4's job — keep optimization and validation separate.
         scores = []
+        valid_scores = []
         for window_df in self.df_windows:
             result = _run_backtest(window_df, combo, leverage=self.leverage)
-            scores.append(_score_result(result, n_bars=len(window_df)))
+            s = _score_result(result, n_bars=len(window_df))
+            scores.append(s)
+            if s > -999.0:
+                valid_scores.append(s)
 
-        avg_score = sum(scores) / len(scores) if scores else -999.0
+        # Require at least half windows valid to avoid pathological candidates.
+        min_valid = max(2, len(self.df_windows) // 2)
+        if len(valid_scores) < min_valid:
+            avg_score = -999.0
+        else:
+            avg_score = sum(valid_scores) / len(valid_scores)
 
         # Track best (thread-safe)
         with self._lock:
@@ -375,7 +409,9 @@ class OptunaObjective:
                 self.best_score = avg_score
                 self.best_combo = deepcopy(combo)
                 # Get full metrics from first window for logging
-                result = _run_backtest(self.df_windows[0], combo, leverage=self.leverage)
+                result = _run_backtest(
+                    self.df_windows[0], combo, leverage=self.leverage
+                )
                 if result:
                     logger.info(
                         f"★ Trial {self.trial_count} NEW BEST | Score: {avg_score:.4f} | "
@@ -413,6 +449,7 @@ class OptunaObjective:
 # ============================================================================
 # MAIN
 # ============================================================================
+
 
 def optimize(
     input_path: Optional[Path] = None,
@@ -472,16 +509,27 @@ def optimize(
     ]
     logger.info(f"K-Fold: {n_windows} windows × {window_size:,} bars")
 
-    # Baseline score
+    # Baseline score (ignore invalid windows to avoid misleading huge negatives)
     baseline_scores = []
     for w in df_windows:
         r = _run_backtest(w, base_combo, leverage=leverage)
-        baseline_scores.append(_score_result(r, n_bars=len(w)))
-    baseline_avg = sum(baseline_scores) / len(baseline_scores)
-    logger.info(f"Baseline score: {baseline_avg:.4f}")
+        s = _score_result(r, n_bars=len(w))
+        if s > -999.0:
+            baseline_scores.append(s)
+
+    if baseline_scores:
+        baseline_avg = sum(baseline_scores) / len(baseline_scores)
+    else:
+        baseline_avg = -999.0
+    logger.info(
+        f"Baseline score: {baseline_avg:.4f} "
+        f"(valid_windows={len(baseline_scores)}/{len(df_windows)})"
+    )
 
     # Optuna study — in-memory with warm-start from input combo
-    output_path_resolved = output_path or (ROOT / "analysis" / f"strategy_optimized_{safe_label}.json")
+    output_path_resolved = output_path or (
+        ROOT / "analysis" / f"strategy_optimized_{safe_label}.json"
+    )
     objective = OptunaObjective(base_combo, df_windows, leverage=leverage)
     objective.save_path = output_path_resolved  # Enable auto-save
     objective.best_score = baseline_avg  # Only log/save improvements over baseline
@@ -490,9 +538,9 @@ def optimize(
         direction="maximize",
         sampler=optuna.samplers.TPESampler(
             seed=42,
-            n_startup_trials=50,       # was 1 — more random exploration before TPE guidance
-            multivariate=True,          # models correlations between params (e.g. SL↔TP)
-            n_ei_candidates=48,         # more candidates evaluated per step
+            n_startup_trials=50,  # was 1 — more random exploration before TPE guidance
+            multivariate=True,  # models correlations between params (e.g. SL↔TP)
+            n_ei_candidates=48,  # more candidates evaluated per step
         ),
         pruner=optuna.pruners.MedianPruner(n_warmup_steps=20),
     )
@@ -534,14 +582,20 @@ def optimize(
     extra_periods = base_combo.get("extra_periods", [])
     for i, trig in enumerate(extra_triggers):
         period_val = extra_periods[i] if i < len(extra_periods) else 8
-        period_val = max(EXTRA_PERIOD_RANGE["low"], min(EXTRA_PERIOD_RANGE["high"], int(period_val)))
+        period_val = max(
+            EXTRA_PERIOD_RANGE["low"], min(EXTRA_PERIOD_RANGE["high"], int(period_val))
+        )
         seed_params[f"extra_period_{i}_{trig}"] = period_val
 
     if seed_params:
         study.enqueue_trial(seed_params)
-        logger.info(f"Warm-start: seeded {len(seed_params)} params (baseline={baseline_avg:.4f})")
+        logger.info(
+            f"Warm-start: seeded {len(seed_params)} params (baseline={baseline_avg:.4f})"
+        )
 
-    logger.info(f"Starting Optuna: {n_trials} trials, {n_jobs} workers, baseline={baseline_avg:.4f}")
+    logger.info(
+        f"Starting Optuna: {n_trials} trials, {n_jobs} workers, baseline={baseline_avg:.4f}"
+    )
     study.optimize(objective, n_trials=n_trials, n_jobs=n_jobs, show_progress_bar=True)
 
     # Results
@@ -603,15 +657,26 @@ def main() -> None:
         description="Optuna Parameter Optimizer for GA-discovered strategies"
     )
     parser.add_argument(
-        "--input", type=str, default=None,
+        "--input",
+        type=str,
+        default=None,
         help="Path to strategy JSON (auto-detected if omitted)",
     )
     parser.add_argument("--symbol", type=str, default="SOL", help="Trading symbol")
-    parser.add_argument("--trials", type=int, default=200, help="Number of Optuna trials")
+    parser.add_argument(
+        "--trials", type=int, default=200, help="Number of Optuna trials"
+    )
     parser.add_argument("--windows", type=int, default=4, help="K-fold windows")
     parser.add_argument("--leverage", type=int, default=10, help="Leverage")
-    parser.add_argument("--workers", type=int, default=1, help="Parallel workers (n_jobs)")
-    parser.add_argument("--output", type=str, default=None, help="Output path for optimized strategy JSON")
+    parser.add_argument(
+        "--workers", type=int, default=1, help="Parallel workers (n_jobs)"
+    )
+    parser.add_argument(
+        "--output",
+        type=str,
+        default=None,
+        help="Output path for optimized strategy JSON",
+    )
     args = parser.parse_args()
 
     input_path = Path(args.input) if args.input else None

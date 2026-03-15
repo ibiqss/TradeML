@@ -22,6 +22,7 @@ from typing import Optional, TYPE_CHECKING
 import pandas as pd
 
 from ml.indicator_signals import compute_combo_signals
+from strategy.active_strategy import load_strategy_payload, strategy_file_candidates
 from strategy.indicators import calc_atr
 
 from .base import BaseStrategy, StrategyDecision
@@ -51,104 +52,103 @@ class IndicatorComboStrategy(BaseStrategy):
         self.config = config
         self._combo_cache: Optional[dict] = None
         self._combo_path = self._resolve_rules_path()
-        self._combo_mtime: Optional[float] = None
+        self._combo_cache_key: Optional[
+            tuple[str, Optional[float], str, Optional[float]]
+        ] = None
         self._missing_warned = False
         self.cvd_parity_blocks = 0
         # Cached regime series — recomputed on each analyze call
         self._regime_series: Optional[pd.Series] = None
 
     def _resolve_rules_path(self) -> Path:
-        configured = str(self.config.strategy_rules_path).strip()
-        candidate = Path(configured)
-        if candidate.is_absolute():
-            path = candidate
-        else:
-            path = _PROJECT_ROOT / configured
+        candidates = strategy_file_candidates(
+            root=_PROJECT_ROOT,
+            configured_path=self.config.strategy_rules_path,
+            require_active=bool(getattr(self.config, "strategy_require_active", False)),
+        )
+        return candidates[0]
 
-        if bool(getattr(self.config, "strategy_require_active", False)):
-            # Prefer new pointer path, keep legacy fallback handled in loader
-            if "active/active.json" not in str(path).replace("\\", "/"):
-                path = _PROJECT_ROOT / "strategies" / "active" / "active.json"
-        return path
+    @staticmethod
+    def _safe_mtime(path: Path) -> Optional[float]:
+        try:
+            return float(path.stat().st_mtime)
+        except Exception:
+            return None
 
     def _load_combo(self) -> Optional[dict]:
         """Load combo from JSON, with hot-reload on file change."""
-        if not self._combo_path.exists():
-            # Legacy fallback for old installations
-            legacy = _PROJECT_ROOT / "strategies" / "active.json"
-            if legacy.exists():
-                self._combo_path = legacy
-            else:
-                if not self._missing_warned:
-                    logger.warning(f"Strategy rules not found: {self._combo_path}")
-                    self._missing_warned = True
-                return None
+        candidates = strategy_file_candidates(
+            root=_PROJECT_ROOT,
+            configured_path=self.config.strategy_rules_path,
+            require_active=bool(getattr(self.config, "strategy_require_active", False)),
+        )
 
-        try:
-            mtime = float(self._combo_path.stat().st_mtime)
-        except Exception:
-            mtime = None
+        for candidate in candidates:
+            if not candidate.exists():
+                continue
 
-        if (
-            self._combo_cache is not None
-            and self._combo_mtime is not None
-            and mtime is not None
-            and mtime == self._combo_mtime
-        ):
-            return self._combo_cache
-
-        try:
-            data = _load_json(self._combo_path)
-            if not isinstance(data, dict):
-                logger.warning(f"Failed to parse strategy file: {self._combo_path}")
-                return None
-
-            # New pointer format: {"active_strategy": "strategies/approved/...json"}
-            if "active_strategy" in data and "combo" not in data:
-                rel = str(data.get("active_strategy", "")).strip()
-                if not rel:
-                    logger.warning("Active pointer missing active_strategy")
-                    return None
-                target = (_PROJECT_ROOT / rel).resolve()
-                target_data = _load_json(target)
-                if not isinstance(target_data, dict):
-                    logger.warning(f"Active strategy target unreadable: {target}")
-                    return None
-                data = target_data
-
-            # Support both old and new strategy JSONs
-            strategy_type = data.get("strategy_type", "")
-            if strategy_type not in ("indicator_combo", ""):
-                logger.warning(
-                    f"Unexpected strategy_type: {strategy_type}. "
-                    f"Expected 'indicator_combo'."
+            try:
+                data, source_path, _pointer_path = load_strategy_payload(
+                    candidate, root=_PROJECT_ROOT
                 )
-                return None
+                if not isinstance(data, dict):
+                    logger.warning(f"Failed to parse strategy file: {candidate}")
+                    continue
 
-            combo = data.get("combo")
-            if not combo:
-                logger.warning("Strategy JSON missing 'combo' key")
-                return None
+                candidate_mtime = self._safe_mtime(candidate)
+                source_mtime = self._safe_mtime(source_path)
+                cache_key = (
+                    str(candidate.resolve()),
+                    candidate_mtime,
+                    str(source_path.resolve()),
+                    source_mtime,
+                )
 
-            self._combo_cache = combo
-            self._combo_mtime = mtime
-            self._missing_warned = False
+                if self._combo_cache is not None and cache_key == self._combo_cache_key:
+                    return self._combo_cache
 
-            regime = combo.get("regime_target", "any")
-            trigger = combo.get("signal_trigger", "?")
-            extra = combo.get("extra_triggers", [])
-            label = trigger if not extra else f"{trigger}+{'+'.join(str(t) for t in extra)}"
-            logger.info(
-                f"Loaded indicator combo: {regime.upper()}:{label} | "
-                f"SL={combo.get('hard_stop_loss_atr', '?')} ATR | "
-                f"TP={combo.get('tp_atr_mult', '?')} ATR | "
-                f"Trail={combo.get('trailing_activation_atr', '?')} ATR"
-            )
-            return combo
+                # Support both old and new strategy JSONs
+                strategy_type = data.get("strategy_type", "")
+                if strategy_type not in ("indicator_combo", ""):
+                    logger.warning(
+                        f"Unexpected strategy_type: {strategy_type}. "
+                        f"Expected 'indicator_combo'."
+                    )
+                    return None
 
-        except Exception as e:
-            logger.error(f"Failed to load strategy rules: {e}")
-            return None
+                combo = data.get("combo")
+                if not combo:
+                    logger.warning("Strategy JSON missing 'combo' key")
+                    return None
+
+                self._combo_cache = combo
+                self._combo_cache_key = cache_key
+                self._combo_path = candidate
+                self._missing_warned = False
+
+                regime = combo.get("regime_target", "any")
+                trigger = combo.get("signal_trigger", "?")
+                extra = combo.get("extra_triggers", [])
+                label = (
+                    trigger
+                    if not extra
+                    else f"{trigger}+{'+'.join(str(t) for t in extra)}"
+                )
+                logger.info(
+                    f"Loaded indicator combo: {regime.upper()}:{label} | "
+                    f"SL={combo.get('hard_stop_loss_atr', '?')} ATR | "
+                    f"TP={combo.get('tp_atr_mult', '?')} ATR | "
+                    f"Trail={combo.get('trailing_activation_atr', '?')} ATR"
+                )
+                return combo
+
+            except Exception as e:
+                logger.error(f"Failed to load strategy rules from {candidate}: {e}")
+
+        if not self._missing_warned:
+            logger.warning(f"Strategy rules not found: {self._combo_path}")
+            self._missing_warned = True
+        return None
 
     def _compute_regime_series(self, df: pd.DataFrame) -> Optional[pd.Series]:
         """Compute per-bar regime labels using RegimeDetector.
@@ -301,6 +301,7 @@ class IndicatorComboStrategy(BaseStrategy):
                 "combo_filter_body_quality": combo.get("filter_body_quality"),
                 "combo_filter_body_min_ratio": combo.get("filter_body_min_ratio"),
                 "combo_filter_body_max_ratio": combo.get("filter_body_max_ratio"),
+                "combo_filter_rsi_guard": combo.get("filter_rsi_guard"),
                 "combo_filter_rsi_ob": combo.get("filter_rsi_ob"),
                 "combo_filter_rsi_os": combo.get("filter_rsi_os"),
                 # Exit overrides

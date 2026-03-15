@@ -27,6 +27,7 @@ from .entry_engine import EntryEngine
 from .exit_engine import ExitEngine
 from .metrics import MetricsExporter
 from .metrics_server import MetricsServer
+from .symbols import normalize_binance_symbol
 
 from .symbol_context import SymbolContext, create_symbol_context
 
@@ -78,6 +79,7 @@ class LiveTradingBot:
         self._last_balance_sync = datetime.now(timezone.utc) - timedelta(seconds=3600)
         self._last_position_sync = datetime.now(timezone.utc) - timedelta(seconds=3600)
         self._last_rest_refresh = datetime.now(timezone.utc) - timedelta(seconds=3600)
+        self._last_cooldown_candle_time = None
         self._consecutive_errors = 0
         self._last_heartbeat = datetime.now(timezone.utc)
         self._heartbeat_interval = 1800  # 30 minutes
@@ -176,7 +178,7 @@ class LiveTradingBot:
         try:
             await self.exchange.set_leverage(
                 self.config.leverage,
-                self.config.symbol.replace("/", ""),
+                normalize_binance_symbol(self.config.symbol),
             )
             logger.info(f"Leverage set to {self.config.leverage}x")
         except Exception as e:
@@ -264,7 +266,7 @@ class LiveTradingBot:
                 try:
                     await self.exchange.set_leverage(
                         self.config.leverage,
-                        sym.replace("/", ""),
+                        normalize_binance_symbol(sym),
                     )
                     logger.info(f"Leverage set to {self.config.leverage}x for {sym}")
                 except Exception as e:
@@ -348,9 +350,9 @@ class LiveTradingBot:
             symbol = (
                 p.get("symbol")
                 or p.get("info", {}).get("symbol")
-                or self.config.symbol.replace("/", "")
+                or normalize_binance_symbol(self.config.symbol)
             )
-            symbol = str(symbol).replace("/", "")
+            symbol = normalize_binance_symbol(str(symbol))
 
             entry_price = float(p.get("entryPrice", 0.0) or 0.0)
             mark_price = float(p.get("markPrice", 0.0) or 0.0)
@@ -372,75 +374,79 @@ class LiveTradingBot:
             return
 
         try:
-            positions = await self.exchange.fetch_positions([self.config.symbol])
+            all_positions: list[dict] = []
+            for sym, ctx in self.contexts.items():
+                positions = await self.exchange.fetch_positions([sym])
+                all_positions.extend(positions or [])
+
+                open_pos = next(
+                    (
+                        p
+                        for p in positions or []
+                        if abs(float(p.get("contracts", 0) or 0)) > 0
+                    ),
+                    None,
+                )
+                open_orders = await self.exchange.fetch_open_orders(sym)
+
+                if open_pos:
+                    contracts = abs(float(open_pos.get("contracts", 0) or 0))
+                    binance_side = str(open_pos.get("side", "")).lower()
+                    side = "buy" if binance_side == "long" else "sell"
+                    entry_price = float(open_pos.get("entryPrice", 0) or 0)
+
+                    sl_id, tp_id = None, None
+                    if side == "buy":
+                        sl_price = entry_price * 0.95
+                        tp_price = entry_price * 1.10
+                    else:
+                        sl_price = entry_price * 1.05
+                        tp_price = entry_price * 0.90
+
+                    for order in open_orders:
+                        order_type = str(order.get("type", "")).lower()
+                        if "stop" in order_type:
+                            sl_id = order["id"]
+                            sl_price = float(
+                                order.get("stopPrice", sl_price) or sl_price
+                            )
+                        elif "take" in order_type or "limit" in order_type:
+                            tp_id = order["id"]
+                            tp_price = float(order.get("price", tp_price) or tp_price)
+
+                    ctx.position_manager.position = Position(
+                        side=side,
+                        entry_price=entry_price,
+                        size=contracts,
+                        stop_loss=sl_price,
+                        take_profit=tp_price,
+                        entry_time=datetime.now(timezone.utc),
+                        sl_order_id=sl_id,
+                        tp_order_id=tp_id,
+                    )
+                    logger.info(
+                        f"[{sym}] Position synced | {side.upper()} {contracts} @ ${entry_price:.2f} | "
+                        f"SL: ${sl_price:.2f} | TP: ${tp_price:.2f}"
+                    )
+                elif open_orders:
+                    logger.warning(
+                        f"[{sym}] Found {len(open_orders)} orphan orders, canceling..."
+                    )
+                    for order in open_orders:
+                        try:
+                            await self.exchange.cancel_order(order["id"], sym)
+                            logger.info(
+                                f"[{sym}] Cancelled orphan order: {order['id']}"
+                            )
+                        except Exception:
+                            pass
+                else:
+                    logger.info(f"[{sym}] No existing position or orders")
+
             if self.risk_engine:
                 self.risk_engine.replace_exposure_snapshot(
-                    self._build_exposure_snapshot(positions)
+                    self._build_exposure_snapshot(all_positions)
                 )
-
-            open_pos = None
-            for p in positions:
-                if float(p.get("contracts", 0)) != 0:
-                    open_pos = p
-                    break
-
-            open_orders = await self.exchange.fetch_open_orders(self.config.symbol)
-
-            if open_pos:
-                contracts = abs(float(open_pos["contracts"]))
-                binance_side = open_pos.get("side", "").lower()
-                side = "buy" if binance_side == "long" else "sell"
-                entry_price = float(open_pos.get("entryPrice", 0))
-
-                logger.info(
-                    f"Found existing position: {side.upper()} {contracts} @ ${entry_price:.2f}"
-                )
-
-                sl_id, tp_id = None, None
-                # Side-aware defaults (only used if no orders found)
-                if side == "buy":
-                    sl_price = entry_price * 0.95  # LONG: SL below entry
-                    tp_price = entry_price * 1.10  # LONG: TP above entry
-                else:
-                    sl_price = entry_price * 1.05  # SHORT: SL above entry
-                    tp_price = entry_price * 0.90  # SHORT: TP below entry
-
-                for order in open_orders:
-                    order_type = order.get("type", "")
-                    if "stop" in order_type.lower():
-                        sl_id = order["id"]
-                        sl_price = float(order.get("stopPrice", sl_price))
-                    elif "take" in order_type.lower() or "limit" in order_type.lower():
-                        tp_id = order["id"]
-                        tp_price = float(order.get("price", tp_price))
-
-                self.position_manager.position = Position(
-                    side=side,
-                    entry_price=entry_price,
-                    size=contracts,
-                    stop_loss=sl_price,
-                    take_profit=tp_price,
-                    entry_time=datetime.now(timezone.utc),
-                    sl_order_id=sl_id,
-                    tp_order_id=tp_id,
-                )
-                logger.info(
-                    f"Position synced | SL: ${sl_price:.2f} | TP: ${tp_price:.2f}"
-                )
-
-            elif open_orders:
-                logger.warning(f"Found {len(open_orders)} orphan orders, canceling...")
-                for order in open_orders:
-                    try:
-                        await self.exchange.cancel_order(
-                            order["id"],
-                            self.config.symbol,
-                        )
-                        logger.info(f"Cancelled orphan order: {order['id']}")
-                    except Exception:
-                        pass
-            else:
-                logger.info("No existing position or orders")
 
         except Exception as e:
             logger.error(f"Position sync failed: {e}")
@@ -456,75 +462,61 @@ class LiveTradingBot:
             return
 
         try:
-            internal_has_pos = self.position_manager.has_position()
-            positions = await self.exchange.fetch_positions([self.config.symbol])
+            all_positions: list[dict] = []
+            for sym, ctx in self.contexts.items():
+                internal_has_pos = ctx.position_manager.has_position()
+                positions = await self.exchange.fetch_positions([sym])
+                all_positions.extend(positions or [])
+                exchange_has_pos = any(
+                    abs(float(p.get("contracts", 0) or 0)) > 0 for p in positions or []
+                )
+
+                if internal_has_pos and not exchange_has_pos:
+                    logger.warning(
+                        f"[{sym}] EXCHANGE CLOSE DETECTED - Syncing internal state"
+                    )
+                    try:
+                        open_orders = await self.exchange.fetch_open_orders(sym)
+                        for order in open_orders:
+                            try:
+                                await self.exchange.cancel_order(order["id"], sym)
+                                logger.info(
+                                    f"[{sym}] Cancelled orphan order: {order['id']}"
+                                )
+                            except Exception:
+                                pass
+                    except Exception:
+                        pass
+
+                    pos = ctx.position_manager.position
+                    if pos is not None:
+                        try:
+                            exit_price = (
+                                await ctx.exit_engine._estimate_exchange_exit_price(pos)
+                            )
+                            await ctx.exit_engine.close_position_with_pnl(
+                                pos,
+                                exit_price,
+                                "EXCHANGE_SYNC",
+                                cancel_orders=False,
+                            )
+                            self.balance = ctx.exit_engine.balance
+                        except Exception as e:
+                            logger.error(
+                                f"[{sym}] Exchange sync PnL recording failed: {e}"
+                            )
+                            ctx.position_manager.close_position()
+                    else:
+                        ctx.position_manager.close_position()
+
+                    ctx.position_manager.last_trade_candle_time = None
+                    self._last_balance_snapshot = self.balance
+                    logger.info(f"[{sym}] Internal state synced with exchange")
+
             if self.risk_engine:
                 self.risk_engine.replace_exposure_snapshot(
-                    self._build_exposure_snapshot(positions)
+                    self._build_exposure_snapshot(all_positions)
                 )
-            exchange_has_pos = any(
-                abs(float(p.get("contracts", 0))) > 0 for p in positions
-            )
-
-            if internal_has_pos and not exchange_has_pos:
-                logger.warning("EXCHANGE CLOSE DETECTED - Syncing internal state")
-                # Cancel any orphan orders
-                try:
-                    open_orders = await self.exchange.fetch_open_orders(
-                        self.config.symbol
-                    )
-                    for order in open_orders:
-                        try:
-                            await self.exchange.cancel_order(
-                                order["id"],
-                                self.config.symbol,
-                            )
-                            logger.info(f"Cancelled orphan order: {order['id']}")
-                        except Exception:
-                            pass
-                except Exception:
-                    pass
-
-                # Use exit_engine for proper PnL recording + trade history
-                pos = self.position_manager.position
-                if pos is not None and self.exit_engine:
-                    try:
-                        # Get actual exit price from recent trades
-                        exit_price = self.data_fetcher.get_last_price()
-                        try:
-                            recent_trades = await self.exchange.fetch_my_trades(
-                                self.config.symbol,
-                                limit=10,
-                            )
-                            if recent_trades:
-                                # Filter by close side for accuracy
-                                close_side = "sell" if pos.side == "buy" else "buy"
-                                matching = [
-                                    t
-                                    for t in recent_trades
-                                    if t.get("side", "").lower() == close_side
-                                ]
-                                if matching:
-                                    exit_price = float(matching[-1]["price"])
-                                else:
-                                    exit_price = float(recent_trades[-1]["price"])
-                        except Exception:
-                            pass
-
-                        await self.exit_engine.close_position_with_pnl(
-                            pos, exit_price, "EXCHANGE_SYNC", cancel_orders=False
-                        )
-                        self.balance = self.exit_engine.balance
-                    except Exception as e:
-                        logger.error(f"Exchange sync PnL recording failed: {e}")
-                        # Fallback: at minimum clear the position
-                        self.position_manager.close_position()
-                else:
-                    self.position_manager.close_position()
-
-                self.position_manager.last_trade_candle_time = None
-                self._last_balance_snapshot = self.balance
-                logger.info("Internal state synced with exchange - ready for new trade")
 
         except Exception as e:
             logger.debug(f"Sync check failed: {e}")
@@ -761,8 +753,9 @@ class LiveTradingBot:
         else:
             should_check = is_new_candle or ctx.signal_pending
             if should_check:
-                if is_new_candle:
+                if is_new_candle and curr_time != self._last_cooldown_candle_time:
                     self.risk_engine.increment_cooldown_bar()
+                    self._last_cooldown_candle_time = curr_time
 
                 if bool(self.config.data_skew_guard_enabled):
                     skew_ok, skew_msg = ctx.data_fetcher.is_skew_safe(
@@ -771,7 +764,9 @@ class LiveTradingBot:
                     )
                     if not skew_ok:
                         # Warn-only mode: keep processing but track telemetry.
-                        self.stats["skew_blocks"] = int(self.stats.get("skew_blocks", 0)) + 1
+                        self.stats["skew_blocks"] = (
+                            int(self.stats.get("skew_blocks", 0)) + 1
+                        )
                         logger.warning(
                             f"[{ctx.symbol}] Data skew detected (warn-only): {skew_msg}"
                         )
@@ -790,15 +785,25 @@ class LiveTradingBot:
                     )
                     ctx.signal_pending = False
                     return
-                self.stats["signal_checks"] = int(self.stats.get("signal_checks", 0)) + 1
+                self.stats["signal_checks"] = (
+                    int(self.stats.get("signal_checks", 0)) + 1
+                )
                 setup = ctx.signal_engine.analyze(analysis_df)
                 try:
-                    cvd_blocks = int(getattr(ctx.signal_engine.primary_strategy, "cvd_parity_blocks", 0))
-                    self.stats["cvd_parity_blocks"] = max(int(self.stats.get("cvd_parity_blocks", 0)), cvd_blocks)
+                    cvd_blocks = int(
+                        getattr(
+                            ctx.signal_engine.primary_strategy, "cvd_parity_blocks", 0
+                        )
+                    )
+                    self.stats["cvd_parity_blocks"] = max(
+                        int(self.stats.get("cvd_parity_blocks", 0)), cvd_blocks
+                    )
                 except Exception:
                     pass
                 if setup:
-                    self.stats["signals_generated"] = int(self.stats.get("signals_generated", 0)) + 1
+                    self.stats["signals_generated"] = (
+                        int(self.stats.get("signals_generated", 0)) + 1
+                    )
                     logger.info(
                         f"📊 [{ctx.symbol}] Signal: {setup.signal.value.upper()} "
                         f"| Entry: {setup.entry_price:.2f} | SL: {setup.stop_loss:.2f} "
@@ -813,11 +818,15 @@ class LiveTradingBot:
                             other_ctx.exit_engine.balance = self.balance
                         ctx.signal_pending = False
                     else:
-                        self.stats["block_risk_guard"] = int(self.stats.get("block_risk_guard", 0)) + 1
+                        self.stats["block_risk_guard"] = (
+                            int(self.stats.get("block_risk_guard", 0)) + 1
+                        )
                         logger.warning(f"[{ctx.symbol}] Risk blocked: {msg}")
                         ctx.signal_pending = False
                 else:
-                    self.stats["signal_none"] = int(self.stats.get("signal_none", 0)) + 1
+                    self.stats["signal_none"] = (
+                        int(self.stats.get("signal_none", 0)) + 1
+                    )
                     checks = int(self.stats.get("signal_checks", 0))
                     if checks > 0 and checks % 50 == 0:
                         gen = int(self.stats.get("signals_generated", 0))
@@ -853,11 +862,11 @@ class LiveTradingBot:
                 self.config.ws_stale_seconds, self.config.poll_interval * 3, 30
             )
         )
+        last_refresh = ctx.last_rest_refresh or self._last_rest_refresh
         needs_rest = (
             ctx.data_fetcher.candles is None
             or not ws_recent
-            or (now - self._last_rest_refresh).total_seconds()
-            >= self.config.rest_refresh_seconds
+            or (now - last_refresh).total_seconds() >= self.config.rest_refresh_seconds
         )
 
         if not needs_rest:
@@ -868,6 +877,7 @@ class LiveTradingBot:
             await ctx.data_fetcher.fetch_candles(limit)
         else:
             await ctx.data_fetcher.fetch_candles_incremental(limit)
+        ctx.last_rest_refresh = now
         self._last_rest_refresh = now
 
     def _get_adaptive_interval(self) -> float:
@@ -895,7 +905,9 @@ class LiveTradingBot:
             seconds_until_close = tf_seconds - seconds_into_candle
 
             # In position: always faster polling for exit detection
-            if self.position_manager.has_position():
+            if any(
+                ctx.position_manager.has_position() for ctx in self.contexts.values()
+            ):
                 return 5
 
             # Near candle close: speed up
@@ -954,10 +966,17 @@ class LiveTradingBot:
             if self.exit_engine:
                 self.exit_engine.exchange = self.exchange
 
+            for ctx in self.contexts.values():
+                ctx.data_fetcher.exchange = self.exchange
+                ctx.entry_engine.exchange = self.exchange
+                ctx.exit_engine.exchange = self.exchange
+                ctx.entry_engine.order_executor.exchange = self.exchange
+                ctx.exit_engine.order_executor.exchange = self.exchange
+
             # Refresh websocket connection on new exchange object
-            if self.data_fetcher:
-                await self.data_fetcher.stop_websocket()
-                await self.data_fetcher.start_websocket()
+            for ctx in self.contexts.values():
+                await ctx.data_fetcher.stop_websocket()
+                await ctx.data_fetcher.start_websocket()
 
             logger.info("Reconnection successful")
             self._notify("<b>RECONNECTED</b>\nExchange connection restored.")
@@ -985,57 +1004,62 @@ class LiveTradingBot:
         Path(__file__).parent.parent.parent / "logs" / "runtime" / "position_state.json"
     )
 
+    @staticmethod
+    def _position_to_state(pos: Position) -> dict:
+        from dataclasses import fields as dc_fields
+
+        state: dict = {}
+        for f in dc_fields(Position):
+            value = getattr(pos, f.name)
+            if isinstance(value, datetime):
+                state[f.name] = value.isoformat()
+            else:
+                state[f.name] = value
+        return state
+
+    @staticmethod
+    def _position_from_state(payload: dict) -> Position:
+        data = dict(payload)
+        data["entry_time"] = datetime.fromisoformat(data["entry_time"])
+        if data.get("last_bar_time"):
+            data["last_bar_time"] = datetime.fromisoformat(data["last_bar_time"])
+        return Position(**data)
+
+    @staticmethod
+    def _merge_position_state(pos: Position, payload: dict) -> Position:
+        from dataclasses import replace as _dc_replace
+
+        updates = dict(payload)
+        updates.pop("side", None)
+        updates.pop("entry_price", None)
+        updates.pop("size", None)
+        updates.pop("stop_loss", None)
+        updates.pop("take_profit", None)
+        updates.pop("sl_order_id", None)
+        updates.pop("tp_order_id", None)
+        updates["entry_time"] = pos.entry_time
+        if updates.get("last_bar_time"):
+            updates["last_bar_time"] = datetime.fromisoformat(updates["last_bar_time"])
+        return _dc_replace(pos, **updates)
+
     def _save_position_state(self):
         """Save current position and balance to disk for crash recovery."""
         import json
 
         try:
-            pos = self.position_manager.position
             state = {
                 "balance": self.balance,
                 "stats": self.stats,
-                "has_position": pos is not None,
+                "positions": {},
             }
-            if pos:
-                state["position"] = {
-                    "side": pos.side,
-                    "entry_price": pos.entry_price,
-                    "size": pos.size,
-                    "stop_loss": pos.stop_loss,
-                    "take_profit": pos.take_profit,
-                    "entry_time": pos.entry_time.isoformat(),
-                    "sl_order_id": pos.sl_order_id,
-                    "tp_order_id": pos.tp_order_id,
-                    "breakeven_done": pos.breakeven_done,
-                    "partial_close_done": pos.partial_close_done,
-                    "entry_volume": pos.entry_volume,
-                    "entry_atr": pos.entry_atr,
-                    "bars_in_trade": pos.bars_in_trade,
-                    "highest_pnl": pos.highest_pnl,
-                    "highest_price": pos.highest_price,
-                    # Combo overrides for exit engine parity
-                    "combo_trail_activation": pos.combo_trail_activation,
-                    "combo_trail_step": pos.combo_trail_step,
-                    "combo_max_bars": pos.combo_max_bars,
-                    "combo_cooldown": pos.combo_cooldown,
-                    "combo_partial_close_pct": pos.combo_partial_close_pct,
-                    "combo_partial_size": pos.combo_partial_size,
-                    "combo_stale_min_profit": pos.combo_stale_min_profit,
-                    "combo_stale_timeout_bars": pos.combo_stale_timeout_bars,
-                    "combo_retrace_trigger": pos.combo_retrace_trigger,
-                    "combo_retrace_exit_pct": pos.combo_retrace_exit_pct,
-                    # Entry filter overrides
-                    "combo_filter_wick_rejection": pos.combo_filter_wick_rejection,
-                    "combo_filter_atr_regime": pos.combo_filter_atr_regime,
-                    "combo_filter_volume_confirm": pos.combo_filter_volume_confirm,
-                    "combo_filter_body_quality": pos.combo_filter_body_quality,
-                    "combo_filter_rsi_ob": pos.combo_filter_rsi_ob,
-                    "combo_filter_rsi_os": pos.combo_filter_rsi_os,
-                    # Exit overrides
-                    "combo_exit_vol_dryup": pos.combo_exit_vol_dryup,
-                    "combo_exit_vol_dryup_ratio": pos.combo_exit_vol_dryup_ratio,
-                    "combo_exit_mom_fade": pos.combo_exit_mom_fade,
-                }
+            for sym, ctx in self.contexts.items():
+                pos = ctx.position_manager.position
+                if pos is not None:
+                    state["positions"][sym] = self._position_to_state(pos)
+
+            state["has_position"] = bool(state["positions"])
+            if self.config.symbol in state["positions"]:
+                state["position"] = state["positions"][self.config.symbol]
             self._POSITION_STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
             with open(self._POSITION_STATE_FILE, "w") as f:
                 json.dump(state, f, indent=2, default=str)
@@ -1060,127 +1084,33 @@ class LiveTradingBot:
             with open(self._POSITION_STATE_FILE, "r") as f:
                 state = json.load(f)
 
-            if not state.get("has_position") or "position" not in state:
+            payloads = state.get("positions") or {}
+            if not payloads and state.get("has_position") and "position" in state:
+                payloads = {self.config.symbol: state["position"]}
+
+            if not payloads:
                 self._POSITION_STATE_FILE.unlink(missing_ok=True)
                 return
-
-            p = state["position"]
-
-            if self.position_manager.has_position():
-                # Live mode: position already synced from exchange.
-                # Enrich with saved metadata that exchange doesn't have.
-                pos = self.position_manager.position
-                from dataclasses import replace as _dc_replace
-
-                enriched = _dc_replace(
-                    pos,
-                    entry_atr=p.get("entry_atr", pos.entry_atr),
-                    bars_in_trade=p.get("bars_in_trade", pos.bars_in_trade),
-                    highest_pnl=p.get("highest_pnl", pos.highest_pnl),
-                    highest_price=p.get("highest_price", pos.highest_price),
-                    partial_close_done=p.get(
-                        "partial_close_done", pos.partial_close_done
-                    ),
-                    entry_volume=p.get("entry_volume", pos.entry_volume),
-                    combo_trail_activation=p.get(
-                        "combo_trail_activation", pos.combo_trail_activation
-                    ),
-                    combo_trail_step=p.get("combo_trail_step", pos.combo_trail_step),
-                    combo_max_bars=p.get("combo_max_bars", pos.combo_max_bars),
-                    combo_cooldown=p.get("combo_cooldown", pos.combo_cooldown),
-                    combo_partial_close_pct=p.get(
-                        "combo_partial_close_pct", pos.combo_partial_close_pct
-                    ),
-                    combo_partial_size=p.get(
-                        "combo_partial_size", pos.combo_partial_size
-                    ),
-                    combo_stale_min_profit=p.get(
-                        "combo_stale_min_profit", pos.combo_stale_min_profit
-                    ),
-                    combo_stale_timeout_bars=p.get(
-                        "combo_stale_timeout_bars", pos.combo_stale_timeout_bars
-                    ),
-                    combo_retrace_trigger=p.get(
-                        "combo_retrace_trigger", pos.combo_retrace_trigger
-                    ),
-                    combo_retrace_exit_pct=p.get(
-                        "combo_retrace_exit_pct", pos.combo_retrace_exit_pct
-                    ),
-                    combo_filter_wick_rejection=p.get(
-                        "combo_filter_wick_rejection", pos.combo_filter_wick_rejection
-                    ),
-                    combo_filter_atr_regime=p.get(
-                        "combo_filter_atr_regime", pos.combo_filter_atr_regime
-                    ),
-                    combo_filter_volume_confirm=p.get(
-                        "combo_filter_volume_confirm", pos.combo_filter_volume_confirm
-                    ),
-                    combo_filter_body_quality=p.get(
-                        "combo_filter_body_quality", pos.combo_filter_body_quality
-                    ),
-                    combo_filter_rsi_ob=p.get(
-                        "combo_filter_rsi_ob", pos.combo_filter_rsi_ob
-                    ),
-                    combo_filter_rsi_os=p.get(
-                        "combo_filter_rsi_os", pos.combo_filter_rsi_os
-                    ),
-                    combo_exit_vol_dryup=p.get(
-                        "combo_exit_vol_dryup", pos.combo_exit_vol_dryup
-                    ),
-                    combo_exit_vol_dryup_ratio=p.get(
-                        "combo_exit_vol_dryup_ratio", pos.combo_exit_vol_dryup_ratio
-                    ),
-                    combo_exit_mom_fade=p.get(
-                        "combo_exit_mom_fade", pos.combo_exit_mom_fade
-                    ),
-                )
-                self.position_manager.update_position(enriched)
-                logger.info(
-                    f"Position enriched from state file: entry_atr={enriched.entry_atr:.4f}, "
-                    f"bars={enriched.bars_in_trade}, trail_act={enriched.combo_trail_activation}"
-                )
-            else:
-                # Dry-run mode (or live with no exchange position): full restore
-                pos = Position(
-                    side=p["side"],
-                    entry_price=p["entry_price"],
-                    size=p["size"],
-                    stop_loss=p["stop_loss"],
-                    take_profit=p["take_profit"],
-                    entry_time=datetime.fromisoformat(p["entry_time"]),
-                    sl_order_id=p.get("sl_order_id"),
-                    tp_order_id=p.get("tp_order_id"),
-                    breakeven_done=p.get("breakeven_done", False),
-                    partial_close_done=p.get("partial_close_done", False),
-                    entry_volume=p.get("entry_volume", 0.0),
-                    entry_atr=p.get("entry_atr", 0.0),
-                    bars_in_trade=p.get("bars_in_trade", 0),
-                    highest_pnl=p.get("highest_pnl", 0.0),
-                    highest_price=p.get("highest_price", 0.0),
-                    combo_trail_activation=p.get("combo_trail_activation"),
-                    combo_trail_step=p.get("combo_trail_step"),
-                    combo_max_bars=p.get("combo_max_bars"),
-                    combo_cooldown=p.get("combo_cooldown"),
-                    combo_partial_close_pct=p.get("combo_partial_close_pct"),
-                    combo_partial_size=p.get("combo_partial_size"),
-                    combo_stale_min_profit=p.get("combo_stale_min_profit"),
-                    combo_stale_timeout_bars=p.get("combo_stale_timeout_bars"),
-                    combo_retrace_trigger=p.get("combo_retrace_trigger"),
-                    combo_retrace_exit_pct=p.get("combo_retrace_exit_pct"),
-                    combo_filter_wick_rejection=p.get("combo_filter_wick_rejection"),
-                    combo_filter_atr_regime=p.get("combo_filter_atr_regime"),
-                    combo_filter_volume_confirm=p.get("combo_filter_volume_confirm"),
-                    combo_filter_body_quality=p.get("combo_filter_body_quality"),
-                    combo_filter_rsi_ob=p.get("combo_filter_rsi_ob"),
-                    combo_filter_rsi_os=p.get("combo_filter_rsi_os"),
-                    combo_exit_vol_dryup=p.get("combo_exit_vol_dryup"),
-                    combo_exit_vol_dryup_ratio=p.get("combo_exit_vol_dryup_ratio"),
-                    combo_exit_mom_fade=p.get("combo_exit_mom_fade"),
-                )
-                self.position_manager.position = pos
-                logger.info(
-                    f"Position recovered from state file: {pos.side} @ {pos.entry_price}"
-                )
+            for sym, payload in payloads.items():
+                ctx = self.contexts.get(sym)
+                if ctx is None:
+                    continue
+                if ctx.position_manager.has_position():
+                    pos = ctx.position_manager.position
+                    if pos is None:
+                        continue
+                    enriched = self._merge_position_state(pos, payload)
+                    ctx.position_manager.update_position(enriched)
+                    logger.info(
+                        f"[{sym}] Position enriched from state file: "
+                        f"entry_atr={enriched.entry_atr:.4f}, bars={enriched.bars_in_trade}"
+                    )
+                else:
+                    pos = self._position_from_state(payload)
+                    ctx.position_manager.position = pos
+                    logger.info(
+                        f"[{sym}] Position recovered from state file: {pos.side} @ {pos.entry_price}"
+                    )
 
             if "balance" in state and state["balance"] > 0:
                 self.balance = state["balance"]
@@ -1196,8 +1126,8 @@ class LiveTradingBot:
         self._save_position_state()
         if self.risk_engine:
             self.risk_engine._save_state()
-        if self.data_fetcher:
-            await self.data_fetcher.stop_websocket()
+        for ctx in self.contexts.values():
+            await ctx.data_fetcher.stop_websocket()
         if self.telegram:
             await self.telegram.stop_polling()
         if hasattr(self, "_metrics_server"):
@@ -1232,17 +1162,23 @@ class LiveTradingBot:
 
     def _cmd_status(self) -> str:
         """Handle /status command from Telegram. Returns status string."""
-        pos = self.position_manager.position if self.position_manager else None
-        pos_text = "Yok"
-        if pos:
-            curr = self.data_fetcher.get_last_price() if self.data_fetcher else 0
-            pnl = (curr - pos.entry_price) / pos.entry_price * 100
+        open_positions = []
+        for sym, ctx in self.contexts.items():
+            pos = ctx.position_manager.position
+            if not pos:
+                continue
+            curr = ctx.data_fetcher.get_last_price() if ctx.data_fetcher else 0
+            pnl = (
+                (curr - pos.entry_price) / pos.entry_price * 100
+                if pos.entry_price
+                else 0
+            )
             if pos.side == "sell":
                 pnl = -pnl
-            pos_text = (
-                f"{pos.side.upper()} {pos.size} @ ${pos.entry_price:.2f}\n"
-                f"PnL: {pnl:+.1f}% | Bar: {pos.bars_in_trade}"
+            open_positions.append(
+                f"{sym}: {pos.side.upper()} {pos.size} @ ${pos.entry_price:.2f} | PnL {pnl:+.1f}% | Bar {pos.bars_in_trade}"
             )
+        pos_text = "\n".join(open_positions) if open_positions else "Yok"
 
         paused = "⏸️ PAUSED" if self._paused else "▶️ ACTIVE"
         trades = self.stats.get("trades", 0)

@@ -46,6 +46,7 @@ class SymbolContext:
     exit_engine: ExitEngine
     position_manager: PositionManager
     last_candle_time: Optional[datetime] = None
+    last_rest_refresh: Optional[datetime] = None
     signal_pending: bool = False
     consecutive_errors: int = 0
 

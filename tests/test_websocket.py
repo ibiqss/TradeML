@@ -57,6 +57,12 @@ class TestStreamName:
         assert "btcusdt" in stream.lower()
         assert "1h" in stream.lower()
 
+    def test_linear_symbol_suffix_is_stripped(self):
+        cfg = BotConfig(symbol="SOL/USDT:USDT", timeframe="15m")
+        f = DataFetcher(MagicMock(), cfg)
+        stream = f._build_stream_name()
+        assert stream == "solusdt@kline_15m"
+
 
 # ============================================================
 # WebSocket URL construction
@@ -88,6 +94,16 @@ class TestWSUrl:
         f = DataFetcher(MagicMock(), cfg)
         url = f._build_ws_url()
         assert "/ws/" in url
+
+    def test_ws_url_strips_linear_suffix(self):
+        cfg = BotConfig(
+            symbol="BTC/USDT:USDT",
+            timeframe="1h",
+            ws_url="wss://fstream.binance.com/ws",
+        )
+        f = DataFetcher(MagicMock(), cfg)
+        url = f._build_ws_url()
+        assert url == "wss://fstream.binance.com/ws/btcusdt@kline_1h"
 
 
 # ============================================================

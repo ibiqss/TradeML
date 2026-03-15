@@ -35,11 +35,13 @@ from live_trading.core.data_fetcher import DataFetcher
 from live_trading.core.entry_engine import EntryEngine
 from live_trading.core.exit_engine import ExitEngine
 from live_trading.core.signal_engine import SignalEngine
+from live_trading.core.symbol_context import SymbolContext
 
 
 # =========================================================================
 # FIXTURES
 # =========================================================================
+
 
 @pytest.fixture
 def config():
@@ -62,20 +64,28 @@ def config():
 def mock_exchange():
     """Mock exchange with realistic responses (async-compatible for ccxt.pro)."""
     exchange = MagicMock()
-    exchange.fetch_ticker = AsyncMock(return_value={"last": 150.0, "bid": 149.95, "ask": 150.05})
-    exchange.fetch_balance = AsyncMock(return_value={"USDT": {"free": 100.0, "used": 0.0}})
+    exchange.fetch_ticker = AsyncMock(
+        return_value={"last": 150.0, "bid": 149.95, "ask": 150.05}
+    )
+    exchange.fetch_balance = AsyncMock(
+        return_value={"USDT": {"free": 100.0, "used": 0.0}}
+    )
     exchange.fetch_positions = AsyncMock(return_value=[])
     exchange.fetch_open_orders = AsyncMock(return_value=[])
     exchange.fetch_my_trades = AsyncMock(return_value=[])
     exchange.fetch_funding_rate = AsyncMock(return_value={"fundingRate": 0.0001})
-    exchange.create_market_order = AsyncMock(return_value={
-        "id": "MARKET_001",
-        "average": 150.0,
-        "status": "closed",
-    })
+    exchange.create_market_order = AsyncMock(
+        return_value={
+            "id": "MARKET_001",
+            "average": 150.0,
+            "status": "closed",
+        }
+    )
     exchange.create_order = AsyncMock(return_value={"id": "SL_001"})
     exchange.cancel_order = AsyncMock(return_value={})
-    exchange.fetch_order = AsyncMock(return_value={"average": 150.0, "status": "closed"})
+    exchange.fetch_order = AsyncMock(
+        return_value={"average": 150.0, "status": "closed"}
+    )
     exchange.amount_to_precision.side_effect = lambda sym, amt: f"{amt:.3f}"
     return exchange
 
@@ -87,13 +97,16 @@ def candle_df():
     np.random.seed(42)
     base = 150.0
     closes = base + np.cumsum(np.random.randn(n) * 0.5)
-    df = pd.DataFrame({
-        "open": closes - np.random.rand(n) * 0.3,
-        "high": closes + np.random.rand(n) * 1.0,
-        "low": closes - np.random.rand(n) * 1.0,
-        "close": closes,
-        "volume": np.random.rand(n) * 1000 + 100,
-    }, index=pd.date_range("2026-01-01", periods=n, freq="15min"))
+    df = pd.DataFrame(
+        {
+            "open": closes - np.random.rand(n) * 0.3,
+            "high": closes + np.random.rand(n) * 1.0,
+            "low": closes - np.random.rand(n) * 1.0,
+            "close": closes,
+            "volume": np.random.rand(n) * 1000 + 100,
+        },
+        index=pd.date_range("2026-01-01", periods=n, freq="15min"),
+    )
     return df
 
 
@@ -130,6 +143,7 @@ def build_engines(config, mock_exchange, candle_df):
     trade_history._save = MagicMock()
 
     notify_calls = []
+
     def mock_notify(msg, critical=False):
         notify_calls.append({"msg": msg, "critical": critical})
 
@@ -262,10 +276,13 @@ class TestEntryFlow:
 
     def test_full_entry_creates_position(self, config, mock_exchange, candle_df):
         """Complete entry: market order + SL + TP + position tracking."""
+
         async def _run():
             # Ensure tight spread for normal entry
             mock_exchange.fetch_ticker.return_value = {
-                "last": 150.0, "bid": 149.99, "ask": 150.01
+                "last": 150.0,
+                "bid": 149.99,
+                "ask": 150.01,
             }
             engines = build_engines(config, mock_exchange, candle_df)
             entry = engines["entry"]
@@ -307,6 +324,7 @@ class TestEntryFlow:
 
     def test_entry_skips_wide_spread(self, config, mock_exchange, candle_df):
         """Entry should be skipped when spread is too wide."""
+
         async def _run():
             mock_exchange.fetch_ticker.return_value = {
                 "last": 150.0,
@@ -334,6 +352,7 @@ class TestEntryFlow:
 
     def test_fill_price_zero_fallback(self, config, mock_exchange, candle_df):
         """If exchange returns average=0, use setup.entry_price instead."""
+
         async def _run():
             mock_exchange.create_market_order.return_value = {
                 "id": "MARKET_001",
@@ -364,13 +383,16 @@ class TestEntryFlow:
 
     def test_sl_failure_closes_position(self, config, mock_exchange, candle_df):
         """If SL placement fails, position should be closed immediately."""
+
         async def _run():
             def create_order_side(**kwargs):
                 if kwargs.get("type") == "STOP_MARKET":
                     raise Exception("SL placement failed")
                 return {"id": "TP_001"}
 
-            mock_exchange.create_order.side_effect = lambda **kw: create_order_side(**kw)
+            mock_exchange.create_order.side_effect = lambda **kw: create_order_side(
+                **kw
+            )
 
             engines = build_engines(config, mock_exchange, candle_df)
             entry = engines["entry"]
@@ -393,6 +415,7 @@ class TestEntryFlow:
 
     def test_duplicate_entry_protection(self, config, mock_exchange, candle_df):
         """Concurrent entries should be blocked by _is_entering flag."""
+
         async def _run():
             engines = build_engines(config, mock_exchange, candle_df)
             entry = engines["entry"]
@@ -411,6 +434,39 @@ class TestEntryFlow:
 
             assert not engines["position_manager"].has_position()
             assert balance == 100.0  # Unchanged
+
+        asyncio.run(_run())
+
+    def test_combo_metadata_can_disable_rsi_guard(
+        self, config, mock_exchange, candle_df
+    ):
+        async def _run():
+            engines = build_engines(config, mock_exchange, candle_df)
+            entry = engines["entry"]
+            entry._check_rsi_guard = MagicMock(return_value=True)
+            mock_exchange.fetch_ticker.return_value = {
+                "last": 150.0,
+                "bid": 149.99,
+                "ask": 150.01,
+            }
+
+            setup = TradeSetup(
+                signal=Signal.LONG,
+                entry_price=150.0,
+                stop_loss=145.0,
+                take_profit=160.0,
+                atr=2.5,
+                metadata={
+                    "combo_filter_rsi_guard": False,
+                    "combo_filter_rsi_ob": 50.0,
+                    "combo_filter_rsi_os": 50.0,
+                },
+            )
+
+            await entry.execute_entry(setup, datetime.now(), 100.0, {})
+
+            entry._check_rsi_guard.assert_not_called()
+            assert engines["position_manager"].has_position() is True
 
         asyncio.run(_run())
 
@@ -451,7 +507,9 @@ class TestExitConditions:
         result = asyncio.run(exit_engine._check_max_time_exit(pos, 150.0, 0.01))
         assert result is True, "combo_max_bars should trigger exit at bar 30 > 25"
 
-    def test_max_time_exit_uses_config_when_no_combo(self, config, mock_exchange, candle_df):
+    def test_max_time_exit_uses_config_when_no_combo(
+        self, config, mock_exchange, candle_df
+    ):
         """Without combo override, use config.max_bars_in_trade."""
         engines = build_engines(config, mock_exchange, candle_df)
         exit_engine = engines["exit"]
@@ -514,7 +572,9 @@ class TestExitConditions:
         new_pos = pm.position
         assert new_pos.stop_loss > 95.0, "SL should have moved up"
 
-    def test_trailing_stop_not_activated_below_threshold(self, config, mock_exchange, candle_df):
+    def test_trailing_stop_not_activated_below_threshold(
+        self, config, mock_exchange, candle_df
+    ):
         """Trailing stop should NOT activate if price hasn't moved enough."""
         engines = build_engines(config, mock_exchange, candle_df)
         exit_engine = engines["exit"]
@@ -546,7 +606,9 @@ class TestExitConditions:
 class TestPartialCloseSafety:
     """Verify partial close uses place-before-cancel pattern."""
 
-    def test_partial_close_keeps_old_sl_when_new_fails(self, config, mock_exchange, candle_df):
+    def test_partial_close_keeps_old_sl_when_new_fails(
+        self, config, mock_exchange, candle_df
+    ):
         """If new SL fails during partial close, old SL must stay alive."""
         engines = build_engines(config, mock_exchange, candle_df)
         exit_engine = engines["exit"]
@@ -750,6 +812,76 @@ class TestClosePositionWithPnl:
         exit_notif = notifications[-1]
         assert exit_notif["critical"] is True
 
+    def test_close_survives_cancel_failures(self, config, mock_exchange, candle_df):
+        engines = build_engines(config, mock_exchange, candle_df)
+        exit_engine = engines["exit"]
+        pm = engines["position_manager"]
+        th = engines["trade_history"]
+
+        pos = make_position()
+        pm.position = pos
+        exit_engine.order_executor.cancel_order = AsyncMock(
+            side_effect=Exception("cancel boom")
+        )
+        exit_engine.order_executor.cancel_all_open_orders = AsyncMock(
+            side_effect=Exception("cleanup boom")
+        )
+
+        asyncio.run(exit_engine.close_position_with_pnl(pos, 155.0, "TEST_EXIT"))
+
+        assert pm.has_position() is False
+        assert th._save.called
+
+
+class TestBotStatePersistence:
+    def test_save_and_restore_multi_symbol_positions(self, tmp_path):
+        from live_trading.core.bot import LiveTradingBot
+
+        config = BotConfig(
+            symbol="SOL/USDT", symbols=["SOL/USDT", "BTC/USDT"], dry_run=True
+        )
+
+        def make_ctx(symbol, pos=None):
+            pm = PositionManager()
+            pm.position = pos
+            return SymbolContext(
+                symbol=symbol,
+                data_fetcher=MagicMock(),
+                signal_engine=MagicMock(),
+                entry_engine=MagicMock(),
+                exit_engine=MagicMock(),
+                position_manager=pm,
+            )
+
+        bot = LiveTradingBot(api_key="", api_secret="", config=config)
+        bot._POSITION_STATE_FILE = tmp_path / "position_state.json"
+        bot.balance = 321.0
+        bot.contexts = {
+            "SOL/USDT": make_ctx(
+                "SOL/USDT", make_position(side="buy", entry_price=100.0)
+            ),
+            "BTC/USDT": make_ctx(
+                "BTC/USDT", make_position(side="sell", entry_price=200.0)
+            ),
+        }
+        bot.position_manager = bot.contexts["SOL/USDT"].position_manager
+
+        bot._save_position_state()
+
+        restored = LiveTradingBot(api_key="", api_secret="", config=config)
+        restored._POSITION_STATE_FILE = bot._POSITION_STATE_FILE
+        restored.contexts = {
+            "SOL/USDT": make_ctx("SOL/USDT"),
+            "BTC/USDT": make_ctx("BTC/USDT"),
+        }
+        restored.position_manager = restored.contexts["SOL/USDT"].position_manager
+
+        restored._load_position_state()
+
+        assert restored.contexts["SOL/USDT"].position_manager.position is not None
+        assert restored.contexts["BTC/USDT"].position_manager.position is not None
+        assert restored.contexts["BTC/USDT"].position_manager.position.side == "sell"
+
 
 # =========================================================================
 # SYNC DEFAULTS (Bug 6 regression)
@@ -796,6 +928,7 @@ class TestAsyncGatherSafety:
 
     def test_tp_exception_does_not_lose_sl(self, config, mock_exchange, candle_df):
         """If TP task throws exception, SL result should still be captured."""
+
         async def _run():
             engines = build_engines(config, mock_exchange, candle_df)
             entry = engines["entry"]
@@ -822,7 +955,9 @@ class TestAsyncGatherSafety:
 
             # Position SHOULD exist with SL but no TP
             if pm.has_position():
-                assert pm.position.sl_order_id is not None, "SL should survive TP exception"
+                assert pm.position.sl_order_id is not None, (
+                    "SL should survive TP exception"
+                )
 
         asyncio.run(_run())
 

@@ -5,8 +5,8 @@ Usage:
     python analysis/quick_backtest.py          # last 5 days
     python analysis/quick_backtest.py --days 7 # last 7 days
 """
+
 import argparse
-import json
 import sys
 from pathlib import Path
 
@@ -16,16 +16,18 @@ sys.path.insert(0, str(ROOT))
 from analysis.optimized_backtest import OptimizedBacktest
 from analysis.scoring import FIXED_PARAMS
 from ml.indicator_signals import compute_combo_signals
+from strategy.active_strategy import active_pointer_path, load_strategy_payload
 import pandas as pd
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--days", type=int, default=5)
-    parser.add_argument("--strategy", default=str(ROOT / "strategies" / "active.json"))
+    parser.add_argument("--strategy", default=str(active_pointer_path(ROOT)))
     args = parser.parse_args()
 
-    combo = json.load(open(args.strategy))["combo"]
+    payload, _, _ = load_strategy_payload(Path(args.strategy), ROOT)
+    combo = payload["combo"]
     csv_path = ROOT / "data" / "historical" / "SOLUSDT_15m.csv"
     df = pd.read_csv(csv_path, parse_dates=["timestamp"])
     df = df.set_index("timestamp").sort_index()
@@ -79,26 +81,28 @@ def main() -> None:
         if entry and pd.Timestamp(entry) >= cutoff:
             recent_trades.append(t)
 
-    print(f"\n{'='*50}")
+    print(f"\n{'=' * 50}")
     print(f"Total trades: {len(trades)} | Last {args.days}d: {len(recent_trades)}")
 
     if recent_trades:
         wins = sum(1 for t in recent_trades if t.get("pnl_pct", 0) > 0)
         total_pnl = sum(t.get("pnl_pct", 0) for t in recent_trades)
-        print(f"Win rate: {wins}/{len(recent_trades)} ({100*wins/len(recent_trades):.0f}%)")
+        print(
+            f"Win rate: {wins}/{len(recent_trades)} ({100 * wins / len(recent_trades):.0f}%)"
+        )
         print(f"Total PnL: {total_pnl:+.2f}%\n")
         for t in recent_trades:
             pnl = t.get("pnl_pct", 0)
             icon = "✅" if pnl > 0 else "❌"
             print(
-                f"  {icon} {t.get('entry_time','')} {t.get('side','')} "
-                f"→ {t.get('exit_reason','')} PnL: {pnl:+.2f}%"
+                f"  {icon} {t.get('entry_time', '')} {t.get('side', '')} "
+                f"→ {t.get('exit_reason', '')} PnL: {pnl:+.2f}%"
             )
     else:
         print("  No trades in this window")
 
     # Summary stats
-    print(f"\n{'='*50}")
+    print(f"\n{'=' * 50}")
     print(f"  Win Rate: {result.get('win_rate', 'N/A')}")
     print(f"  Sharpe: {result.get('sharpe_ratio', 'N/A')}")
     print(f"  Profit Factor: {result.get('profit_factor', 'N/A')}")

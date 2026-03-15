@@ -166,6 +166,24 @@ data:
         assert cfg.data_skew_max_bps >= 0.1
         assert cfg.data_skew_max_age_seconds >= 30
 
+    def test_normalizes_correlation_groups_linear_symbols(self, tmp_path):
+        config_dir = tmp_path / "config"
+        config_dir.mkdir()
+
+        (config_dir / "settings.yaml").write_text("{}", encoding="utf-8")
+        (config_dir / "exchanges.yaml").write_text("{}", encoding="utf-8")
+        (config_dir / "risk.yaml").write_text(
+            """
+exposure:
+  correlation_groups:
+    - ["SOL/USDT:USDT", "ETH/USDT"]
+""",
+            encoding="utf-8",
+        )
+
+        cfg = BotConfig.from_project_config(project_root=tmp_path)
+        assert cfg.correlation_groups == [["SOLUSDT", "ETHUSDT"]]
+
 
 # ============================================================
 # Risk Engine — drawdown tests
@@ -246,6 +264,15 @@ class TestATHDrawdown:
         engine.reset_daily(900.0)
         allowed, _ = engine.can_trade(900.0)
         assert allowed
+
+    def test_risk_engine_normalizes_linear_symbol_exposure_keys(self, engine):
+        engine.register_open_exposure("SOL/USDT:USDT", "buy", 20.0)
+        assert engine._open_exposure["SOLUSDT"]["long"] == 20.0
+
+        allowed, reason = engine.can_open_exposure(
+            "SOL/USDT", "buy", requested_notional=5.0, equity=1000.0
+        )
+        assert allowed is True, reason
 
 
 class TestRecordPnl:

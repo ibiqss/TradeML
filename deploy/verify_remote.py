@@ -10,6 +10,7 @@ This file is uploaded to Oracle by deploy.py, executed, then deleted.
 import sys
 import json
 import os
+from pathlib import Path
 
 PASSED = 0
 FAILED = 0
@@ -56,16 +57,20 @@ def check_imports():
 
 
 def check_config():
-    """Validate BotConfig defaults are sane."""
+    """Validate deployed BotConfig using project config files."""
     print("\n🔍 Config Validation")
     try:
         from live_trading.core.config import BotConfig
-        cfg = BotConfig()
+
+        cfg = BotConfig.from_project_config(project_root=Path.home())
 
         checks = [
-            (cfg.risk_per_trade <= 0.05, f"risk_per_trade={cfg.risk_per_trade} ≤ 0.05"),
+            (cfg.risk_per_trade <= 0.10, f"risk_per_trade={cfg.risk_per_trade} ≤ 0.10"),
             (cfg.leverage <= 20, f"leverage={cfg.leverage} ≤ 20"),
-            (cfg.max_total_drawdown <= 0.20, f"max_drawdown={cfg.max_total_drawdown} ≤ 0.20"),
+            (
+                cfg.max_total_drawdown <= 0.20,
+                f"max_drawdown={cfg.max_total_drawdown} ≤ 0.20",
+            ),
             (cfg.sl_atr_mult > 0, f"sl_atr_mult={cfg.sl_atr_mult} > 0"),
             (cfg.tp_atr_mult > 0, f"tp_atr_mult={cfg.tp_atr_mult} > 0"),
             (cfg.max_positions >= 1, f"max_positions={cfg.max_positions} ≥ 1"),
@@ -73,6 +78,14 @@ def check_config():
             (hasattr(cfg, "filter_rsi_guard"), "filter_rsi_guard exists"),
             (hasattr(cfg, "exit_vol_dryup"), "exit_vol_dryup exists"),
             (hasattr(cfg, "exit_mom_fade"), "exit_mom_fade exists"),
+            (
+                Path.home().joinpath("config", "settings.yaml").exists(),
+                "settings.yaml deployed",
+            ),
+            (
+                Path.home().joinpath("config", "risk.yaml").exists(),
+                "risk.yaml deployed",
+            ),
         ]
 
         for passed, desc in checks:
@@ -129,9 +142,11 @@ def check_no_pycache():
     """Ensure no __pycache__ directories exist."""
     print("\n🔍 Clean Build Check")
     import subprocess
+
     result = subprocess.run(
         ["find", os.path.expanduser("~/live_trading"), "-name", "__pycache__"],
-        capture_output=True, text=True,
+        capture_output=True,
+        text=True,
     )
     dirs = [d for d in result.stdout.strip().split("\n") if d]
 

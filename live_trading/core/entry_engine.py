@@ -7,7 +7,11 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import replace as _replace
+from datetime import datetime, timezone
 from typing import Optional
+
+import numpy as np
+import pandas as pd
 
 from .config import BotConfig, logger, trade_logger
 from .models import Signal, TradeSetup, Position
@@ -92,11 +96,24 @@ class EntryEngine:
 
             # RSI extreme guard — use combo thresholds if available
             meta = setup.metadata or {}
-            rsi_guard_active = meta.get("combo_filter_rsi_ob") is not None or self.config.filter_rsi_guard
+            if meta.get("combo_filter_rsi_guard") is not None:
+                rsi_guard_active = bool(meta.get("combo_filter_rsi_guard"))
+            else:
+                rsi_guard_active = bool(self.config.filter_rsi_guard)
             if rsi_guard_active:
-                rsi_ob = float(meta["combo_filter_rsi_ob"]) if meta.get("combo_filter_rsi_ob") is not None else self.config.filter_rsi_ob
-                rsi_os = float(meta["combo_filter_rsi_os"]) if meta.get("combo_filter_rsi_os") is not None else self.config.filter_rsi_os
-                rsi_blocked = self._check_rsi_guard(setup.signal, rsi_ob=rsi_ob, rsi_os=rsi_os)
+                rsi_ob = (
+                    float(meta["combo_filter_rsi_ob"])
+                    if meta.get("combo_filter_rsi_ob") is not None
+                    else self.config.filter_rsi_ob
+                )
+                rsi_os = (
+                    float(meta["combo_filter_rsi_os"])
+                    if meta.get("combo_filter_rsi_os") is not None
+                    else self.config.filter_rsi_os
+                )
+                rsi_blocked = self._check_rsi_guard(
+                    setup.signal, rsi_ob=rsi_ob, rsi_os=rsi_os
+                )
                 if rsi_blocked:
                     self._inc_stat(stats, "block_rsi_guard")
                     return balance
@@ -159,7 +176,7 @@ class EntryEngine:
             if not order:
                 return balance
 
-            fill_price = float(order.get("average", 0) or 0)
+            fill_price = self.order_executor.get_fill_price(order, setup.entry_price)
             if fill_price <= 0:
                 fill_price = setup.entry_price
                 logger.warning(
@@ -193,11 +210,13 @@ class EntryEngine:
                 tp_id = None
 
             if not sl_id:
-                logger.error("CRITICAL: SL order failed after retries, closing position")
+                logger.error(
+                    "CRITICAL: SL order failed after retries, closing position"
+                )
                 if tp_id:
                     await self.order_executor.cancel_order(tp_id)
-                close_order = await self.order_executor.place_market_order(
-                    close_side, size
+                close_order = await self.order_executor.close_position_market(
+                    close_side, size, expected_price=fill_price
                 )
                 if not close_order:
                     logger.critical(
@@ -246,36 +265,117 @@ class EntryEngine:
                 updated = _replace(
                     self.position_manager.position,
                     entry_atr=atr,
-                    combo_trail_activation=float(trail_act) if trail_act is not None else None,
-                    combo_trail_step=float(trail_step) if trail_step is not None else None,
+                    combo_trail_activation=float(trail_act)
+                    if trail_act is not None
+                    else None,
+                    combo_trail_step=float(trail_step)
+                    if trail_step is not None
+                    else None,
                     combo_max_bars=int(combo_max) if combo_max is not None else None,
                     combo_cooldown=int(combo_cd) if combo_cd is not None else None,
-                    combo_partial_close_pct=float(combo_partial_pct) if combo_partial_pct is not None else None,
-                    combo_partial_size=float(combo_partial_sz) if combo_partial_sz is not None else None,
-                    combo_stale_min_profit=float(combo_stale_profit) if combo_stale_profit is not None else None,
-                    combo_stale_timeout_bars=int(combo_stale_bars) if combo_stale_bars is not None else None,
-                    combo_retrace_trigger=float(combo_retrace_trig) if combo_retrace_trig is not None else None,
-                    combo_retrace_exit_pct=float(combo_retrace_exit) if combo_retrace_exit is not None else None,
+                    combo_partial_close_pct=float(combo_partial_pct)
+                    if combo_partial_pct is not None
+                    else None,
+                    combo_partial_size=float(combo_partial_sz)
+                    if combo_partial_sz is not None
+                    else None,
+                    combo_stale_min_profit=float(combo_stale_profit)
+                    if combo_stale_profit is not None
+                    else None,
+                    combo_stale_timeout_bars=int(combo_stale_bars)
+                    if combo_stale_bars is not None
+                    else None,
+                    combo_retrace_trigger=float(combo_retrace_trig)
+                    if combo_retrace_trig is not None
+                    else None,
+                    combo_retrace_exit_pct=float(combo_retrace_exit)
+                    if combo_retrace_exit is not None
+                    else None,
                     # Entry filter overrides
-                    combo_filter_wick_rejection=bool(meta.get("combo_filter_wick_rejection")) if meta.get("combo_filter_wick_rejection") is not None else None,
-                    combo_filter_wick_min_pct=float(meta.get("combo_filter_wick_min_pct")) if meta.get("combo_filter_wick_min_pct") is not None else None,
-                    combo_filter_atr_regime=bool(meta.get("combo_filter_atr_regime")) if meta.get("combo_filter_atr_regime") is not None else None,
-                    combo_filter_atr_min_ratio=float(meta.get("combo_filter_atr_min_ratio")) if meta.get("combo_filter_atr_min_ratio") is not None else None,
-                    combo_filter_atr_max_ratio=float(meta.get("combo_filter_atr_max_ratio")) if meta.get("combo_filter_atr_max_ratio") is not None else None,
-                    combo_filter_volume_confirm=bool(meta.get("combo_filter_volume_confirm")) if meta.get("combo_filter_volume_confirm") is not None else None,
-                    combo_filter_volume_min_ratio=float(meta.get("combo_filter_volume_min_ratio")) if meta.get("combo_filter_volume_min_ratio") is not None else None,
-                    combo_filter_body_quality=bool(meta.get("combo_filter_body_quality")) if meta.get("combo_filter_body_quality") is not None else None,
-                    combo_filter_body_min_ratio=float(meta.get("combo_filter_body_min_ratio")) if meta.get("combo_filter_body_min_ratio") is not None else None,
-                    combo_filter_body_max_ratio=float(meta.get("combo_filter_body_max_ratio")) if meta.get("combo_filter_body_max_ratio") is not None else None,
-                    combo_filter_rsi_ob=float(meta.get("combo_filter_rsi_ob")) if meta.get("combo_filter_rsi_ob") is not None else None,
-                    combo_filter_rsi_os=float(meta.get("combo_filter_rsi_os")) if meta.get("combo_filter_rsi_os") is not None else None,
+                    combo_filter_wick_rejection=bool(
+                        meta.get("combo_filter_wick_rejection")
+                    )
+                    if meta.get("combo_filter_wick_rejection") is not None
+                    else None,
+                    combo_filter_wick_min_pct=float(
+                        meta.get("combo_filter_wick_min_pct")
+                    )
+                    if meta.get("combo_filter_wick_min_pct") is not None
+                    else None,
+                    combo_filter_atr_regime=bool(meta.get("combo_filter_atr_regime"))
+                    if meta.get("combo_filter_atr_regime") is not None
+                    else None,
+                    combo_filter_atr_min_ratio=float(
+                        meta.get("combo_filter_atr_min_ratio")
+                    )
+                    if meta.get("combo_filter_atr_min_ratio") is not None
+                    else None,
+                    combo_filter_atr_max_ratio=float(
+                        meta.get("combo_filter_atr_max_ratio")
+                    )
+                    if meta.get("combo_filter_atr_max_ratio") is not None
+                    else None,
+                    combo_filter_volume_confirm=bool(
+                        meta.get("combo_filter_volume_confirm")
+                    )
+                    if meta.get("combo_filter_volume_confirm") is not None
+                    else None,
+                    combo_filter_volume_min_ratio=float(
+                        meta.get("combo_filter_volume_min_ratio")
+                    )
+                    if meta.get("combo_filter_volume_min_ratio") is not None
+                    else None,
+                    combo_filter_body_quality=bool(
+                        meta.get("combo_filter_body_quality")
+                    )
+                    if meta.get("combo_filter_body_quality") is not None
+                    else None,
+                    combo_filter_body_min_ratio=float(
+                        meta.get("combo_filter_body_min_ratio")
+                    )
+                    if meta.get("combo_filter_body_min_ratio") is not None
+                    else None,
+                    combo_filter_body_max_ratio=float(
+                        meta.get("combo_filter_body_max_ratio")
+                    )
+                    if meta.get("combo_filter_body_max_ratio") is not None
+                    else None,
+                    combo_filter_rsi_guard=bool(meta.get("combo_filter_rsi_guard"))
+                    if meta.get("combo_filter_rsi_guard") is not None
+                    else None,
+                    combo_filter_rsi_ob=float(meta.get("combo_filter_rsi_ob"))
+                    if meta.get("combo_filter_rsi_ob") is not None
+                    else None,
+                    combo_filter_rsi_os=float(meta.get("combo_filter_rsi_os"))
+                    if meta.get("combo_filter_rsi_os") is not None
+                    else None,
                     # Exit overrides
-                    combo_exit_vol_dryup=bool(meta.get("combo_exit_vol_dryup")) if meta.get("combo_exit_vol_dryup") is not None else None,
-                    combo_exit_vol_dryup_ratio=float(meta.get("combo_exit_vol_dryup_ratio")) if meta.get("combo_exit_vol_dryup_ratio") is not None else None,
-                    combo_exit_vol_dryup_lookback=int(meta.get("combo_exit_vol_dryup_lookback")) if meta.get("combo_exit_vol_dryup_lookback") is not None else None,
-                    combo_exit_mom_fade=bool(meta.get("combo_exit_mom_fade")) if meta.get("combo_exit_mom_fade") is not None else None,
-                    combo_exit_mom_fade_threshold=float(meta.get("combo_exit_mom_fade_threshold")) if meta.get("combo_exit_mom_fade_threshold") is not None else None,
-                    combo_exit_mom_fade_min_bars=int(meta.get("combo_exit_mom_fade_min_bars")) if meta.get("combo_exit_mom_fade_min_bars") is not None else None,
+                    combo_exit_vol_dryup=bool(meta.get("combo_exit_vol_dryup"))
+                    if meta.get("combo_exit_vol_dryup") is not None
+                    else None,
+                    combo_exit_vol_dryup_ratio=float(
+                        meta.get("combo_exit_vol_dryup_ratio")
+                    )
+                    if meta.get("combo_exit_vol_dryup_ratio") is not None
+                    else None,
+                    combo_exit_vol_dryup_lookback=int(
+                        meta.get("combo_exit_vol_dryup_lookback")
+                    )
+                    if meta.get("combo_exit_vol_dryup_lookback") is not None
+                    else None,
+                    combo_exit_mom_fade=bool(meta.get("combo_exit_mom_fade"))
+                    if meta.get("combo_exit_mom_fade") is not None
+                    else None,
+                    combo_exit_mom_fade_threshold=float(
+                        meta.get("combo_exit_mom_fade_threshold")
+                    )
+                    if meta.get("combo_exit_mom_fade_threshold") is not None
+                    else None,
+                    combo_exit_mom_fade_min_bars=int(
+                        meta.get("combo_exit_mom_fade_min_bars")
+                    )
+                    if meta.get("combo_exit_mom_fade_min_bars") is not None
+                    else None,
                 )
                 self.position_manager.update_position(updated)
 
@@ -322,10 +422,11 @@ class EntryEngine:
         """Check bid-ask spread before entry. Returns True if acceptable."""
         try:
             import inspect
+
             ticker = self.exchange.fetch_ticker(self.config.symbol)
             if inspect.isawaitable(ticker):
                 ticker = await ticker
-            
+
             bid = ticker.get("bid", 0)
             ask = ticker.get("ask", 0)
             if bid and ask and bid > 0:
@@ -345,10 +446,11 @@ class EntryEngine:
         """Check funding rate before entry. Skip if against our direction."""
         try:
             import inspect
+
             funding = self.exchange.fetch_funding_rate(self.config.symbol)
             if inspect.isawaitable(funding):
                 funding = await funding
-            
+
             rate = funding.get("fundingRate", 0)
             if rate is None:
                 return True
@@ -371,47 +473,24 @@ class EntryEngine:
             return True
 
     def _check_loss_streak(self) -> bool:
-        """Check if recent trades have excessive losses. Returns True if OK to trade.
-
-        Matches backtest logic:
-        - Look at last N trades (loss_streak_trades)
-        - If their sum PnL% < threshold, block for up to 50 bars (~12.5h on 15m)
-        """
-        c = self.config
-        if c.loss_streak_trades <= 0 or self.trade_history is None:
+        """RiskEngine owns loss-streak pauses; keep entry checks consistent."""
+        pause_until = getattr(self.risk_engine, "pause_until", None)
+        if pause_until is None:
             return True
 
-        trades = self.trade_history.trades
-        if len(trades) < c.loss_streak_trades:
+        now = datetime.now(timezone.utc)
+        if pause_until.tzinfo is None:
+            pause_until = pause_until.replace(tzinfo=timezone.utc)
+        if now >= pause_until:
             return True
 
-        recent = trades[-c.loss_streak_trades :]
-        sum_pnl_pct = sum(t.get("pnl_pct", 0) for t in recent)
-
-        if sum_pnl_pct < c.loss_streak_pnl_pct:
-            # Check cooldown: how long since last trade exit?
-            from datetime import datetime
-
-            last_exit_str = trades[-1].get("exit_time", "")
-            if last_exit_str:
-                try:
-                    import pandas as pd
-
-                    last_exit = pd.to_datetime(last_exit_str)
-                    now = pd.Timestamp.now(tz=last_exit.tzinfo)
-                    bars_since = (now - last_exit) / pd.Timedelta(minutes=15)
-                    if bars_since < 50:
-                        logger.info(
-                            f"Loss streak: {sum_pnl_pct:.1f}% over {c.loss_streak_trades} trades, cooldown {bars_since:.0f}/50 bars"
-                        )
-                        return False
-                    # Cooldown expired, allow trading
-                except Exception:
-                    return False
-            else:
-                return False
-
-        return True
+        remaining = pause_until - now
+        logger.info(
+            "Loss streak pause active: %sh %sm remaining",
+            remaining.seconds // 3600,
+            (remaining.seconds % 3600) // 60,
+        )
+        return False
 
     def _check_rsi_guard(
         self,
@@ -429,7 +508,7 @@ class EntryEngine:
         Returns True if entry should be BLOCKED.
         """
         try:
-            df = self.data_fetcher.get_candle_df()
+            df = self.data_fetcher.get_candle_df(min_bars=20, closed_only=True)
             if df is None or len(df) < 20:
                 return False
 
@@ -440,22 +519,17 @@ class EntryEngine:
             avg_gain = gain.rolling(14, min_periods=1).mean()
             avg_loss = loss_vals.rolling(14, min_periods=1).mean()
 
-            if avg_loss.iloc[-1] == 0:
-                return False
-
-            rs = avg_gain.iloc[-1] / avg_loss.iloc[-1]
+            avg_loss_last = float(avg_loss.iloc[-1] or 0.0)
+            rs = avg_gain.iloc[-1] / (avg_loss_last if avg_loss_last > 0 else np.inf)
             rsi = 100 - (100 / (1 + rs))
 
             from .models import Signal
+
             if signal == Signal.LONG and rsi > rsi_ob:
-                logger.info(
-                    f"RSI GUARD blocked LONG | RSI: {rsi:.1f} > OB: {rsi_ob}"
-                )
+                logger.info(f"RSI GUARD blocked LONG | RSI: {rsi:.1f} > OB: {rsi_ob}")
                 return True
             if signal == Signal.SHORT and rsi < rsi_os:
-                logger.info(
-                    f"RSI GUARD blocked SHORT | RSI: {rsi:.1f} < OS: {rsi_os}"
-                )
+                logger.info(f"RSI GUARD blocked SHORT | RSI: {rsi:.1f} < OS: {rsi_os}")
                 return True
         except Exception as e:
             logger.debug(f"RSI guard check failed: {e}")
@@ -476,7 +550,7 @@ class EntryEngine:
         meta = setup.metadata or {}
 
         try:
-            df = self.data_fetcher.get_candle_df()
+            df = self.data_fetcher.get_candle_df(min_bars=50, closed_only=True)
             if df is None or len(df) < 20:
                 return False
 
@@ -499,6 +573,7 @@ class EntryEngine:
                     lower_wick = c - l
 
                 from .models import Signal
+
                 if setup.signal == Signal.LONG:
                     wick_ratio = lower_wick / candle_range
                 else:
@@ -514,10 +589,11 @@ class EntryEngine:
             atr_active = meta.get("combo_filter_atr_regime")
             if atr_active:
                 from strategy.indicators import calc_atr
+
                 atr_series = calc_atr(df["high"], df["low"], df["close"], 14)
-                if len(atr_series) >= 100:
+                if len(atr_series) >= 20:
                     current_atr = atr_series.iloc[-1]
-                    avg_atr = atr_series.iloc[-100:].mean()
+                    avg_atr = atr_series.iloc[-50:].mean()
                     if avg_atr > 0:
                         ratio = current_atr / avg_atr
                         min_r = float(meta.get("combo_filter_atr_min_ratio", 0.5))
@@ -535,6 +611,13 @@ class EntryEngine:
                 min_ratio = float(meta.get("combo_filter_volume_min_ratio", 0.8))
                 curr_vol = df["volume"].iloc[-1]
                 avg_vol = df["volume"].iloc[-20:].mean()
+                candle_bullish = c > o
+                if setup.signal == Signal.LONG and not candle_bullish:
+                    logger.info("VOLUME FILTER blocked | candle color opposes LONG")
+                    return True
+                if setup.signal == Signal.SHORT and candle_bullish:
+                    logger.info("VOLUME FILTER blocked | candle color opposes SHORT")
+                    return True
                 if avg_vol > 0 and curr_vol < avg_vol * min_ratio:
                     logger.info(
                         f"VOLUME FILTER blocked | vol={curr_vol:.0f} < "
@@ -545,11 +628,24 @@ class EntryEngine:
             # --- Body Quality Filter ---
             body_active = meta.get("combo_filter_body_quality")
             if body_active:
+                from strategy.indicators import calc_atr
+
                 body = abs(c - o)
                 body_ratio = body / candle_range if candle_range > 0 else 0
                 min_br = float(meta.get("combo_filter_body_min_ratio", 0.15))
                 max_br = float(meta.get("combo_filter_body_max_ratio", 0.85))
-                if body_ratio < min_br or body_ratio > max_br:
+                if body_ratio < min_br:
+                    logger.info(
+                        f"BODY FILTER blocked | ratio={body_ratio:.3f} "
+                        f"(range: {min_br}-{max_br})"
+                    )
+                    return True
+                atr_val = calc_atr(df["high"], df["low"], df["close"], 14).iloc[-1]
+                if (
+                    body_ratio > max_br
+                    and pd.notna(atr_val)
+                    and candle_range > atr_val * 1.5
+                ):
                     logger.info(
                         f"BODY FILTER blocked | ratio={body_ratio:.3f} "
                         f"(range: {min_br}-{max_br})"

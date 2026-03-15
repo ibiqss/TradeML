@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Show last trades from backtest to diagnose why 0 trades in last 5 days."""
-import json
+
 import sys
 from pathlib import Path
 
@@ -10,10 +10,14 @@ sys.path.insert(0, str(ROOT))
 from analysis.optimized_backtest import OptimizedBacktest
 from analysis.scoring import FIXED_PARAMS
 from ml.indicator_signals import compute_combo_signals
+from strategy.active_strategy import active_pointer_path, load_strategy_payload
 import pandas as pd
 
-combo = json.load(open(ROOT / "strategies" / "active.json"))["combo"]
-df = pd.read_csv(ROOT / "data" / "historical" / "SOLUSDT_15m.csv", parse_dates=["timestamp"])
+combo, _, _ = load_strategy_payload(active_pointer_path(ROOT), ROOT)
+combo = combo["combo"]
+df = pd.read_csv(
+    ROOT / "data" / "historical" / "SOLUSDT_15m.csv", parse_dates=["timestamp"]
+)
 df = df.set_index("timestamp").sort_index()
 df = df[~df.index.duplicated(keep="last")]
 
@@ -46,7 +50,11 @@ elif isinstance(trades_raw, list) and trades_raw:
     sys.exit(0)
 else:
     # It's bt.closed_trades maybe?
-    trades_df = pd.DataFrame(bt.closed_trades) if hasattr(bt, "closed_trades") else pd.DataFrame()
+    trades_df = (
+        pd.DataFrame(bt.closed_trades)
+        if hasattr(bt, "closed_trades")
+        else pd.DataFrame()
+    )
 
 if trades_df.empty:
     print("No trades!")

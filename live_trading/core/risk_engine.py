@@ -11,6 +11,7 @@ from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
 from .config import BotConfig, logger
+from .symbols import normalize_binance_symbol
 
 
 class RiskEngine:
@@ -101,6 +102,39 @@ class RiskEngine:
             for v in self._open_exposure.values()
         )
 
+    def _check_correlation_group_limit(self, symbol: str) -> tuple[bool, str]:
+        if not bool(getattr(self.config, "enable_correlation_throttle", False)):
+            return True, "OK"
+        groups = getattr(self.config, "correlation_groups", None) or []
+        if not groups:
+            return True, "OK"
+
+        symbol_key = normalize_binance_symbol(symbol)
+        max_per_group = int(
+            getattr(self.config, "max_positions_per_correlation_group", 1) or 1
+        )
+
+        for group in groups:
+            norm_group = {normalize_binance_symbol(str(s)) for s in group}
+            if symbol_key not in norm_group:
+                continue
+
+            active_in_group = 0
+            for s, legs in self._open_exposure.items():
+                if s in norm_group and (
+                    float(legs.get("long", 0.0)) > 0
+                    or float(legs.get("short", 0.0)) > 0
+                ):
+                    active_in_group += 1
+
+            if active_in_group >= max_per_group:
+                return (
+                    False,
+                    f"Correlation group cap hit: {active_in_group}/{max_per_group} for {sorted(norm_group)}",
+                )
+
+        return True, "OK"
+
     def can_open_exposure(
         self, symbol: str, side: str, requested_notional: float, equity: float
     ) -> tuple[bool, str]:
@@ -114,12 +148,16 @@ class RiskEngine:
                 f"Max positions reached: {self._open_positions}/{self.config.max_positions}",
             )
 
+        corr_ok, corr_msg = self._check_correlation_group_limit(symbol)
+        if not corr_ok:
+            return False, corr_msg
+
         total_after = self._current_total_notional() + requested_notional
         total_cap = max(equity * self.config.max_total_exposure_pct, 0.0)
         if total_after > total_cap > 0:
             return False, f"Total exposure cap: {total_after:.2f} > {total_cap:.2f}"
 
-        symbol_key = symbol.replace("/", "")
+        symbol_key = normalize_binance_symbol(symbol)
         per_symbol = self._open_exposure.get(symbol_key, {"long": 0.0, "short": 0.0})
         symbol_after = (
             per_symbol.get("long", 0.0)
@@ -145,7 +183,7 @@ class RiskEngine:
         """Track opened notional exposure."""
         if notional <= 0:
             return
-        symbol_key = symbol.replace("/", "")
+        symbol_key = normalize_binance_symbol(symbol)
         side_key = "long" if side.lower() in {"buy", "long"} else "short"
         entry = self._open_exposure.setdefault(symbol_key, {"long": 0.0, "short": 0.0})
         entry[side_key] = float(entry.get(side_key, 0.0) + notional)
@@ -158,7 +196,7 @@ class RiskEngine:
         """Track closed notional exposure."""
         if notional <= 0:
             return
-        symbol_key = symbol.replace("/", "")
+        symbol_key = normalize_binance_symbol(symbol)
         side_key = "long" if side.lower() in {"buy", "long"} else "short"
         entry = self._open_exposure.get(symbol_key)
         if not entry:
@@ -303,19 +341,28 @@ class RiskEngine:
             ath_drawdown_pct = (self.highest_balance - balance) / self.highest_balance
             max_total_dd = self.config.max_total_drawdown
             if ath_drawdown_pct >= max_total_dd:
-                return False, f"ATH drawdown limit: {ath_drawdown_pct * 100:.1f}% >= {max_total_dd * 100:.0f}%"
+                return (
+                    False,
+                    f"ATH drawdown limit: {ath_drawdown_pct * 100:.1f}% >= {max_total_dd * 100:.0f}%",
+                )
 
         # Daily Drawdown protection (from config)
         if self.daily_start_balance > 0:
             daily_dd_pct = -self.daily_pnl / self.daily_start_balance
             if daily_dd_pct >= self.config.daily_loss_limit:
-                return False, f"Daily drawdown limit: {daily_dd_pct * 100:.1f}% >= {self.config.daily_loss_limit * 100:.0f}%"
+                return (
+                    False,
+                    f"Daily drawdown limit: {daily_dd_pct * 100:.1f}% >= {self.config.daily_loss_limit * 100:.0f}%",
+                )
 
         # Weekly Drawdown protection
         if self.weekly_start_balance > 0:
             weekly_dd_pct = -self.weekly_pnl / self.weekly_start_balance
             if weekly_dd_pct >= self.config.weekly_loss_limit:
-                return False, f"Weekly drawdown limit: {weekly_dd_pct * 100:.1f}% >= {self.config.weekly_loss_limit * 100:.0f}%"
+                return (
+                    False,
+                    f"Weekly drawdown limit: {weekly_dd_pct * 100:.1f}% >= {self.config.weekly_loss_limit * 100:.0f}%",
+                )
 
         # Minimum balance
         if balance < 2:

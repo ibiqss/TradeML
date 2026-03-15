@@ -21,6 +21,7 @@ Steps:
 
 import os
 import sys
+import json
 import subprocess
 import time
 from pathlib import Path
@@ -48,12 +49,24 @@ def _print_step(n: int, total: int, msg: str) -> None:
 def _ssh(cmd: str, check: bool = True) -> subprocess.CompletedProcess:
     """Run SSH command on Oracle."""
     full_cmd = [
-        "ssh", "-i", SSH_KEY,
-        "-o", "StrictHostKeyChecking=no",
-        "-o", "ConnectTimeout=10",
-        ORACLE, cmd,
+        "ssh",
+        "-i",
+        SSH_KEY,
+        "-o",
+        "StrictHostKeyChecking=no",
+        "-o",
+        "ConnectTimeout=10",
+        ORACLE,
+        cmd,
     ]
-    return subprocess.run(full_cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", check=check)
+    return subprocess.run(
+        full_cmd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=check,
+    )
 
 
 def _scp(local: str, remote: str) -> subprocess.CompletedProcess:
@@ -62,7 +75,14 @@ def _scp(local: str, remote: str) -> subprocess.CompletedProcess:
     if os.path.isdir(local):
         cmd.append("-r")
     cmd.extend([local, f"{ORACLE}:{remote}"])
-    return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
+    return subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=True,
+    )
 
 
 def step_preflight() -> bool:
@@ -78,7 +98,10 @@ def step_preflight() -> bool:
 def step_kill_bot() -> None:
     """Kill existing bot process."""
     _print_step(2, 9, "Stopping existing bot...")
-    _ssh("tmux kill-session -t bot 2>/dev/null; pkill -f live_botv2 2>/dev/null; sleep 2", check=False)
+    _ssh(
+        "tmux kill-session -t bot 2>/dev/null; pkill -f live_botv2 2>/dev/null; sleep 2",
+        check=False,
+    )
     print(f"  {GREEN}✅ Bot stopped{RESET}")
 
 
@@ -95,16 +118,19 @@ def step_upload_code() -> None:
 
     # Create tar excluding __pycache__, upload, extract
     import tempfile
+
     tar_path = os.path.join(tempfile.gettempdir(), "live_trading_deploy.tar.gz")
 
-    # Dirs to deploy: live_trading/ (full), ml/ + strategy/ (minimal runtime deps)
+    # Dirs to deploy: runtime code + project config
     DEPLOY_DIRS = {
         "live_trading": ROOT / "live_trading",
         "ml": ROOT / "ml",
         "strategy": ROOT / "strategy",
+        "config": ROOT / "config",
     }
 
     import tarfile
+
     with tarfile.open(tar_path, "w:gz") as tar:
         for dir_label, dir_path in DEPLOY_DIRS.items():
             for root_dir, dirs, files in os.walk(str(dir_path)):
@@ -123,7 +149,7 @@ def step_upload_code() -> None:
     _ssh("cd ~ && tar -xzf live_trading_deploy.tar.gz && rm live_trading_deploy.tar.gz")
 
     # Count files
-    result = _ssh("find ~/live_trading ~/ml ~/strategy -name '*.py' | wc -l")
+    result = _ssh("find ~/live_trading ~/ml ~/strategy ~/config -name '*.py' | wc -l")
     count = result.stdout.strip()
     print(f"  {GREEN}✅ {count} Python files uploaded (no __pycache__){RESET}")
 
@@ -157,8 +183,8 @@ def step_upload_strategy() -> None:
     _ssh("mkdir -p ~/strategies/active ~/strategies/approved")
     _scp(str(STRATEGY_PTR), "~/strategies/active/active.json")
 
-    remote_target = "~/" + rel.replace('\\', '/')
-    remote_dir = remote_target.rsplit('/', 1)[0]
+    remote_target = "~/" + rel.replace("\\", "/")
+    remote_dir = remote_target.rsplit("/", 1)[0]
     _ssh(f"mkdir -p {remote_dir}")
     _scp(str(target), remote_target)
 
@@ -200,10 +226,7 @@ def step_start_bot(dry_run: bool = False) -> None:
     """Start bot in tmux session."""
     _print_step(8, 9, "Starting bot in tmux...")
     if dry_run:
-        _ssh(
-            "tmux new-session -d -s bot "
-            "'cd ~ && python3 live_trading/live_botv2.py'"
-        )
+        _ssh("tmux new-session -d -s bot 'cd ~ && python3 live_trading/live_botv2.py'")
         print(f"  {GREEN}✅ tmux session 'bot' started (DRY-RUN){RESET}")
     else:
         _ssh(
@@ -247,7 +270,13 @@ def step_health_check() -> bool:
     # Check for fatal errors
     has_fatal = any(
         x in output
-        for x in ["Fatal error", "Traceback", "SyntaxError", "ImportError", "ModuleNotFoundError"]
+        for x in [
+            "Fatal error",
+            "Traceback",
+            "SyntaxError",
+            "ImportError",
+            "ModuleNotFoundError",
+        ]
     )
     has_loop = "Entering main loop" in output
     has_telegram = "Telegram: LIVE BOT V5 STARTED" in output
@@ -272,9 +301,9 @@ def main() -> int:
     skip_preflight = "--skip-preflight" in sys.argv
     dry_run = "--dry-run" in sys.argv
 
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print(f"  🚀 LIVE BOT DEPLOY — Oracle Cloud")
-    print(f"{'='*60}")
+    print(f"{'=' * 60}")
 
     # Step 1: Preflight
     if not skip_preflight:
@@ -301,15 +330,15 @@ def main() -> int:
         return 1
 
     if healthy:
-        print(f"\n{'='*60}")
+        print(f"\n{'=' * 60}")
         print(f"  {GREEN}🟢 DEPLOY SUCCESSFUL — bot is live!{RESET}")
-        print(f"{'='*60}")
-        print(f"\n  Monitor: ssh -i \"{SSH_KEY}\" {ORACLE} -t \"tmux attach -t bot\"")
+        print(f"{'=' * 60}")
+        print(f'\n  Monitor: ssh -i "{SSH_KEY}" {ORACLE} -t "tmux attach -t bot"')
         return 0
     else:
-        print(f"\n{'='*60}")
+        print(f"\n{'=' * 60}")
         print(f"  {RED}🔴 DEPLOY FAILED — bot not healthy{RESET}")
-        print(f"{'='*60}")
+        print(f"{'=' * 60}")
         return 1
 
 
