@@ -1,0 +1,17 @@
+{
+  "run_id": "20260322T145054Z",
+  "symbol": "SOL",
+  "phases": {
+    "phase1": {
+      "total_signals": 18,
+      "viable": 4,
+      "core": 4,
+      "speculative": 0
+    },
+    "phase2": {
+      "candidates_generated": 4,
+      "candidates_evaluated": 4,
+      "top_combos": 0
+    }
+  }
+}

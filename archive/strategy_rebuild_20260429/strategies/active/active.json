@@ -1,0 +1,6 @@
+{
+  "active_strategy": "strategies/approved/strategy_manual_no_cvd_20260424T000000Z.json",
+  "promoted_at": "2026-04-24T00:00:00+00:00",
+  "source_candidate": "strategies/candidates/hull_cross_fvg.json",
+  "migration": "manual_no_cvd_safety_rotation_v1"
+}

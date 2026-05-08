@@ -1,0 +1,84 @@
+{
+  "report": "HISTORICAL_DATA_TRUST_REPORT",
+  "overall_status": "PASS",
+  "data_dir": "C:\\Users\\ibiş\\Desktop\\TradeBOTU\\data\\historical",
+  "symbols": [
+    "SOL"
+  ],
+  "historical_data": [
+    {
+      "file": "data\\historical\\SOLUSDT_15m.parquet",
+      "format": "parquet",
+      "file_size_mb": 8.8308,
+      "symbol": "SOLUSDT_15m",
+      "status": "PASS",
+      "rows": 86603,
+      "start": "2023-11-07 11:30:00",
+      "end": "2026-04-27 14:00:00",
+      "estimated_missing_bars": 0,
+      "checks": [
+        {
+          "name": "required_columns",
+          "status": "PASS",
+          "detail": "all expected OHLCV columns are present"
+        },
+        {
+          "name": "canonical_context_columns",
+          "status": "PASS",
+          "detail": "canonical taker/context columns are present and non-null"
+        },
+        {
+          "name": "timestamp_parse",
+          "status": "PASS",
+          "detail": "all timestamps parse cleanly"
+        },
+        {
+          "name": "duplicate_timestamps",
+          "status": "PASS",
+          "detail": "no duplicate timestamps"
+        },
+        {
+          "name": "timestamp_continuity",
+          "status": "PASS",
+          "detail": "15m timestamps are continuous"
+        },
+        {
+          "name": "numeric_values",
+          "status": "PASS",
+          "detail": "all OHLCV values are numeric and non-null"
+        },
+        {
+          "name": "ohlc_invariants",
+          "status": "PASS",
+          "detail": "OHLC high/low invariants hold"
+        },
+        {
+          "name": "positive_prices",
+          "status": "PASS",
+          "detail": "all prices are positive"
+        },
+        {
+          "name": "volume_nonnegative",
+          "status": "PASS",
+          "detail": "volume is non-negative; zero-volume bars: 0"
+        },
+        {
+          "name": "taker_buy_volume_quality",
+          "status": "PASS",
+          "detail": "taker_buy_volume is present and within [0, volume]"
+        },
+        {
+          "name": "taker_delta_ratio_quality",
+          "status": "PASS",
+          "detail": "taker_buy_ratio and delta_ratio are present and bounded"
+        },
+        {
+          "name": "feature_readiness",
+          "status": "PASS",
+          "detail": "feature layer readiness checks passed"
+        }
+      ]
+    }
+  ],
+  "interpretation": "Historical data is suitable for feature-layer and hypothesis research."
+}

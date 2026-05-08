@@ -68,6 +68,62 @@ def test_no_trades_without_signals():
     assert len(bt.trades) == 0
 
 
+def test_run_resets_state_between_invocations():
+    """A reused engine instance must not leak trades/capital into the next run."""
+    df = _make_base_df(n=70)
+    bt = OptimizedBacktest(
+        slippage_model="fixed",
+        slippage=0.0,
+        leverage=1,
+        fee_rate=0.0,
+        taker_fee_rate=0.0,
+        sl_atr_mult=5.0,
+        tp_atr_mult=10.0,
+        max_bars=3,
+        stale_timeout_bars=0,
+        partial_close_pct=999.0,
+        retrace_trigger=999.0,
+    )
+    bt._external_signals = {df.index[59]: "LONG"}
+    first = bt.run(df)
+    assert "error" not in first
+    assert len(bt.trades) >= 1
+
+    bt._external_signals = None
+    second = bt.run(df)
+
+    assert second["error"] == "No trades"
+    assert len(bt.trades) == 0
+    assert bt.capital == bt.initial_capital
+
+
+def test_final_eod_loss_is_included_in_drawdown():
+    """A loss closed at final EOD must still count toward max drawdown."""
+    df = _make_base_df(n=62)
+    df.loc[df.index[61], ["open", "high", "low", "close"]] = [100.0, 100.2, 80.0, 80.0]
+    bt = OptimizedBacktest(
+        slippage_model="fixed",
+        slippage=0.0,
+        leverage=1,
+        fee_rate=0.0,
+        taker_fee_rate=0.0,
+        sl_atr_mult=50.0,
+        tp_atr_mult=50.0,
+        max_bars=96,
+        stale_timeout_bars=0,
+        partial_close_pct=999.0,
+        retrace_trigger=999.0,
+    )
+    bt._external_signals = {df.index[59]: "LONG"}
+
+    result = bt.run(df)
+
+    assert "error" not in result
+    assert bt.trades[-1]["reason"] == "EOD"
+    assert result["total_pnl_pct"] < 0
+    assert result["max_drawdown"] > 0
+
+
 def test_partial_trigger_uses_leveraged_pnl():
     bt = OptimizedBacktest(
         leverage=10,
@@ -142,12 +198,45 @@ def test_funding_cost_applied_on_schedule():
     assert round(capital_before - bt.capital, 2) == 0.1
 
 
-def test_tp_exit_uses_maker_fee_rate():
+def test_tp_exit_defaults_to_market_taker_fee_and_slippage():
+    bt = OptimizedBacktest(
+        leverage=1,
+        slippage_model="fixed",
+        slippage=0.01,
+        maker_fee_rate=0.0,
+        taker_fee_rate=0.02,
+    )
+    bt.position = {
+        "side": "LONG",
+        "entry_price": 100.0,
+        "entry_time": pd.Timestamp("2026-01-01 00:00:00"),
+        "sl": 95.0,
+        "tp": 101.0,
+        "size": 1.0,
+        "atr": 1.0,
+        "funding_paid": 0.0,
+        "next_funding_ts": pd.Timestamp("2026-01-01 08:00:00"),
+    }
+
+    bt._check_exit(
+        {"open": 100.0, "high": 101.2, "low": 99.8, "close": 100.6},
+        pd.Timestamp("2026-01-01 00:15:00"),
+    )
+
+    assert bt.trades[-1]["reason"] == "TP"
+    # TP is aligned with live TAKE_PROFIT_MARKET: adverse slippage + taker fee.
+    # Fixed slippage is capped by the engine max_slippage default (0.3%).
+    assert round(bt.trades[-1]["exit_price"], 3) == 100.697
+    assert round(bt.trades[-1]["pnl"], 4) == -1.3169
+
+
+def test_tp_limit_mode_uses_maker_fee_rate():
     bt = OptimizedBacktest(
         leverage=1,
         slippage_model="fixed",
         maker_fee_rate=0.0,
         taker_fee_rate=0.02,
+        tp_execution_mode="limit",
     )
     bt.position = {
         "side": "LONG",

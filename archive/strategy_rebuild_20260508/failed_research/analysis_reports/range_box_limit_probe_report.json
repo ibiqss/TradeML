@@ -1,0 +1,1605 @@
+{
+  "schema_version": "range_box_limit_probe_v1",
+  "report": "SOL_RANGE_BOX_LIMIT_PROBE_LAB_V1",
+  "generated_at_utc": "20260501T142911Z_SOL_15m_range_box_limit_probe",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "research_only": true,
+  "live_promotion": false,
+  "strategy_candidate_generation": false,
+  "optimizer_scope": false,
+  "execution_model": "limit_style_band_edge_entry_mid_or_vwap_exit",
+  "recent_days": 120,
+  "date_range": {
+    "start": "2025-12-28T14:00:00",
+    "end": "2026-04-27T14:00:00",
+    "bars": 11521
+  },
+  "profiles": {
+    "mid_snap_12": {
+      "entry_offset_atr": 0.1,
+      "stop_buffer_atr": 0.55,
+      "fill_window_bars": 4,
+      "max_hold_bars": 12,
+      "min_box_atr": 2.0,
+      "cost_bps_round_trip": 12.0,
+      "target": "mid"
+    },
+    "vwap_snap_16": {
+      "entry_offset_atr": 0.1,
+      "stop_buffer_atr": 0.7,
+      "fill_window_bars": 4,
+      "max_hold_bars": 16,
+      "min_box_atr": 2.2,
+      "cost_bps_round_trip": 12.0,
+      "target": "vwap_or_mid"
+    },
+    "tight_mid_8": {
+      "entry_offset_atr": 0.05,
+      "stop_buffer_atr": 0.45,
+      "fill_window_bars": 3,
+      "max_hold_bars": 8,
+      "min_box_atr": 1.8,
+      "cost_bps_round_trip": 12.0,
+      "target": "mid"
+    }
+  },
+  "variants": [
+    "balanced_box_edges",
+    "lower_edge_long_only",
+    "upper_edge_short_only",
+    "absorption_confirmed_edges",
+    "asia_absorption_edges",
+    "asia_lower_edge_long",
+    "asia_upper_edge_short",
+    "quiet_session_box_edges"
+  ],
+  "variant_results": {
+    "balanced_box_edges": {
+      "intent_count": 1876,
+      "long_intents": 983,
+      "short_intents": 893,
+      "best_profile": "tight_mid_8",
+      "best_result": {
+        "status": "OK",
+        "total_intents": 1876,
+        "filled_trades": 467,
+        "fill_rate": 24.89,
+        "win_rate": 17.77,
+        "profit_factor": 0.3626,
+        "total_net_return_pct_sum": -81.36,
+        "avg_net_return_pct": -0.1742,
+        "avg_r_multiple": -0.841,
+        "avg_holding_bars": 2.33,
+        "reason_counts": {
+          "STOP": 368,
+          "MAX_TIME": 85,
+          "TARGET": 14
+        },
+        "side_summary": {
+          "LONG": {
+            "trades": 215,
+            "profit_factor": 0.4132,
+            "win_rate": 21.4,
+            "net_return_pct_sum": -31.4
+          },
+          "SHORT": {
+            "trades": 252,
+            "profit_factor": 0.326,
+            "win_rate": 14.68,
+            "net_return_pct_sum": -49.96
+          }
+        },
+        "session_summary": {
+          "asia": {
+            "trades": 140,
+            "profit_factor": 0.4956,
+            "net_return_pct_sum": -15.47,
+            "win_rate": 23.57
+          },
+          "europe": {
+            "trades": 169,
+            "profit_factor": 0.3894,
+            "net_return_pct_sum": -30.76,
+            "win_rate": 14.79
+          },
+          "us": {
+            "trades": 158,
+            "profit_factor": 0.246,
+            "net_return_pct_sum": -35.14,
+            "win_rate": 15.82
+          }
+        }
+      },
+      "classification": "NO_RANGE_BOX_EDGE",
+      "profiles": {
+        "mid_snap_12": {
+          "status": "OK",
+          "total_intents": 1876,
+          "filled_trades": 575,
+          "fill_rate": 30.65,
+          "win_rate": 17.04,
+          "profit_factor": 0.3571,
+          "total_net_return_pct_sum": -122.76,
+          "avg_net_return_pct": -0.2135,
+          "avg_r_multiple": -0.7767,
+          "avg_holding_bars": 3.61,
+          "reason_counts": {
+            "STOP": 461,
+            "MAX_TIME": 80,
+            "TARGET": 34
+          },
+          "side_summary": {
+            "LONG": {
+              "trades": 263,
+              "profit_factor": 0.4221,
+              "win_rate": 20.91,
+              "net_return_pct_sum": -46.1
+            },
+            "SHORT": {
+              "trades": 312,
+              "profit_factor": 0.3105,
+              "win_rate": 13.78,
+              "net_return_pct_sum": -76.66
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 173,
+              "profit_factor": 0.5291,
+              "net_return_pct_sum": -21.99,
+              "win_rate": 21.39
+            },
+            "europe": {
+              "trades": 205,
+              "profit_factor": 0.301,
+              "net_return_pct_sum": -52.93,
+              "win_rate": 11.71
+            },
+            "us": {
+              "trades": 197,
+              "profit_factor": 0.3019,
+              "net_return_pct_sum": -47.84,
+              "win_rate": 18.78
+            }
+          }
+        },
+        "vwap_snap_16": {
+          "status": "OK",
+          "total_intents": 1765,
+          "filled_trades": 538,
+          "fill_rate": 30.48,
+          "win_rate": 21.56,
+          "profit_factor": 0.3428,
+          "total_net_return_pct_sum": -131.28,
+          "avg_net_return_pct": -0.244,
+          "avg_r_multiple": -0.6804,
+          "avg_holding_bars": 3.98,
+          "reason_counts": {
+            "STOP": 407,
+            "TARGET": 85,
+            "MAX_TIME": 46
+          },
+          "side_summary": {
+            "LONG": {
+              "trades": 255,
+              "profit_factor": 0.4541,
+              "win_rate": 26.67,
+              "net_return_pct_sum": -44.9
+            },
+            "SHORT": {
+              "trades": 283,
+              "profit_factor": 0.265,
+              "win_rate": 16.96,
+              "net_return_pct_sum": -86.37
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 153,
+              "profit_factor": 0.4251,
+              "net_return_pct_sum": -27.67,
+              "win_rate": 21.57
+            },
+            "europe": {
+              "trades": 192,
+              "profit_factor": 0.3499,
+              "net_return_pct_sum": -49.92,
+              "win_rate": 21.88
+            },
+            "us": {
+              "trades": 193,
+              "profit_factor": 0.2827,
+              "net_return_pct_sum": -53.68,
+              "win_rate": 21.24
+            }
+          }
+        },
+        "tight_mid_8": {
+          "status": "OK",
+          "total_intents": 1876,
+          "filled_trades": 467,
+          "fill_rate": 24.89,
+          "win_rate": 17.77,
+          "profit_factor": 0.3626,
+          "total_net_return_pct_sum": -81.36,
+          "avg_net_return_pct": -0.1742,
+          "avg_r_multiple": -0.841,
+          "avg_holding_bars": 2.33,
+          "reason_counts": {
+            "STOP": 368,
+            "MAX_TIME": 85,
+            "TARGET": 14
+          },
+          "side_summary": {
+            "LONG": {
+              "trades": 215,
+              "profit_factor": 0.4132,
+              "win_rate": 21.4,
+              "net_return_pct_sum": -31.4
+            },
+            "SHORT": {
+              "trades": 252,
+              "profit_factor": 0.326,
+              "win_rate": 14.68,
+              "net_return_pct_sum": -49.96
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 140,
+              "profit_factor": 0.4956,
+              "net_return_pct_sum": -15.47,
+              "win_rate": 23.57
+            },
+            "europe": {
+              "trades": 169,
+              "profit_factor": 0.3894,
+              "net_return_pct_sum": -30.76,
+              "win_rate": 14.79
+            },
+            "us": {
+              "trades": 158,
+              "profit_factor": 0.246,
+              "net_return_pct_sum": -35.14,
+              "win_rate": 15.82
+            }
+          }
+        }
+      }
+    },
+    "lower_edge_long_only": {
+      "intent_count": 983,
+      "long_intents": 983,
+      "short_intents": 0,
+      "best_profile": "vwap_snap_16",
+      "best_result": {
+        "status": "OK",
+        "total_intents": 916,
+        "filled_trades": 255,
+        "fill_rate": 27.84,
+        "win_rate": 26.67,
+        "profit_factor": 0.4541,
+        "total_net_return_pct_sum": -44.9,
+        "avg_net_return_pct": -0.1761,
+        "avg_r_multiple": -0.5475,
+        "avg_holding_bars": 3.79,
+        "reason_counts": {
+          "STOP": 180,
+          "TARGET": 47,
+          "MAX_TIME": 28
+        },
+        "side_summary": {
+          "LONG": {
+            "trades": 255,
+            "profit_factor": 0.4541,
+            "win_rate": 26.67,
+            "net_return_pct_sum": -44.9
+          }
+        },
+        "session_summary": {
+          "asia": {
+            "trades": 80,
+            "profit_factor": 0.4407,
+            "net_return_pct_sum": -12.73,
+            "win_rate": 22.5
+          },
+          "europe": {
+            "trades": 77,
+            "profit_factor": 0.3714,
+            "net_return_pct_sum": -18.66,
+            "win_rate": 24.68
+          },
+          "us": {
+            "trades": 98,
+            "profit_factor": 0.5466,
+            "net_return_pct_sum": -13.51,
+            "win_rate": 31.63
+          }
+        }
+      },
+      "classification": "NO_RANGE_BOX_EDGE",
+      "profiles": {
+        "mid_snap_12": {
+          "status": "OK",
+          "total_intents": 983,
+          "filled_trades": 263,
+          "fill_rate": 26.75,
+          "win_rate": 20.91,
+          "profit_factor": 0.4221,
+          "total_net_return_pct_sum": -46.1,
+          "avg_net_return_pct": -0.1753,
+          "avg_r_multiple": -0.7074,
+          "avg_holding_bars": 3.6,
+          "reason_counts": {
+            "STOP": 205,
+            "MAX_TIME": 43,
+            "TARGET": 15
+          },
+          "side_summary": {
+            "LONG": {
+              "trades": 263,
+              "profit_factor": 0.4221,
+              "win_rate": 20.91,
+              "net_return_pct_sum": -46.1
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 83,
+              "profit_factor": 0.3875,
+              "net_return_pct_sum": -13.81,
+              "win_rate": 18.07
+            },
+            "europe": {
+              "trades": 82,
+              "profit_factor": 0.3599,
+              "net_return_pct_sum": -18.33,
+              "win_rate": 14.63
+            },
+            "us": {
+              "trades": 98,
+              "profit_factor": 0.5117,
+              "net_return_pct_sum": -13.96,
+              "win_rate": 28.57
+            }
+          }
+        },
+        "vwap_snap_16": {
+          "status": "OK",
+          "total_intents": 916,
+          "filled_trades": 255,
+          "fill_rate": 27.84,
+          "win_rate": 26.67,
+          "profit_factor": 0.4541,
+          "total_net_return_pct_sum": -44.9,
+          "avg_net_return_pct": -0.1761,
+          "avg_r_multiple": -0.5475,
+          "avg_holding_bars": 3.79,
+          "reason_counts": {
+            "STOP": 180,
+            "TARGET": 47,
+            "MAX_TIME": 28
+          },
+          "side_summary": {
+            "LONG": {
+              "trades": 255,
+              "profit_factor": 0.4541,
+              "win_rate": 26.67,
+              "net_return_pct_sum": -44.9
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 80,
+              "profit_factor": 0.4407,
+              "net_return_pct_sum": -12.73,
+              "win_rate": 22.5
+            },
+            "europe": {
+              "trades": 77,
+              "profit_factor": 0.3714,
+              "net_return_pct_sum": -18.66,
+              "win_rate": 24.68
+            },
+            "us": {
+              "trades": 98,
+              "profit_factor": 0.5466,
+              "net_return_pct_sum": -13.51,
+              "win_rate": 31.63
+            }
+          }
+        },
+        "tight_mid_8": {
+          "status": "OK",
+          "total_intents": 983,
+          "filled_trades": 215,
+          "fill_rate": 21.87,
+          "win_rate": 21.4,
+          "profit_factor": 0.4132,
+          "total_net_return_pct_sum": -31.4,
+          "avg_net_return_pct": -0.1461,
+          "avg_r_multiple": -0.7988,
+          "avg_holding_bars": 2.43,
+          "reason_counts": {
+            "STOP": 162,
+            "MAX_TIME": 47,
+            "TARGET": 6
+          },
+          "side_summary": {
+            "LONG": {
+              "trades": 215,
+              "profit_factor": 0.4132,
+              "win_rate": 21.4,
+              "net_return_pct_sum": -31.4
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 67,
+              "profit_factor": 0.3231,
+              "net_return_pct_sum": -9.4,
+              "win_rate": 23.88
+            },
+            "europe": {
+              "trades": 70,
+              "profit_factor": 0.5482,
+              "net_return_pct_sum": -8.84,
+              "win_rate": 20.0
+            },
+            "us": {
+              "trades": 78,
+              "profit_factor": 0.3439,
+              "net_return_pct_sum": -13.15,
+              "win_rate": 20.51
+            }
+          }
+        }
+      }
+    },
+    "upper_edge_short_only": {
+      "intent_count": 893,
+      "long_intents": 0,
+      "short_intents": 893,
+      "best_profile": "tight_mid_8",
+      "best_result": {
+        "status": "OK",
+        "total_intents": 893,
+        "filled_trades": 252,
+        "fill_rate": 28.22,
+        "win_rate": 14.68,
+        "profit_factor": 0.326,
+        "total_net_return_pct_sum": -49.96,
+        "avg_net_return_pct": -0.1982,
+        "avg_r_multiple": -0.8769,
+        "avg_holding_bars": 2.24,
+        "reason_counts": {
+          "STOP": 206,
+          "MAX_TIME": 38,
+          "TARGET": 8
+        },
+        "side_summary": {
+          "SHORT": {
+            "trades": 252,
+            "profit_factor": 0.326,
+            "win_rate": 14.68,
+            "net_return_pct_sum": -49.96
+          }
+        },
+        "session_summary": {
+          "asia": {
+            "trades": 73,
+            "profit_factor": 0.6385,
+            "net_return_pct_sum": -6.06,
+            "win_rate": 23.29
+          },
+          "europe": {
+            "trades": 99,
+            "profit_factor": 0.2885,
+            "net_return_pct_sum": -21.91,
+            "win_rate": 11.11
+          },
+          "us": {
+            "trades": 80,
+            "profit_factor": 0.1721,
+            "net_return_pct_sum": -21.98,
+            "win_rate": 11.25
+          }
+        }
+      },
+      "classification": "NO_RANGE_BOX_EDGE",
+      "profiles": {
+        "mid_snap_12": {
+          "status": "OK",
+          "total_intents": 893,
+          "filled_trades": 312,
+          "fill_rate": 34.94,
+          "win_rate": 13.78,
+          "profit_factor": 0.3105,
+          "total_net_return_pct_sum": -76.66,
+          "avg_net_return_pct": -0.2457,
+          "avg_r_multiple": -0.8352,
+          "avg_holding_bars": 3.62,
+          "reason_counts": {
+            "STOP": 256,
+            "MAX_TIME": 37,
+            "TARGET": 19
+          },
+          "side_summary": {
+            "SHORT": {
+              "trades": 312,
+              "profit_factor": 0.3105,
+              "win_rate": 13.78,
+              "net_return_pct_sum": -76.66
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 90,
+              "profit_factor": 0.6614,
+              "net_return_pct_sum": -8.18,
+              "win_rate": 24.44
+            },
+            "europe": {
+              "trades": 123,
+              "profit_factor": 0.2652,
+              "net_return_pct_sum": -34.6,
+              "win_rate": 9.76
+            },
+            "us": {
+              "trades": 99,
+              "profit_factor": 0.1518,
+              "net_return_pct_sum": -33.88,
+              "win_rate": 9.09
+            }
+          }
+        },
+        "vwap_snap_16": {
+          "status": "OK",
+          "total_intents": 849,
+          "filled_trades": 283,
+          "fill_rate": 33.33,
+          "win_rate": 16.96,
+          "profit_factor": 0.265,
+          "total_net_return_pct_sum": -86.37,
+          "avg_net_return_pct": -0.3052,
+          "avg_r_multiple": -0.8002,
+          "avg_holding_bars": 4.14,
+          "reason_counts": {
+            "STOP": 227,
+            "TARGET": 38,
+            "MAX_TIME": 18
+          },
+          "side_summary": {
+            "SHORT": {
+              "trades": 283,
+              "profit_factor": 0.265,
+              "win_rate": 16.96,
+              "net_return_pct_sum": -86.37
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 73,
+              "profit_factor": 0.411,
+              "net_return_pct_sum": -14.94,
+              "win_rate": 20.55
+            },
+            "europe": {
+              "trades": 115,
+              "profit_factor": 0.3363,
+              "net_return_pct_sum": -31.26,
+              "win_rate": 20.0
+            },
+            "us": {
+              "trades": 95,
+              "profit_factor": 0.1082,
+              "net_return_pct_sum": -40.17,
+              "win_rate": 10.53
+            }
+          }
+        },
+        "tight_mid_8": {
+          "status": "OK",
+          "total_intents": 893,
+          "filled_trades": 252,
+          "fill_rate": 28.22,
+          "win_rate": 14.68,
+          "profit_factor": 0.326,
+          "total_net_return_pct_sum": -49.96,
+          "avg_net_return_pct": -0.1982,
+          "avg_r_multiple": -0.8769,
+          "avg_holding_bars": 2.24,
+          "reason_counts": {
+            "STOP": 206,
+            "MAX_TIME": 38,
+            "TARGET": 8
+          },
+          "side_summary": {
+            "SHORT": {
+              "trades": 252,
+              "profit_factor": 0.326,
+              "win_rate": 14.68,
+              "net_return_pct_sum": -49.96
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 73,
+              "profit_factor": 0.6385,
+              "net_return_pct_sum": -6.06,
+              "win_rate": 23.29
+            },
+            "europe": {
+              "trades": 99,
+              "profit_factor": 0.2885,
+              "net_return_pct_sum": -21.91,
+              "win_rate": 11.11
+            },
+            "us": {
+              "trades": 80,
+              "profit_factor": 0.1721,
+              "net_return_pct_sum": -21.98,
+              "win_rate": 11.25
+            }
+          }
+        }
+      }
+    },
+    "absorption_confirmed_edges": {
+      "intent_count": 131,
+      "long_intents": 75,
+      "short_intents": 56,
+      "best_profile": "mid_snap_12",
+      "best_result": {
+        "status": "OK",
+        "total_intents": 131,
+        "filled_trades": 51,
+        "fill_rate": 38.93,
+        "win_rate": 23.53,
+        "profit_factor": 0.4296,
+        "total_net_return_pct_sum": -9.08,
+        "avg_net_return_pct": -0.1781,
+        "avg_r_multiple": -0.5185,
+        "avg_holding_bars": 3.82,
+        "reason_counts": {
+          "STOP": 39,
+          "MAX_TIME": 8,
+          "TARGET": 4
+        },
+        "side_summary": {
+          "LONG": {
+            "trades": 28,
+            "profit_factor": 0.5414,
+            "win_rate": 32.14,
+            "net_return_pct_sum": -3.22
+          },
+          "SHORT": {
+            "trades": 23,
+            "profit_factor": 0.3413,
+            "win_rate": 13.04,
+            "net_return_pct_sum": -5.86
+          }
+        },
+        "session_summary": {
+          "asia": {
+            "trades": 13,
+            "profit_factor": 1.5199,
+            "net_return_pct_sum": 1.26,
+            "win_rate": 46.15
+          },
+          "europe": {
+            "trades": 23,
+            "profit_factor": 0.242,
+            "net_return_pct_sum": -6.49,
+            "win_rate": 17.39
+          },
+          "us": {
+            "trades": 15,
+            "profit_factor": 0.2178,
+            "net_return_pct_sum": -3.85,
+            "win_rate": 13.33
+          }
+        }
+      },
+      "classification": "NO_RANGE_BOX_EDGE",
+      "profiles": {
+        "mid_snap_12": {
+          "status": "OK",
+          "total_intents": 131,
+          "filled_trades": 51,
+          "fill_rate": 38.93,
+          "win_rate": 23.53,
+          "profit_factor": 0.4296,
+          "total_net_return_pct_sum": -9.08,
+          "avg_net_return_pct": -0.1781,
+          "avg_r_multiple": -0.5185,
+          "avg_holding_bars": 3.82,
+          "reason_counts": {
+            "STOP": 39,
+            "MAX_TIME": 8,
+            "TARGET": 4
+          },
+          "side_summary": {
+            "LONG": {
+              "trades": 28,
+              "profit_factor": 0.5414,
+              "win_rate": 32.14,
+              "net_return_pct_sum": -3.22
+            },
+            "SHORT": {
+              "trades": 23,
+              "profit_factor": 0.3413,
+              "win_rate": 13.04,
+              "net_return_pct_sum": -5.86
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 13,
+              "profit_factor": 1.5199,
+              "net_return_pct_sum": 1.26,
+              "win_rate": 46.15
+            },
+            "europe": {
+              "trades": 23,
+              "profit_factor": 0.242,
+              "net_return_pct_sum": -6.49,
+              "win_rate": 17.39
+            },
+            "us": {
+              "trades": 15,
+              "profit_factor": 0.2178,
+              "net_return_pct_sum": -3.85,
+              "win_rate": 13.33
+            }
+          }
+        },
+        "vwap_snap_16": {
+          "status": "OK",
+          "total_intents": 122,
+          "filled_trades": 49,
+          "fill_rate": 40.16,
+          "win_rate": 22.45,
+          "profit_factor": 0.2257,
+          "total_net_return_pct_sum": -14.15,
+          "avg_net_return_pct": -0.2887,
+          "avg_r_multiple": -0.7502,
+          "avg_holding_bars": 3.49,
+          "reason_counts": {
+            "STOP": 38,
+            "TARGET": 8,
+            "MAX_TIME": 3
+          },
+          "side_summary": {
+            "LONG": {
+              "trades": 27,
+              "profit_factor": 0.3316,
+              "win_rate": 29.63,
+              "net_return_pct_sum": -5.52
+            },
+            "SHORT": {
+              "trades": 22,
+              "profit_factor": 0.1383,
+              "win_rate": 13.64,
+              "net_return_pct_sum": -8.63
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 13,
+              "profit_factor": 0.6936,
+              "net_return_pct_sum": -0.98,
+              "win_rate": 38.46
+            },
+            "europe": {
+              "trades": 21,
+              "profit_factor": 0.1757,
+              "net_return_pct_sum": -7.72,
+              "win_rate": 19.05
+            },
+            "us": {
+              "trades": 15,
+              "profit_factor": 0.0458,
+              "net_return_pct_sum": -5.44,
+              "win_rate": 13.33
+            }
+          }
+        },
+        "tight_mid_8": {
+          "status": "OK",
+          "total_intents": 131,
+          "filled_trades": 42,
+          "fill_rate": 32.06,
+          "win_rate": 23.81,
+          "profit_factor": 0.3905,
+          "total_net_return_pct_sum": -6.32,
+          "avg_net_return_pct": -0.1506,
+          "avg_r_multiple": -0.6062,
+          "avg_holding_bars": 2.62,
+          "reason_counts": {
+            "STOP": 31,
+            "MAX_TIME": 8,
+            "TARGET": 3
+          },
+          "side_summary": {
+            "LONG": {
+              "trades": 25,
+              "profit_factor": 0.496,
+              "win_rate": 28.0,
+              "net_return_pct_sum": -2.68
+            },
+            "SHORT": {
+              "trades": 17,
+              "profit_factor": 0.2793,
+              "win_rate": 17.65,
+              "net_return_pct_sum": -3.64
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 12,
+              "profit_factor": 0.5381,
+              "net_return_pct_sum": -0.99,
+              "win_rate": 41.67
+            },
+            "europe": {
+              "trades": 16,
+              "profit_factor": 0.3549,
+              "net_return_pct_sum": -3.14,
+              "win_rate": 18.75
+            },
+            "us": {
+              "trades": 14,
+              "profit_factor": 0.3482,
+              "net_return_pct_sum": -2.19,
+              "win_rate": 14.29
+            }
+          }
+        }
+      }
+    },
+    "asia_absorption_edges": {
+      "intent_count": 53,
+      "long_intents": 35,
+      "short_intents": 18,
+      "best_profile": "mid_snap_12",
+      "best_result": {
+        "status": "OK",
+        "total_intents": 53,
+        "filled_trades": 13,
+        "fill_rate": 24.53,
+        "win_rate": 46.15,
+        "profit_factor": 1.5199,
+        "total_net_return_pct_sum": 1.26,
+        "avg_net_return_pct": 0.0973,
+        "avg_r_multiple": 0.2821,
+        "avg_holding_bars": 6.77,
+        "reason_counts": {
+          "STOP": 7,
+          "MAX_TIME": 5,
+          "TARGET": 1
+        },
+        "side_summary": {
+          "LONG": {
+            "trades": 9,
+            "profit_factor": 0.8745,
+            "win_rate": 44.44,
+            "net_return_pct_sum": -0.21
+          },
+          "SHORT": {
+            "trades": 4,
+            "profit_factor": 2.9971,
+            "win_rate": 50.0,
+            "net_return_pct_sum": 1.48
+          }
+        },
+        "session_summary": {
+          "asia": {
+            "trades": 13,
+            "profit_factor": 1.5199,
+            "net_return_pct_sum": 1.26,
+            "win_rate": 46.15
+          }
+        }
+      },
+      "classification": "MICRO_SAMPLE_ONLY",
+      "profiles": {
+        "mid_snap_12": {
+          "status": "OK",
+          "total_intents": 53,
+          "filled_trades": 13,
+          "fill_rate": 24.53,
+          "win_rate": 46.15,
+          "profit_factor": 1.5199,
+          "total_net_return_pct_sum": 1.26,
+          "avg_net_return_pct": 0.0973,
+          "avg_r_multiple": 0.2821,
+          "avg_holding_bars": 6.77,
+          "reason_counts": {
+            "STOP": 7,
+            "MAX_TIME": 5,
+            "TARGET": 1
+          },
+          "side_summary": {
+            "LONG": {
+              "trades": 9,
+              "profit_factor": 0.8745,
+              "win_rate": 44.44,
+              "net_return_pct_sum": -0.21
+            },
+            "SHORT": {
+              "trades": 4,
+              "profit_factor": 2.9971,
+              "win_rate": 50.0,
+              "net_return_pct_sum": 1.48
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 13,
+              "profit_factor": 1.5199,
+              "net_return_pct_sum": 1.26,
+              "win_rate": 46.15
+            }
+          }
+        },
+        "vwap_snap_16": {
+          "status": "OK",
+          "total_intents": 52,
+          "filled_trades": 13,
+          "fill_rate": 25.0,
+          "win_rate": 38.46,
+          "profit_factor": 0.6936,
+          "total_net_return_pct_sum": -0.98,
+          "avg_net_return_pct": -0.0753,
+          "avg_r_multiple": -0.3641,
+          "avg_holding_bars": 6.38,
+          "reason_counts": {
+            "STOP": 8,
+            "TARGET": 3,
+            "MAX_TIME": 2
+          },
+          "side_summary": {
+            "LONG": {
+              "trades": 9,
+              "profit_factor": 0.363,
+              "win_rate": 33.33,
+              "net_return_pct_sum": -1.49
+            },
+            "SHORT": {
+              "trades": 4,
+              "profit_factor": 1.5984,
+              "win_rate": 50.0,
+              "net_return_pct_sum": 0.51
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 13,
+              "profit_factor": 0.6936,
+              "net_return_pct_sum": -0.98,
+              "win_rate": 38.46
+            }
+          }
+        },
+        "tight_mid_8": {
+          "status": "OK",
+          "total_intents": 53,
+          "filled_trades": 12,
+          "fill_rate": 22.64,
+          "win_rate": 41.67,
+          "profit_factor": 0.5381,
+          "total_net_return_pct_sum": -0.99,
+          "avg_net_return_pct": -0.0824,
+          "avg_r_multiple": -0.3903,
+          "avg_holding_bars": 3.92,
+          "reason_counts": {
+            "STOP": 7,
+            "MAX_TIME": 5
+          },
+          "side_summary": {
+            "LONG": {
+              "trades": 9,
+              "profit_factor": 0.6341,
+              "win_rate": 44.44,
+              "net_return_pct_sum": -0.53
+            },
+            "SHORT": {
+              "trades": 3,
+              "profit_factor": 0.3406,
+              "win_rate": 33.33,
+              "net_return_pct_sum": -0.46
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 12,
+              "profit_factor": 0.5381,
+              "net_return_pct_sum": -0.99,
+              "win_rate": 41.67
+            }
+          }
+        }
+      }
+    },
+    "asia_lower_edge_long": {
+      "intent_count": 413,
+      "long_intents": 413,
+      "short_intents": 0,
+      "best_profile": "vwap_snap_16",
+      "best_result": {
+        "status": "OK",
+        "total_intents": 388,
+        "filled_trades": 80,
+        "fill_rate": 20.62,
+        "win_rate": 22.5,
+        "profit_factor": 0.4407,
+        "total_net_return_pct_sum": -12.73,
+        "avg_net_return_pct": -0.1592,
+        "avg_r_multiple": -0.729,
+        "avg_holding_bars": 3.56,
+        "reason_counts": {
+          "STOP": 60,
+          "TARGET": 14,
+          "MAX_TIME": 6
+        },
+        "side_summary": {
+          "LONG": {
+            "trades": 80,
+            "profit_factor": 0.4407,
+            "win_rate": 22.5,
+            "net_return_pct_sum": -12.73
+          }
+        },
+        "session_summary": {
+          "asia": {
+            "trades": 80,
+            "profit_factor": 0.4407,
+            "net_return_pct_sum": -12.73,
+            "win_rate": 22.5
+          }
+        }
+      },
+      "classification": "NO_RANGE_BOX_EDGE",
+      "profiles": {
+        "mid_snap_12": {
+          "status": "OK",
+          "total_intents": 413,
+          "filled_trades": 83,
+          "fill_rate": 20.1,
+          "win_rate": 18.07,
+          "profit_factor": 0.3875,
+          "total_net_return_pct_sum": -13.81,
+          "avg_net_return_pct": -0.1663,
+          "avg_r_multiple": -0.9125,
+          "avg_holding_bars": 3.58,
+          "reason_counts": {
+            "STOP": 68,
+            "MAX_TIME": 11,
+            "TARGET": 4
+          },
+          "side_summary": {
+            "LONG": {
+              "trades": 83,
+              "profit_factor": 0.3875,
+              "win_rate": 18.07,
+              "net_return_pct_sum": -13.81
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 83,
+              "profit_factor": 0.3875,
+              "net_return_pct_sum": -13.81,
+              "win_rate": 18.07
+            }
+          }
+        },
+        "vwap_snap_16": {
+          "status": "OK",
+          "total_intents": 388,
+          "filled_trades": 80,
+          "fill_rate": 20.62,
+          "win_rate": 22.5,
+          "profit_factor": 0.4407,
+          "total_net_return_pct_sum": -12.73,
+          "avg_net_return_pct": -0.1592,
+          "avg_r_multiple": -0.729,
+          "avg_holding_bars": 3.56,
+          "reason_counts": {
+            "STOP": 60,
+            "TARGET": 14,
+            "MAX_TIME": 6
+          },
+          "side_summary": {
+            "LONG": {
+              "trades": 80,
+              "profit_factor": 0.4407,
+              "win_rate": 22.5,
+              "net_return_pct_sum": -12.73
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 80,
+              "profit_factor": 0.4407,
+              "net_return_pct_sum": -12.73,
+              "win_rate": 22.5
+            }
+          }
+        },
+        "tight_mid_8": {
+          "status": "OK",
+          "total_intents": 413,
+          "filled_trades": 67,
+          "fill_rate": 16.22,
+          "win_rate": 23.88,
+          "profit_factor": 0.3231,
+          "total_net_return_pct_sum": -9.4,
+          "avg_net_return_pct": -0.1404,
+          "avg_r_multiple": -1.0172,
+          "avg_holding_bars": 2.72,
+          "reason_counts": {
+            "STOP": 50,
+            "MAX_TIME": 15,
+            "TARGET": 2
+          },
+          "side_summary": {
+            "LONG": {
+              "trades": 67,
+              "profit_factor": 0.3231,
+              "win_rate": 23.88,
+              "net_return_pct_sum": -9.4
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 67,
+              "profit_factor": 0.3231,
+              "net_return_pct_sum": -9.4,
+              "win_rate": 23.88
+            }
+          }
+        }
+      }
+    },
+    "asia_upper_edge_short": {
+      "intent_count": 306,
+      "long_intents": 0,
+      "short_intents": 306,
+      "best_profile": "mid_snap_12",
+      "best_result": {
+        "status": "OK",
+        "total_intents": 306,
+        "filled_trades": 90,
+        "fill_rate": 29.41,
+        "win_rate": 24.44,
+        "profit_factor": 0.6614,
+        "total_net_return_pct_sum": -8.18,
+        "avg_net_return_pct": -0.0909,
+        "avg_r_multiple": -0.3985,
+        "avg_holding_bars": 4.39,
+        "reason_counts": {
+          "STOP": 64,
+          "MAX_TIME": 18,
+          "TARGET": 8
+        },
+        "side_summary": {
+          "SHORT": {
+            "trades": 90,
+            "profit_factor": 0.6614,
+            "win_rate": 24.44,
+            "net_return_pct_sum": -8.18
+          }
+        },
+        "session_summary": {
+          "asia": {
+            "trades": 90,
+            "profit_factor": 0.6614,
+            "net_return_pct_sum": -8.18,
+            "win_rate": 24.44
+          }
+        }
+      },
+      "classification": "NO_RANGE_BOX_EDGE",
+      "profiles": {
+        "mid_snap_12": {
+          "status": "OK",
+          "total_intents": 306,
+          "filled_trades": 90,
+          "fill_rate": 29.41,
+          "win_rate": 24.44,
+          "profit_factor": 0.6614,
+          "total_net_return_pct_sum": -8.18,
+          "avg_net_return_pct": -0.0909,
+          "avg_r_multiple": -0.3985,
+          "avg_holding_bars": 4.39,
+          "reason_counts": {
+            "STOP": 64,
+            "MAX_TIME": 18,
+            "TARGET": 8
+          },
+          "side_summary": {
+            "SHORT": {
+              "trades": 90,
+              "profit_factor": 0.6614,
+              "win_rate": 24.44,
+              "net_return_pct_sum": -8.18
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 90,
+              "profit_factor": 0.6614,
+              "net_return_pct_sum": -8.18,
+              "win_rate": 24.44
+            }
+          }
+        },
+        "vwap_snap_16": {
+          "status": "OK",
+          "total_intents": 283,
+          "filled_trades": 73,
+          "fill_rate": 25.8,
+          "win_rate": 20.55,
+          "profit_factor": 0.411,
+          "total_net_return_pct_sum": -14.94,
+          "avg_net_return_pct": -0.2047,
+          "avg_r_multiple": -0.6572,
+          "avg_holding_bars": 5.42,
+          "reason_counts": {
+            "STOP": 58,
+            "TARGET": 8,
+            "MAX_TIME": 7
+          },
+          "side_summary": {
+            "SHORT": {
+              "trades": 73,
+              "profit_factor": 0.411,
+              "win_rate": 20.55,
+              "net_return_pct_sum": -14.94
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 73,
+              "profit_factor": 0.411,
+              "net_return_pct_sum": -14.94,
+              "win_rate": 20.55
+            }
+          }
+        },
+        "tight_mid_8": {
+          "status": "OK",
+          "total_intents": 306,
+          "filled_trades": 73,
+          "fill_rate": 23.86,
+          "win_rate": 23.29,
+          "profit_factor": 0.6385,
+          "total_net_return_pct_sum": -6.06,
+          "avg_net_return_pct": -0.083,
+          "avg_r_multiple": -0.4566,
+          "avg_holding_bars": 2.7,
+          "reason_counts": {
+            "STOP": 54,
+            "MAX_TIME": 14,
+            "TARGET": 5
+          },
+          "side_summary": {
+            "SHORT": {
+              "trades": 73,
+              "profit_factor": 0.6385,
+              "win_rate": 23.29,
+              "net_return_pct_sum": -6.06
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 73,
+              "profit_factor": 0.6385,
+              "net_return_pct_sum": -6.06,
+              "win_rate": 23.29
+            }
+          }
+        }
+      }
+    },
+    "quiet_session_box_edges": {
+      "intent_count": 1091,
+      "long_intents": 593,
+      "short_intents": 498,
+      "best_profile": "tight_mid_8",
+      "best_result": {
+        "status": "OK",
+        "total_intents": 1091,
+        "filled_trades": 240,
+        "fill_rate": 22.0,
+        "win_rate": 18.33,
+        "profit_factor": 0.4607,
+        "total_net_return_pct_sum": -33.76,
+        "avg_net_return_pct": -0.1407,
+        "avg_r_multiple": -0.7675,
+        "avg_holding_bars": 2.23,
+        "reason_counts": {
+          "STOP": 188,
+          "MAX_TIME": 42,
+          "TARGET": 10
+        },
+        "side_summary": {
+          "LONG": {
+            "trades": 104,
+            "profit_factor": 0.4224,
+            "win_rate": 19.23,
+            "net_return_pct_sum": -14.7
+          },
+          "SHORT": {
+            "trades": 136,
+            "profit_factor": 0.4869,
+            "win_rate": 17.65,
+            "net_return_pct_sum": -19.06
+          }
+        },
+        "session_summary": {
+          "asia": {
+            "trades": 114,
+            "profit_factor": 0.5469,
+            "net_return_pct_sum": -11.38,
+            "win_rate": 22.81
+          },
+          "europe": {
+            "trades": 126,
+            "profit_factor": 0.4029,
+            "net_return_pct_sum": -22.39,
+            "win_rate": 14.29
+          }
+        }
+      },
+      "classification": "NO_RANGE_BOX_EDGE",
+      "profiles": {
+        "mid_snap_12": {
+          "status": "OK",
+          "total_intents": 1091,
+          "filled_trades": 293,
+          "fill_rate": 26.86,
+          "win_rate": 16.38,
+          "profit_factor": 0.419,
+          "total_net_return_pct_sum": -54.41,
+          "avg_net_return_pct": -0.1857,
+          "avg_r_multiple": -0.7369,
+          "avg_holding_bars": 3.51,
+          "reason_counts": {
+            "STOP": 232,
+            "MAX_TIME": 41,
+            "TARGET": 20
+          },
+          "side_summary": {
+            "LONG": {
+              "trades": 125,
+              "profit_factor": 0.4041,
+              "win_rate": 15.2,
+              "net_return_pct_sum": -22.69
+            },
+            "SHORT": {
+              "trades": 168,
+              "profit_factor": 0.4292,
+              "win_rate": 17.26,
+              "net_return_pct_sum": -31.72
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 140,
+              "profit_factor": 0.5272,
+              "net_return_pct_sum": -17.84,
+              "win_rate": 21.43
+            },
+            "europe": {
+              "trades": 153,
+              "profit_factor": 0.3459,
+              "net_return_pct_sum": -36.57,
+              "win_rate": 11.76
+            }
+          }
+        },
+        "vwap_snap_16": {
+          "status": "OK",
+          "total_intents": 1002,
+          "filled_trades": 267,
+          "fill_rate": 26.65,
+          "win_rate": 21.72,
+          "profit_factor": 0.4142,
+          "total_net_return_pct_sum": -55.81,
+          "avg_net_return_pct": -0.209,
+          "avg_r_multiple": -0.6413,
+          "avg_holding_bars": 3.8,
+          "reason_counts": {
+            "STOP": 203,
+            "TARGET": 44,
+            "MAX_TIME": 20
+          },
+          "side_summary": {
+            "LONG": {
+              "trades": 118,
+              "profit_factor": 0.4739,
+              "win_rate": 22.88,
+              "net_return_pct_sum": -19.98
+            },
+            "SHORT": {
+              "trades": 149,
+              "profit_factor": 0.3746,
+              "win_rate": 20.81,
+              "net_return_pct_sum": -35.84
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 123,
+              "profit_factor": 0.4237,
+              "net_return_pct_sum": -22.92,
+              "win_rate": 19.51
+            },
+            "europe": {
+              "trades": 144,
+              "profit_factor": 0.4074,
+              "net_return_pct_sum": -32.89,
+              "win_rate": 23.61
+            }
+          }
+        },
+        "tight_mid_8": {
+          "status": "OK",
+          "total_intents": 1091,
+          "filled_trades": 240,
+          "fill_rate": 22.0,
+          "win_rate": 18.33,
+          "profit_factor": 0.4607,
+          "total_net_return_pct_sum": -33.76,
+          "avg_net_return_pct": -0.1407,
+          "avg_r_multiple": -0.7675,
+          "avg_holding_bars": 2.23,
+          "reason_counts": {
+            "STOP": 188,
+            "MAX_TIME": 42,
+            "TARGET": 10
+          },
+          "side_summary": {
+            "LONG": {
+              "trades": 104,
+              "profit_factor": 0.4224,
+              "win_rate": 19.23,
+              "net_return_pct_sum": -14.7
+            },
+            "SHORT": {
+              "trades": 136,
+              "profit_factor": 0.4869,
+              "win_rate": 17.65,
+              "net_return_pct_sum": -19.06
+            }
+          },
+          "session_summary": {
+            "asia": {
+              "trades": 114,
+              "profit_factor": 0.5469,
+              "net_return_pct_sum": -11.38,
+              "win_rate": 22.81
+            },
+            "europe": {
+              "trades": 126,
+              "profit_factor": 0.4029,
+              "net_return_pct_sum": -22.39,
+              "win_rate": 14.29
+            }
+          }
+        }
+      }
+    }
+  },
+  "ranked_variants": [
+    {
+      "variant": "asia_absorption_edges",
+      "classification": "MICRO_SAMPLE_ONLY",
+      "intents": 53,
+      "long_intents": 35,
+      "short_intents": 18,
+      "best_profile": "mid_snap_12",
+      "filled_trades": 13,
+      "fill_rate": 24.53,
+      "profit_factor": 1.5199,
+      "total_net_return_pct_sum": 1.26,
+      "avg_r_multiple": 0.2821
+    },
+    {
+      "variant": "asia_upper_edge_short",
+      "classification": "NO_RANGE_BOX_EDGE",
+      "intents": 306,
+      "long_intents": 0,
+      "short_intents": 306,
+      "best_profile": "mid_snap_12",
+      "filled_trades": 90,
+      "fill_rate": 29.41,
+      "profit_factor": 0.6614,
+      "total_net_return_pct_sum": -8.18,
+      "avg_r_multiple": -0.3985
+    },
+    {
+      "variant": "quiet_session_box_edges",
+      "classification": "NO_RANGE_BOX_EDGE",
+      "intents": 1091,
+      "long_intents": 593,
+      "short_intents": 498,
+      "best_profile": "tight_mid_8",
+      "filled_trades": 240,
+      "fill_rate": 22.0,
+      "profit_factor": 0.4607,
+      "total_net_return_pct_sum": -33.76,
+      "avg_r_multiple": -0.7675
+    },
+    {
+      "variant": "lower_edge_long_only",
+      "classification": "NO_RANGE_BOX_EDGE",
+      "intents": 983,
+      "long_intents": 983,
+      "short_intents": 0,
+      "best_profile": "vwap_snap_16",
+      "filled_trades": 255,
+      "fill_rate": 27.84,
+      "profit_factor": 0.4541,
+      "total_net_return_pct_sum": -44.9,
+      "avg_r_multiple": -0.5475
+    },
+    {
+      "variant": "asia_lower_edge_long",
+      "classification": "NO_RANGE_BOX_EDGE",
+      "intents": 413,
+      "long_intents": 413,
+      "short_intents": 0,
+      "best_profile": "vwap_snap_16",
+      "filled_trades": 80,
+      "fill_rate": 20.62,
+      "profit_factor": 0.4407,
+      "total_net_return_pct_sum": -12.73,
+      "avg_r_multiple": -0.729
+    },
+    {
+      "variant": "absorption_confirmed_edges",
+      "classification": "NO_RANGE_BOX_EDGE",
+      "intents": 131,
+      "long_intents": 75,
+      "short_intents": 56,
+      "best_profile": "mid_snap_12",
+      "filled_trades": 51,
+      "fill_rate": 38.93,
+      "profit_factor": 0.4296,
+      "total_net_return_pct_sum": -9.08,
+      "avg_r_multiple": -0.5185
+    },
+    {
+      "variant": "balanced_box_edges",
+      "classification": "NO_RANGE_BOX_EDGE",
+      "intents": 1876,
+      "long_intents": 983,
+      "short_intents": 893,
+      "best_profile": "tight_mid_8",
+      "filled_trades": 467,
+      "fill_rate": 24.89,
+      "profit_factor": 0.3626,
+      "total_net_return_pct_sum": -81.36,
+      "avg_r_multiple": -0.841
+    },
+    {
+      "variant": "upper_edge_short_only",
+      "classification": "NO_RANGE_BOX_EDGE",
+      "intents": 893,
+      "long_intents": 0,
+      "short_intents": 893,
+      "best_profile": "tight_mid_8",
+      "filled_trades": 252,
+      "fill_rate": 28.22,
+      "profit_factor": 0.326,
+      "total_net_return_pct_sum": -49.96,
+      "avg_r_multiple": -0.8769
+    }
+  ],
+  "recommendation": "DO_NOT_TRADE_EXPAND_RANGE_BOX_SAMPLE"
+}

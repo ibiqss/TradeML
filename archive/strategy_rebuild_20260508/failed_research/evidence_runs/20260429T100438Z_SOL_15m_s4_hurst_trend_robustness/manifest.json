@@ -1,0 +1,51 @@
+{
+  "schema_version": "evidence_ledger_v1",
+  "run_id": "20260429T100438Z_SOL_15m_s4_hurst_trend_robustness",
+  "run_type": "probe_robustness_envelope",
+  "created_at_utc": "2026-04-29T10:04:38.118617+00:00",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "data": {
+    "path": "data\\historical\\SOLUSDT_15m.parquet",
+    "format": "parquet",
+    "rows": 86603,
+    "start": "2023-11-07 11:30:00",
+    "end": "2026-04-27 14:00:00",
+    "schema_version": "historical_schema_v1",
+    "sha256": "fb64ac27693e471b30540792c080d0db5e9a9ed8e947c247d4e77a8b43405688"
+  },
+  "features": {
+    "feature_layer_version": "feature_layer_v1",
+    "readiness": {
+      "rows": 86603,
+      "warmup_bars": 240,
+      "feature_columns": 50,
+      "bucket_columns": 14,
+      "missing_features": [],
+      "missing_buckets": [],
+      "fully_null_after_warmup": [],
+      "infinite_values": 0,
+      "unexpected_bucket_values": {},
+      "status": "PASS"
+    },
+    "fingerprint": "33ddd8bb82a1e336f9e0470358dbb40e4f7d4e90d34098c8d30a77f471430378"
+  },
+  "execution": {
+    "git_commit": "ba41fa1f0aeff146307ccd6b245516bae1bb3791",
+    "script": "analysis/probe_robustness_envelope.py",
+    "params": {
+      "symbol": "SOL",
+      "mc_sims": 1000,
+      "p_sims": 2000
+    },
+    "output_path": "analysis\\s4_hurst_trend_robustness_report.json"
+  },
+  "result": {
+    "report": "SOL_S4_HURST_TREND_ROBUSTNESS_ENVELOPE_V1",
+    "target_variant": "S4_hurst_trend",
+    "decision": "RESEARCH_MORE_ROBUSTNESS",
+    "base_sample": 111,
+    "best_veto": "short_only",
+    "best_veto_decision": "IMPROVED_RESEARCH_MORE"
+  }
+}

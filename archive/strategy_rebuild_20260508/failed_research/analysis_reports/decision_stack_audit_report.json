@@ -1,0 +1,131 @@
+{
+  "schema_version": "decision_stack_evaluator_v1",
+  "report": "SOL_DECISION_STACK_AUDIT_V1",
+  "generated_at_utc": "20260429T182453Z_SOL_15m_decision_stack",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "research_only": true,
+  "live_promotion": false,
+  "strategy_candidate_generation": false,
+  "optimizer_scope": false,
+  "backtest_edge_claim": false,
+  "contract": {
+    "candidate_file": false,
+    "live_config": false,
+    "approved_strategy": false
+  },
+  "feature_readiness": {
+    "rows": 86603,
+    "warmup_bars": 240,
+    "feature_columns": 50,
+    "bucket_columns": 14,
+    "missing_features": [],
+    "missing_buckets": [],
+    "fully_null_after_warmup": [],
+    "infinite_values": 0,
+    "unexpected_bucket_values": {},
+    "status": "PASS"
+  },
+  "rules": {
+    "gate_order": [
+      "regime",
+      "location",
+      "trigger",
+      "flow",
+      "trap",
+      "risk"
+    ],
+    "no_global_score": true,
+    "proxy_note": "flow/absorption are proxy features; no full order-flow claim is made in V1"
+  },
+  "summary": {
+    "rows": 173206,
+    "timestamps": 86603,
+    "entry_allowed": 1368,
+    "entry_allowed_rate": 0.0079,
+    "status": "AUDIT_READY",
+    "by_side": {
+      "LONG": {
+        "rows": 86603,
+        "gate_pass_counts": {
+          "regime_ok": 34729,
+          "location_ok": 35598,
+          "trigger_ok": 20428,
+          "flow_ok": 11043,
+          "trap_veto": 4342,
+          "risk_ok": 34719,
+          "entry_allowed": 575
+        },
+        "blocked_by": {
+          "flow": 4760,
+          "location": 26976,
+          "none": 575,
+          "regime": 51874,
+          "risk": 318,
+          "trap": 124,
+          "trigger": 1976
+        },
+        "trigger_type": {
+          "breakout_continuation": 18,
+          "failed_breakout_reversal": 9,
+          "none": 66175,
+          "trend_pullback_reaction": 20401
+        }
+      },
+      "SHORT": {
+        "rows": 86603,
+        "gate_pass_counts": {
+          "regime_ok": 33937,
+          "location_ok": 35579,
+          "trigger_ok": 19484,
+          "flow_ok": 14256,
+          "trap_veto": 1948,
+          "risk_ok": 34719,
+          "entry_allowed": 793
+        },
+        "blocked_by": {
+          "flow": 4596,
+          "location": 25904,
+          "none": 793,
+          "regime": 52666,
+          "risk": 422,
+          "trap": 67,
+          "trigger": 2155
+        },
+        "trigger_type": {
+          "breakout_continuation": 21,
+          "failed_breakout_reversal": 13,
+          "none": 67119,
+          "trend_pullback_reaction": 19450
+        }
+      }
+    },
+    "blocked_by": {
+      "flow": 9356,
+      "location": 52880,
+      "none": 1368,
+      "regime": 104540,
+      "risk": 740,
+      "trap": 191,
+      "trigger": 4131
+    },
+    "trigger_type": {
+      "breakout_continuation": 39,
+      "failed_breakout_reversal": 22,
+      "none": 133294,
+      "trend_pullback_reaction": 39851
+    },
+    "signal_density": {
+      "daily": {
+        "periods": 899,
+        "max": 10,
+        "mean": 1.5217
+      },
+      "weekly": {
+        "periods": 129,
+        "max": 25,
+        "mean": 10.6047
+      }
+    }
+  }
+}

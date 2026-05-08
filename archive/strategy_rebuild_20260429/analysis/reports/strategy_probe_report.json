@@ -1,0 +1,835 @@
+{
+  "schema_version": "strategy_probe_lab_v1",
+  "report": "SOL_REGIME_CONDITIONED_STRATEGY_PROBE_LAB_V1",
+  "generated_at_utc": "20260429T095240Z_SOL_15m_strategy_probe_lab",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "research_only": true,
+  "live_promotion": false,
+  "strategy_candidate_generation": false,
+  "legacy_combo_scope": false,
+  "base_anomaly": "btc_beta_reaction",
+  "probe_contract": {
+    "scope": "falsification_only",
+    "candidate_file": false,
+    "live_config": false,
+    "approved_strategy": false
+  },
+  "rules": {
+    "regime": "extreme volatility only after S1",
+    "compression": "hard veto after S2",
+    "liquidity": "confirmation/veto only, not primary alpha",
+    "ablation": [
+      "S0_beta_raw",
+      "S1_extreme_vol",
+      "S2_extreme_no_compression",
+      "S3_liquidity_confirmed",
+      "S4_hurst_trend",
+      "S5_mtf_aligned",
+      "S6_corr_rs_strict"
+    ],
+    "graduation_gate": "stress expectancy positive, WFA pass, MC pass, p-value < 0.05, path not cliff-edge"
+  },
+  "params": {
+    "mc_sims": 1000,
+    "p_sims": 2000
+  },
+  "data": {
+    "start": "2023-11-07 11:30:00",
+    "end": "2026-04-27 14:00:00",
+    "bars": 86603
+  },
+  "probe_results": [
+    {
+      "variant": "S0_beta_raw",
+      "signals": {
+        "total": 2326,
+        "long": 826,
+        "short": 1500
+      },
+      "signal_reduction_from_previous": 0.0,
+      "full": {
+        "sample": 2326,
+        "side_counts": {
+          "SHORT": 1500,
+          "LONG": 826
+        },
+        "profit_factor": 1.063,
+        "win_rate": 46.3027,
+        "avg_win_r": 0.9584,
+        "avg_loss_r": 0.7774,
+        "expectancy_r": 0.0263,
+        "stress_expectancy_r": -0.061,
+        "avg_mfe_r": 1.2143,
+        "avg_mae_r": 1.1064,
+        "target_before_stop_rate": 22.356
+      },
+      "walk_forward": {
+        "windows": [
+          {
+            "window": 1,
+            "train_sample": 388,
+            "oos_sample": 388,
+            "train_expectancy_r": 0.0373,
+            "oos_expectancy_r": -0.0404,
+            "oos_profit_factor": 0.9072,
+            "retention_ratio": -1.0831
+          },
+          {
+            "window": 2,
+            "train_sample": 776,
+            "oos_sample": 388,
+            "train_expectancy_r": -0.0016,
+            "oos_expectancy_r": 0.0625,
+            "oos_profit_factor": 1.1441,
+            "retention_ratio": 0.0
+          },
+          {
+            "window": 3,
+            "train_sample": 1164,
+            "oos_sample": 388,
+            "train_expectancy_r": 0.0198,
+            "oos_expectancy_r": 0.1288,
+            "oos_profit_factor": 1.3518,
+            "retention_ratio": 6.5051
+          },
+          {
+            "window": 4,
+            "train_sample": 1552,
+            "oos_sample": 387,
+            "train_expectancy_r": 0.047,
+            "oos_expectancy_r": 0.0325,
+            "oos_profit_factor": 1.0774,
+            "retention_ratio": 0.6915
+          },
+          {
+            "window": 5,
+            "train_sample": 1939,
+            "oos_sample": 387,
+            "train_expectancy_r": 0.0441,
+            "oos_expectancy_r": -0.0629,
+            "oos_profit_factor": 0.8583,
+            "retention_ratio": -1.4263
+          }
+        ],
+        "positive_oos_windows": 3,
+        "median_retention": 0.0,
+        "final_retention": -1.4263,
+        "decision": "OVERFIT_RISK",
+        "rule": "OOS expectancy should retain at least 50-70% of prior in-sample expectancy."
+      },
+      "monte_carlo": {
+        "sample": 2326,
+        "simulations": 1000,
+        "seed": 42,
+        "risk_pct_per_trade": 1.0,
+        "p5_total_r": -220.0525,
+        "median_total_r": -140.4311,
+        "p95_total_r": -70.0471,
+        "p95_max_drawdown_pct": 91.0193,
+        "profitable_simulation_rate": 0.3,
+        "decision": "MC_FAIL",
+        "rule": "Reject if p95 max drawdown >= 50% or worst 5% total-R is not positive."
+      },
+      "path_quality": {
+        "sample": 2326,
+        "avg_mfe_r": 1.2143,
+        "avg_mae_r": 1.1064,
+        "p75_mae_r": 1.475,
+        "p90_mae_r": 2.4506,
+        "near_stop_rate": 46.8616,
+        "winner_near_stop_rate": 14.2061,
+        "decision": "CLIFF_EDGE_PATH"
+      },
+      "statistical_significance": {
+        "sample": 2326,
+        "observed_expectancy_r": 0.0263,
+        "null_p95_expectancy_r": 0.0326,
+        "p_value": 0.094953,
+        "decision": "NOT_SIGNIFICANT",
+        "rule": "p-value must be < 0.05 with at least 80 independent events."
+      },
+      "decision": "REJECT_NOT_STATISTICALLY_SIGNIFICANT"
+    },
+    {
+      "variant": "S1_extreme_vol",
+      "signals": {
+        "total": 1121,
+        "long": 366,
+        "short": 755
+      },
+      "signal_reduction_from_previous": 0.5181,
+      "full": {
+        "sample": 1121,
+        "side_counts": {
+          "SHORT": 755,
+          "LONG": 366
+        },
+        "profit_factor": 1.0846,
+        "win_rate": 46.3872,
+        "avg_win_r": 0.9137,
+        "avg_loss_r": 0.7289,
+        "expectancy_r": 0.0331,
+        "stress_expectancy_r": -0.0425,
+        "avg_mfe_r": 1.0658,
+        "avg_mae_r": 0.9894,
+        "target_before_stop_rate": 20.339
+      },
+      "walk_forward": {
+        "windows": [
+          {
+            "window": 1,
+            "train_sample": 187,
+            "oos_sample": 187,
+            "train_expectancy_r": -0.0462,
+            "oos_expectancy_r": -0.0498,
+            "oos_profit_factor": 0.8759,
+            "retention_ratio": 0.0
+          },
+          {
+            "window": 2,
+            "train_sample": 374,
+            "oos_sample": 187,
+            "train_expectancy_r": -0.048,
+            "oos_expectancy_r": 0.0842,
+            "oos_profit_factor": 1.2107,
+            "retention_ratio": 0.0
+          },
+          {
+            "window": 3,
+            "train_sample": 561,
+            "oos_sample": 187,
+            "train_expectancy_r": -0.0039,
+            "oos_expectancy_r": 0.082,
+            "oos_profit_factor": 1.2264,
+            "retention_ratio": 0.0
+          },
+          {
+            "window": 4,
+            "train_sample": 748,
+            "oos_sample": 187,
+            "train_expectancy_r": 0.0176,
+            "oos_expectancy_r": 0.1145,
+            "oos_profit_factor": 1.3255,
+            "retention_ratio": 6.5057
+          },
+          {
+            "window": 5,
+            "train_sample": 935,
+            "oos_sample": 186,
+            "train_expectancy_r": 0.037,
+            "oos_expectancy_r": 0.0135,
+            "oos_profit_factor": 1.0343,
+            "retention_ratio": 0.3649
+          }
+        ],
+        "positive_oos_windows": 4,
+        "median_retention": 0.0,
+        "final_retention": 0.3649,
+        "decision": "OVERFIT_RISK",
+        "rule": "OOS expectancy should retain at least 50-70% of prior in-sample expectancy."
+      },
+      "monte_carlo": {
+        "sample": 1121,
+        "simulations": 1000,
+        "seed": 42,
+        "risk_pct_per_trade": 1.0,
+        "p5_total_r": -100.2278,
+        "median_total_r": -45.4825,
+        "p95_total_r": 6.5153,
+        "p95_max_drawdown_pct": 67.602,
+        "profitable_simulation_rate": 8.3,
+        "decision": "MC_FAIL",
+        "rule": "Reject if p95 max drawdown >= 50% or worst 5% total-R is not positive."
+      },
+      "path_quality": {
+        "sample": 1121,
+        "avg_mfe_r": 1.0658,
+        "avg_mae_r": 0.9894,
+        "p75_mae_r": 1.2773,
+        "p90_mae_r": 2.1471,
+        "near_stop_rate": 42.0161,
+        "winner_near_stop_rate": 10.1923,
+        "decision": "CLIFF_EDGE_PATH"
+      },
+      "statistical_significance": {
+        "sample": 1121,
+        "observed_expectancy_r": 0.0331,
+        "null_p95_expectancy_r": 0.0443,
+        "p_value": 0.104448,
+        "decision": "NOT_SIGNIFICANT",
+        "rule": "p-value must be < 0.05 with at least 80 independent events."
+      },
+      "decision": "REJECT_NOT_STATISTICALLY_SIGNIFICANT"
+    },
+    {
+      "variant": "S2_extreme_no_compression",
+      "signals": {
+        "total": 1121,
+        "long": 366,
+        "short": 755
+      },
+      "signal_reduction_from_previous": 0.0,
+      "full": {
+        "sample": 1121,
+        "side_counts": {
+          "SHORT": 755,
+          "LONG": 366
+        },
+        "profit_factor": 1.0846,
+        "win_rate": 46.3872,
+        "avg_win_r": 0.9137,
+        "avg_loss_r": 0.7289,
+        "expectancy_r": 0.0331,
+        "stress_expectancy_r": -0.0425,
+        "avg_mfe_r": 1.0658,
+        "avg_mae_r": 0.9894,
+        "target_before_stop_rate": 20.339
+      },
+      "walk_forward": {
+        "windows": [
+          {
+            "window": 1,
+            "train_sample": 187,
+            "oos_sample": 187,
+            "train_expectancy_r": -0.0462,
+            "oos_expectancy_r": -0.0498,
+            "oos_profit_factor": 0.8759,
+            "retention_ratio": 0.0
+          },
+          {
+            "window": 2,
+            "train_sample": 374,
+            "oos_sample": 187,
+            "train_expectancy_r": -0.048,
+            "oos_expectancy_r": 0.0842,
+            "oos_profit_factor": 1.2107,
+            "retention_ratio": 0.0
+          },
+          {
+            "window": 3,
+            "train_sample": 561,
+            "oos_sample": 187,
+            "train_expectancy_r": -0.0039,
+            "oos_expectancy_r": 0.082,
+            "oos_profit_factor": 1.2264,
+            "retention_ratio": 0.0
+          },
+          {
+            "window": 4,
+            "train_sample": 748,
+            "oos_sample": 187,
+            "train_expectancy_r": 0.0176,
+            "oos_expectancy_r": 0.1145,
+            "oos_profit_factor": 1.3255,
+            "retention_ratio": 6.5057
+          },
+          {
+            "window": 5,
+            "train_sample": 935,
+            "oos_sample": 186,
+            "train_expectancy_r": 0.037,
+            "oos_expectancy_r": 0.0135,
+            "oos_profit_factor": 1.0343,
+            "retention_ratio": 0.3649
+          }
+        ],
+        "positive_oos_windows": 4,
+        "median_retention": 0.0,
+        "final_retention": 0.3649,
+        "decision": "OVERFIT_RISK",
+        "rule": "OOS expectancy should retain at least 50-70% of prior in-sample expectancy."
+      },
+      "monte_carlo": {
+        "sample": 1121,
+        "simulations": 1000,
+        "seed": 42,
+        "risk_pct_per_trade": 1.0,
+        "p5_total_r": -100.2278,
+        "median_total_r": -45.4825,
+        "p95_total_r": 6.5153,
+        "p95_max_drawdown_pct": 67.602,
+        "profitable_simulation_rate": 8.3,
+        "decision": "MC_FAIL",
+        "rule": "Reject if p95 max drawdown >= 50% or worst 5% total-R is not positive."
+      },
+      "path_quality": {
+        "sample": 1121,
+        "avg_mfe_r": 1.0658,
+        "avg_mae_r": 0.9894,
+        "p75_mae_r": 1.2773,
+        "p90_mae_r": 2.1471,
+        "near_stop_rate": 42.0161,
+        "winner_near_stop_rate": 10.1923,
+        "decision": "CLIFF_EDGE_PATH"
+      },
+      "statistical_significance": {
+        "sample": 1121,
+        "observed_expectancy_r": 0.0331,
+        "null_p95_expectancy_r": 0.0443,
+        "p_value": 0.104448,
+        "decision": "NOT_SIGNIFICANT",
+        "rule": "p-value must be < 0.05 with at least 80 independent events."
+      },
+      "decision": "REJECT_NOT_STATISTICALLY_SIGNIFICANT"
+    },
+    {
+      "variant": "S3_liquidity_confirmed",
+      "signals": {
+        "total": 1121,
+        "long": 366,
+        "short": 755
+      },
+      "signal_reduction_from_previous": 0.0,
+      "full": {
+        "sample": 1121,
+        "side_counts": {
+          "SHORT": 755,
+          "LONG": 366
+        },
+        "profit_factor": 1.0846,
+        "win_rate": 46.3872,
+        "avg_win_r": 0.9137,
+        "avg_loss_r": 0.7289,
+        "expectancy_r": 0.0331,
+        "stress_expectancy_r": -0.0425,
+        "avg_mfe_r": 1.0658,
+        "avg_mae_r": 0.9894,
+        "target_before_stop_rate": 20.339
+      },
+      "walk_forward": {
+        "windows": [
+          {
+            "window": 1,
+            "train_sample": 187,
+            "oos_sample": 187,
+            "train_expectancy_r": -0.0462,
+            "oos_expectancy_r": -0.0498,
+            "oos_profit_factor": 0.8759,
+            "retention_ratio": 0.0
+          },
+          {
+            "window": 2,
+            "train_sample": 374,
+            "oos_sample": 187,
+            "train_expectancy_r": -0.048,
+            "oos_expectancy_r": 0.0842,
+            "oos_profit_factor": 1.2107,
+            "retention_ratio": 0.0
+          },
+          {
+            "window": 3,
+            "train_sample": 561,
+            "oos_sample": 187,
+            "train_expectancy_r": -0.0039,
+            "oos_expectancy_r": 0.082,
+            "oos_profit_factor": 1.2264,
+            "retention_ratio": 0.0
+          },
+          {
+            "window": 4,
+            "train_sample": 748,
+            "oos_sample": 187,
+            "train_expectancy_r": 0.0176,
+            "oos_expectancy_r": 0.1145,
+            "oos_profit_factor": 1.3255,
+            "retention_ratio": 6.5057
+          },
+          {
+            "window": 5,
+            "train_sample": 935,
+            "oos_sample": 186,
+            "train_expectancy_r": 0.037,
+            "oos_expectancy_r": 0.0135,
+            "oos_profit_factor": 1.0343,
+            "retention_ratio": 0.3649
+          }
+        ],
+        "positive_oos_windows": 4,
+        "median_retention": 0.0,
+        "final_retention": 0.3649,
+        "decision": "OVERFIT_RISK",
+        "rule": "OOS expectancy should retain at least 50-70% of prior in-sample expectancy."
+      },
+      "monte_carlo": {
+        "sample": 1121,
+        "simulations": 1000,
+        "seed": 42,
+        "risk_pct_per_trade": 1.0,
+        "p5_total_r": -100.2278,
+        "median_total_r": -45.4825,
+        "p95_total_r": 6.5153,
+        "p95_max_drawdown_pct": 67.602,
+        "profitable_simulation_rate": 8.3,
+        "decision": "MC_FAIL",
+        "rule": "Reject if p95 max drawdown >= 50% or worst 5% total-R is not positive."
+      },
+      "path_quality": {
+        "sample": 1121,
+        "avg_mfe_r": 1.0658,
+        "avg_mae_r": 0.9894,
+        "p75_mae_r": 1.2773,
+        "p90_mae_r": 2.1471,
+        "near_stop_rate": 42.0161,
+        "winner_near_stop_rate": 10.1923,
+        "decision": "CLIFF_EDGE_PATH"
+      },
+      "statistical_significance": {
+        "sample": 1121,
+        "observed_expectancy_r": 0.0331,
+        "null_p95_expectancy_r": 0.0443,
+        "p_value": 0.104448,
+        "decision": "NOT_SIGNIFICANT",
+        "rule": "p-value must be < 0.05 with at least 80 independent events."
+      },
+      "decision": "REJECT_NOT_STATISTICALLY_SIGNIFICANT"
+    },
+    {
+      "variant": "S4_hurst_trend",
+      "signals": {
+        "total": 111,
+        "long": 27,
+        "short": 84
+      },
+      "signal_reduction_from_previous": 0.901,
+      "full": {
+        "sample": 111,
+        "side_counts": {
+          "SHORT": 84,
+          "LONG": 27
+        },
+        "profit_factor": 1.5979,
+        "win_rate": 58.5586,
+        "avg_win_r": 0.8444,
+        "avg_loss_r": 0.7467,
+        "expectancy_r": 0.185,
+        "stress_expectancy_r": 0.1118,
+        "avg_mfe_r": 1.1718,
+        "avg_mae_r": 0.8221,
+        "target_before_stop_rate": 24.3243
+      },
+      "walk_forward": {
+        "windows": [
+          {
+            "window": 1,
+            "train_sample": 19,
+            "oos_sample": 19,
+            "train_expectancy_r": 0.2687,
+            "oos_expectancy_r": -0.0273,
+            "oos_profit_factor": 0.9057,
+            "retention_ratio": -0.1016
+          },
+          {
+            "window": 2,
+            "train_sample": 38,
+            "oos_sample": 19,
+            "train_expectancy_r": 0.1207,
+            "oos_expectancy_r": 0.4399,
+            "oos_profit_factor": 3.1689,
+            "retention_ratio": 3.6446
+          },
+          {
+            "window": 3,
+            "train_sample": 57,
+            "oos_sample": 18,
+            "train_expectancy_r": 0.2271,
+            "oos_expectancy_r": 0.2352,
+            "oos_profit_factor": 1.7876,
+            "retention_ratio": 1.0357
+          },
+          {
+            "window": 4,
+            "train_sample": 75,
+            "oos_sample": 18,
+            "train_expectancy_r": 0.229,
+            "oos_expectancy_r": -0.0344,
+            "oos_profit_factor": 0.9213,
+            "retention_ratio": -0.1502
+          },
+          {
+            "window": 5,
+            "train_sample": 93,
+            "oos_sample": 18,
+            "train_expectancy_r": 0.1781,
+            "oos_expectancy_r": 0.221,
+            "oos_profit_factor": 1.6164,
+            "retention_ratio": 1.2409
+          }
+        ],
+        "positive_oos_windows": 3,
+        "median_retention": 1.0357,
+        "final_retention": 1.2409,
+        "decision": "WFA_PASS",
+        "rule": "OOS expectancy should retain at least 50-70% of prior in-sample expectancy."
+      },
+      "monte_carlo": {
+        "sample": 111,
+        "simulations": 1000,
+        "seed": 42,
+        "risk_pct_per_trade": 1.0,
+        "p5_total_r": -4.7145,
+        "median_total_r": 12.6561,
+        "p95_total_r": 28.9029,
+        "p95_max_drawdown_pct": 13.0062,
+        "profitable_simulation_rate": 87.8,
+        "decision": "MC_FAIL",
+        "rule": "Reject if p95 max drawdown >= 50% or worst 5% total-R is not positive."
+      },
+      "path_quality": {
+        "sample": 111,
+        "avg_mfe_r": 1.1718,
+        "avg_mae_r": 0.8221,
+        "p75_mae_r": 1.0482,
+        "p90_mae_r": 1.8261,
+        "near_stop_rate": 32.4324,
+        "winner_near_stop_rate": 7.6923,
+        "decision": "CLIFF_EDGE_PATH"
+      },
+      "statistical_significance": {
+        "sample": 111,
+        "observed_expectancy_r": 0.185,
+        "null_p95_expectancy_r": 0.1517,
+        "p_value": 0.021489,
+        "decision": "SIGNIFICANT",
+        "rule": "p-value must be < 0.05 with at least 80 independent events."
+      },
+      "decision": "REJECT_MONTE_CARLO_RISK"
+    },
+    {
+      "variant": "S5_mtf_aligned",
+      "signals": {
+        "total": 15,
+        "long": 1,
+        "short": 14
+      },
+      "signal_reduction_from_previous": 0.8649,
+      "full": {
+        "sample": 15,
+        "side_counts": {
+          "SHORT": 14,
+          "LONG": 1
+        },
+        "profit_factor": 1.7283,
+        "win_rate": 53.3333,
+        "avg_win_r": 0.8984,
+        "avg_loss_r": 0.5941,
+        "expectancy_r": 0.2019,
+        "stress_expectancy_r": 0.1298,
+        "avg_mfe_r": 1.2992,
+        "avg_mae_r": 0.9907,
+        "target_before_stop_rate": 26.6667
+      },
+      "walk_forward": {
+        "windows": [
+          {
+            "window": 1,
+            "train_sample": 3,
+            "oos_sample": 3,
+            "train_expectancy_r": -0.4258,
+            "oos_expectancy_r": 0.1222,
+            "oos_profit_factor": 1.9316,
+            "retention_ratio": 0.0
+          },
+          {
+            "window": 2,
+            "train_sample": 6,
+            "oos_sample": 3,
+            "train_expectancy_r": -0.1518,
+            "oos_expectancy_r": -0.4703,
+            "oos_profit_factor": 0.0516,
+            "retention_ratio": 0.0
+          },
+          {
+            "window": 3,
+            "train_sample": 9,
+            "oos_sample": 2,
+            "train_expectancy_r": -0.258,
+            "oos_expectancy_r": 0.9254,
+            "oos_profit_factor": "inf",
+            "retention_ratio": 0.0
+          },
+          {
+            "window": 4,
+            "train_sample": 11,
+            "oos_sample": 2,
+            "train_expectancy_r": -0.0428,
+            "oos_expectancy_r": 0.25,
+            "oos_profit_factor": 1.5,
+            "retention_ratio": 0.0
+          },
+          {
+            "window": 5,
+            "train_sample": 13,
+            "oos_sample": 2,
+            "train_expectancy_r": 0.0022,
+            "oos_expectancy_r": 1.5,
+            "oos_profit_factor": "inf",
+            "retention_ratio": 681.8182
+          }
+        ],
+        "positive_oos_windows": 4,
+        "median_retention": 0.0,
+        "final_retention": 681.8182,
+        "decision": "INSUFFICIENT_SAMPLE",
+        "rule": "OOS expectancy should retain at least 50-70% of prior in-sample expectancy."
+      },
+      "monte_carlo": {
+        "sample": 15,
+        "simulations": 1000,
+        "seed": 42,
+        "risk_pct_per_trade": 1.0,
+        "p5_total_r": -3.5128,
+        "median_total_r": 1.7759,
+        "p95_total_r": 7.4366,
+        "p95_max_drawdown_pct": 5.2338,
+        "profitable_simulation_rate": 69.7,
+        "decision": "MC_FAIL",
+        "rule": "Reject if p95 max drawdown >= 50% or worst 5% total-R is not positive."
+      },
+      "path_quality": {
+        "sample": 15,
+        "avg_mfe_r": 1.2992,
+        "avg_mae_r": 0.9907,
+        "p75_mae_r": 0.8495,
+        "p90_mae_r": 1.5373,
+        "near_stop_rate": 33.3333,
+        "winner_near_stop_rate": 12.5,
+        "decision": "PATH_OK"
+      },
+      "statistical_significance": {
+        "sample": 15,
+        "observed_expectancy_r": 0.2019,
+        "null_p95_expectancy_r": 0.4099,
+        "p_value": 0.213893,
+        "decision": "NOT_SIGNIFICANT",
+        "rule": "p-value must be < 0.05 with at least 80 independent events."
+      },
+      "decision": "REJECT_INSUFFICIENT_SAMPLE"
+    },
+    {
+      "variant": "S6_corr_rs_strict",
+      "signals": {
+        "total": 13,
+        "long": 1,
+        "short": 12
+      },
+      "signal_reduction_from_previous": 0.1333,
+      "full": {
+        "sample": 13,
+        "side_counts": {
+          "SHORT": 12,
+          "LONG": 1
+        },
+        "profit_factor": 2.1518,
+        "win_rate": 53.8462,
+        "avg_win_r": 0.971,
+        "avg_loss_r": 0.5264,
+        "expectancy_r": 0.2799,
+        "stress_expectancy_r": 0.2092,
+        "avg_mfe_r": 1.3676,
+        "avg_mae_r": 0.6694,
+        "target_before_stop_rate": 30.7692
+      },
+      "walk_forward": {
+        "windows": [
+          {
+            "window": 1,
+            "train_sample": 3,
+            "oos_sample": 2,
+            "train_expectancy_r": -0.4258,
+            "oos_expectancy_r": -0.0122,
+            "oos_profit_factor": 0.9382,
+            "retention_ratio": 0.0
+          },
+          {
+            "window": 2,
+            "train_sample": 5,
+            "oos_sample": 2,
+            "train_expectancy_r": -0.2603,
+            "oos_expectancy_r": -0.2055,
+            "oos_profit_factor": 0.1574,
+            "retention_ratio": 0.0
+          },
+          {
+            "window": 3,
+            "train_sample": 7,
+            "oos_sample": 2,
+            "train_expectancy_r": -0.2447,
+            "oos_expectancy_r": -0.3246,
+            "oos_profit_factor": 0.3508,
+            "retention_ratio": 0.0
+          },
+          {
+            "window": 4,
+            "train_sample": 9,
+            "oos_sample": 2,
+            "train_expectancy_r": -0.2624,
+            "oos_expectancy_r": 1.5,
+            "oos_profit_factor": "inf",
+            "retention_ratio": 0.0
+          },
+          {
+            "window": 5,
+            "train_sample": 11,
+            "oos_sample": 2,
+            "train_expectancy_r": 0.058,
+            "oos_expectancy_r": 1.5,
+            "oos_profit_factor": "inf",
+            "retention_ratio": 25.8621
+          }
+        ],
+        "positive_oos_windows": 2,
+        "median_retention": 0.0,
+        "final_retention": 25.8621,
+        "decision": "INSUFFICIENT_SAMPLE",
+        "rule": "OOS expectancy should retain at least 50-70% of prior in-sample expectancy."
+      },
+      "monte_carlo": {
+        "sample": 13,
+        "simulations": 1000,
+        "seed": 42,
+        "risk_pct_per_trade": 1.0,
+        "p5_total_r": -2.4299,
+        "median_total_r": 2.4724,
+        "p95_total_r": 7.9103,
+        "p95_max_drawdown_pct": 4.0205,
+        "profitable_simulation_rate": 78.9,
+        "decision": "MC_FAIL",
+        "rule": "Reject if p95 max drawdown >= 50% or worst 5% total-R is not positive."
+      },
+      "path_quality": {
+        "sample": 13,
+        "avg_mfe_r": 1.3676,
+        "avg_mae_r": 0.6694,
+        "p75_mae_r": 0.8244,
+        "p90_mae_r": 1.1377,
+        "near_stop_rate": 30.7692,
+        "winner_near_stop_rate": 14.2857,
+        "decision": "PATH_OK"
+      },
+      "statistical_significance": {
+        "sample": 13,
+        "observed_expectancy_r": 0.2799,
+        "null_p95_expectancy_r": 0.4318,
+        "p_value": 0.153423,
+        "decision": "NOT_SIGNIFICANT",
+        "rule": "p-value must be < 0.05 with at least 80 independent events."
+      },
+      "decision": "REJECT_INSUFFICIENT_SAMPLE"
+    }
+  ],
+  "ranking": [
+    "S4_hurst_trend",
+    "S1_extreme_vol",
+    "S2_extreme_no_compression",
+    "S3_liquidity_confirmed",
+    "S0_beta_raw",
+    "S6_corr_rs_strict",
+    "S5_mtf_aligned"
+  ],
+  "decision_counts": {
+    "REJECT_NOT_STATISTICALLY_SIGNIFICANT": 4,
+    "REJECT_INSUFFICIENT_SAMPLE": 2,
+    "REJECT_MONTE_CARLO_RISK": 1
+  }
+}

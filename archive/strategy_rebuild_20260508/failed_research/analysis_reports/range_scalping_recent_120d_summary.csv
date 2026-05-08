@@ -1,0 +1,13 @@
+variant,profile,signals,long_signals,short_signals,status,trades,profit_factor,total_pnl_pct,win_rate,max_drawdown
+range_reclaim_core,snap_8,62,30,32,OK,52,0.4867,-11.76,34.62,12.42
+range_reclaim_core,snap_16,62,30,32,OK,50,0.6359,-8.14,40.0,9.09
+range_reclaim_core,vwap_snap_proxy,62,30,32,OK,52,0.6194,-8.74,48.08,9.64
+range_vwap_snap,snap_8,33,16,17,OK,27,0.3105,-8.24,25.93,8.24
+range_vwap_snap,snap_16,33,16,17,OK,26,0.3168,-8.24,26.92,8.86
+range_vwap_snap,vwap_snap_proxy,33,16,17,OK,27,0.4805,-6.09,40.74,6.38
+range_absorption_confirmed,snap_8,9,4,5,OK,9,1.0888,-0.35,55.56,0.68
+range_absorption_confirmed,snap_16,9,4,5,OK,9,0.4342,-2.37,33.33,2.63
+range_absorption_confirmed,vwap_snap_proxy,9,4,5,OK,9,1.2879,-0.01,66.67,0.77
+range_conservative,snap_8,9,4,5,OK,9,1.0888,-0.35,55.56,0.68
+range_conservative,snap_16,9,4,5,OK,9,0.4342,-2.37,33.33,2.63
+range_conservative,vwap_snap_proxy,9,4,5,OK,9,1.2879,-0.01,66.67,0.77

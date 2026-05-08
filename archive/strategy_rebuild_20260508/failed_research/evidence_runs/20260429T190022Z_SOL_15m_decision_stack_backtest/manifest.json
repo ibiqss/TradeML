@@ -1,0 +1,89 @@
+{
+  "schema_version": "evidence_ledger_v1",
+  "run_id": "20260429T190022Z_SOL_15m_decision_stack_backtest",
+  "run_type": "decision_stack_backtest",
+  "created_at_utc": "2026-04-29T19:00:22.152529+00:00",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "data": {
+    "path": "data\\historical\\SOLUSDT_15m.parquet",
+    "format": "parquet",
+    "rows": 86603,
+    "start": "2023-11-07 11:30:00",
+    "end": "2026-04-27 14:00:00",
+    "schema_version": "historical_schema_v1",
+    "sha256": "fb64ac27693e471b30540792c080d0db5e9a9ed8e947c247d4e77a8b43405688"
+  },
+  "features": {
+    "feature_layer_version": "feature_layer_v1",
+    "readiness": {
+      "rows": 86603,
+      "warmup_bars": 240,
+      "feature_columns": 50,
+      "bucket_columns": 14,
+      "missing_features": [],
+      "missing_buckets": [],
+      "fully_null_after_warmup": [],
+      "infinite_values": 0,
+      "unexpected_bucket_values": {},
+      "status": "PASS"
+    },
+    "fingerprint": "33ddd8bb82a1e336f9e0470358dbb40e4f7d4e90d34098c8d30a77f471430378"
+  },
+  "execution": {
+    "git_commit": "ba41fa1f0aeff146307ccd6b245516bae1bb3791",
+    "script": "analysis/probes/decision_stack_backtest.py",
+    "params": {
+      "symbol": "SOL",
+      "research_only": true
+    },
+    "output_path": "analysis\\reports\\decision_stack_backtest_report.json"
+  },
+  "result": {
+    "report": "SOL_DECISION_STACK_BACKTEST_V1",
+    "symbol": "SOL",
+    "overall_decision": "NO_BACKTEST_EDGE",
+    "best_families": [
+      {
+        "family": "short_only",
+        "classification": "NO_BACKTEST_EDGE",
+        "best_profile": "runner_48",
+        "profit_factor": 0.7966,
+        "total_pnl_pct": -26.39,
+        "total_trades": 551
+      },
+      {
+        "family": "all",
+        "classification": "NO_BACKTEST_EDGE",
+        "best_profile": "runner_48",
+        "profit_factor": 0.7718,
+        "total_pnl_pct": -52.37,
+        "total_trades": 977
+      },
+      {
+        "family": "trigger::trend_pullback_reaction",
+        "classification": "NO_BACKTEST_EDGE",
+        "best_profile": "runner_48",
+        "profit_factor": 0.7705,
+        "total_pnl_pct": -52.52,
+        "total_trades": 975
+      },
+      {
+        "family": "long_only",
+        "classification": "NO_BACKTEST_EDGE",
+        "best_profile": "runner_48",
+        "profit_factor": 0.7481,
+        "total_pnl_pct": -26.38,
+        "total_trades": 439
+      },
+      {
+        "family": "inverse_long_only",
+        "classification": "NO_BACKTEST_EDGE",
+        "best_profile": "runner_48",
+        "profit_factor": 0.6079,
+        "total_pnl_pct": -39.51,
+        "total_trades": 457
+      }
+    ]
+  }
+}

@@ -1,0 +1,2112 @@
+{
+  "schema_version": "decision_stack_backtest_v1",
+  "report": "SOL_DECISION_STACK_BACKTEST_V1",
+  "generated_at_utc": "20260429T191244Z_SOL_15m_decision_stack_backtest",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "research_only": true,
+  "live_promotion": false,
+  "strategy_candidate_generation": false,
+  "optimizer_scope": false,
+  "contract": {
+    "signal_timing": "signal candle N enters no earlier than N+1 open",
+    "engine": "analysis.optimized_backtest.OptimizedBacktest",
+    "candidate_file": false,
+    "live_config": false,
+    "approved_strategy": false
+  },
+  "profiles": {
+    "baseline": {},
+    "fast_8": {
+      "hard_stop_loss_atr": 1.6,
+      "tp_atr_mult": 1.6,
+      "max_bars": 8
+    },
+    "balanced_16": {
+      "hard_stop_loss_atr": 2.0,
+      "tp_atr_mult": 2.4,
+      "max_bars": 16
+    },
+    "wide_24": {
+      "hard_stop_loss_atr": 2.8,
+      "tp_atr_mult": 2.8,
+      "max_bars": 24
+    },
+    "runner_48": {
+      "hard_stop_loss_atr": 2.5,
+      "tp_atr_mult": 4.0,
+      "max_bars": 48
+    },
+    "loose_trail_48": {
+      "hard_stop_loss_atr": 2.5,
+      "tp_atr_mult": 4.0,
+      "max_bars": 48,
+      "trailing_activation_atr": 8.0,
+      "trailing_step_atr": 2.5
+    },
+    "no_trail_fixed_8": {
+      "hard_stop_loss_atr": 1.6,
+      "tp_atr_mult": 1.6,
+      "max_bars": 8,
+      "trailing_activation_atr": 999.0
+    },
+    "no_trail_fixed_16": {
+      "hard_stop_loss_atr": 2.0,
+      "tp_atr_mult": 2.4,
+      "max_bars": 16,
+      "trailing_activation_atr": 999.0
+    },
+    "no_trail_runner_48": {
+      "hard_stop_loss_atr": 2.5,
+      "tp_atr_mult": 4.0,
+      "max_bars": 48,
+      "trailing_activation_atr": 999.0
+    }
+  },
+  "risk_per_trade_for_probe": 0.005,
+  "signal_families": {
+    "all": {
+      "signal_count": 1368,
+      "long_count": 575,
+      "short_count": 793,
+      "best_profile": "loose_trail_48",
+      "best_result": {
+        "status": "OK",
+        "total_trades": 839,
+        "win_rate": 39.69,
+        "total_pnl": -2388.06,
+        "total_pnl_pct": -23.88,
+        "profit_factor": 0.9601,
+        "max_drawdown": 27.39,
+        "sharpe_ratio": -0.9516,
+        "sortino_ratio": -1.3636,
+        "avg_holding_bars": 16.54,
+        "reason_counts": {
+          "SL": 344,
+          "TP": 256,
+          "TS": 183,
+          "MAX_TIME": 42,
+          "REVERSAL": 14
+        }
+      },
+      "stress_result_for_best": {
+        "status": "OK",
+        "total_trades": 837,
+        "win_rate": 37.87,
+        "total_pnl": -5716.83,
+        "total_pnl_pct": -57.17,
+        "profit_factor": 0.8507,
+        "max_drawdown": 57.91,
+        "sharpe_ratio": -2.4163,
+        "sortino_ratio": -3.1193,
+        "avg_holding_bars": 16.31,
+        "reason_counts": {
+          "SL": 354,
+          "TP": 249,
+          "TS": 175,
+          "MAX_TIME": 45,
+          "REVERSAL": 14
+        }
+      },
+      "classification": "EXIT_OR_COST_PROBLEM",
+      "profiles": {
+        "baseline": {
+          "status": "OK",
+          "total_trades": 979,
+          "win_rate": 57.1,
+          "total_pnl": -5582.09,
+          "total_pnl_pct": -55.82,
+          "profit_factor": 0.7523,
+          "max_drawdown": 56.33,
+          "sharpe_ratio": -3.2779,
+          "sortino_ratio": -3.3904,
+          "avg_holding_bars": 7.16,
+          "reason_counts": {
+            "TS": 643,
+            "SL": 265,
+            "TP": 41,
+            "MAX_TIME": 22,
+            "REVERSAL": 8
+          }
+        },
+        "fast_8": {
+          "status": "OK",
+          "total_trades": 1092,
+          "win_rate": 47.99,
+          "total_pnl": -9676.12,
+          "total_pnl_pct": -96.76,
+          "profit_factor": 0.6894,
+          "max_drawdown": 96.84,
+          "sharpe_ratio": -4.2216,
+          "sortino_ratio": -3.6717,
+          "avg_holding_bars": 3.73,
+          "reason_counts": {
+            "SL": 379,
+            "TP": 313,
+            "TS": 279,
+            "MAX_TIME": 120,
+            "REVERSAL": 1
+          }
+        },
+        "balanced_16": {
+          "status": "OK",
+          "total_trades": 1025,
+          "win_rate": 52.1,
+          "total_pnl": -8082.56,
+          "total_pnl_pct": -80.83,
+          "profit_factor": 0.7056,
+          "max_drawdown": 81.01,
+          "sharpe_ratio": -4.0214,
+          "sortino_ratio": -3.962,
+          "avg_holding_bars": 5.45,
+          "reason_counts": {
+            "TS": 492,
+            "SL": 328,
+            "TP": 154,
+            "MAX_TIME": 48,
+            "REVERSAL": 3
+          }
+        },
+        "wide_24": {
+          "status": "OK",
+          "total_trades": 973,
+          "win_rate": 57.35,
+          "total_pnl": -5515.97,
+          "total_pnl_pct": -55.16,
+          "profit_factor": 0.7202,
+          "max_drawdown": 55.52,
+          "sharpe_ratio": -3.4896,
+          "sortino_ratio": -3.4157,
+          "avg_holding_bars": 7.34,
+          "reason_counts": {
+            "TS": 575,
+            "SL": 232,
+            "TP": 111,
+            "MAX_TIME": 43,
+            "REVERSAL": 12
+          }
+        },
+        "runner_48": {
+          "status": "OK",
+          "total_trades": 977,
+          "win_rate": 57.63,
+          "total_pnl": -5237.31,
+          "total_pnl_pct": -52.37,
+          "profit_factor": 0.7718,
+          "max_drawdown": 52.91,
+          "sharpe_ratio": -3.0252,
+          "sortino_ratio": -3.1637,
+          "avg_holding_bars": 7.34,
+          "reason_counts": {
+            "TS": 657,
+            "SL": 266,
+            "TP": 42,
+            "REVERSAL": 10,
+            "MAX_TIME": 2
+          }
+        },
+        "loose_trail_48": {
+          "status": "OK",
+          "total_trades": 839,
+          "win_rate": 39.69,
+          "total_pnl": -2388.06,
+          "total_pnl_pct": -23.88,
+          "profit_factor": 0.9601,
+          "max_drawdown": 27.39,
+          "sharpe_ratio": -0.9516,
+          "sortino_ratio": -1.3636,
+          "avg_holding_bars": 16.54,
+          "reason_counts": {
+            "SL": 344,
+            "TP": 256,
+            "TS": 183,
+            "MAX_TIME": 42,
+            "REVERSAL": 14
+          }
+        },
+        "no_trail_fixed_8": {
+          "status": "OK",
+          "total_trades": 1084,
+          "win_rate": 47.14,
+          "total_pnl": -9509.28,
+          "total_pnl_pct": -95.09,
+          "profit_factor": 0.743,
+          "max_drawdown": 95.21,
+          "sharpe_ratio": -3.5598,
+          "sortino_ratio": -3.194,
+          "avg_holding_bars": 4.41,
+          "reason_counts": {
+            "SL": 423,
+            "TP": 412,
+            "MAX_TIME": 248,
+            "REVERSAL": 1
+          }
+        },
+        "no_trail_fixed_16": {
+          "status": "OK",
+          "total_trades": 962,
+          "win_rate": 44.59,
+          "total_pnl": -6865.86,
+          "total_pnl_pct": -68.66,
+          "profit_factor": 0.8142,
+          "max_drawdown": 68.99,
+          "sharpe_ratio": -3.1649,
+          "sortino_ratio": -3.6029,
+          "avg_holding_bars": 8.5,
+          "reason_counts": {
+            "SL": 411,
+            "TP": 335,
+            "MAX_TIME": 209,
+            "REVERSAL": 7
+          }
+        },
+        "no_trail_runner_48": {
+          "status": "OK",
+          "total_trades": 797,
+          "win_rate": 40.78,
+          "total_pnl": -3127.69,
+          "total_pnl_pct": -31.28,
+          "profit_factor": 0.9301,
+          "max_drawdown": 32.5,
+          "sharpe_ratio": -1.1731,
+          "sortino_ratio": -1.8131,
+          "avg_holding_bars": 19.22,
+          "reason_counts": {
+            "SL": 422,
+            "TP": 278,
+            "MAX_TIME": 78,
+            "REVERSAL": 19
+          }
+        }
+      }
+    },
+    "long_only": {
+      "signal_count": 575,
+      "long_count": 575,
+      "short_count": 0,
+      "best_profile": "loose_trail_48",
+      "best_result": {
+        "status": "OK",
+        "total_trades": 386,
+        "win_rate": 37.05,
+        "total_pnl": -2453.15,
+        "total_pnl_pct": -24.53,
+        "profit_factor": 0.8462,
+        "max_drawdown": 25.73,
+        "sharpe_ratio": -1.4195,
+        "sortino_ratio": -1.7224,
+        "avg_holding_bars": 16.65,
+        "reason_counts": {
+          "SL": 165,
+          "TP": 107,
+          "TS": 96,
+          "MAX_TIME": 18
+        }
+      },
+      "stress_result_for_best": {
+        "status": "OK",
+        "total_trades": 388,
+        "win_rate": 36.08,
+        "total_pnl": -3906.95,
+        "total_pnl_pct": -39.07,
+        "profit_factor": 0.7572,
+        "max_drawdown": 39.99,
+        "sharpe_ratio": -2.2403,
+        "sortino_ratio": -2.6354,
+        "avg_holding_bars": 16.56,
+        "reason_counts": {
+          "SL": 170,
+          "TP": 106,
+          "TS": 92,
+          "MAX_TIME": 20
+        }
+      },
+      "classification": "NO_BACKTEST_EDGE",
+      "profiles": {
+        "baseline": {
+          "status": "OK",
+          "total_trades": 440,
+          "win_rate": 57.27,
+          "total_pnl": -2791.95,
+          "total_pnl_pct": -27.92,
+          "profit_factor": 0.729,
+          "max_drawdown": 28.93,
+          "sharpe_ratio": -2.4795,
+          "sortino_ratio": -2.1084,
+          "avg_holding_bars": 7.32,
+          "reason_counts": {
+            "TS": 291,
+            "SL": 121,
+            "TP": 20,
+            "MAX_TIME": 8
+          }
+        },
+        "fast_8": {
+          "status": "OK",
+          "total_trades": 476,
+          "win_rate": 47.9,
+          "total_pnl": -4869.13,
+          "total_pnl_pct": -48.69,
+          "profit_factor": 0.6679,
+          "max_drawdown": 49.54,
+          "sharpe_ratio": -3.141,
+          "sortino_ratio": -2.6685,
+          "avg_holding_bars": 3.82,
+          "reason_counts": {
+            "SL": 162,
+            "TP": 133,
+            "TS": 128,
+            "MAX_TIME": 53
+          }
+        },
+        "balanced_16": {
+          "status": "OK",
+          "total_trades": 449,
+          "win_rate": 51.45,
+          "total_pnl": -3824.28,
+          "total_pnl_pct": -38.24,
+          "profit_factor": 0.6821,
+          "max_drawdown": 38.89,
+          "sharpe_ratio": -3.0523,
+          "sortino_ratio": -2.6304,
+          "avg_holding_bars": 5.64,
+          "reason_counts": {
+            "TS": 220,
+            "SL": 140,
+            "TP": 62,
+            "MAX_TIME": 27
+          }
+        },
+        "wide_24": {
+          "status": "OK",
+          "total_trades": 438,
+          "win_rate": 57.76,
+          "total_pnl": -2495.26,
+          "total_pnl_pct": -24.95,
+          "profit_factor": 0.7268,
+          "max_drawdown": 25.73,
+          "sharpe_ratio": -2.4983,
+          "sortino_ratio": -2.0221,
+          "avg_holding_bars": 7.63,
+          "reason_counts": {
+            "TS": 268,
+            "SL": 103,
+            "TP": 46,
+            "MAX_TIME": 21
+          }
+        },
+        "runner_48": {
+          "status": "OK",
+          "total_trades": 439,
+          "win_rate": 57.63,
+          "total_pnl": -2637.7,
+          "total_pnl_pct": -26.38,
+          "profit_factor": 0.7481,
+          "max_drawdown": 27.41,
+          "sharpe_ratio": -2.3247,
+          "sortino_ratio": -1.9687,
+          "avg_holding_bars": 7.42,
+          "reason_counts": {
+            "TS": 297,
+            "SL": 122,
+            "TP": 20
+          }
+        },
+        "loose_trail_48": {
+          "status": "OK",
+          "total_trades": 386,
+          "win_rate": 37.05,
+          "total_pnl": -2453.15,
+          "total_pnl_pct": -24.53,
+          "profit_factor": 0.8462,
+          "max_drawdown": 25.73,
+          "sharpe_ratio": -1.4195,
+          "sortino_ratio": -1.7224,
+          "avg_holding_bars": 16.65,
+          "reason_counts": {
+            "SL": 165,
+            "TP": 107,
+            "TS": 96,
+            "MAX_TIME": 18
+          }
+        },
+        "no_trail_fixed_8": {
+          "status": "OK",
+          "total_trades": 470,
+          "win_rate": 48.94,
+          "total_pnl": -4101.44,
+          "total_pnl_pct": -41.01,
+          "profit_factor": 0.7654,
+          "max_drawdown": 42.88,
+          "sharpe_ratio": -2.4041,
+          "sortino_ratio": -2.2204,
+          "avg_holding_bars": 4.5,
+          "reason_counts": {
+            "TP": 180,
+            "SL": 177,
+            "MAX_TIME": 113
+          }
+        },
+        "no_trail_fixed_16": {
+          "status": "OK",
+          "total_trades": 424,
+          "win_rate": 43.63,
+          "total_pnl": -3305.47,
+          "total_pnl_pct": -33.05,
+          "profit_factor": 0.8016,
+          "max_drawdown": 33.84,
+          "sharpe_ratio": -2.1355,
+          "sortino_ratio": -2.0784,
+          "avg_holding_bars": 8.8,
+          "reason_counts": {
+            "SL": 179,
+            "TP": 146,
+            "MAX_TIME": 99
+          }
+        },
+        "no_trail_runner_48": {
+          "status": "OK",
+          "total_trades": 366,
+          "win_rate": 39.07,
+          "total_pnl": -2667.79,
+          "total_pnl_pct": -26.68,
+          "profit_factor": 0.8422,
+          "max_drawdown": 27.95,
+          "sharpe_ratio": -1.4631,
+          "sortino_ratio": -1.9742,
+          "avg_holding_bars": 20.08,
+          "reason_counts": {
+            "SL": 205,
+            "TP": 119,
+            "MAX_TIME": 42
+          }
+        }
+      }
+    },
+    "short_only": {
+      "signal_count": 793,
+      "long_count": 0,
+      "short_count": 793,
+      "best_profile": "loose_trail_48",
+      "best_result": {
+        "status": "OK",
+        "total_trades": 473,
+        "win_rate": 42.07,
+        "total_pnl": 192.6,
+        "total_pnl_pct": 1.93,
+        "profit_factor": 1.0747,
+        "max_drawdown": 14.33,
+        "sharpe_ratio": 0.1425,
+        "sortino_ratio": 0.1951,
+        "avg_holding_bars": 16.48,
+        "reason_counts": {
+          "SL": 195,
+          "TP": 159,
+          "TS": 93,
+          "MAX_TIME": 26
+        }
+      },
+      "stress_result_for_best": {
+        "status": "OK",
+        "total_trades": 470,
+        "win_rate": 40.64,
+        "total_pnl": -1354.13,
+        "total_pnl_pct": -13.54,
+        "profit_factor": 0.98,
+        "max_drawdown": 24.09,
+        "sharpe_ratio": -0.7366,
+        "sortino_ratio": -0.9522,
+        "avg_holding_bars": 16.44,
+        "reason_counts": {
+          "SL": 198,
+          "TP": 156,
+          "TS": 88,
+          "MAX_TIME": 28
+        }
+      },
+      "classification": "WEAK_EDGE_RESEARCH_MORE",
+      "profiles": {
+        "baseline": {
+          "status": "OK",
+          "total_trades": 551,
+          "win_rate": 56.62,
+          "total_pnl": -2865.65,
+          "total_pnl_pct": -28.66,
+          "profit_factor": 0.772,
+          "max_drawdown": 28.91,
+          "sharpe_ratio": -2.1759,
+          "sortino_ratio": -1.9949,
+          "avg_holding_bars": 7.11,
+          "reason_counts": {
+            "TS": 361,
+            "SL": 152,
+            "TP": 23,
+            "MAX_TIME": 15
+          }
+        },
+        "fast_8": {
+          "status": "OK",
+          "total_trades": 627,
+          "win_rate": 47.53,
+          "total_pnl": -6239.8,
+          "total_pnl_pct": -62.4,
+          "profit_factor": 0.6715,
+          "max_drawdown": 62.4,
+          "sharpe_ratio": -3.8793,
+          "sortino_ratio": -3.4027,
+          "avg_holding_bars": 3.68,
+          "reason_counts": {
+            "SL": 223,
+            "TP": 182,
+            "TS": 154,
+            "MAX_TIME": 68
+          }
+        },
+        "balanced_16": {
+          "status": "OK",
+          "total_trades": 580,
+          "win_rate": 51.9,
+          "total_pnl": -4589.1,
+          "total_pnl_pct": -45.89,
+          "profit_factor": 0.7013,
+          "max_drawdown": 45.92,
+          "sharpe_ratio": -3.0391,
+          "sortino_ratio": -2.8613,
+          "avg_holding_bars": 5.33,
+          "reason_counts": {
+            "TS": 274,
+            "SL": 193,
+            "TP": 91,
+            "MAX_TIME": 22
+          }
+        },
+        "wide_24": {
+          "status": "OK",
+          "total_trades": 552,
+          "win_rate": 57.07,
+          "total_pnl": -2897.99,
+          "total_pnl_pct": -28.98,
+          "profit_factor": 0.7395,
+          "max_drawdown": 29.04,
+          "sharpe_ratio": -2.3981,
+          "sortino_ratio": -2.0498,
+          "avg_holding_bars": 7.29,
+          "reason_counts": {
+            "TS": 319,
+            "SL": 137,
+            "TP": 69,
+            "MAX_TIME": 27
+          }
+        },
+        "runner_48": {
+          "status": "OK",
+          "total_trades": 551,
+          "win_rate": 57.35,
+          "total_pnl": -2639.35,
+          "total_pnl_pct": -26.39,
+          "profit_factor": 0.7966,
+          "max_drawdown": 26.65,
+          "sharpe_ratio": -1.9665,
+          "sortino_ratio": -1.8224,
+          "avg_holding_bars": 7.37,
+          "reason_counts": {
+            "TS": 370,
+            "SL": 154,
+            "TP": 25,
+            "MAX_TIME": 2
+          }
+        },
+        "loose_trail_48": {
+          "status": "OK",
+          "total_trades": 473,
+          "win_rate": 42.07,
+          "total_pnl": 192.6,
+          "total_pnl_pct": 1.93,
+          "profit_factor": 1.0747,
+          "max_drawdown": 14.33,
+          "sharpe_ratio": 0.1425,
+          "sortino_ratio": 0.1951,
+          "avg_holding_bars": 16.48,
+          "reason_counts": {
+            "SL": 195,
+            "TP": 159,
+            "TS": 93,
+            "MAX_TIME": 26
+          }
+        },
+        "no_trail_fixed_8": {
+          "status": "OK",
+          "total_trades": 624,
+          "win_rate": 46.15,
+          "total_pnl": -6040.01,
+          "total_pnl_pct": -60.4,
+          "profit_factor": 0.7245,
+          "max_drawdown": 60.4,
+          "sharpe_ratio": -3.5662,
+          "sortino_ratio": -3.5085,
+          "avg_holding_bars": 4.35,
+          "reason_counts": {
+            "SL": 249,
+            "TP": 238,
+            "MAX_TIME": 137
+          }
+        },
+        "no_trail_fixed_16": {
+          "status": "OK",
+          "total_trades": 555,
+          "win_rate": 45.41,
+          "total_pnl": -3752.18,
+          "total_pnl_pct": -37.52,
+          "profit_factor": 0.8207,
+          "max_drawdown": 37.55,
+          "sharpe_ratio": -2.2732,
+          "sortino_ratio": -2.4972,
+          "avg_holding_bars": 8.26,
+          "reason_counts": {
+            "SL": 241,
+            "TP": 196,
+            "MAX_TIME": 118
+          }
+        },
+        "no_trail_runner_48": {
+          "status": "OK",
+          "total_trades": 453,
+          "win_rate": 43.27,
+          "total_pnl": -112.0,
+          "total_pnl_pct": -1.12,
+          "profit_factor": 1.0398,
+          "max_drawdown": 17.02,
+          "sharpe_ratio": -0.0181,
+          "sortino_ratio": -0.0255,
+          "avg_holding_bars": 18.83,
+          "reason_counts": {
+            "SL": 238,
+            "TP": 173,
+            "MAX_TIME": 42
+          }
+        }
+      }
+    },
+    "trend_regime_only": {
+      "signal_count": 1060,
+      "long_count": 448,
+      "short_count": 612,
+      "best_profile": "loose_trail_48",
+      "best_result": {
+        "status": "OK",
+        "total_trades": 638,
+        "win_rate": 41.38,
+        "total_pnl": -119.62,
+        "total_pnl_pct": -1.2,
+        "profit_factor": 1.0664,
+        "max_drawdown": 14.81,
+        "sharpe_ratio": -0.0117,
+        "sortino_ratio": -0.018,
+        "avg_holding_bars": 16.21,
+        "reason_counts": {
+          "SL": 259,
+          "TP": 213,
+          "TS": 138,
+          "MAX_TIME": 28
+        }
+      },
+      "stress_result_for_best": {
+        "status": "OK",
+        "total_trades": 638,
+        "win_rate": 40.28,
+        "total_pnl": -2578.42,
+        "total_pnl_pct": -25.78,
+        "profit_factor": 0.9525,
+        "max_drawdown": 30.07,
+        "sharpe_ratio": -1.1694,
+        "sortino_ratio": -1.6764,
+        "avg_holding_bars": 16.08,
+        "reason_counts": {
+          "SL": 271,
+          "TP": 212,
+          "TS": 126,
+          "MAX_TIME": 29
+        }
+      },
+      "classification": "EXIT_OR_COST_PROBLEM",
+      "profiles": {
+        "baseline": {
+          "status": "OK",
+          "total_trades": 756,
+          "win_rate": 57.8,
+          "total_pnl": -3832.84,
+          "total_pnl_pct": -38.33,
+          "profit_factor": 0.7871,
+          "max_drawdown": 39.32,
+          "sharpe_ratio": -2.603,
+          "sortino_ratio": -2.6922,
+          "avg_holding_bars": 7.08,
+          "reason_counts": {
+            "TS": 502,
+            "SL": 202,
+            "TP": 35,
+            "MAX_TIME": 17
+          }
+        },
+        "fast_8": {
+          "status": "OK",
+          "total_trades": 848,
+          "win_rate": 48.0,
+          "total_pnl": -8070.51,
+          "total_pnl_pct": -80.71,
+          "profit_factor": 0.6882,
+          "max_drawdown": 80.97,
+          "sharpe_ratio": -3.9336,
+          "sortino_ratio": -3.5123,
+          "avg_holding_bars": 3.68,
+          "reason_counts": {
+            "SL": 290,
+            "TP": 244,
+            "TS": 224,
+            "MAX_TIME": 90
+          }
+        },
+        "balanced_16": {
+          "status": "OK",
+          "total_trades": 787,
+          "win_rate": 52.1,
+          "total_pnl": -6160.08,
+          "total_pnl_pct": -61.6,
+          "profit_factor": 0.7081,
+          "max_drawdown": 61.93,
+          "sharpe_ratio": -3.6327,
+          "sortino_ratio": -3.6976,
+          "avg_holding_bars": 5.43,
+          "reason_counts": {
+            "TS": 380,
+            "SL": 250,
+            "TP": 119,
+            "MAX_TIME": 38
+          }
+        },
+        "wide_24": {
+          "status": "OK",
+          "total_trades": 753,
+          "win_rate": 58.43,
+          "total_pnl": -3507.37,
+          "total_pnl_pct": -35.07,
+          "profit_factor": 0.7799,
+          "max_drawdown": 35.87,
+          "sharpe_ratio": -2.6371,
+          "sortino_ratio": -2.5578,
+          "avg_holding_bars": 7.39,
+          "reason_counts": {
+            "TS": 455,
+            "SL": 175,
+            "TP": 90,
+            "MAX_TIME": 33
+          }
+        },
+        "runner_48": {
+          "status": "OK",
+          "total_trades": 755,
+          "win_rate": 58.41,
+          "total_pnl": -3505.9,
+          "total_pnl_pct": -35.06,
+          "profit_factor": 0.8134,
+          "max_drawdown": 36.1,
+          "sharpe_ratio": -2.3324,
+          "sortino_ratio": -2.4319,
+          "avg_holding_bars": 7.25,
+          "reason_counts": {
+            "TS": 512,
+            "SL": 204,
+            "TP": 37,
+            "MAX_TIME": 2
+          }
+        },
+        "loose_trail_48": {
+          "status": "OK",
+          "total_trades": 638,
+          "win_rate": 41.38,
+          "total_pnl": -119.62,
+          "total_pnl_pct": -1.2,
+          "profit_factor": 1.0664,
+          "max_drawdown": 14.81,
+          "sharpe_ratio": -0.0117,
+          "sortino_ratio": -0.018,
+          "avg_holding_bars": 16.21,
+          "reason_counts": {
+            "SL": 259,
+            "TP": 213,
+            "TS": 138,
+            "MAX_TIME": 28
+          }
+        },
+        "no_trail_fixed_8": {
+          "status": "OK",
+          "total_trades": 842,
+          "win_rate": 47.62,
+          "total_pnl": -7569.26,
+          "total_pnl_pct": -75.69,
+          "profit_factor": 0.7511,
+          "max_drawdown": 76.03,
+          "sharpe_ratio": -3.4124,
+          "sortino_ratio": -3.2747,
+          "avg_holding_bars": 4.38,
+          "reason_counts": {
+            "SL": 326,
+            "TP": 324,
+            "MAX_TIME": 192
+          }
+        },
+        "no_trail_fixed_16": {
+          "status": "OK",
+          "total_trades": 740,
+          "win_rate": 44.32,
+          "total_pnl": -5261.35,
+          "total_pnl_pct": -52.61,
+          "profit_factor": 0.8175,
+          "max_drawdown": 53.0,
+          "sharpe_ratio": -2.7703,
+          "sortino_ratio": -3.288,
+          "avg_holding_bars": 8.52,
+          "reason_counts": {
+            "SL": 317,
+            "TP": 266,
+            "MAX_TIME": 157
+          }
+        },
+        "no_trail_runner_48": {
+          "status": "OK",
+          "total_trades": 610,
+          "win_rate": 42.3,
+          "total_pnl": -962.18,
+          "total_pnl_pct": -9.62,
+          "profit_factor": 1.0091,
+          "max_drawdown": 18.47,
+          "sharpe_ratio": -0.3691,
+          "sortino_ratio": -0.61,
+          "avg_holding_bars": 19.02,
+          "reason_counts": {
+            "SL": 326,
+            "TP": 231,
+            "MAX_TIME": 53
+          }
+        }
+      }
+    },
+    "inverse_all": {
+      "signal_count": 1368,
+      "long_count": 793,
+      "short_count": 575,
+      "best_profile": "no_trail_runner_48",
+      "best_result": {
+        "status": "OK",
+        "total_trades": 786,
+        "win_rate": 40.71,
+        "total_pnl": -5693.17,
+        "total_pnl_pct": -56.93,
+        "profit_factor": 0.8246,
+        "max_drawdown": 59.83,
+        "sharpe_ratio": -1.9232,
+        "sortino_ratio": -2.7208,
+        "avg_holding_bars": 18.83,
+        "reason_counts": {
+          "SL": 436,
+          "TP": 213,
+          "MAX_TIME": 83,
+          "REVERSAL": 54
+        }
+      },
+      "stress_result_for_best": {
+        "status": "OK",
+        "total_trades": 793,
+        "win_rate": 39.72,
+        "total_pnl": -8804.06,
+        "total_pnl_pct": -88.04,
+        "profit_factor": 0.742,
+        "max_drawdown": 88.29,
+        "sharpe_ratio": -2.5988,
+        "sortino_ratio": -2.9833,
+        "avg_holding_bars": 18.67,
+        "reason_counts": {
+          "SL": 449,
+          "TP": 210,
+          "MAX_TIME": 81,
+          "REVERSAL": 53
+        }
+      },
+      "classification": "NO_BACKTEST_EDGE",
+      "profiles": {
+        "baseline": {
+          "status": "OK",
+          "total_trades": 1034,
+          "win_rate": 53.29,
+          "total_pnl": -9314.67,
+          "total_pnl_pct": -93.15,
+          "profit_factor": 0.5924,
+          "max_drawdown": 93.29,
+          "sharpe_ratio": -3.8992,
+          "sortino_ratio": -3.5109,
+          "avg_holding_bars": 6.79,
+          "reason_counts": {
+            "TS": 656,
+            "SL": 328,
+            "TP": 33,
+            "MAX_TIME": 9,
+            "REVERSAL": 8
+          }
+        },
+        "fast_8": {
+          "status": "OK",
+          "total_trades": 1124,
+          "win_rate": 44.04,
+          "total_pnl": -9994.16,
+          "total_pnl_pct": -99.94,
+          "profit_factor": 0.5665,
+          "max_drawdown": 99.94,
+          "sharpe_ratio": -5.7767,
+          "sortino_ratio": -5.2866,
+          "avg_holding_bars": 3.65,
+          "reason_counts": {
+            "SL": 427,
+            "TS": 313,
+            "TP": 264,
+            "MAX_TIME": 119,
+            "REVERSAL": 1
+          }
+        },
+        "balanced_16": {
+          "status": "OK",
+          "total_trades": 1077,
+          "win_rate": 47.73,
+          "total_pnl": -9967.74,
+          "total_pnl_pct": -99.68,
+          "profit_factor": 0.5492,
+          "max_drawdown": 99.68,
+          "sharpe_ratio": -4.6469,
+          "sortino_ratio": -4.212,
+          "avg_holding_bars": 5.2,
+          "reason_counts": {
+            "TS": 513,
+            "SL": 385,
+            "TP": 129,
+            "MAX_TIME": 46,
+            "REVERSAL": 4
+          }
+        },
+        "wide_24": {
+          "status": "OK",
+          "total_trades": 1030,
+          "win_rate": 54.08,
+          "total_pnl": -8714.8,
+          "total_pnl_pct": -87.15,
+          "profit_factor": 0.5835,
+          "max_drawdown": 87.8,
+          "sharpe_ratio": -4.2107,
+          "sortino_ratio": -3.8148,
+          "avg_holding_bars": 7.19,
+          "reason_counts": {
+            "TS": 592,
+            "SL": 295,
+            "TP": 97,
+            "MAX_TIME": 41,
+            "REVERSAL": 5
+          }
+        },
+        "runner_48": {
+          "status": "OK",
+          "total_trades": 1030,
+          "win_rate": 53.5,
+          "total_pnl": -9261.33,
+          "total_pnl_pct": -92.61,
+          "profit_factor": 0.5938,
+          "max_drawdown": 92.77,
+          "sharpe_ratio": -3.7953,
+          "sortino_ratio": -3.4686,
+          "avg_holding_bars": 6.85,
+          "reason_counts": {
+            "TS": 657,
+            "SL": 331,
+            "TP": 33,
+            "REVERSAL": 7,
+            "MAX_TIME": 2
+          }
+        },
+        "loose_trail_48": {
+          "status": "OK",
+          "total_trades": 825,
+          "win_rate": 37.82,
+          "total_pnl": -6318.93,
+          "total_pnl_pct": -63.19,
+          "profit_factor": 0.7885,
+          "max_drawdown": 65.89,
+          "sharpe_ratio": -2.225,
+          "sortino_ratio": -3.0002,
+          "avg_holding_bars": 16.26,
+          "reason_counts": {
+            "SL": 374,
+            "TP": 196,
+            "TS": 172,
+            "REVERSAL": 47,
+            "MAX_TIME": 36
+          }
+        },
+        "no_trail_fixed_8": {
+          "status": "OK",
+          "total_trades": 1086,
+          "win_rate": 42.82,
+          "total_pnl": -9989.94,
+          "total_pnl_pct": -99.9,
+          "profit_factor": 0.6212,
+          "max_drawdown": 99.9,
+          "sharpe_ratio": -5.1026,
+          "sortino_ratio": -4.8996,
+          "avg_holding_bars": 4.46,
+          "reason_counts": {
+            "SL": 466,
+            "TP": 359,
+            "MAX_TIME": 259,
+            "REVERSAL": 2
+          }
+        },
+        "no_trail_fixed_16": {
+          "status": "OK",
+          "total_trades": 962,
+          "win_rate": 40.44,
+          "total_pnl": -9946.44,
+          "total_pnl_pct": -99.46,
+          "profit_factor": 0.6269,
+          "max_drawdown": 99.48,
+          "sharpe_ratio": -3.3408,
+          "sortino_ratio": -3.4426,
+          "avg_holding_bars": 8.57,
+          "reason_counts": {
+            "SL": 460,
+            "TP": 281,
+            "MAX_TIME": 214,
+            "REVERSAL": 7
+          }
+        },
+        "no_trail_runner_48": {
+          "status": "OK",
+          "total_trades": 786,
+          "win_rate": 40.71,
+          "total_pnl": -5693.17,
+          "total_pnl_pct": -56.93,
+          "profit_factor": 0.8246,
+          "max_drawdown": 59.83,
+          "sharpe_ratio": -1.9232,
+          "sortino_ratio": -2.7208,
+          "avg_holding_bars": 18.83,
+          "reason_counts": {
+            "SL": 436,
+            "TP": 213,
+            "MAX_TIME": 83,
+            "REVERSAL": 54
+          }
+        }
+      }
+    },
+    "inverse_long_only": {
+      "signal_count": 575,
+      "long_count": 0,
+      "short_count": 575,
+      "best_profile": "no_trail_runner_48",
+      "best_result": {
+        "status": "OK",
+        "total_trades": 373,
+        "win_rate": 39.68,
+        "total_pnl": -2078.65,
+        "total_pnl_pct": -20.79,
+        "profit_factor": 0.8654,
+        "max_drawdown": 26.14,
+        "sharpe_ratio": -1.1622,
+        "sortino_ratio": -1.3691,
+        "avg_holding_bars": 19.64,
+        "reason_counts": {
+          "SL": 206,
+          "TP": 119,
+          "MAX_TIME": 48
+        }
+      },
+      "stress_result_for_best": {
+        "status": "OK",
+        "total_trades": 373,
+        "win_rate": 38.61,
+        "total_pnl": -3575.8,
+        "total_pnl_pct": -35.76,
+        "profit_factor": 0.7786,
+        "max_drawdown": 37.21,
+        "sharpe_ratio": -2.0451,
+        "sortino_ratio": -2.2737,
+        "avg_holding_bars": 19.65,
+        "reason_counts": {
+          "SL": 210,
+          "TP": 115,
+          "MAX_TIME": 48
+        }
+      },
+      "classification": "NO_BACKTEST_EDGE",
+      "profiles": {
+        "baseline": {
+          "status": "OK",
+          "total_trades": 459,
+          "win_rate": 53.59,
+          "total_pnl": -4001.38,
+          "total_pnl_pct": -40.01,
+          "profit_factor": 0.6064,
+          "max_drawdown": 41.21,
+          "sharpe_ratio": -3.232,
+          "sortino_ratio": -2.7451,
+          "avg_holding_bars": 7.11,
+          "reason_counts": {
+            "TS": 293,
+            "SL": 146,
+            "TP": 17,
+            "MAX_TIME": 3
+          }
+        },
+        "fast_8": {
+          "status": "OK",
+          "total_trades": 485,
+          "win_rate": 42.06,
+          "total_pnl": -7615.29,
+          "total_pnl_pct": -76.15,
+          "profit_factor": 0.476,
+          "max_drawdown": 76.25,
+          "sharpe_ratio": -4.6233,
+          "sortino_ratio": -3.3728,
+          "avg_holding_bars": 3.77,
+          "reason_counts": {
+            "SL": 192,
+            "TS": 126,
+            "TP": 107,
+            "MAX_TIME": 60
+          }
+        },
+        "balanced_16": {
+          "status": "OK",
+          "total_trades": 466,
+          "win_rate": 47.42,
+          "total_pnl": -5362.73,
+          "total_pnl_pct": -53.63,
+          "profit_factor": 0.5496,
+          "max_drawdown": 53.77,
+          "sharpe_ratio": -4.0215,
+          "sortino_ratio": -3.3567,
+          "avg_holding_bars": 5.53,
+          "reason_counts": {
+            "TS": 216,
+            "SL": 163,
+            "TP": 60,
+            "MAX_TIME": 27
+          }
+        },
+        "wide_24": {
+          "status": "OK",
+          "total_trades": 457,
+          "win_rate": 55.14,
+          "total_pnl": -3594.37,
+          "total_pnl_pct": -35.94,
+          "profit_factor": 0.6051,
+          "max_drawdown": 36.93,
+          "sharpe_ratio": -3.2727,
+          "sortino_ratio": -2.7607,
+          "avg_holding_bars": 7.51,
+          "reason_counts": {
+            "TS": 264,
+            "SL": 130,
+            "TP": 47,
+            "MAX_TIME": 16
+          }
+        },
+        "runner_48": {
+          "status": "OK",
+          "total_trades": 457,
+          "win_rate": 53.83,
+          "total_pnl": -3950.95,
+          "total_pnl_pct": -39.51,
+          "profit_factor": 0.6079,
+          "max_drawdown": 40.71,
+          "sharpe_ratio": -3.2085,
+          "sortino_ratio": -2.7264,
+          "avg_holding_bars": 7.16,
+          "reason_counts": {
+            "TS": 293,
+            "SL": 146,
+            "TP": 17,
+            "MAX_TIME": 1
+          }
+        },
+        "loose_trail_48": {
+          "status": "OK",
+          "total_trades": 391,
+          "win_rate": 38.62,
+          "total_pnl": -2469.57,
+          "total_pnl_pct": -24.7,
+          "profit_factor": 0.8262,
+          "max_drawdown": 27.25,
+          "sharpe_ratio": -1.4168,
+          "sortino_ratio": -1.6109,
+          "avg_holding_bars": 17.16,
+          "reason_counts": {
+            "SL": 183,
+            "TP": 109,
+            "TS": 75,
+            "MAX_TIME": 24
+          }
+        },
+        "no_trail_fixed_8": {
+          "status": "OK",
+          "total_trades": 479,
+          "win_rate": 39.67,
+          "total_pnl": -7810.88,
+          "total_pnl_pct": -78.11,
+          "profit_factor": 0.5204,
+          "max_drawdown": 78.29,
+          "sharpe_ratio": -4.3988,
+          "sortino_ratio": -3.3846,
+          "avg_holding_bars": 4.46,
+          "reason_counts": {
+            "SL": 214,
+            "TP": 146,
+            "MAX_TIME": 119
+          }
+        },
+        "no_trail_fixed_16": {
+          "status": "OK",
+          "total_trades": 421,
+          "win_rate": 40.14,
+          "total_pnl": -5348.53,
+          "total_pnl_pct": -53.49,
+          "profit_factor": 0.6259,
+          "max_drawdown": 53.76,
+          "sharpe_ratio": -3.599,
+          "sortino_ratio": -3.1957,
+          "avg_holding_bars": 8.84,
+          "reason_counts": {
+            "SL": 197,
+            "TP": 119,
+            "MAX_TIME": 105
+          }
+        },
+        "no_trail_runner_48": {
+          "status": "OK",
+          "total_trades": 373,
+          "win_rate": 39.68,
+          "total_pnl": -2078.65,
+          "total_pnl_pct": -20.79,
+          "profit_factor": 0.8654,
+          "max_drawdown": 26.14,
+          "sharpe_ratio": -1.1622,
+          "sortino_ratio": -1.3691,
+          "avg_holding_bars": 19.64,
+          "reason_counts": {
+            "SL": 206,
+            "TP": 119,
+            "MAX_TIME": 48
+          }
+        }
+      }
+    },
+    "inverse_short_only": {
+      "signal_count": 793,
+      "long_count": 793,
+      "short_count": 0,
+      "best_profile": "no_trail_runner_48",
+      "best_result": {
+        "status": "OK",
+        "total_trades": 448,
+        "win_rate": 38.84,
+        "total_pnl": -3663.5,
+        "total_pnl_pct": -36.63,
+        "profit_factor": 0.8126,
+        "max_drawdown": 40.05,
+        "sharpe_ratio": -1.6496,
+        "sortino_ratio": -1.9806,
+        "avg_holding_bars": 19.57,
+        "reason_counts": {
+          "SL": 258,
+          "TP": 138,
+          "MAX_TIME": 52
+        }
+      },
+      "stress_result_for_best": {
+        "status": "OK",
+        "total_trades": 453,
+        "win_rate": 38.19,
+        "total_pnl": -5434.31,
+        "total_pnl_pct": -54.34,
+        "profit_factor": 0.735,
+        "max_drawdown": 56.96,
+        "sharpe_ratio": -2.3867,
+        "sortino_ratio": -2.6584,
+        "avg_holding_bars": 19.23,
+        "reason_counts": {
+          "SL": 266,
+          "TP": 137,
+          "MAX_TIME": 50
+        }
+      },
+      "classification": "NO_BACKTEST_EDGE",
+      "profiles": {
+        "baseline": {
+          "status": "OK",
+          "total_trades": 589,
+          "win_rate": 53.14,
+          "total_pnl": -5471.72,
+          "total_pnl_pct": -54.72,
+          "profit_factor": 0.5893,
+          "max_drawdown": 55.17,
+          "sharpe_ratio": -3.5489,
+          "sortino_ratio": -3.0573,
+          "avg_holding_bars": 6.61,
+          "reason_counts": {
+            "TS": 377,
+            "SL": 187,
+            "TP": 19,
+            "MAX_TIME": 6
+          }
+        },
+        "fast_8": {
+          "status": "OK",
+          "total_trades": 647,
+          "win_rate": 45.75,
+          "total_pnl": -7895.03,
+          "total_pnl_pct": -78.95,
+          "profit_factor": 0.5849,
+          "max_drawdown": 79.64,
+          "sharpe_ratio": -4.1565,
+          "sortino_ratio": -3.3603,
+          "avg_holding_bars": 3.57,
+          "reason_counts": {
+            "SL": 238,
+            "TS": 189,
+            "TP": 160,
+            "MAX_TIME": 60
+          }
+        },
+        "balanced_16": {
+          "status": "OK",
+          "total_trades": 617,
+          "win_rate": 48.3,
+          "total_pnl": -7069.45,
+          "total_pnl_pct": -70.69,
+          "profit_factor": 0.5645,
+          "max_drawdown": 71.27,
+          "sharpe_ratio": -3.8603,
+          "sortino_ratio": -3.0972,
+          "avg_holding_bars": 5.0,
+          "reason_counts": {
+            "TS": 302,
+            "SL": 223,
+            "TP": 73,
+            "MAX_TIME": 19
+          }
+        },
+        "wide_24": {
+          "status": "OK",
+          "total_trades": 586,
+          "win_rate": 52.9,
+          "total_pnl": -5434.22,
+          "total_pnl_pct": -54.34,
+          "profit_factor": 0.556,
+          "max_drawdown": 54.6,
+          "sharpe_ratio": -3.8027,
+          "sortino_ratio": -3.0908,
+          "avg_holding_bars": 6.98,
+          "reason_counts": {
+            "TS": 334,
+            "SL": 173,
+            "TP": 53,
+            "MAX_TIME": 26
+          }
+        },
+        "runner_48": {
+          "status": "OK",
+          "total_trades": 587,
+          "win_rate": 53.32,
+          "total_pnl": -5483.03,
+          "total_pnl_pct": -54.83,
+          "profit_factor": 0.5881,
+          "max_drawdown": 55.29,
+          "sharpe_ratio": -3.5491,
+          "sortino_ratio": -3.0557,
+          "avg_holding_bars": 6.68,
+          "reason_counts": {
+            "TS": 377,
+            "SL": 190,
+            "TP": 19,
+            "MAX_TIME": 1
+          }
+        },
+        "loose_trail_48": {
+          "status": "OK",
+          "total_trades": 481,
+          "win_rate": 34.72,
+          "total_pnl": -4482.02,
+          "total_pnl_pct": -44.82,
+          "profit_factor": 0.7448,
+          "max_drawdown": 47.71,
+          "sharpe_ratio": -2.1166,
+          "sortino_ratio": -2.3674,
+          "avg_holding_bars": 16.28,
+          "reason_counts": {
+            "SL": 220,
+            "TP": 123,
+            "TS": 120,
+            "MAX_TIME": 18
+          }
+        },
+        "no_trail_fixed_8": {
+          "status": "OK",
+          "total_trades": 618,
+          "win_rate": 45.15,
+          "total_pnl": -7241.37,
+          "total_pnl_pct": -72.41,
+          "profit_factor": 0.6634,
+          "max_drawdown": 74.08,
+          "sharpe_ratio": -3.75,
+          "sortino_ratio": -3.279,
+          "avg_holding_bars": 4.44,
+          "reason_counts": {
+            "SL": 258,
+            "TP": 218,
+            "MAX_TIME": 142
+          }
+        },
+        "no_trail_fixed_16": {
+          "status": "OK",
+          "total_trades": 543,
+          "win_rate": 41.25,
+          "total_pnl": -6407.89,
+          "total_pnl_pct": -64.08,
+          "profit_factor": 0.6723,
+          "max_drawdown": 66.52,
+          "sharpe_ratio": -2.9454,
+          "sortino_ratio": -2.7885,
+          "avg_holding_bars": 8.41,
+          "reason_counts": {
+            "SL": 262,
+            "TP": 169,
+            "MAX_TIME": 112
+          }
+        },
+        "no_trail_runner_48": {
+          "status": "OK",
+          "total_trades": 448,
+          "win_rate": 38.84,
+          "total_pnl": -3663.5,
+          "total_pnl_pct": -36.63,
+          "profit_factor": 0.8126,
+          "max_drawdown": 40.05,
+          "sharpe_ratio": -1.6496,
+          "sortino_ratio": -1.9806,
+          "avg_holding_bars": 19.57,
+          "reason_counts": {
+            "SL": 258,
+            "TP": 138,
+            "MAX_TIME": 52
+          }
+        }
+      }
+    },
+    "inverse_trend_regime_only": {
+      "signal_count": 1060,
+      "long_count": 612,
+      "short_count": 448,
+      "best_profile": "no_trail_runner_48",
+      "best_result": {
+        "status": "OK",
+        "total_trades": 620,
+        "win_rate": 38.55,
+        "total_pnl": -5496.93,
+        "total_pnl_pct": -54.97,
+        "profit_factor": 0.7822,
+        "max_drawdown": 57.63,
+        "sharpe_ratio": -2.1502,
+        "sortino_ratio": -2.9341,
+        "avg_holding_bars": 19.06,
+        "reason_counts": {
+          "SL": 365,
+          "TP": 182,
+          "MAX_TIME": 72,
+          "REVERSAL": 1
+        }
+      },
+      "stress_result_for_best": {
+        "status": "OK",
+        "total_trades": 623,
+        "win_rate": 38.04,
+        "total_pnl": -7621.89,
+        "total_pnl_pct": -76.22,
+        "profit_factor": 0.719,
+        "max_drawdown": 76.8,
+        "sharpe_ratio": -2.8416,
+        "sortino_ratio": -3.3489,
+        "avg_holding_bars": 18.98,
+        "reason_counts": {
+          "SL": 370,
+          "TP": 180,
+          "MAX_TIME": 72,
+          "REVERSAL": 1
+        }
+      },
+      "classification": "NO_BACKTEST_EDGE",
+      "profiles": {
+        "baseline": {
+          "status": "OK",
+          "total_trades": 794,
+          "win_rate": 53.4,
+          "total_pnl": -7620.26,
+          "total_pnl_pct": -76.2,
+          "profit_factor": 0.5656,
+          "max_drawdown": 77.54,
+          "sharpe_ratio": -4.2903,
+          "sortino_ratio": -3.9587,
+          "avg_holding_bars": 6.69,
+          "reason_counts": {
+            "TS": 511,
+            "SL": 254,
+            "TP": 24,
+            "MAX_TIME": 5
+          }
+        },
+        "fast_8": {
+          "status": "OK",
+          "total_trades": 866,
+          "win_rate": 43.88,
+          "total_pnl": -9874.12,
+          "total_pnl_pct": -98.74,
+          "profit_factor": 0.5537,
+          "max_drawdown": 98.79,
+          "sharpe_ratio": -4.7803,
+          "sortino_ratio": -3.9512,
+          "avg_holding_bars": 3.7,
+          "reason_counts": {
+            "SL": 327,
+            "TS": 240,
+            "TP": 204,
+            "MAX_TIME": 95
+          }
+        },
+        "balanced_16": {
+          "status": "OK",
+          "total_trades": 830,
+          "win_rate": 47.95,
+          "total_pnl": -9485.83,
+          "total_pnl_pct": -94.86,
+          "profit_factor": 0.5387,
+          "max_drawdown": 95.0,
+          "sharpe_ratio": -4.2959,
+          "sortino_ratio": -3.6292,
+          "avg_holding_bars": 5.25,
+          "reason_counts": {
+            "TS": 405,
+            "SL": 297,
+            "TP": 94,
+            "MAX_TIME": 34
+          }
+        },
+        "wide_24": {
+          "status": "OK",
+          "total_trades": 789,
+          "win_rate": 54.25,
+          "total_pnl": -7028.64,
+          "total_pnl_pct": -70.29,
+          "profit_factor": 0.5583,
+          "max_drawdown": 71.24,
+          "sharpe_ratio": -4.4148,
+          "sortino_ratio": -4.079,
+          "avg_holding_bars": 7.16,
+          "reason_counts": {
+            "TS": 466,
+            "SL": 231,
+            "TP": 68,
+            "MAX_TIME": 24
+          }
+        },
+        "runner_48": {
+          "status": "OK",
+          "total_trades": 792,
+          "win_rate": 53.41,
+          "total_pnl": -7657.8,
+          "total_pnl_pct": -76.58,
+          "profit_factor": 0.5618,
+          "max_drawdown": 77.91,
+          "sharpe_ratio": -4.2855,
+          "sortino_ratio": -3.9133,
+          "avg_holding_bars": 6.71,
+          "reason_counts": {
+            "TS": 511,
+            "SL": 256,
+            "TP": 24,
+            "MAX_TIME": 1
+          }
+        },
+        "loose_trail_48": {
+          "status": "OK",
+          "total_trades": 657,
+          "win_rate": 36.23,
+          "total_pnl": -5761.91,
+          "total_pnl_pct": -57.62,
+          "profit_factor": 0.7572,
+          "max_drawdown": 60.64,
+          "sharpe_ratio": -2.3339,
+          "sortino_ratio": -3.0362,
+          "avg_holding_bars": 16.27,
+          "reason_counts": {
+            "SL": 312,
+            "TP": 171,
+            "TS": 144,
+            "MAX_TIME": 29,
+            "REVERSAL": 1
+          }
+        },
+        "no_trail_fixed_8": {
+          "status": "OK",
+          "total_trades": 838,
+          "win_rate": 41.89,
+          "total_pnl": -9870.79,
+          "total_pnl_pct": -98.71,
+          "profit_factor": 0.5923,
+          "max_drawdown": 98.78,
+          "sharpe_ratio": -4.1068,
+          "sortino_ratio": -3.6612,
+          "avg_holding_bars": 4.46,
+          "reason_counts": {
+            "SL": 360,
+            "TP": 274,
+            "MAX_TIME": 204
+          }
+        },
+        "no_trail_fixed_16": {
+          "status": "OK",
+          "total_trades": 739,
+          "win_rate": 40.32,
+          "total_pnl": -9202.97,
+          "total_pnl_pct": -92.03,
+          "profit_factor": 0.6363,
+          "max_drawdown": 92.52,
+          "sharpe_ratio": -3.3965,
+          "sortino_ratio": -3.2438,
+          "avg_holding_bars": 8.66,
+          "reason_counts": {
+            "SL": 355,
+            "TP": 217,
+            "MAX_TIME": 167
+          }
+        },
+        "no_trail_runner_48": {
+          "status": "OK",
+          "total_trades": 620,
+          "win_rate": 38.55,
+          "total_pnl": -5496.93,
+          "total_pnl_pct": -54.97,
+          "profit_factor": 0.7822,
+          "max_drawdown": 57.63,
+          "sharpe_ratio": -2.1502,
+          "sortino_ratio": -2.9341,
+          "avg_holding_bars": 19.06,
+          "reason_counts": {
+            "SL": 365,
+            "TP": 182,
+            "MAX_TIME": 72,
+            "REVERSAL": 1
+          }
+        }
+      }
+    },
+    "trigger::breakout_continuation": {
+      "signal_count": 2,
+      "long_count": 2,
+      "short_count": 0,
+      "best_profile": "no_trail_fixed_8",
+      "best_result": {
+        "status": "OK",
+        "total_trades": 2,
+        "win_rate": 50.0,
+        "total_pnl": 26.8,
+        "total_pnl_pct": 0.27,
+        "profit_factor": 4.7525,
+        "max_drawdown": 0.16,
+        "sharpe_ratio": 0.4121,
+        "sortino_ratio": 0.4121,
+        "avg_holding_bars": 5.0,
+        "reason_counts": {
+          "MAX_TIME": 1,
+          "TP": 1
+        }
+      },
+      "stress_result_for_best": {
+        "status": "OK",
+        "total_trades": 2,
+        "win_rate": 50.0,
+        "total_pnl": -12.01,
+        "total_pnl_pct": -0.12,
+        "profit_factor": 0.9078,
+        "max_drawdown": 0.25,
+        "sharpe_ratio": -0.357,
+        "sortino_ratio": -0.357,
+        "avg_holding_bars": 8.0,
+        "reason_counts": {
+          "MAX_TIME": 2
+        }
+      },
+      "classification": "INSUFFICIENT_SAMPLE",
+      "profiles": {
+        "baseline": {
+          "status": "OK",
+          "total_trades": 2,
+          "win_rate": 100.0,
+          "total_pnl": 14.88,
+          "total_pnl_pct": 0.15,
+          "profit_factor": 0.0,
+          "max_drawdown": 0.02,
+          "sharpe_ratio": 0.7931,
+          "sortino_ratio": 0.7931,
+          "avg_holding_bars": 4.0,
+          "reason_counts": {
+            "TS": 2
+          }
+        },
+        "fast_8": {
+          "status": "OK",
+          "total_trades": 2,
+          "win_rate": 100.0,
+          "total_pnl": 23.24,
+          "total_pnl_pct": 0.23,
+          "profit_factor": 0.0,
+          "max_drawdown": 0.04,
+          "sharpe_ratio": 0.7931,
+          "sortino_ratio": 0.7931,
+          "avg_holding_bars": 4.0,
+          "reason_counts": {
+            "TS": 2
+          }
+        },
+        "balanced_16": {
+          "status": "OK",
+          "total_trades": 2,
+          "win_rate": 100.0,
+          "total_pnl": 18.6,
+          "total_pnl_pct": 0.19,
+          "profit_factor": 0.0,
+          "max_drawdown": 0.03,
+          "sharpe_ratio": 0.7931,
+          "sortino_ratio": 0.7931,
+          "avg_holding_bars": 4.0,
+          "reason_counts": {
+            "TS": 2
+          }
+        },
+        "wide_24": {
+          "status": "OK",
+          "total_trades": 2,
+          "win_rate": 100.0,
+          "total_pnl": 13.28,
+          "total_pnl_pct": 0.13,
+          "profit_factor": 0.0,
+          "max_drawdown": 0.02,
+          "sharpe_ratio": 0.7931,
+          "sortino_ratio": 0.7931,
+          "avg_holding_bars": 4.0,
+          "reason_counts": {
+            "TS": 2
+          }
+        },
+        "runner_48": {
+          "status": "OK",
+          "total_trades": 2,
+          "win_rate": 100.0,
+          "total_pnl": 14.88,
+          "total_pnl_pct": 0.15,
+          "profit_factor": 0.0,
+          "max_drawdown": 0.02,
+          "sharpe_ratio": 0.7931,
+          "sortino_ratio": 0.7931,
+          "avg_holding_bars": 4.0,
+          "reason_counts": {
+            "TS": 2
+          }
+        },
+        "loose_trail_48": {
+          "status": "OK",
+          "total_trades": 2,
+          "win_rate": 50.0,
+          "total_pnl": 16.31,
+          "total_pnl_pct": 0.16,
+          "profit_factor": 1.3823,
+          "max_drawdown": 0.59,
+          "sharpe_ratio": 0.1144,
+          "sortino_ratio": 0.1144,
+          "avg_holding_bars": 24.0,
+          "reason_counts": {
+            "SL": 1,
+            "TP": 1
+          }
+        },
+        "no_trail_fixed_8": {
+          "status": "OK",
+          "total_trades": 2,
+          "win_rate": 50.0,
+          "total_pnl": 26.8,
+          "total_pnl_pct": 0.27,
+          "profit_factor": 4.7525,
+          "max_drawdown": 0.16,
+          "sharpe_ratio": 0.4121,
+          "sortino_ratio": 0.4121,
+          "avg_holding_bars": 5.0,
+          "reason_counts": {
+            "MAX_TIME": 1,
+            "TP": 1
+          }
+        },
+        "no_trail_fixed_16": {
+          "status": "OK",
+          "total_trades": 2,
+          "win_rate": 50.0,
+          "total_pnl": -10.55,
+          "total_pnl_pct": -0.11,
+          "profit_factor": 0.8343,
+          "max_drawdown": 0.35,
+          "sharpe_ratio": -0.1717,
+          "sortino_ratio": -0.1717,
+          "avg_holding_bars": 16.0,
+          "reason_counts": {
+            "MAX_TIME": 2
+          }
+        },
+        "no_trail_runner_48": {
+          "status": "OK",
+          "total_trades": 2,
+          "win_rate": 50.0,
+          "total_pnl": 16.31,
+          "total_pnl_pct": 0.16,
+          "profit_factor": 1.3823,
+          "max_drawdown": 0.59,
+          "sharpe_ratio": 0.1144,
+          "sortino_ratio": 0.1144,
+          "avg_holding_bars": 24.0,
+          "reason_counts": {
+            "SL": 1,
+            "TP": 1
+          }
+        }
+      }
+    },
+    "trigger::trend_pullback_reaction": {
+      "signal_count": 1366,
+      "long_count": 573,
+      "short_count": 793,
+      "best_profile": "loose_trail_48",
+      "best_result": {
+        "status": "OK",
+        "total_trades": 838,
+        "win_rate": 39.74,
+        "total_pnl": -2331.33,
+        "total_pnl_pct": -23.31,
+        "profit_factor": 0.9626,
+        "max_drawdown": 26.85,
+        "sharpe_ratio": -0.9275,
+        "sortino_ratio": -1.328,
+        "avg_holding_bars": 16.53,
+        "reason_counts": {
+          "SL": 343,
+          "TP": 256,
+          "TS": 183,
+          "MAX_TIME": 42,
+          "REVERSAL": 14
+        }
+      },
+      "stress_result_for_best": {
+        "status": "OK",
+        "total_trades": 837,
+        "win_rate": 37.87,
+        "total_pnl": -5716.83,
+        "total_pnl_pct": -57.17,
+        "profit_factor": 0.8507,
+        "max_drawdown": 57.91,
+        "sharpe_ratio": -2.4163,
+        "sortino_ratio": -3.1193,
+        "avg_holding_bars": 16.31,
+        "reason_counts": {
+          "SL": 354,
+          "TP": 249,
+          "TS": 175,
+          "MAX_TIME": 45,
+          "REVERSAL": 14
+        }
+      },
+      "classification": "EXIT_OR_COST_PROBLEM",
+      "profiles": {
+        "baseline": {
+          "status": "OK",
+          "total_trades": 977,
+          "win_rate": 57.01,
+          "total_pnl": -5596.97,
+          "total_pnl_pct": -55.97,
+          "profit_factor": 0.751,
+          "max_drawdown": 56.48,
+          "sharpe_ratio": -3.2864,
+          "sortino_ratio": -3.3997,
+          "avg_holding_bars": 7.16,
+          "reason_counts": {
+            "TS": 641,
+            "SL": 265,
+            "TP": 41,
+            "MAX_TIME": 22,
+            "REVERSAL": 8
+          }
+        },
+        "fast_8": {
+          "status": "OK",
+          "total_trades": 1090,
+          "win_rate": 47.89,
+          "total_pnl": -9681.29,
+          "total_pnl_pct": -96.81,
+          "profit_factor": 0.6883,
+          "max_drawdown": 96.89,
+          "sharpe_ratio": -4.2266,
+          "sortino_ratio": -3.6734,
+          "avg_holding_bars": 3.73,
+          "reason_counts": {
+            "SL": 379,
+            "TP": 313,
+            "TS": 277,
+            "MAX_TIME": 120,
+            "REVERSAL": 1
+          }
+        },
+        "balanced_16": {
+          "status": "OK",
+          "total_trades": 1024,
+          "win_rate": 52.05,
+          "total_pnl": -8086.65,
+          "total_pnl_pct": -80.87,
+          "profit_factor": 0.7052,
+          "max_drawdown": 81.05,
+          "sharpe_ratio": -4.022,
+          "sortino_ratio": -3.9616,
+          "avg_holding_bars": 5.45,
+          "reason_counts": {
+            "TS": 491,
+            "SL": 328,
+            "TP": 154,
+            "MAX_TIME": 48,
+            "REVERSAL": 3
+          }
+        },
+        "wide_24": {
+          "status": "OK",
+          "total_trades": 971,
+          "win_rate": 57.26,
+          "total_pnl": -5529.26,
+          "total_pnl_pct": -55.29,
+          "profit_factor": 0.719,
+          "max_drawdown": 55.65,
+          "sharpe_ratio": -3.4972,
+          "sortino_ratio": -3.4232,
+          "avg_holding_bars": 7.34,
+          "reason_counts": {
+            "TS": 573,
+            "SL": 232,
+            "TP": 111,
+            "MAX_TIME": 43,
+            "REVERSAL": 12
+          }
+        },
+        "runner_48": {
+          "status": "OK",
+          "total_trades": 975,
+          "win_rate": 57.54,
+          "total_pnl": -5252.19,
+          "total_pnl_pct": -52.52,
+          "profit_factor": 0.7705,
+          "max_drawdown": 53.06,
+          "sharpe_ratio": -3.0336,
+          "sortino_ratio": -3.1732,
+          "avg_holding_bars": 7.34,
+          "reason_counts": {
+            "TS": 655,
+            "SL": 266,
+            "TP": 42,
+            "REVERSAL": 10,
+            "MAX_TIME": 2
+          }
+        },
+        "loose_trail_48": {
+          "status": "OK",
+          "total_trades": 838,
+          "win_rate": 39.74,
+          "total_pnl": -2331.33,
+          "total_pnl_pct": -23.31,
+          "profit_factor": 0.9626,
+          "max_drawdown": 26.85,
+          "sharpe_ratio": -0.9275,
+          "sortino_ratio": -1.328,
+          "avg_holding_bars": 16.53,
+          "reason_counts": {
+            "SL": 343,
+            "TP": 256,
+            "TS": 183,
+            "MAX_TIME": 42,
+            "REVERSAL": 14
+          }
+        },
+        "no_trail_fixed_8": {
+          "status": "OK",
+          "total_trades": 1082,
+          "win_rate": 47.13,
+          "total_pnl": -9518.6,
+          "total_pnl_pct": -95.19,
+          "profit_factor": 0.7418,
+          "max_drawdown": 95.3,
+          "sharpe_ratio": -3.5747,
+          "sortino_ratio": -3.2023,
+          "avg_holding_bars": 4.41,
+          "reason_counts": {
+            "SL": 423,
+            "TP": 411,
+            "MAX_TIME": 247,
+            "REVERSAL": 1
+          }
+        },
+        "no_trail_fixed_16": {
+          "status": "OK",
+          "total_trades": 961,
+          "win_rate": 44.64,
+          "total_pnl": -6833.84,
+          "total_pnl_pct": -68.34,
+          "profit_factor": 0.8152,
+          "max_drawdown": 68.67,
+          "sharpe_ratio": -3.1517,
+          "sortino_ratio": -3.589,
+          "avg_holding_bars": 8.5,
+          "reason_counts": {
+            "SL": 411,
+            "TP": 335,
+            "MAX_TIME": 208,
+            "REVERSAL": 7
+          }
+        },
+        "no_trail_runner_48": {
+          "status": "OK",
+          "total_trades": 797,
+          "win_rate": 40.78,
+          "total_pnl": -3127.69,
+          "total_pnl_pct": -31.28,
+          "profit_factor": 0.9301,
+          "max_drawdown": 32.5,
+          "sharpe_ratio": -1.1731,
+          "sortino_ratio": -1.8131,
+          "avg_holding_bars": 19.22,
+          "reason_counts": {
+            "SL": 422,
+            "TP": 278,
+            "MAX_TIME": 78,
+            "REVERSAL": 19
+          }
+        }
+      }
+    }
+  },
+  "overall_decision": "WEAK_EDGE_ONLY"
+}

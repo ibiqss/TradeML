@@ -13,9 +13,19 @@ venv/
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
+.test_artifacts/
 
 # Data (optional - remove if you want to track data)
 data/historical/*.csv
+data/historical/*.parquet
+
+# Generated research/runtime artifacts
+analysis/pipeline_runs/
+analysis/runs/
+analysis/strategy_optimized*.json
+analysis/validation_report_*.json
+tmp_*.json
+tmp_*.py
 
 # Database
 trades.db

@@ -1,0 +1,100 @@
+{
+  "schema_version": "evidence_ledger_v1",
+  "run_id": "20260501T141911Z_SOL_15m_upper_trap_short_probe",
+  "run_type": "upper_trap_short_probe",
+  "created_at_utc": "2026-05-01T14:19:11.021355+00:00",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "data": {
+    "path": "data\\historical\\SOLUSDT_15m.parquet",
+    "format": "parquet",
+    "rows": 86603,
+    "start": "2023-11-07 11:30:00",
+    "end": "2026-04-27 14:00:00",
+    "schema_version": "historical_schema_v1",
+    "sha256": "fb64ac27693e471b30540792c080d0db5e9a9ed8e947c247d4e77a8b43405688"
+  },
+  "features": {
+    "feature_layer_version": "feature_layer_v1",
+    "readiness": {
+      "rows": 86603,
+      "warmup_bars": 240,
+      "feature_columns": 50,
+      "bucket_columns": 14,
+      "missing_features": [],
+      "missing_buckets": [],
+      "fully_null_after_warmup": [],
+      "infinite_values": 0,
+      "unexpected_bucket_values": {},
+      "status": "PASS"
+    },
+    "fingerprint": "33ddd8bb82a1e336f9e0470358dbb40e4f7d4e90d34098c8d30a77f471430378"
+  },
+  "execution": {
+    "git_commit": "ba41fa1f0aeff146307ccd6b245516bae1bb3791",
+    "script": "analysis/probes/upper_trap_short_probe_lab.py",
+    "params": {
+      "recent_days": 120,
+      "research_only": true
+    },
+    "output_path": "analysis\\reports\\upper_trap_short_probe_report.json"
+  },
+  "result": {
+    "report": "SOL_UPPER_TRAP_SHORT_PROBE_LAB_V1",
+    "symbol": "SOL",
+    "recent_days": 120,
+    "recommendation": "DO_NOT_TRADE_UPPER_TRAP_SHORT",
+    "best_variants": [
+      {
+        "variant": "upper_reject_absorption_core",
+        "classification": "INSUFFICIENT_SAMPLE",
+        "signals": 11,
+        "best_profile": "vwap_snap_proxy",
+        "trades": 11,
+        "profit_factor": 1.895,
+        "total_pnl_pct": 1.08,
+        "stress_profit_factor": 1.5791
+      },
+      {
+        "variant": "failed_breakout_up_absorption",
+        "classification": "INSUFFICIENT_SAMPLE",
+        "signals": 3,
+        "best_profile": "snap_8",
+        "trades": 2,
+        "profit_factor": 0.9508,
+        "total_pnl_pct": -0.09,
+        "stress_profit_factor": 0.8281
+      },
+      {
+        "variant": "session_filtered_upper_trap",
+        "classification": "INSUFFICIENT_SAMPLE",
+        "signals": 13,
+        "best_profile": "vwap_snap_proxy",
+        "trades": 12,
+        "profit_factor": 0.9418,
+        "total_pnl_pct": -0.74,
+        "stress_profit_factor": 0.757
+      },
+      {
+        "variant": "upper_reject_absorption_loose",
+        "classification": "NO_UPPER_TRAP_EDGE",
+        "signals": 19,
+        "best_profile": "vwap_snap_proxy",
+        "trades": 18,
+        "profit_factor": 0.8368,
+        "total_pnl_pct": -1.61,
+        "stress_profit_factor": 0.6714
+      },
+      {
+        "variant": "vwap_overextension_trap",
+        "classification": "INSUFFICIENT_SAMPLE",
+        "signals": 13,
+        "best_profile": "vwap_snap_proxy",
+        "trades": 13,
+        "profit_factor": 0.6418,
+        "total_pnl_pct": -1.93,
+        "stress_profit_factor": 0.5559
+      }
+    ]
+  }
+}

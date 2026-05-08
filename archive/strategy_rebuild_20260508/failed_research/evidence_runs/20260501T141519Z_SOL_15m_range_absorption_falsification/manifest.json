@@ -1,0 +1,73 @@
+{
+  "schema_version": "evidence_ledger_v1",
+  "run_id": "20260501T141519Z_SOL_15m_range_absorption_falsification",
+  "run_type": "range_absorption_falsification",
+  "created_at_utc": "2026-05-01T14:15:19.468965+00:00",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "data": {
+    "path": "data\\historical\\SOLUSDT_15m.parquet",
+    "format": "parquet",
+    "rows": 86603,
+    "start": "2023-11-07 11:30:00",
+    "end": "2026-04-27 14:00:00",
+    "schema_version": "historical_schema_v1",
+    "sha256": "fb64ac27693e471b30540792c080d0db5e9a9ed8e947c247d4e77a8b43405688"
+  },
+  "features": {
+    "feature_layer_version": "feature_layer_v1",
+    "readiness": {
+      "rows": 86603,
+      "warmup_bars": 240,
+      "feature_columns": 50,
+      "bucket_columns": 14,
+      "missing_features": [],
+      "missing_buckets": [],
+      "fully_null_after_warmup": [],
+      "infinite_values": 0,
+      "unexpected_bucket_values": {},
+      "status": "PASS"
+    },
+    "fingerprint": "33ddd8bb82a1e336f9e0470358dbb40e4f7d4e90d34098c8d30a77f471430378"
+  },
+  "execution": {
+    "git_commit": "ba41fa1f0aeff146307ccd6b245516bae1bb3791",
+    "script": "analysis/probes/range_absorption_falsification_lab.py",
+    "params": {
+      "recent_days": 120,
+      "null_runs": 300,
+      "research_only": true
+    },
+    "output_path": "analysis\\reports\\range_absorption_falsification_report.json"
+  },
+  "result": {
+    "report": "SOL_RANGE_ABSORPTION_FALSIFICATION_LAB_V1",
+    "symbol": "SOL",
+    "recent_days": 120,
+    "recommendation": "DO_NOT_TRADE_COLLECT_MORE_EVENTS_AND_TEST_FAILED_UPSIDE_BREAKOUT_SHORT",
+    "variants": [
+      {
+        "variant": "loose_abs015_band75_short",
+        "classification": "INSUFFICIENT_SAMPLE_BUT_INTERESTING",
+        "signals": 10,
+        "trades": 10,
+        "pf": 2.8012,
+        "pnl_pct": 1.66,
+        "stress_pf": 2.3204,
+        "random_session_pf_p90": 1.325,
+        "random_global_pf_p90": 1.2044
+      },
+      {
+        "variant": "strict_abs025_band75_short",
+        "classification": "INSUFFICIENT_SAMPLE_BUT_INTERESTING",
+        "signals": 5,
+        "trades": 5,
+        "pf": 2.7131,
+        "pnl_pct": 0.73,
+        "stress_pf": 2.1905,
+        "random_session_pf_p90": 2.0847,
+        "random_global_pf_p90": 1.962
+      }
+    ]
+  }
+}

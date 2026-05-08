@@ -1,0 +1,115 @@
+{
+  "schema_version": "evidence_ledger_v1",
+  "run_id": "20260501T142749Z_SOL_15m_range_box_limit_probe",
+  "run_type": "range_box_limit_probe",
+  "created_at_utc": "2026-05-01T14:27:49.312198+00:00",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "data": {
+    "path": "data\\historical\\SOLUSDT_15m.parquet",
+    "format": "parquet",
+    "rows": 86603,
+    "start": "2023-11-07 11:30:00",
+    "end": "2026-04-27 14:00:00",
+    "schema_version": "historical_schema_v1",
+    "sha256": "fb64ac27693e471b30540792c080d0db5e9a9ed8e947c247d4e77a8b43405688"
+  },
+  "features": {
+    "feature_layer_version": "feature_layer_v1",
+    "readiness": {
+      "rows": 86603,
+      "warmup_bars": 240,
+      "feature_columns": 50,
+      "bucket_columns": 14,
+      "missing_features": [],
+      "missing_buckets": [],
+      "fully_null_after_warmup": [],
+      "infinite_values": 0,
+      "unexpected_bucket_values": {},
+      "status": "PASS"
+    },
+    "fingerprint": "33ddd8bb82a1e336f9e0470358dbb40e4f7d4e90d34098c8d30a77f471430378"
+  },
+  "execution": {
+    "git_commit": "ba41fa1f0aeff146307ccd6b245516bae1bb3791",
+    "script": "analysis/probes/range_box_limit_probe_lab.py",
+    "params": {
+      "recent_days": 120,
+      "research_only": true
+    },
+    "output_path": "analysis\\reports\\range_box_limit_probe_report.json"
+  },
+  "result": {
+    "report": "SOL_RANGE_BOX_LIMIT_PROBE_LAB_V1",
+    "symbol": "SOL",
+    "recent_days": 120,
+    "recommendation": "RANGE_BOX_NOT_READY",
+    "best_variants": [
+      {
+        "variant": "quiet_session_box_edges",
+        "classification": "NO_RANGE_BOX_EDGE",
+        "intents": 1091,
+        "long_intents": 593,
+        "short_intents": 498,
+        "best_profile": "tight_mid_8",
+        "filled_trades": 240,
+        "fill_rate": 22.0,
+        "profit_factor": 0.4607,
+        "total_net_return_pct_sum": -33.76,
+        "avg_r_multiple": -0.7675
+      },
+      {
+        "variant": "lower_edge_long_only",
+        "classification": "NO_RANGE_BOX_EDGE",
+        "intents": 983,
+        "long_intents": 983,
+        "short_intents": 0,
+        "best_profile": "vwap_snap_16",
+        "filled_trades": 255,
+        "fill_rate": 27.84,
+        "profit_factor": 0.4541,
+        "total_net_return_pct_sum": -44.9,
+        "avg_r_multiple": -0.5475
+      },
+      {
+        "variant": "absorption_confirmed_edges",
+        "classification": "NO_RANGE_BOX_EDGE",
+        "intents": 131,
+        "long_intents": 75,
+        "short_intents": 56,
+        "best_profile": "mid_snap_12",
+        "filled_trades": 51,
+        "fill_rate": 38.93,
+        "profit_factor": 0.4296,
+        "total_net_return_pct_sum": -9.08,
+        "avg_r_multiple": -0.5185
+      },
+      {
+        "variant": "balanced_box_edges",
+        "classification": "NO_RANGE_BOX_EDGE",
+        "intents": 1876,
+        "long_intents": 983,
+        "short_intents": 893,
+        "best_profile": "tight_mid_8",
+        "filled_trades": 467,
+        "fill_rate": 24.89,
+        "profit_factor": 0.3626,
+        "total_net_return_pct_sum": -81.36,
+        "avg_r_multiple": -0.841
+      },
+      {
+        "variant": "upper_edge_short_only",
+        "classification": "NO_RANGE_BOX_EDGE",
+        "intents": 893,
+        "long_intents": 0,
+        "short_intents": 893,
+        "best_profile": "tight_mid_8",
+        "filled_trades": 252,
+        "fill_rate": 28.22,
+        "profit_factor": 0.326,
+        "total_net_return_pct_sum": -49.96,
+        "avg_r_multiple": -0.8769
+      }
+    ]
+  }
+}

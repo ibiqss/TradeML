@@ -1,0 +1,201 @@
+{
+  "report": "BACKTEST_TRUST_REPORT",
+  "overall_status": "PASS",
+  "data_dir": "C:\\Users\\ibiş\\Desktop\\TradeBOTU\\data\\historical",
+  "symbols": [
+    "SOL"
+  ],
+  "historical_data": [
+    {
+      "file": "data\\historical\\SOLUSDT_15m.parquet",
+      "format": "parquet",
+      "file_size_mb": 8.8308,
+      "symbol": "SOLUSDT_15m",
+      "status": "PASS",
+      "rows": 86603,
+      "start": "2023-11-07 11:30:00",
+      "end": "2026-04-27 14:00:00",
+      "estimated_missing_bars": 0,
+      "checks": [
+        {
+          "name": "required_columns",
+          "status": "PASS",
+          "detail": "all expected OHLCV columns are present"
+        },
+        {
+          "name": "canonical_context_columns",
+          "status": "PASS",
+          "detail": "canonical taker/context columns are present and non-null"
+        },
+        {
+          "name": "timestamp_parse",
+          "status": "PASS",
+          "detail": "all timestamps parse cleanly"
+        },
+        {
+          "name": "duplicate_timestamps",
+          "status": "PASS",
+          "detail": "no duplicate timestamps"
+        },
+        {
+          "name": "timestamp_continuity",
+          "status": "PASS",
+          "detail": "15m timestamps are continuous"
+        },
+        {
+          "name": "numeric_values",
+          "status": "PASS",
+          "detail": "all OHLCV values are numeric and non-null"
+        },
+        {
+          "name": "ohlc_invariants",
+          "status": "PASS",
+          "detail": "OHLC high/low invariants hold"
+        },
+        {
+          "name": "positive_prices",
+          "status": "PASS",
+          "detail": "all prices are positive"
+        },
+        {
+          "name": "volume_nonnegative",
+          "status": "PASS",
+          "detail": "volume is non-negative; zero-volume bars: 0"
+        },
+        {
+          "name": "taker_buy_volume_quality",
+          "status": "PASS",
+          "detail": "taker_buy_volume is present and within [0, volume]"
+        },
+        {
+          "name": "taker_delta_ratio_quality",
+          "status": "PASS",
+          "detail": "taker_buy_ratio and delta_ratio are present and bounded"
+        },
+        {
+          "name": "feature_readiness",
+          "status": "PASS",
+          "detail": "feature layer readiness checks passed"
+        }
+      ]
+    }
+  ],
+  "interpretation": "Suitable for baseline hypothesis research.",
+  "backtest_engine": {
+    "status": "PASS",
+    "checks": [
+      {
+        "name": "backtest_contract_documented",
+        "status": "PASS",
+        "detail": "backtest execution assumptions are documented"
+      },
+      {
+        "name": "no_signal_no_trade",
+        "status": "PASS",
+        "detail": "backtest opens no positions without external signals"
+      },
+      {
+        "name": "closed_candle_next_open_entry",
+        "status": "PASS",
+        "detail": "signal on closed candle enters at the next candle open"
+      },
+      {
+        "name": "no_same_bar_exit_after_entry",
+        "status": "PASS",
+        "detail": "entry candle does not immediately stop/target on the same bar"
+      },
+      {
+        "name": "dual_hit_conservative",
+        "status": "PASS",
+        "detail": "same-candle SL/TP ambiguity resolves to SL under conservative policy"
+      },
+      {
+        "name": "state_reset_between_runs",
+        "status": "PASS",
+        "detail": "reused backtest instances reset capital/trades/equity before each run"
+      },
+      {
+        "name": "eod_loss_in_drawdown",
+        "status": "PASS",
+        "detail": "final EOD losses are represented in max drawdown"
+      }
+    ]
+  },
+  "cost_model": {
+    "status": "PASS",
+    "checks": [
+      {
+        "name": "leverage_parity",
+        "status": "PASS",
+        "detail": "backtest/live leverage both 10x"
+      },
+      {
+        "name": "risk_per_trade_parity",
+        "status": "PASS",
+        "detail": "backtest/live risk_per_trade both 0.0200"
+      },
+      {
+        "name": "taker_fee_rate_reasonable",
+        "status": "PASS",
+        "detail": "backtest taker fee 0.000500 is in Binance Futures VIP0 range"
+      },
+      {
+        "name": "nonzero_execution_costs",
+        "status": "PASS",
+        "detail": "backtest includes slippage=0.000500 and spread_bps=2.00"
+      },
+      {
+        "name": "tp_execution_parity",
+        "status": "PASS",
+        "detail": "live/backtest TP both use market/taker semantics"
+      },
+      {
+        "name": "live_slippage_sample_size",
+        "status": "PASS",
+        "detail": "samples=20, avg_pct=0.6250, max_pct=1.2500; 20+ samples needed for feedback"
+      }
+    ],
+    "assumptions": {
+      "fee_rate": 0.0005,
+      "slippage": 0.0005,
+      "spread_bps": 2.0,
+      "tp_execution_mode": "market",
+      "funding_rate_per_8h": 0.0002
+    }
+  },
+  "live_backtest_parity": {
+    "status": "PASS",
+    "checks": [
+      {
+        "name": "active_strategy_required",
+        "status": "PASS",
+        "detail": "live config requires canonical active strategy pointer"
+      },
+      {
+        "name": "active_pointer_path",
+        "status": "PASS",
+        "detail": "live config uses strategies/active/active.json"
+      },
+      {
+        "name": "active_strategy_loads",
+        "status": "PASS",
+        "detail": "active strategy loads from strategies\\approved\\strategy_manual_no_cvd_20260424T000000Z.json"
+      },
+      {
+        "name": "cvd_live_input_dependency",
+        "status": "PASS",
+        "detail": "active strategy does not depend on CVD/taker_buy_volume"
+      },
+      {
+        "name": "active_strategy_signal_sample",
+        "status": "PASS",
+        "detail": "last 5000 bars signal counts: {'real_long': 6, 'real_short': 6}"
+      },
+      {
+        "name": "warmup_candle_capacity",
+        "status": "PASS",
+        "detail": "live candle_fetch_limit=1500 is sufficient for indicators"
+      }
+    ]
+  }
+}

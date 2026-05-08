@@ -1,0 +1,60 @@
+{
+  "schema_version": "evidence_ledger_v1",
+  "run_id": "20260429T095240Z_SOL_15m_strategy_probe_lab",
+  "run_type": "strategy_probe_lab",
+  "created_at_utc": "2026-04-29T09:52:40.415314+00:00",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "data": {
+    "path": "data\\historical\\SOLUSDT_15m.parquet",
+    "format": "parquet",
+    "rows": 86603,
+    "start": "2023-11-07 11:30:00",
+    "end": "2026-04-27 14:00:00",
+    "schema_version": "historical_schema_v1",
+    "sha256": "fb64ac27693e471b30540792c080d0db5e9a9ed8e947c247d4e77a8b43405688"
+  },
+  "features": {
+    "feature_layer_version": "feature_layer_v1",
+    "readiness": {
+      "rows": 86603,
+      "warmup_bars": 240,
+      "feature_columns": 50,
+      "bucket_columns": 14,
+      "missing_features": [],
+      "missing_buckets": [],
+      "fully_null_after_warmup": [],
+      "infinite_values": 0,
+      "unexpected_bucket_values": {},
+      "status": "PASS"
+    },
+    "fingerprint": "33ddd8bb82a1e336f9e0470358dbb40e4f7d4e90d34098c8d30a77f471430378"
+  },
+  "execution": {
+    "git_commit": "ba41fa1f0aeff146307ccd6b245516bae1bb3791",
+    "script": "analysis/strategy_probe_lab.py",
+    "params": {
+      "symbol": "SOL",
+      "mc_sims": 1000,
+      "p_sims": 2000
+    },
+    "output_path": "analysis\\strategy_probe_report.json"
+  },
+  "result": {
+    "report": "SOL_REGIME_CONDITIONED_STRATEGY_PROBE_LAB_V1",
+    "decision_counts": {
+      "REJECT_NOT_STATISTICALLY_SIGNIFICANT": 4,
+      "REJECT_INSUFFICIENT_SAMPLE": 2,
+      "REJECT_MONTE_CARLO_RISK": 1
+    },
+    "top": [
+      "S4_hurst_trend"
+    ],
+    "top_decision": "REJECT_MONTE_CARLO_RISK",
+    "top_signals": {
+      "total": 111,
+      "long": 27,
+      "short": 84
+    }
+  }
+}

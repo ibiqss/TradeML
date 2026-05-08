@@ -1,0 +1,2133 @@
+{
+  "schema_version": "failure_scorecard_v1",
+  "report": "SOL_FAILURE_SCORECARD_V1",
+  "generated_at_utc": "20260427T203312Z_SOL_15m_failure_scorecard",
+  "source_report": {
+    "report": "SOL_TASK_INDICATOR_LAB_V1",
+    "symbol": "SOL",
+    "timeframe": "15m",
+    "data": {
+      "start": "2023-11-07 11:30:00",
+      "end": "2026-04-27 14:00:00",
+      "bars": 86603
+    }
+  },
+  "range_report": {
+    "report": "SOL_FEATURE_RANGE_DISCOVERY_V1",
+    "samples": {
+      "rows": 2589,
+      "triggers": 6,
+      "start": "2023-11-10 12:00:00",
+      "end": "2026-04-26 18:15:00"
+    }
+  },
+  "scoring_contract": {
+    "component_scale": "0-100 health; lower means worse",
+    "failure_score": "100 - average component health",
+    "live_promotion": false,
+    "strategy_candidate_generation": false
+  },
+  "components": [
+    "edge_health",
+    "frequency_health",
+    "risk_health",
+    "exit_fit_health",
+    "context_health",
+    "filter_value_health",
+    "cost_resilience_health"
+  ],
+  "scorecards": [
+    {
+      "name": "vwap_reclaim_reject",
+      "decision": "REJECT",
+      "best_exit_profile": "baseline",
+      "summary": {
+        "trades": 420,
+        "signals": 562,
+        "pnl_pct": -27.6651,
+        "profit_factor": 0.8332,
+        "win_rate": 38.0952,
+        "max_drawdown": 28.9599,
+        "score": -0.0539
+      },
+      "component_health": {
+        "edge_health": 17.5868,
+        "frequency_health": 100.0,
+        "risk_health": 45.8289,
+        "exit_fit_health": 0.0,
+        "context_health": 50.0,
+        "filter_value_health": 100.0,
+        "cost_resilience_health": 15.0
+      },
+      "weakest_components": [
+        {
+          "component": "exit_fit_health",
+          "health": 0.0
+        },
+        {
+          "component": "cost_resilience_health",
+          "health": 15.0
+        },
+        {
+          "component": "edge_health",
+          "health": 17.5868
+        }
+      ],
+      "failure_score": 53.0835,
+      "failure_tags": [
+        "NO_EDGE",
+        "EXIT_MISMATCH",
+        "CONTEXT_FILTERABLE",
+        "FILTERS_HELP",
+        "COST_FRAGILE"
+      ],
+      "recommendation": "REFINE_CONTEXT_FILTERS",
+      "action_priority": "P2_RESEARCH_REFINEMENT",
+      "root_cause_summary": "Primary failure is context/exit mismatch rather than a clean trigger pass; weakest areas: exit_fit, cost_resilience, edge. Action: REFINE_CONTEXT_FILTERS.",
+      "next_experiments": [
+        "Test top context veto: overextension_bucket != normal.",
+        "Run market-type and volatility-bucket isolation for this trigger.",
+        "Re-run with stress execution costs; discard if PF remains below 1.0."
+      ],
+      "top_context_filter_candidates": [
+        {
+          "filter": "overextension_bucket != normal",
+          "drop_context": {
+            "overextension_bucket": "normal"
+          },
+          "dropped_trades": 138,
+          "dropped_trade_ratio": 0.3286,
+          "drop_quality": {
+            "trades": 138,
+            "win_rate": 32.6087,
+            "pnl": -1291.6979,
+            "profit_factor": 0.6896,
+            "avg_mae_atr": 2.6079,
+            "avg_mfe_atr": 2.4816
+          },
+          "keep_quality": {
+            "trades": 282,
+            "win_rate": 40.7801,
+            "pnl": -726.8679,
+            "profit_factor": 0.9084,
+            "avg_mae_atr": 2.4863,
+            "avg_mfe_atr": 2.8407
+          },
+          "baseline_quality": {
+            "trades": 420,
+            "win_rate": 38.0952,
+            "pnl": -2018.5657,
+            "profit_factor": 0.8332,
+            "avg_mae_atr": 2.5263,
+            "avg_mfe_atr": 2.7227
+          },
+          "pf_gain": 0.0752,
+          "candidate_score": 20.437
+        },
+        {
+          "filter": "delta_ratio_bucket != buy_lean",
+          "drop_context": {
+            "delta_ratio_bucket": "buy_lean"
+          },
+          "dropped_trades": 74,
+          "dropped_trade_ratio": 0.1762,
+          "drop_quality": {
+            "trades": 74,
+            "win_rate": 31.0811,
+            "pnl": -1178.1837,
+            "profit_factor": 0.5231,
+            "avg_mae_atr": 2.7571,
+            "avg_mfe_atr": 2.2827
+          },
+          "keep_quality": {
+            "trades": 346,
+            "win_rate": 39.5954,
+            "pnl": -840.382,
+            "profit_factor": 0.9127,
+            "avg_mae_atr": 2.4769,
+            "avg_mfe_atr": 2.8168
+          },
+          "baseline_quality": {
+            "trades": 420,
+            "win_rate": 38.0952,
+            "pnl": -2018.5657,
+            "profit_factor": 0.8332,
+            "avg_mae_atr": 2.5263,
+            "avg_mfe_atr": 2.7227
+          },
+          "pf_gain": 0.0795,
+          "candidate_score": 19.7318
+        },
+        {
+          "filter": "taker_buy_ratio_bucket != buy_lean",
+          "drop_context": {
+            "taker_buy_ratio_bucket": "buy_lean"
+          },
+          "dropped_trades": 74,
+          "dropped_trade_ratio": 0.1762,
+          "drop_quality": {
+            "trades": 74,
+            "win_rate": 31.0811,
+            "pnl": -1178.1837,
+            "profit_factor": 0.5231,
+            "avg_mae_atr": 2.7571,
+            "avg_mfe_atr": 2.2827
+          },
+          "keep_quality": {
+            "trades": 346,
+            "win_rate": 39.5954,
+            "pnl": -840.382,
+            "profit_factor": 0.9127,
+            "avg_mae_atr": 2.4769,
+            "avg_mfe_atr": 2.8168
+          },
+          "baseline_quality": {
+            "trades": 420,
+            "win_rate": 38.0952,
+            "pnl": -2018.5657,
+            "profit_factor": 0.8332,
+            "avg_mae_atr": 2.5263,
+            "avg_mfe_atr": 2.7227
+          },
+          "pf_gain": 0.0795,
+          "candidate_score": 19.7318
+        },
+        {
+          "filter": "volume_ratio_bucket != dry",
+          "drop_context": {
+            "volume_ratio_bucket": "dry"
+          },
+          "dropped_trades": 74,
+          "dropped_trade_ratio": 0.1762,
+          "drop_quality": {
+            "trades": 74,
+            "win_rate": 32.4324,
+            "pnl": -951.1727,
+            "profit_factor": 0.6082,
+            "avg_mae_atr": 2.8285,
+            "avg_mfe_atr": 2.7399
+          },
+          "keep_quality": {
+            "trades": 346,
+            "win_rate": 39.3064,
+            "pnl": -1067.3931,
+            "profit_factor": 0.8896,
+            "avg_mae_atr": 2.4616,
+            "avg_mfe_atr": 2.719
+          },
+          "baseline_quality": {
+            "trades": 420,
+            "win_rate": 38.0952,
+            "pnl": -2018.5657,
+            "profit_factor": 0.8332,
+            "avg_mae_atr": 2.5263,
+            "avg_mfe_atr": 2.7227
+          },
+          "pf_gain": 0.0564,
+          "candidate_score": 15.1517
+        },
+        {
+          "filter": "rvol_bucket != dry",
+          "drop_context": {
+            "rvol_bucket": "dry"
+          },
+          "dropped_trades": 74,
+          "dropped_trade_ratio": 0.1762,
+          "drop_quality": {
+            "trades": 74,
+            "win_rate": 32.4324,
+            "pnl": -951.1727,
+            "profit_factor": 0.6082,
+            "avg_mae_atr": 2.8285,
+            "avg_mfe_atr": 2.7399
+          },
+          "keep_quality": {
+            "trades": 346,
+            "win_rate": 39.3064,
+            "pnl": -1067.3931,
+            "profit_factor": 0.8896,
+            "avg_mae_atr": 2.4616,
+            "avg_mfe_atr": 2.719
+          },
+          "baseline_quality": {
+            "trades": 420,
+            "win_rate": 38.0952,
+            "pnl": -2018.5657,
+            "profit_factor": 0.8332,
+            "avg_mae_atr": 2.5263,
+            "avg_mfe_atr": 2.7227
+          },
+          "pf_gain": 0.0564,
+          "candidate_score": 15.1517
+        }
+      ],
+      "layer_effects": [
+        {
+          "stage": "S1",
+          "signals_removed": 497,
+          "profit_factor_delta": 0.0044,
+          "pnl_delta": 0.0374,
+          "win_rate_delta": 1.2484,
+          "improved_profit_factor": true,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S2",
+          "signals_removed": 1034,
+          "profit_factor_delta": 0.0882,
+          "pnl_delta": 24.375,
+          "win_rate_delta": 3.775,
+          "improved_profit_factor": true,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S3",
+          "signals_removed": 316,
+          "profit_factor_delta": 0.0331,
+          "pnl_delta": 14.0651,
+          "win_rate_delta": 1.107,
+          "improved_profit_factor": true,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S4",
+          "signals_removed": 1897,
+          "profit_factor_delta": -0.0188,
+          "pnl_delta": 23.9431,
+          "win_rate_delta": 3.8205,
+          "improved_profit_factor": false,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S5",
+          "signals_removed": 311,
+          "profit_factor_delta": 0.0024,
+          "pnl_delta": 9.9063,
+          "win_rate_delta": 0.6376,
+          "improved_profit_factor": true,
+          "improved_pnl": true
+        }
+      ]
+    },
+    {
+      "name": "trend_pullback_reaction",
+      "decision": "REJECT",
+      "best_exit_profile": "baseline",
+      "summary": {
+        "trades": 634,
+        "signals": 1068,
+        "pnl_pct": -47.3359,
+        "profit_factor": 0.814,
+        "win_rate": 38.959,
+        "max_drawdown": 51.5853,
+        "score": -999.0
+      },
+      "component_health": {
+        "edge_health": 15.3991,
+        "frequency_health": 98.4133,
+        "risk_health": 0.0,
+        "exit_fit_health": 0.0,
+        "context_health": 50.0,
+        "filter_value_health": 82.5,
+        "cost_resilience_health": 15.0
+      },
+      "weakest_components": [
+        {
+          "component": "risk_health",
+          "health": 0.0
+        },
+        {
+          "component": "exit_fit_health",
+          "health": 0.0
+        },
+        {
+          "component": "cost_resilience_health",
+          "health": 15.0
+        }
+      ],
+      "failure_score": 62.6697,
+      "failure_tags": [
+        "NO_EDGE",
+        "OVERTRADING",
+        "RISK_DAMAGE",
+        "EXIT_MISMATCH",
+        "CONTEXT_FILTERABLE",
+        "FILTERS_HELP",
+        "COST_FRAGILE"
+      ],
+      "recommendation": "REDUCE_FREQUENCY_AND_REFINE_FILTERS",
+      "action_priority": "P1_FIX_BEFORE_RETEST",
+      "root_cause_summary": "Primary failure is excessive frequency plus drawdown pressure; weakest areas: risk, exit_fit, cost_resilience. Action: REDUCE_FREQUENCY_AND_REFINE_FILTERS.",
+      "next_experiments": [
+        "Raise trigger selectivity and re-run S0->S5 ablation.",
+        "Split long and short sides; disable the worse side before adding new indicators.",
+        "Re-run with stress execution costs; discard if PF remains below 1.0.",
+        "Test no-trade veto for high ATR rank and recent loss-streak zones."
+      ],
+      "top_context_filter_candidates": [
+        {
+          "filter": "volume_ratio_bucket != normal",
+          "drop_context": {
+            "volume_ratio_bucket": "normal"
+          },
+          "dropped_trades": 224,
+          "dropped_trade_ratio": 0.3533,
+          "drop_quality": {
+            "trades": 224,
+            "win_rate": 36.1607,
+            "pnl": -2263.4136,
+            "profit_factor": 0.6832,
+            "avg_mae_atr": 2.7829,
+            "avg_mfe_atr": 2.6183
+          },
+          "keep_quality": {
+            "trades": 410,
+            "win_rate": 40.4878,
+            "pnl": -1296.2474,
+            "profit_factor": 0.8919,
+            "avg_mae_atr": 2.5185,
+            "avg_mfe_atr": 2.8834
+          },
+          "baseline_quality": {
+            "trades": 634,
+            "win_rate": 38.959,
+            "pnl": -3559.6611,
+            "profit_factor": 0.814,
+            "avg_mae_atr": 2.6119,
+            "avg_mfe_atr": 2.7897
+          },
+          "pf_gain": 0.0779,
+          "candidate_score": 30.4241
+        },
+        {
+          "filter": "rvol_bucket != normal",
+          "drop_context": {
+            "rvol_bucket": "normal"
+          },
+          "dropped_trades": 224,
+          "dropped_trade_ratio": 0.3533,
+          "drop_quality": {
+            "trades": 224,
+            "win_rate": 36.1607,
+            "pnl": -2263.4136,
+            "profit_factor": 0.6832,
+            "avg_mae_atr": 2.7829,
+            "avg_mfe_atr": 2.6183
+          },
+          "keep_quality": {
+            "trades": 410,
+            "win_rate": 40.4878,
+            "pnl": -1296.2474,
+            "profit_factor": 0.8919,
+            "avg_mae_atr": 2.5185,
+            "avg_mfe_atr": 2.8834
+          },
+          "baseline_quality": {
+            "trades": 634,
+            "win_rate": 38.959,
+            "pnl": -3559.6611,
+            "profit_factor": 0.814,
+            "avg_mae_atr": 2.6119,
+            "avg_mfe_atr": 2.7897
+          },
+          "pf_gain": 0.0779,
+          "candidate_score": 30.4241
+        },
+        {
+          "filter": "delta_ratio_bucket != balanced",
+          "drop_context": {
+            "delta_ratio_bucket": "balanced"
+          },
+          "dropped_trades": 340,
+          "dropped_trade_ratio": 0.5363,
+          "drop_quality": {
+            "trades": 340,
+            "win_rate": 37.3529,
+            "pnl": -2403.1008,
+            "profit_factor": 0.77,
+            "avg_mae_atr": 2.6332,
+            "avg_mfe_atr": 2.6131
+          },
+          "keep_quality": {
+            "trades": 294,
+            "win_rate": 40.8163,
+            "pnl": -1156.5602,
+            "profit_factor": 0.8669,
+            "avg_mae_atr": 2.5872,
+            "avg_mfe_atr": 2.994
+          },
+          "baseline_quality": {
+            "trades": 634,
+            "win_rate": 38.959,
+            "pnl": -3559.6611,
+            "profit_factor": 0.814,
+            "avg_mae_atr": 2.6119,
+            "avg_mfe_atr": 2.7897
+          },
+          "pf_gain": 0.0529,
+          "candidate_score": 29.321
+        },
+        {
+          "filter": "taker_buy_ratio_bucket != balanced",
+          "drop_context": {
+            "taker_buy_ratio_bucket": "balanced"
+          },
+          "dropped_trades": 340,
+          "dropped_trade_ratio": 0.5363,
+          "drop_quality": {
+            "trades": 340,
+            "win_rate": 37.3529,
+            "pnl": -2403.1008,
+            "profit_factor": 0.77,
+            "avg_mae_atr": 2.6332,
+            "avg_mfe_atr": 2.6131
+          },
+          "keep_quality": {
+            "trades": 294,
+            "win_rate": 40.8163,
+            "pnl": -1156.5602,
+            "profit_factor": 0.8669,
+            "avg_mae_atr": 2.5872,
+            "avg_mfe_atr": 2.994
+          },
+          "baseline_quality": {
+            "trades": 634,
+            "win_rate": 38.959,
+            "pnl": -3559.6611,
+            "profit_factor": 0.814,
+            "avg_mae_atr": 2.6119,
+            "avg_mfe_atr": 2.7897
+          },
+          "pf_gain": 0.0529,
+          "candidate_score": 29.321
+        },
+        {
+          "filter": "vwap_z_bucket != near",
+          "drop_context": {
+            "vwap_z_bucket": "near"
+          },
+          "dropped_trades": 335,
+          "dropped_trade_ratio": 0.5284,
+          "drop_quality": {
+            "trades": 335,
+            "win_rate": 38.209,
+            "pnl": -2192.974,
+            "profit_factor": 0.7859,
+            "avg_mae_atr": 2.7086,
+            "avg_mfe_atr": 2.679
+          },
+          "keep_quality": {
+            "trades": 299,
+            "win_rate": 39.7993,
+            "pnl": -1366.6871,
+            "profit_factor": 0.8464,
+            "avg_mae_atr": 2.5035,
+            "avg_mfe_atr": 2.9137
+          },
+          "baseline_quality": {
+            "trades": 634,
+            "win_rate": 38.959,
+            "pnl": -3559.6611,
+            "profit_factor": 0.814,
+            "avg_mae_atr": 2.6119,
+            "avg_mfe_atr": 2.7897
+          },
+          "pf_gain": 0.0324,
+          "candidate_score": 25.1697
+        }
+      ],
+      "layer_effects": [
+        {
+          "stage": "S1",
+          "signals_removed": 2240,
+          "profit_factor_delta": 0.0136,
+          "pnl_delta": 10.0197,
+          "win_rate_delta": 0.4888,
+          "improved_profit_factor": true,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S2",
+          "signals_removed": 35,
+          "profit_factor_delta": -0.0017,
+          "pnl_delta": -0.4913,
+          "win_rate_delta": -0.0101,
+          "improved_profit_factor": false,
+          "improved_pnl": false
+        },
+        {
+          "stage": "S3",
+          "signals_removed": 647,
+          "profit_factor_delta": 0.0167,
+          "pnl_delta": 10.2978,
+          "win_rate_delta": 0.6074,
+          "improved_profit_factor": true,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S4",
+          "signals_removed": 4860,
+          "profit_factor_delta": -0.0082,
+          "pnl_delta": 30.5426,
+          "win_rate_delta": -0.4432,
+          "improved_profit_factor": false,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S5",
+          "signals_removed": 258,
+          "profit_factor_delta": -0.0631,
+          "pnl_delta": -6.5169,
+          "win_rate_delta": -1.8062,
+          "improved_profit_factor": false,
+          "improved_pnl": false
+        }
+      ]
+    },
+    {
+      "name": "breakout_structure_retest",
+      "decision": "REJECT",
+      "best_exit_profile": "trend_runner",
+      "summary": {
+        "trades": 817,
+        "signals": 1242,
+        "pnl_pct": -42.0214,
+        "profit_factor": 0.7707,
+        "win_rate": 47.3684,
+        "max_drawdown": 42.5549,
+        "score": -999.0
+      },
+      "component_health": {
+        "edge_health": 20.2885,
+        "frequency_health": 80.7401,
+        "risk_health": 0.0,
+        "exit_fit_health": 0.0,
+        "context_health": 50.0,
+        "filter_value_health": 100.0,
+        "cost_resilience_health": 15.0
+      },
+      "weakest_components": [
+        {
+          "component": "risk_health",
+          "health": 0.0
+        },
+        {
+          "component": "exit_fit_health",
+          "health": 0.0
+        },
+        {
+          "component": "cost_resilience_health",
+          "health": 15.0
+        }
+      ],
+      "failure_score": 61.9959,
+      "failure_tags": [
+        "NO_EDGE",
+        "OVERTRADING",
+        "RISK_DAMAGE",
+        "EXIT_MISMATCH",
+        "CONTEXT_FILTERABLE",
+        "FILTERS_HELP",
+        "COST_FRAGILE"
+      ],
+      "recommendation": "REDUCE_FREQUENCY_AND_REFINE_FILTERS",
+      "action_priority": "P1_FIX_BEFORE_RETEST",
+      "root_cause_summary": "Primary failure is excessive frequency plus drawdown pressure; weakest areas: risk, exit_fit, cost_resilience. Action: REDUCE_FREQUENCY_AND_REFINE_FILTERS.",
+      "next_experiments": [
+        "Raise trigger selectivity and re-run S0->S5 ablation.",
+        "Split long and short sides; disable the worse side before adding new indicators.",
+        "Re-run with stress execution costs; discard if PF remains below 1.0.",
+        "Test no-trade veto for high ATR rank and recent loss-streak zones."
+      ],
+      "top_context_filter_candidates": [
+        {
+          "filter": "delta_ratio_bucket != balanced",
+          "drop_context": {
+            "delta_ratio_bucket": "balanced"
+          },
+          "dropped_trades": 449,
+          "dropped_trade_ratio": 0.5496,
+          "drop_quality": {
+            "trades": 449,
+            "win_rate": 44.3207,
+            "pnl": -2382.6519,
+            "profit_factor": 0.6839,
+            "avg_mae_atr": 1.8676,
+            "avg_mfe_atr": 2.1148
+          },
+          "keep_quality": {
+            "trades": 368,
+            "win_rate": 51.087,
+            "pnl": -645.4551,
+            "profit_factor": 0.8861,
+            "avg_mae_atr": 1.7338,
+            "avg_mfe_atr": 2.265
+          },
+          "baseline_quality": {
+            "trades": 817,
+            "win_rate": 47.3684,
+            "pnl": -3028.107,
+            "profit_factor": 0.7707,
+            "avg_mae_atr": 1.8074,
+            "avg_mfe_atr": 2.1825
+          },
+          "pf_gain": 0.1154,
+          "candidate_score": 35.3665
+        },
+        {
+          "filter": "taker_buy_ratio_bucket != balanced",
+          "drop_context": {
+            "taker_buy_ratio_bucket": "balanced"
+          },
+          "dropped_trades": 449,
+          "dropped_trade_ratio": 0.5496,
+          "drop_quality": {
+            "trades": 449,
+            "win_rate": 44.3207,
+            "pnl": -2382.6519,
+            "profit_factor": 0.6839,
+            "avg_mae_atr": 1.8676,
+            "avg_mfe_atr": 2.1148
+          },
+          "keep_quality": {
+            "trades": 368,
+            "win_rate": 51.087,
+            "pnl": -645.4551,
+            "profit_factor": 0.8861,
+            "avg_mae_atr": 1.7338,
+            "avg_mfe_atr": 2.265
+          },
+          "baseline_quality": {
+            "trades": 817,
+            "win_rate": 47.3684,
+            "pnl": -3028.107,
+            "profit_factor": 0.7707,
+            "avg_mae_atr": 1.8074,
+            "avg_mfe_atr": 2.1825
+          },
+          "pf_gain": 0.1154,
+          "candidate_score": 35.3665
+        },
+        {
+          "filter": "atr_regime_bucket != low",
+          "drop_context": {
+            "atr_regime_bucket": "low"
+          },
+          "dropped_trades": 410,
+          "dropped_trade_ratio": 0.5018,
+          "drop_quality": {
+            "trades": 410,
+            "win_rate": 48.0488,
+            "pnl": -1937.7198,
+            "profit_factor": 0.7264,
+            "avg_mae_atr": 1.9216,
+            "avg_mfe_atr": 2.2648
+          },
+          "keep_quality": {
+            "trades": 407,
+            "win_rate": 46.683,
+            "pnl": -1090.3872,
+            "profit_factor": 0.822,
+            "avg_mae_atr": 1.6923,
+            "avg_mfe_atr": 2.0996
+          },
+          "baseline_quality": {
+            "trades": 817,
+            "win_rate": 47.3684,
+            "pnl": -3028.107,
+            "profit_factor": 0.7707,
+            "avg_mae_atr": 1.8074,
+            "avg_mfe_atr": 2.1825
+          },
+          "pf_gain": 0.0513,
+          "candidate_score": 24.5072
+        },
+        {
+          "filter": "volume_ratio_bucket != active",
+          "drop_context": {
+            "volume_ratio_bucket": "active"
+          },
+          "dropped_trades": 250,
+          "dropped_trade_ratio": 0.306,
+          "drop_quality": {
+            "trades": 250,
+            "win_rate": 44.8,
+            "pnl": -1655.7445,
+            "profit_factor": 0.6105,
+            "avg_mae_atr": 1.9519,
+            "avg_mfe_atr": 2.0392
+          },
+          "keep_quality": {
+            "trades": 567,
+            "win_rate": 48.5009,
+            "pnl": -1372.3625,
+            "profit_factor": 0.8468,
+            "avg_mae_atr": 1.7436,
+            "avg_mfe_atr": 2.2457
+          },
+          "baseline_quality": {
+            "trades": 817,
+            "win_rate": 47.3684,
+            "pnl": -3028.107,
+            "profit_factor": 0.7707,
+            "avg_mae_atr": 1.8074,
+            "avg_mfe_atr": 2.1825
+          },
+          "pf_gain": 0.0761,
+          "candidate_score": 24.1674
+        },
+        {
+          "filter": "rvol_bucket != active",
+          "drop_context": {
+            "rvol_bucket": "active"
+          },
+          "dropped_trades": 250,
+          "dropped_trade_ratio": 0.306,
+          "drop_quality": {
+            "trades": 250,
+            "win_rate": 44.8,
+            "pnl": -1655.7445,
+            "profit_factor": 0.6105,
+            "avg_mae_atr": 1.9519,
+            "avg_mfe_atr": 2.0392
+          },
+          "keep_quality": {
+            "trades": 567,
+            "win_rate": 48.5009,
+            "pnl": -1372.3625,
+            "profit_factor": 0.8468,
+            "avg_mae_atr": 1.7436,
+            "avg_mfe_atr": 2.2457
+          },
+          "baseline_quality": {
+            "trades": 817,
+            "win_rate": 47.3684,
+            "pnl": -3028.107,
+            "profit_factor": 0.7707,
+            "avg_mae_atr": 1.8074,
+            "avg_mfe_atr": 2.1825
+          },
+          "pf_gain": 0.0761,
+          "candidate_score": 24.1674
+        }
+      ],
+      "layer_effects": [
+        {
+          "stage": "S1",
+          "signals_removed": 2610,
+          "profit_factor_delta": 0.0472,
+          "pnl_delta": 28.4303,
+          "win_rate_delta": 1.4276,
+          "improved_profit_factor": true,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S2",
+          "signals_removed": 1072,
+          "profit_factor_delta": -0.0279,
+          "pnl_delta": 2.8199,
+          "win_rate_delta": 1.0435,
+          "improved_profit_factor": false,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S3",
+          "signals_removed": 511,
+          "profit_factor_delta": -0.0058,
+          "pnl_delta": 2.9285,
+          "win_rate_delta": -0.2823,
+          "improved_profit_factor": false,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S4",
+          "signals_removed": 1383,
+          "profit_factor_delta": -0.0166,
+          "pnl_delta": 13.1593,
+          "win_rate_delta": -0.7724,
+          "improved_profit_factor": false,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S5",
+          "signals_removed": 447,
+          "profit_factor_delta": -0.0217,
+          "pnl_delta": 5.7953,
+          "win_rate_delta": -1.4472,
+          "improved_profit_factor": false,
+          "improved_pnl": true
+        }
+      ]
+    },
+    {
+      "name": "fvg_retest_reaction",
+      "decision": "REJECT",
+      "best_exit_profile": "mean_revert_snap",
+      "summary": {
+        "trades": 97,
+        "signals": 98,
+        "pnl_pct": -14.834,
+        "profit_factor": 0.5715,
+        "win_rate": 39.1753,
+        "max_drawdown": 14.834,
+        "score": -0.0753
+      },
+      "component_health": {
+        "edge_health": 19.7157,
+        "frequency_health": 100.0,
+        "risk_health": 0.0,
+        "exit_fit_health": 0.0,
+        "context_health": 50.0,
+        "filter_value_health": 100.0,
+        "cost_resilience_health": 15.0
+      },
+      "weakest_components": [
+        {
+          "component": "risk_health",
+          "health": 0.0
+        },
+        {
+          "component": "exit_fit_health",
+          "health": 0.0
+        },
+        {
+          "component": "cost_resilience_health",
+          "health": 15.0
+        }
+      ],
+      "failure_score": 59.3263,
+      "failure_tags": [
+        "NO_EDGE",
+        "CONTEXT_FILTERABLE",
+        "FILTERS_HELP",
+        "COST_FRAGILE"
+      ],
+      "recommendation": "REFINE_CONTEXT_FILTERS",
+      "action_priority": "P2_RESEARCH_REFINEMENT",
+      "root_cause_summary": "Primary failure is weak edge after execution costs; weakest areas: risk, exit_fit, cost_resilience. Action: REFINE_CONTEXT_FILTERS.",
+      "next_experiments": [
+        "Test top context veto: vwap_z_bucket != near.",
+        "Run market-type and volatility-bucket isolation for this trigger.",
+        "Re-run with stress execution costs; discard if PF remains below 1.0."
+      ],
+      "top_context_filter_candidates": [
+        {
+          "filter": "vwap_z_bucket != near",
+          "drop_context": {
+            "vwap_z_bucket": "near"
+          },
+          "dropped_trades": 39,
+          "dropped_trade_ratio": 0.4021,
+          "drop_quality": {
+            "trades": 39,
+            "win_rate": 33.3333,
+            "pnl": -821.1747,
+            "profit_factor": 0.3827,
+            "avg_mae_atr": 1.9968,
+            "avg_mfe_atr": 1.1441
+          },
+          "keep_quality": {
+            "trades": 58,
+            "win_rate": 43.1034,
+            "pnl": -407.2442,
+            "profit_factor": 0.7349,
+            "avg_mae_atr": 1.5971,
+            "avg_mfe_atr": 1.5752
+          },
+          "baseline_quality": {
+            "trades": 97,
+            "win_rate": 39.1753,
+            "pnl": -1228.4189,
+            "profit_factor": 0.5715,
+            "avg_mae_atr": 1.7578,
+            "avg_mfe_atr": 1.4019
+          },
+          "pf_gain": 0.1634,
+          "candidate_score": 24.5517
+        },
+        {
+          "filter": "volume_ratio_bucket != normal",
+          "drop_context": {
+            "volume_ratio_bucket": "normal"
+          },
+          "dropped_trades": 30,
+          "dropped_trade_ratio": 0.3093,
+          "drop_quality": {
+            "trades": 30,
+            "win_rate": 30.0,
+            "pnl": -734.9655,
+            "profit_factor": 0.343,
+            "avg_mae_atr": 2.0645,
+            "avg_mfe_atr": 1.1376
+          },
+          "keep_quality": {
+            "trades": 67,
+            "win_rate": 43.2836,
+            "pnl": -493.4534,
+            "profit_factor": 0.7177,
+            "avg_mae_atr": 1.6205,
+            "avg_mfe_atr": 1.5202
+          },
+          "baseline_quality": {
+            "trades": 97,
+            "win_rate": 39.1753,
+            "pnl": -1228.4189,
+            "profit_factor": 0.5715,
+            "avg_mae_atr": 1.7578,
+            "avg_mfe_atr": 1.4019
+          },
+          "pf_gain": 0.1462,
+          "candidate_score": 21.9697
+        },
+        {
+          "filter": "rvol_bucket != normal",
+          "drop_context": {
+            "rvol_bucket": "normal"
+          },
+          "dropped_trades": 30,
+          "dropped_trade_ratio": 0.3093,
+          "drop_quality": {
+            "trades": 30,
+            "win_rate": 30.0,
+            "pnl": -734.9655,
+            "profit_factor": 0.343,
+            "avg_mae_atr": 2.0645,
+            "avg_mfe_atr": 1.1376
+          },
+          "keep_quality": {
+            "trades": 67,
+            "win_rate": 43.2836,
+            "pnl": -493.4534,
+            "profit_factor": 0.7177,
+            "avg_mae_atr": 1.6205,
+            "avg_mfe_atr": 1.5202
+          },
+          "baseline_quality": {
+            "trades": 97,
+            "win_rate": 39.1753,
+            "pnl": -1228.4189,
+            "profit_factor": 0.5715,
+            "avg_mae_atr": 1.7578,
+            "avg_mfe_atr": 1.4019
+          },
+          "pf_gain": 0.1462,
+          "candidate_score": 21.9697
+        },
+        {
+          "filter": "vwap_z_bucket != far_above",
+          "drop_context": {
+            "vwap_z_bucket": "far_above"
+          },
+          "dropped_trades": 12,
+          "dropped_trade_ratio": 0.1237,
+          "drop_quality": {
+            "trades": 12,
+            "win_rate": 8.3333,
+            "pnl": -458.2542,
+            "profit_factor": 0.0967,
+            "avg_mae_atr": 1.9911,
+            "avg_mfe_atr": 1.0214
+          },
+          "keep_quality": {
+            "trades": 85,
+            "win_rate": 43.5294,
+            "pnl": -770.1647,
+            "profit_factor": 0.6736,
+            "avg_mae_atr": 1.7248,
+            "avg_mfe_atr": 1.4556
+          },
+          "baseline_quality": {
+            "trades": 97,
+            "win_rate": 39.1753,
+            "pnl": -1228.4189,
+            "profit_factor": 0.5715,
+            "avg_mae_atr": 1.7578,
+            "avg_mfe_atr": 1.4019
+          },
+          "pf_gain": 0.1021,
+          "candidate_score": 14.7925
+        },
+        {
+          "filter": "entry_day_name != Tuesday",
+          "drop_context": {
+            "entry_day_name": "Tuesday"
+          },
+          "dropped_trades": 11,
+          "dropped_trade_ratio": 0.1134,
+          "drop_quality": {
+            "trades": 11,
+            "win_rate": 18.1818,
+            "pnl": -390.5976,
+            "profit_factor": 0.2069,
+            "avg_mae_atr": 2.2595,
+            "avg_mfe_atr": 1.0305
+          },
+          "keep_quality": {
+            "trades": 86,
+            "win_rate": 41.8605,
+            "pnl": -837.8213,
+            "profit_factor": 0.6471,
+            "avg_mae_atr": 1.6936,
+            "avg_mfe_atr": 1.4494
+          },
+          "baseline_quality": {
+            "trades": 97,
+            "win_rate": 39.1753,
+            "pnl": -1228.4189,
+            "profit_factor": 0.5715,
+            "avg_mae_atr": 1.7578,
+            "avg_mfe_atr": 1.4019
+          },
+          "pf_gain": 0.0756,
+          "candidate_score": 11.466
+        }
+      ],
+      "layer_effects": [
+        {
+          "stage": "S1",
+          "signals_removed": 296,
+          "profit_factor_delta": 0.0454,
+          "pnl_delta": 22.8153,
+          "win_rate_delta": 1.0053,
+          "improved_profit_factor": true,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S2",
+          "signals_removed": 497,
+          "profit_factor_delta": 0.0399,
+          "pnl_delta": 19.8416,
+          "win_rate_delta": 0.5275,
+          "improved_profit_factor": true,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S3",
+          "signals_removed": 160,
+          "profit_factor_delta": 0.0054,
+          "pnl_delta": 2.9037,
+          "win_rate_delta": -0.2074,
+          "improved_profit_factor": true,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S4",
+          "signals_removed": 983,
+          "profit_factor_delta": 0.0186,
+          "pnl_delta": 26.1588,
+          "win_rate_delta": 0.1504,
+          "improved_profit_factor": true,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S5",
+          "signals_removed": 19,
+          "profit_factor_delta": -0.0131,
+          "pnl_delta": 0.1853,
+          "win_rate_delta": -0.0288,
+          "improved_profit_factor": false,
+          "improved_pnl": true
+        }
+      ]
+    },
+    {
+      "name": "liquidity_sweep_reversal",
+      "decision": "REJECT",
+      "best_exit_profile": "trend_runner",
+      "summary": {
+        "trades": 251,
+        "signals": 268,
+        "pnl_pct": -20.6809,
+        "profit_factor": 0.641,
+        "win_rate": 38.247,
+        "max_drawdown": 21.2693,
+        "score": -0.0655
+      },
+      "component_health": {
+        "edge_health": 14.4866,
+        "frequency_health": 100.0,
+        "risk_health": 67.802,
+        "exit_fit_health": 0.0,
+        "context_health": 50.0,
+        "filter_value_health": 95.0,
+        "cost_resilience_health": 15.0
+      },
+      "weakest_components": [
+        {
+          "component": "exit_fit_health",
+          "health": 0.0
+        },
+        {
+          "component": "edge_health",
+          "health": 14.4866
+        },
+        {
+          "component": "cost_resilience_health",
+          "health": 15.0
+        }
+      ],
+      "failure_score": 51.1016,
+      "failure_tags": [
+        "NO_EDGE",
+        "EXIT_MISMATCH",
+        "CONTEXT_FILTERABLE",
+        "FILTERS_HELP",
+        "COST_FRAGILE"
+      ],
+      "recommendation": "REFINE_CONTEXT_FILTERS",
+      "action_priority": "P2_RESEARCH_REFINEMENT",
+      "root_cause_summary": "Primary failure is context/exit mismatch rather than a clean trigger pass; weakest areas: exit_fit, edge, cost_resilience. Action: REFINE_CONTEXT_FILTERS.",
+      "next_experiments": [
+        "Test top context veto: delta_ratio_bucket != balanced.",
+        "Run market-type and volatility-bucket isolation for this trigger.",
+        "Re-run with stress execution costs; discard if PF remains below 1.0."
+      ],
+      "top_context_filter_candidates": [
+        {
+          "filter": "delta_ratio_bucket != balanced",
+          "drop_context": {
+            "delta_ratio_bucket": "balanced"
+          },
+          "dropped_trades": 135,
+          "dropped_trade_ratio": 0.5378,
+          "drop_quality": {
+            "trades": 135,
+            "win_rate": 34.8148,
+            "pnl": -1458.9121,
+            "profit_factor": 0.4715,
+            "avg_mae_atr": 2.0572,
+            "avg_mfe_atr": 1.8398
+          },
+          "keep_quality": {
+            "trades": 116,
+            "win_rate": 42.2414,
+            "pnl": -166.743,
+            "profit_factor": 0.9057,
+            "avg_mae_atr": 1.7469,
+            "avg_mfe_atr": 2.1831
+          },
+          "baseline_quality": {
+            "trades": 251,
+            "win_rate": 38.247,
+            "pnl": -1625.6551,
+            "profit_factor": 0.641,
+            "avg_mae_atr": 1.9138,
+            "avg_mfe_atr": 1.9984
+          },
+          "pf_gain": 0.2647,
+          "candidate_score": 41.0591
+        },
+        {
+          "filter": "taker_buy_ratio_bucket != balanced",
+          "drop_context": {
+            "taker_buy_ratio_bucket": "balanced"
+          },
+          "dropped_trades": 135,
+          "dropped_trade_ratio": 0.5378,
+          "drop_quality": {
+            "trades": 135,
+            "win_rate": 34.8148,
+            "pnl": -1458.9121,
+            "profit_factor": 0.4715,
+            "avg_mae_atr": 2.0572,
+            "avg_mfe_atr": 1.8398
+          },
+          "keep_quality": {
+            "trades": 116,
+            "win_rate": 42.2414,
+            "pnl": -166.743,
+            "profit_factor": 0.9057,
+            "avg_mae_atr": 1.7469,
+            "avg_mfe_atr": 2.1831
+          },
+          "baseline_quality": {
+            "trades": 251,
+            "win_rate": 38.247,
+            "pnl": -1625.6551,
+            "profit_factor": 0.641,
+            "avg_mae_atr": 1.9138,
+            "avg_mfe_atr": 1.9984
+          },
+          "pf_gain": 0.2647,
+          "candidate_score": 41.0591
+        },
+        {
+          "filter": "trend_context != against_trend",
+          "drop_context": {
+            "trend_context": "against_trend"
+          },
+          "dropped_trades": 61,
+          "dropped_trade_ratio": 0.243,
+          "drop_quality": {
+            "trades": 61,
+            "win_rate": 27.8689,
+            "pnl": -1030.2306,
+            "profit_factor": 0.2952,
+            "avg_mae_atr": 2.2595,
+            "avg_mfe_atr": 1.7747
+          },
+          "keep_quality": {
+            "trades": 190,
+            "win_rate": 41.5789,
+            "pnl": -595.4245,
+            "profit_factor": 0.8058,
+            "avg_mae_atr": 1.8028,
+            "avg_mfe_atr": 2.0703
+          },
+          "baseline_quality": {
+            "trades": 251,
+            "win_rate": 38.247,
+            "pnl": -1625.6551,
+            "profit_factor": 0.641,
+            "avg_mae_atr": 1.9138,
+            "avg_mfe_atr": 1.9984
+          },
+          "pf_gain": 0.1648,
+          "candidate_score": 26.7823
+        },
+        {
+          "filter": "volume_ratio_bucket != active",
+          "drop_context": {
+            "volume_ratio_bucket": "active"
+          },
+          "dropped_trades": 66,
+          "dropped_trade_ratio": 0.2629,
+          "drop_quality": {
+            "trades": 66,
+            "win_rate": 34.8485,
+            "pnl": -820.159,
+            "profit_factor": 0.4293,
+            "avg_mae_atr": 2.1671,
+            "avg_mfe_atr": 1.9037
+          },
+          "keep_quality": {
+            "trades": 185,
+            "win_rate": 39.4595,
+            "pnl": -805.4961,
+            "profit_factor": 0.7394,
+            "avg_mae_atr": 1.8235,
+            "avg_mfe_atr": 2.0322
+          },
+          "baseline_quality": {
+            "trades": 251,
+            "win_rate": 38.247,
+            "pnl": -1625.6551,
+            "profit_factor": 0.641,
+            "avg_mae_atr": 1.9138,
+            "avg_mfe_atr": 1.9984
+          },
+          "pf_gain": 0.0984,
+          "candidate_score": 18.0416
+        },
+        {
+          "filter": "rvol_bucket != active",
+          "drop_context": {
+            "rvol_bucket": "active"
+          },
+          "dropped_trades": 66,
+          "dropped_trade_ratio": 0.2629,
+          "drop_quality": {
+            "trades": 66,
+            "win_rate": 34.8485,
+            "pnl": -820.159,
+            "profit_factor": 0.4293,
+            "avg_mae_atr": 2.1671,
+            "avg_mfe_atr": 1.9037
+          },
+          "keep_quality": {
+            "trades": 185,
+            "win_rate": 39.4595,
+            "pnl": -805.4961,
+            "profit_factor": 0.7394,
+            "avg_mae_atr": 1.8235,
+            "avg_mfe_atr": 2.0322
+          },
+          "baseline_quality": {
+            "trades": 251,
+            "win_rate": 38.247,
+            "pnl": -1625.6551,
+            "profit_factor": 0.641,
+            "avg_mae_atr": 1.9138,
+            "avg_mfe_atr": 1.9984
+          },
+          "pf_gain": 0.0984,
+          "candidate_score": 18.0416
+        }
+      ],
+      "layer_effects": [
+        {
+          "stage": "S1",
+          "signals_removed": 266,
+          "profit_factor_delta": -0.007,
+          "pnl_delta": 0.0,
+          "win_rate_delta": -0.2829,
+          "improved_profit_factor": false,
+          "improved_pnl": false
+        },
+        {
+          "stage": "S2",
+          "signals_removed": 2402,
+          "profit_factor_delta": 0.0416,
+          "pnl_delta": 33.8209,
+          "win_rate_delta": -3.1585,
+          "improved_profit_factor": true,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S3",
+          "signals_removed": 94,
+          "profit_factor_delta": 0.0236,
+          "pnl_delta": 9.239,
+          "win_rate_delta": 0.1086,
+          "improved_profit_factor": true,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S4",
+          "signals_removed": 1058,
+          "profit_factor_delta": -0.1368,
+          "pnl_delta": 18.3856,
+          "win_rate_delta": -5.8084,
+          "improved_profit_factor": false,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S5",
+          "signals_removed": 130,
+          "profit_factor_delta": 0.0842,
+          "pnl_delta": 18.2038,
+          "win_rate_delta": 1.6003,
+          "improved_profit_factor": true,
+          "improved_pnl": true
+        }
+      ]
+    },
+    {
+      "name": "hull_cross_timing",
+      "decision": "REJECT",
+      "best_exit_profile": "trend_runner",
+      "summary": {
+        "trades": 370,
+        "signals": 402,
+        "pnl_pct": -20.2416,
+        "profit_factor": 0.7499,
+        "win_rate": 46.4865,
+        "max_drawdown": 21.8606,
+        "score": -0.0663
+      },
+      "component_health": {
+        "edge_health": 25.482,
+        "frequency_health": 100.0,
+        "risk_health": 0.0,
+        "exit_fit_health": 0.0,
+        "context_health": 50.0,
+        "filter_value_health": 100.0,
+        "cost_resilience_health": 15.0
+      },
+      "weakest_components": [
+        {
+          "component": "risk_health",
+          "health": 0.0
+        },
+        {
+          "component": "exit_fit_health",
+          "health": 0.0
+        },
+        {
+          "component": "cost_resilience_health",
+          "health": 15.0
+        }
+      ],
+      "failure_score": 58.5026,
+      "failure_tags": [
+        "NO_EDGE",
+        "EXIT_MISMATCH",
+        "CONTEXT_FILTERABLE",
+        "FILTERS_HELP",
+        "COST_FRAGILE"
+      ],
+      "recommendation": "REFINE_CONTEXT_FILTERS",
+      "action_priority": "P2_RESEARCH_REFINEMENT",
+      "root_cause_summary": "Primary failure is context/exit mismatch rather than a clean trigger pass; weakest areas: risk, exit_fit, cost_resilience. Action: REFINE_CONTEXT_FILTERS.",
+      "next_experiments": [
+        "Test top context veto: delta_ratio_bucket != balanced.",
+        "Run market-type and volatility-bucket isolation for this trigger.",
+        "Re-run with stress execution costs; discard if PF remains below 1.0."
+      ],
+      "top_context_filter_candidates": [
+        {
+          "filter": "delta_ratio_bucket != balanced",
+          "drop_context": {
+            "delta_ratio_bucket": "balanced"
+          },
+          "dropped_trades": 203,
+          "dropped_trade_ratio": 0.5486,
+          "drop_quality": {
+            "trades": 203,
+            "win_rate": 41.3793,
+            "pnl": -1408.4602,
+            "profit_factor": 0.5741,
+            "avg_mae_atr": 1.8857,
+            "avg_mfe_atr": 2.0225
+          },
+          "keep_quality": {
+            "trades": 167,
+            "win_rate": 52.6946,
+            "pnl": -35.7426,
+            "profit_factor": 0.9855,
+            "avg_mae_atr": 1.5723,
+            "avg_mfe_atr": 2.3352
+          },
+          "baseline_quality": {
+            "trades": 370,
+            "win_rate": 46.4865,
+            "pnl": -1444.2028,
+            "profit_factor": 0.7499,
+            "avg_mae_atr": 1.7442,
+            "avg_mfe_atr": 2.1636
+          },
+          "pf_gain": 0.2356,
+          "candidate_score": 37.6446
+        },
+        {
+          "filter": "taker_buy_ratio_bucket != balanced",
+          "drop_context": {
+            "taker_buy_ratio_bucket": "balanced"
+          },
+          "dropped_trades": 203,
+          "dropped_trade_ratio": 0.5486,
+          "drop_quality": {
+            "trades": 203,
+            "win_rate": 41.3793,
+            "pnl": -1408.4602,
+            "profit_factor": 0.5741,
+            "avg_mae_atr": 1.8857,
+            "avg_mfe_atr": 2.0225
+          },
+          "keep_quality": {
+            "trades": 167,
+            "win_rate": 52.6946,
+            "pnl": -35.7426,
+            "profit_factor": 0.9855,
+            "avg_mae_atr": 1.5723,
+            "avg_mfe_atr": 2.3352
+          },
+          "baseline_quality": {
+            "trades": 370,
+            "win_rate": 46.4865,
+            "pnl": -1444.2028,
+            "profit_factor": 0.7499,
+            "avg_mae_atr": 1.7442,
+            "avg_mfe_atr": 2.1636
+          },
+          "pf_gain": 0.2356,
+          "candidate_score": 37.6446
+        },
+        {
+          "filter": "volume_ratio_bucket != normal",
+          "drop_context": {
+            "volume_ratio_bucket": "normal"
+          },
+          "dropped_trades": 104,
+          "dropped_trade_ratio": 0.2811,
+          "drop_quality": {
+            "trades": 104,
+            "win_rate": 38.4615,
+            "pnl": -911.8843,
+            "profit_factor": 0.5065,
+            "avg_mae_atr": 2.0106,
+            "avg_mfe_atr": 1.9201
+          },
+          "keep_quality": {
+            "trades": 266,
+            "win_rate": 49.6241,
+            "pnl": -532.3185,
+            "profit_factor": 0.8644,
+            "avg_mae_atr": 1.6401,
+            "avg_mfe_atr": 2.2588
+          },
+          "baseline_quality": {
+            "trades": 370,
+            "win_rate": 46.4865,
+            "pnl": -1444.2028,
+            "profit_factor": 0.7499,
+            "avg_mae_atr": 1.7442,
+            "avg_mfe_atr": 2.1636
+          },
+          "pf_gain": 0.1145,
+          "candidate_score": 20.5688
+        },
+        {
+          "filter": "rvol_bucket != normal",
+          "drop_context": {
+            "rvol_bucket": "normal"
+          },
+          "dropped_trades": 104,
+          "dropped_trade_ratio": 0.2811,
+          "drop_quality": {
+            "trades": 104,
+            "win_rate": 38.4615,
+            "pnl": -911.8843,
+            "profit_factor": 0.5065,
+            "avg_mae_atr": 2.0106,
+            "avg_mfe_atr": 1.9201
+          },
+          "keep_quality": {
+            "trades": 266,
+            "win_rate": 49.6241,
+            "pnl": -532.3185,
+            "profit_factor": 0.8644,
+            "avg_mae_atr": 1.6401,
+            "avg_mfe_atr": 2.2588
+          },
+          "baseline_quality": {
+            "trades": 370,
+            "win_rate": 46.4865,
+            "pnl": -1444.2028,
+            "profit_factor": 0.7499,
+            "avg_mae_atr": 1.7442,
+            "avg_mfe_atr": 2.1636
+          },
+          "pf_gain": 0.1145,
+          "candidate_score": 20.5688
+        },
+        {
+          "filter": "atr_pct_bucket != normal",
+          "drop_context": {
+            "atr_pct_bucket": "normal"
+          },
+          "dropped_trades": 137,
+          "dropped_trade_ratio": 0.3703,
+          "drop_quality": {
+            "trades": 137,
+            "win_rate": 45.2555,
+            "pnl": -861.3673,
+            "profit_factor": 0.6254,
+            "avg_mae_atr": 1.8489,
+            "avg_mfe_atr": 1.8667
+          },
+          "keep_quality": {
+            "trades": 233,
+            "win_rate": 47.2103,
+            "pnl": -582.8355,
+            "profit_factor": 0.8322,
+            "avg_mae_atr": 1.6827,
+            "avg_mfe_atr": 2.3382
+          },
+          "baseline_quality": {
+            "trades": 370,
+            "win_rate": 46.4865,
+            "pnl": -1444.2028,
+            "profit_factor": 0.7499,
+            "avg_mae_atr": 1.7442,
+            "avg_mfe_atr": 2.1636
+          },
+          "pf_gain": 0.0823,
+          "candidate_score": 16.8437
+        }
+      ],
+      "layer_effects": [
+        {
+          "stage": "S1",
+          "signals_removed": 4793,
+          "profit_factor_delta": 0.0548,
+          "pnl_delta": 0.0,
+          "win_rate_delta": 2.233,
+          "improved_profit_factor": true,
+          "improved_pnl": false
+        },
+        {
+          "stage": "S2",
+          "signals_removed": 3285,
+          "profit_factor_delta": 0.1047,
+          "pnl_delta": 26.5753,
+          "win_rate_delta": 2.6252,
+          "improved_profit_factor": true,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S3",
+          "signals_removed": 452,
+          "profit_factor_delta": 0.0328,
+          "pnl_delta": 17.5622,
+          "win_rate_delta": 0.9165,
+          "improved_profit_factor": true,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S4",
+          "signals_removed": 2196,
+          "profit_factor_delta": -0.0503,
+          "pnl_delta": 29.7583,
+          "win_rate_delta": -1.7121,
+          "improved_profit_factor": false,
+          "improved_pnl": true
+        },
+        {
+          "stage": "S5",
+          "signals_removed": 143,
+          "profit_factor_delta": 0.0041,
+          "pnl_delta": 7.2018,
+          "win_rate_delta": -0.2477,
+          "improved_profit_factor": true,
+          "improved_pnl": true
+        }
+      ]
+    }
+  ],
+  "ranking_by_failure_score": [
+    "trend_pullback_reaction",
+    "breakout_structure_retest",
+    "fvg_retest_reaction",
+    "hull_cross_timing",
+    "vwap_reclaim_reject",
+    "liquidity_sweep_reversal"
+  ],
+  "failure_tag_counts": {
+    "CONTEXT_FILTERABLE": 6,
+    "COST_FRAGILE": 6,
+    "EXIT_MISMATCH": 5,
+    "FILTERS_HELP": 6,
+    "NO_EDGE": 6,
+    "OVERTRADING": 2,
+    "RISK_DAMAGE": 2
+  },
+  "recommendation_counts": {
+    "REDUCE_FREQUENCY_AND_REFINE_FILTERS": 2,
+    "REFINE_CONTEXT_FILTERS": 4
+  },
+  "action_priority_counts": {
+    "P1_FIX_BEFORE_RETEST": 2,
+    "P2_RESEARCH_REFINEMENT": 4
+  },
+  "playbook": [
+    {
+      "name": "trend_pullback_reaction",
+      "failure_score": 62.6697,
+      "tags": [
+        "NO_EDGE",
+        "OVERTRADING",
+        "RISK_DAMAGE",
+        "EXIT_MISMATCH",
+        "CONTEXT_FILTERABLE",
+        "FILTERS_HELP",
+        "COST_FRAGILE"
+      ],
+      "recommendation": "REDUCE_FREQUENCY_AND_REFINE_FILTERS",
+      "action_priority": "P1_FIX_BEFORE_RETEST",
+      "root_cause_summary": "Primary failure is excessive frequency plus drawdown pressure; weakest areas: risk, exit_fit, cost_resilience. Action: REDUCE_FREQUENCY_AND_REFINE_FILTERS.",
+      "next_experiments": [
+        "Raise trigger selectivity and re-run S0->S5 ablation.",
+        "Split long and short sides; disable the worse side before adding new indicators.",
+        "Re-run with stress execution costs; discard if PF remains below 1.0.",
+        "Test no-trade veto for high ATR rank and recent loss-streak zones."
+      ],
+      "range_opportunities": [
+        {
+          "type": "FILTER_RESEARCH",
+          "rule": "SHORT side + close_location_pct in [0.0, 0.1922]",
+          "feature": "close_location_pct",
+          "side": "SHORT",
+          "profit_factor": 1.9582,
+          "pnl": 1117.1124,
+          "trades": 56
+        },
+        {
+          "type": "FILTER_RESEARCH",
+          "rule": "SHORT side + flow_strength in [0.1553, 0.2574]",
+          "feature": "flow_strength",
+          "side": "SHORT",
+          "profit_factor": 1.7455,
+          "pnl": 873.8313,
+          "trades": 55
+        },
+        {
+          "type": "FILTER_RESEARCH",
+          "rule": "SHORT side + atr_pct_rank_200 in [0.31, 0.465]",
+          "feature": "atr_pct_rank_200",
+          "side": "SHORT",
+          "profit_factor": 1.6098,
+          "pnl": 786.4782,
+          "trades": 56
+        },
+        {
+          "type": "VETO_RESEARCH",
+          "rule": "LONG side + range_expansion_ratio in [0.6987, 0.8521]",
+          "feature": "range_expansion_ratio",
+          "side": "LONG",
+          "profit_factor": 0.3455,
+          "pnl": -1231.2423,
+          "trades": 50
+        },
+        {
+          "type": "VETO_RESEARCH",
+          "rule": "LONG side + corr_btc_96 in [0.8458, 0.9467]",
+          "feature": "corr_btc_96",
+          "side": "LONG",
+          "profit_factor": 0.3726,
+          "pnl": -978.9406,
+          "trades": 44
+        },
+        {
+          "type": "VETO_RESEARCH",
+          "rule": "LONG side + delta_ratio in [-0.5156, -0.1244]",
+          "feature": "delta_ratio",
+          "side": "LONG",
+          "profit_factor": 0.401,
+          "pnl": -1162.9808,
+          "trades": 51
+        }
+      ]
+    },
+    {
+      "name": "breakout_structure_retest",
+      "failure_score": 61.9959,
+      "tags": [
+        "NO_EDGE",
+        "OVERTRADING",
+        "RISK_DAMAGE",
+        "EXIT_MISMATCH",
+        "CONTEXT_FILTERABLE",
+        "FILTERS_HELP",
+        "COST_FRAGILE"
+      ],
+      "recommendation": "REDUCE_FREQUENCY_AND_REFINE_FILTERS",
+      "action_priority": "P1_FIX_BEFORE_RETEST",
+      "root_cause_summary": "Primary failure is excessive frequency plus drawdown pressure; weakest areas: risk, exit_fit, cost_resilience. Action: REDUCE_FREQUENCY_AND_REFINE_FILTERS.",
+      "next_experiments": [
+        "Raise trigger selectivity and re-run S0->S5 ablation.",
+        "Split long and short sides; disable the worse side before adding new indicators.",
+        "Re-run with stress execution costs; discard if PF remains below 1.0.",
+        "Test no-trade veto for high ATR rank and recent loss-streak zones."
+      ],
+      "range_opportunities": [
+        {
+          "type": "FILTER_RESEARCH",
+          "rule": "SHORT side + close_location_pct in [0.0, 0.2454]",
+          "feature": "close_location_pct",
+          "side": "SHORT",
+          "profit_factor": 3.982,
+          "pnl": 1053.9391,
+          "trades": 79
+        },
+        {
+          "type": "FILTER_RESEARCH",
+          "rule": "SHORT side + delta_ratio in [-0.3054, -0.1382]",
+          "feature": "delta_ratio",
+          "side": "SHORT",
+          "profit_factor": 3.2907,
+          "pnl": 966.7769,
+          "trades": 79
+        },
+        {
+          "type": "FILTER_RESEARCH",
+          "rule": "SHORT side + taker_buy_ratio in [0.3473, 0.4309]",
+          "feature": "taker_buy_ratio",
+          "side": "SHORT",
+          "profit_factor": 3.2907,
+          "pnl": 966.7769,
+          "trades": 79
+        },
+        {
+          "type": "VETO_RESEARCH",
+          "rule": "SHORT side + close_location_pct in [0.8667, 1.0]",
+          "feature": "close_location_pct",
+          "side": "SHORT",
+          "profit_factor": 0.1493,
+          "pnl": -2078.5095,
+          "trades": 79
+        },
+        {
+          "type": "VETO_RESEARCH",
+          "rule": "LONG side + delta_ratio in [-0.1357, -0.0732]",
+          "feature": "delta_ratio",
+          "side": "LONG",
+          "profit_factor": 0.2635,
+          "pnl": -1084.6083,
+          "trades": 57
+        },
+        {
+          "type": "VETO_RESEARCH",
+          "rule": "LONG side + taker_buy_ratio in [0.4321, 0.4634]",
+          "feature": "taker_buy_ratio",
+          "side": "LONG",
+          "profit_factor": 0.2635,
+          "pnl": -1084.6083,
+          "trades": 57
+        }
+      ]
+    },
+    {
+      "name": "fvg_retest_reaction",
+      "failure_score": 59.3263,
+      "tags": [
+        "NO_EDGE",
+        "CONTEXT_FILTERABLE",
+        "FILTERS_HELP",
+        "COST_FRAGILE"
+      ],
+      "recommendation": "REFINE_CONTEXT_FILTERS",
+      "action_priority": "P2_RESEARCH_REFINEMENT",
+      "root_cause_summary": "Primary failure is weak edge after execution costs; weakest areas: risk, exit_fit, cost_resilience. Action: REFINE_CONTEXT_FILTERS.",
+      "next_experiments": [
+        "Test top context veto: vwap_z_bucket != near.",
+        "Run market-type and volatility-bucket isolation for this trigger.",
+        "Re-run with stress execution costs; discard if PF remains below 1.0."
+      ],
+      "range_opportunities": [
+        {
+          "type": "VETO_RESEARCH",
+          "rule": "LONG side + buy_absorption_score in [0.0, 0.0022]",
+          "feature": "buy_absorption_score",
+          "side": "LONG",
+          "profit_factor": 0.326,
+          "pnl": -614.751,
+          "trades": 26
+        },
+        {
+          "type": "VETO_RESEARCH",
+          "rule": "LONG side + sell_absorption_score in [0.0, 0.0007]",
+          "feature": "sell_absorption_score",
+          "side": "LONG",
+          "profit_factor": 0.4552,
+          "pnl": -422.7894,
+          "trades": 26
+        },
+        {
+          "type": "VETO_RESEARCH",
+          "rule": "sell_absorption_score in [0.0, 0.0102]",
+          "feature": "sell_absorption_score",
+          "side": null,
+          "profit_factor": 0.4877,
+          "pnl": -773.5754,
+          "trades": 49
+        }
+      ]
+    },
+    {
+      "name": "hull_cross_timing",
+      "failure_score": 58.5026,
+      "tags": [
+        "NO_EDGE",
+        "EXIT_MISMATCH",
+        "CONTEXT_FILTERABLE",
+        "FILTERS_HELP",
+        "COST_FRAGILE"
+      ],
+      "recommendation": "REFINE_CONTEXT_FILTERS",
+      "action_priority": "P2_RESEARCH_REFINEMENT",
+      "root_cause_summary": "Primary failure is context/exit mismatch rather than a clean trigger pass; weakest areas: risk, exit_fit, cost_resilience. Action: REFINE_CONTEXT_FILTERS.",
+      "next_experiments": [
+        "Test top context veto: delta_ratio_bucket != balanced.",
+        "Run market-type and volatility-bucket isolation for this trigger.",
+        "Re-run with stress execution costs; discard if PF remains below 1.0."
+      ],
+      "range_opportunities": [
+        {
+          "type": "FILTER_RESEARCH",
+          "rule": "SHORT side + rvol_20 in [2.3763, 7.3026]",
+          "feature": "rvol_20",
+          "side": "SHORT",
+          "profit_factor": 8.2996,
+          "pnl": 679.5767,
+          "trades": 33
+        },
+        {
+          "type": "FILTER_RESEARCH",
+          "rule": "SHORT side + participation_score in [2.2324, 3.0]",
+          "feature": "participation_score",
+          "side": "SHORT",
+          "profit_factor": 7.825,
+          "pnl": 672.5568,
+          "trades": 33
+        },
+        {
+          "type": "FILTER_RESEARCH",
+          "rule": "SHORT side + delta_ratio in [-0.3353, -0.1444]",
+          "feature": "delta_ratio",
+          "side": "SHORT",
+          "profit_factor": 7.1093,
+          "pnl": 582.9622,
+          "trades": 33
+        },
+        {
+          "type": "VETO_RESEARCH",
+          "rule": "LONG side + delta_ratio in [-0.1294, -0.0739]",
+          "feature": "delta_ratio",
+          "side": "LONG",
+          "profit_factor": 0.1169,
+          "pnl": -684.6356,
+          "trades": 29
+        },
+        {
+          "type": "VETO_RESEARCH",
+          "rule": "LONG side + taker_buy_ratio in [0.4353, 0.4631]",
+          "feature": "taker_buy_ratio",
+          "side": "LONG",
+          "profit_factor": 0.1169,
+          "pnl": -684.6356,
+          "trades": 29
+        },
+        {
+          "type": "VETO_RESEARCH",
+          "rule": "LONG side + close_location_pct in [0.0, 0.1301]",
+          "feature": "close_location_pct",
+          "side": "LONG",
+          "profit_factor": 0.1262,
+          "pnl": -903.473,
+          "trades": 29
+        }
+      ]
+    },
+    {
+      "name": "vwap_reclaim_reject",
+      "failure_score": 53.0835,
+      "tags": [
+        "NO_EDGE",
+        "EXIT_MISMATCH",
+        "CONTEXT_FILTERABLE",
+        "FILTERS_HELP",
+        "COST_FRAGILE"
+      ],
+      "recommendation": "REFINE_CONTEXT_FILTERS",
+      "action_priority": "P2_RESEARCH_REFINEMENT",
+      "root_cause_summary": "Primary failure is context/exit mismatch rather than a clean trigger pass; weakest areas: exit_fit, cost_resilience, edge. Action: REFINE_CONTEXT_FILTERS.",
+      "next_experiments": [
+        "Test top context veto: overextension_bucket != normal.",
+        "Run market-type and volatility-bucket isolation for this trigger.",
+        "Re-run with stress execution costs; discard if PF remains below 1.0."
+      ],
+      "range_opportunities": [
+        {
+          "type": "FILTER_RESEARCH",
+          "rule": "LONG side + vwap_z_96 in [0.5443, 2.6779]",
+          "feature": "vwap_z_96",
+          "side": "LONG",
+          "profit_factor": 2.8228,
+          "pnl": 776.551,
+          "trades": 31
+        },
+        {
+          "type": "FILTER_RESEARCH",
+          "rule": "SHORT side + vwap_z_96 in [-3.2068, -0.6402]",
+          "feature": "vwap_z_96",
+          "side": "SHORT",
+          "profit_factor": 2.7594,
+          "pnl": 1106.2283,
+          "trades": 40
+        },
+        {
+          "type": "FILTER_RESEARCH",
+          "rule": "SHORT side + overextension_up_pct_50 in [1.0762, 1.8224]",
+          "feature": "overextension_up_pct_50",
+          "side": "SHORT",
+          "profit_factor": 2.3119,
+          "pnl": 922.6452,
+          "trades": 39
+        },
+        {
+          "type": "VETO_RESEARCH",
+          "rule": "LONG side + overextension_down_pct_50 in [2.5235, 6.4537]",
+          "feature": "overextension_down_pct_50",
+          "side": "LONG",
+          "profit_factor": 0.2854,
+          "pnl": -749.2145,
+          "trades": 31
+        },
+        {
+          "type": "VETO_RESEARCH",
+          "rule": "LONG side + sol_vs_btc_rs_96 in [-0.0432, -0.0147]",
+          "feature": "sol_vs_btc_rs_96",
+          "side": "LONG",
+          "profit_factor": 0.309,
+          "pnl": -675.529,
+          "trades": 25
+        },
+        {
+          "type": "VETO_RESEARCH",
+          "rule": "LONG side + vwap_z_96 in [-0.8612, -0.0777]",
+          "feature": "vwap_z_96",
+          "side": "LONG",
+          "profit_factor": 0.3105,
+          "pnl": -857.8322,
+          "trades": 31
+        }
+      ]
+    },
+    {
+      "name": "liquidity_sweep_reversal",
+      "failure_score": 51.1016,
+      "tags": [
+        "NO_EDGE",
+        "EXIT_MISMATCH",
+        "CONTEXT_FILTERABLE",
+        "FILTERS_HELP",
+        "COST_FRAGILE"
+      ],
+      "recommendation": "REFINE_CONTEXT_FILTERS",
+      "action_priority": "P2_RESEARCH_REFINEMENT",
+      "root_cause_summary": "Primary failure is context/exit mismatch rather than a clean trigger pass; weakest areas: exit_fit, edge, cost_resilience. Action: REFINE_CONTEXT_FILTERS.",
+      "next_experiments": [
+        "Test top context veto: delta_ratio_bucket != balanced.",
+        "Run market-type and volatility-bucket isolation for this trigger.",
+        "Re-run with stress execution costs; discard if PF remains below 1.0."
+      ],
+      "range_opportunities": [
+        {
+          "type": "FILTER_RESEARCH",
+          "rule": "LONG side + delta_ratio in [0.1168, 0.3546]",
+          "feature": "delta_ratio",
+          "side": "LONG",
+          "profit_factor": 8.5962,
+          "pnl": 491.7734,
+          "trades": 25
+        },
+        {
+          "type": "FILTER_RESEARCH",
+          "rule": "LONG side + taker_buy_ratio in [0.5584, 0.6773]",
+          "feature": "taker_buy_ratio",
+          "side": "LONG",
+          "profit_factor": 8.5962,
+          "pnl": 491.7734,
+          "trades": 25
+        },
+        {
+          "type": "FILTER_RESEARCH",
+          "rule": "LONG side + close_location_pct in [0.8471, 1.0]",
+          "feature": "close_location_pct",
+          "side": "LONG",
+          "profit_factor": 2.1375,
+          "pnl": 242.8241,
+          "trades": 25
+        },
+        {
+          "type": "VETO_RESEARCH",
+          "rule": "LONG side + sol_vs_btc_rs_96 in [-0.0355, -0.0119]",
+          "feature": "sol_vs_btc_rs_96",
+          "side": "LONG",
+          "profit_factor": 0.0835,
+          "pnl": -574.1873,
+          "trades": 20
+        },
+        {
+          "type": "VETO_RESEARCH",
+          "rule": "LONG side + flow_strength in [0.0273, 0.0608]",
+          "feature": "flow_strength",
+          "side": "LONG",
+          "profit_factor": 0.0995,
+          "pnl": -501.1224,
+          "trades": 24
+        },
+        {
+          "type": "VETO_RESEARCH",
+          "rule": "LONG side + btc_vol_rank in [0.885, 1.0]",
+          "feature": "btc_vol_rank",
+          "side": "LONG",
+          "profit_factor": 0.1426,
+          "pnl": -539.5029,
+          "trades": 20
+        }
+      ]
+    }
+  ]
+}

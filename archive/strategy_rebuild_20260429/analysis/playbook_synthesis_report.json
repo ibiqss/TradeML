@@ -1,0 +1,547 @@
+{
+  "schema_version": "playbook_synthesis_lab_v1",
+  "report": "SOL_PLAYBOOK_SYNTHESIS_LAB_V1",
+  "generated_at_utc": "20260428T072143Z_SOL_15m_playbook_synthesis_lab",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "research_only": true,
+  "live_promotion": false,
+  "strategy_candidate_generation": false,
+  "source_reports": {
+    "task": "SOL_TASK_INDICATOR_LAB_V1",
+    "range": "SOL_FEATURE_RANGE_DISCOVERY_V1",
+    "failure": "SOL_FAILURE_SCORECARD_V1",
+    "flow_confirmation": "SOL_FLOW_CONFIRMATION_LAB_V1"
+  },
+  "source_paths": {
+    "task": "analysis/task_indicator_report.json",
+    "range": "analysis/feature_range_report.json",
+    "failure": "analysis/failure_scorecard_report.json",
+    "flow_confirmation": "analysis/flow_confirmation_report.json"
+  },
+  "overfit_guards": [
+    "Range discoveries may share the same trade cluster; overlap/Jaccard validation is required next.",
+    "Exact bin thresholds are frozen and must not be optimized in this sprint.",
+    "Validation rules are research hypotheses, not strategy candidates.",
+    "Range neighborhood testing is deferred to the validation sprint."
+  ],
+  "playbooks": [
+    {
+      "name": "short_continuation_breakdown",
+      "status": "VALIDATION_READY",
+      "validation_priority": "P1_VALIDATE_FIRST",
+      "direction": "SHORT",
+      "market_hypothesis": "SOL 15m may show short continuation after structure breaks or failed pullbacks when the candle closes weak and sell flow confirms.",
+      "source_triggers": [
+        "breakout_structure_retest",
+        "trend_pullback_reaction"
+      ],
+      "regime_filters": [
+        "trend_down",
+        "volatile_expansion",
+        "range allowed only if flow confirms"
+      ],
+      "setup_conditions": [
+        "structure break or failed pullback",
+        "weak close location",
+        "short side only"
+      ],
+      "range_filters": [
+        {
+          "rule": "SHORT side + close_location_pct in [0.0, 0.2454]",
+          "feature": "close_location_pct",
+          "side": "SHORT",
+          "range": "(-0.001, 0.247]",
+          "profit_factor": 3.982,
+          "pnl": 1053.9391,
+          "trades": 79,
+          "source": "feature_range_lab"
+        },
+        {
+          "rule": "SHORT side + delta_ratio in [-0.3054, -0.1382]",
+          "feature": "delta_ratio",
+          "side": "SHORT",
+          "range": "(-0.306, -0.137]",
+          "profit_factor": 3.2907,
+          "pnl": 966.7769,
+          "trades": 79,
+          "source": "feature_range_lab"
+        },
+        {
+          "rule": "SHORT side + close_location_pct in [0.0, 0.1922]",
+          "feature": "close_location_pct",
+          "side": "SHORT",
+          "range": "(-0.001, 0.193]",
+          "profit_factor": 1.9582,
+          "pnl": 1117.1124,
+          "trades": 56,
+          "source": "feature_range_lab"
+        },
+        {
+          "rule": "SHORT side + flow_strength in [0.1553, 0.2574]",
+          "feature": "flow_strength",
+          "side": "SHORT",
+          "range": "(0.155, 0.258]",
+          "profit_factor": 1.7455,
+          "pnl": 873.8313,
+          "trades": 55,
+          "source": "feature_range_lab"
+        },
+        {
+          "rule": "SHORT side + atr_pct_rank_200 in [0.31, 0.465]",
+          "feature": "atr_pct_rank_200",
+          "side": "SHORT",
+          "range": "(0.308, 0.465]",
+          "profit_factor": 1.6098,
+          "pnl": 786.4782,
+          "trades": 56,
+          "source": "feature_range_lab"
+        }
+      ],
+      "flow_confirmations": [
+        "negative delta alignment",
+        "sufficient participation",
+        "bullish CVD divergence veto",
+        "sell exhaustion or absorption anomaly veto"
+      ],
+      "vetoes": [
+        {
+          "rule": "SHORT side + close_location_pct in [0.8667, 1.0]",
+          "feature": "close_location_pct",
+          "side": "SHORT",
+          "range": "(0.867, 1.0]",
+          "profit_factor": 0.1493,
+          "pnl": -2078.5095,
+          "trades": 79,
+          "source": "feature_range_lab"
+        },
+        {
+          "rule": "LONG side + range_expansion_ratio in [0.6987, 0.8521]",
+          "feature": "range_expansion_ratio",
+          "side": "LONG",
+          "range": "(0.698, 0.853]",
+          "profit_factor": 0.3455,
+          "pnl": -1231.2423,
+          "trades": 50,
+          "source": "feature_range_lab"
+        },
+        {
+          "rule": "LONG side + corr_btc_96 in [0.8458, 0.9467]",
+          "feature": "corr_btc_96",
+          "side": "LONG",
+          "range": "(0.846, 0.947]",
+          "profit_factor": 0.3726,
+          "pnl": -978.9406,
+          "trades": 44,
+          "source": "feature_range_lab"
+        },
+        {
+          "rule": "LONG side + delta_ratio in [-0.5156, -0.1244]",
+          "feature": "delta_ratio",
+          "side": "LONG",
+          "range": "(-0.517, -0.124]",
+          "profit_factor": 0.401,
+          "pnl": -1162.9808,
+          "trades": 51,
+          "source": "feature_range_lab"
+        }
+      ],
+      "external_sentinel": [
+        "veto if BTC strongly up and SOL/BTC correlation is high",
+        "no-trade if BTC volatility is extreme"
+      ],
+      "exit_candidates": [
+        "trend_runner",
+        "fast_escape"
+      ],
+      "evidence_summary": {
+        "range_count": 5,
+        "best_profit_factor": 3.982,
+        "total_positive_pnl": 4798.1379,
+        "total_trades": 325
+      },
+      "risk_flags": [
+        "CONTEXT_FILTERABLE",
+        "COST_FRAGILE",
+        "EXIT_MISMATCH",
+        "FILTERS_HELP",
+        "NO_EDGE",
+        "OVERTRADING",
+        "P1_FIX_BEFORE_RETEST",
+        "RISK_DAMAGE"
+      ],
+      "scores": {
+        "evidence_score": 91.676,
+        "confluence_score": 100.0,
+        "risk_score": 63.0,
+        "synthesis_score": 88.8542
+      },
+      "validation_rules": [
+        {
+          "rule": "breakout_structure_retest SHORT AND close_location_pct <= 0.2454",
+          "frozen": true
+        },
+        {
+          "rule": "breakout_structure_retest SHORT AND delta_ratio between -0.3054 and -0.1382",
+          "frozen": true
+        },
+        {
+          "rule": "breakout_structure_retest SHORT AND close_location_pct <= 0.2454 AND delta_ratio between -0.3054 and -0.1382",
+          "frozen": true
+        },
+        {
+          "rule": "trend_pullback_reaction SHORT AND close_location_pct <= 0.1922",
+          "frozen": true
+        }
+      ],
+      "research_only": true,
+      "live_promotion": false,
+      "strategy_candidate_generation": false
+    },
+    {
+      "name": "vwap_reclaim_momentum",
+      "status": "WATCHLIST_ONLY",
+      "validation_priority": "P2_WATCHLIST",
+      "direction": "LONG",
+      "market_hypothesis": "VWAP reclaim may work only when price is above value by a controlled amount and flow confirms, but the broad trigger remains weak.",
+      "source_triggers": [
+        "vwap_reclaim_reject"
+      ],
+      "regime_filters": [
+        "trend_up",
+        "range with positive flow",
+        "avoid chaos_no_trade"
+      ],
+      "setup_conditions": [
+        "VWAP reclaim",
+        "controlled positive VWAP z-score"
+      ],
+      "range_filters": [
+        {
+          "rule": "LONG side + vwap_z_96 in [0.5443, 2.6779]",
+          "feature": "vwap_z_96",
+          "side": "LONG",
+          "range": "(0.528, 2.678]",
+          "profit_factor": 2.8228,
+          "pnl": 776.551,
+          "trades": 31,
+          "source": "feature_range_lab"
+        }
+      ],
+      "flow_confirmations": [
+        "positive delta alignment",
+        "participation not dry",
+        "bearish CVD divergence veto"
+      ],
+      "vetoes": [
+        {
+          "rule": "LONG side + overextension_down_pct_50 in [2.5235, 6.4537]",
+          "feature": "overextension_down_pct_50",
+          "side": "LONG",
+          "range": "(2.523, 6.454]",
+          "profit_factor": 0.2854,
+          "pnl": -749.2145,
+          "trades": 31,
+          "source": "feature_range_lab"
+        },
+        {
+          "rule": "LONG side + sol_vs_btc_rs_96 in [-0.0432, -0.0147]",
+          "feature": "sol_vs_btc_rs_96",
+          "side": "LONG",
+          "range": "(-0.0442, -0.0146]",
+          "profit_factor": 0.309,
+          "pnl": -675.529,
+          "trades": 25,
+          "source": "feature_range_lab"
+        },
+        {
+          "rule": "LONG side + vwap_z_96 in [-0.8612, -0.0777]",
+          "feature": "vwap_z_96",
+          "side": "LONG",
+          "range": "(-0.862, -0.0772]",
+          "profit_factor": 0.3105,
+          "pnl": -857.8322,
+          "trades": 31,
+          "source": "feature_range_lab"
+        }
+      ],
+      "external_sentinel": [
+        "veto if BTC and ETH both down while correlation is high"
+      ],
+      "exit_candidates": [
+        "baseline",
+        "fast_escape"
+      ],
+      "evidence_summary": {
+        "range_count": 1,
+        "best_profit_factor": 2.8228,
+        "total_positive_pnl": 776.551,
+        "total_trades": 31
+      },
+      "risk_flags": [
+        "CONTEXT_FILTERABLE",
+        "COST_FRAGILE",
+        "EXIT_MISMATCH",
+        "FILTERS_HELP",
+        "NO_EDGE",
+        "P2_RESEARCH_REFINEMENT"
+      ],
+      "scores": {
+        "evidence_score": 53.2904,
+        "confluence_score": 35.0,
+        "risk_score": 90.0,
+        "synthesis_score": 54.2307
+      },
+      "validation_rules": [
+        {
+          "rule": "vwap_reclaim_reject LONG AND vwap_z_96 between 0.5443 and 2.6779",
+          "frozen": true
+        }
+      ],
+      "research_only": true,
+      "live_promotion": false,
+      "strategy_candidate_generation": false
+    },
+    {
+      "name": "liquidity_sweep_reversal_contextual",
+      "status": "WATCHLIST_ONLY",
+      "validation_priority": "P2_WATCHLIST",
+      "direction": "LONG_PRIMARY_RESEARCH",
+      "market_hypothesis": "Liquidity sweep reversal may need positive flow recovery and SOL relative strength; weak SOL/BTC context should veto longs.",
+      "source_triggers": [
+        "liquidity_sweep_reversal"
+      ],
+      "regime_filters": [
+        "range",
+        "volatile_expansion only with absorption recovery"
+      ],
+      "setup_conditions": [
+        "liquidity sweep",
+        "close recovery after sweep"
+      ],
+      "range_filters": [
+        {
+          "rule": "LONG side + delta_ratio in [0.1168, 0.3546]",
+          "feature": "delta_ratio",
+          "side": "LONG",
+          "range": "(0.117, 0.355]",
+          "profit_factor": 8.5962,
+          "pnl": 491.7734,
+          "trades": 25,
+          "source": "feature_range_lab"
+        },
+        {
+          "rule": "LONG side + taker_buy_ratio in [0.5584, 0.6773]",
+          "feature": "taker_buy_ratio",
+          "side": "LONG",
+          "range": "(0.558, 0.677]",
+          "profit_factor": 8.5962,
+          "pnl": 491.7734,
+          "trades": 25,
+          "source": "feature_range_lab"
+        },
+        {
+          "rule": "LONG side + close_location_pct in [0.8471, 1.0]",
+          "feature": "close_location_pct",
+          "side": "LONG",
+          "range": "(0.847, 1.0]",
+          "profit_factor": 2.1375,
+          "pnl": 242.8241,
+          "trades": 25,
+          "source": "feature_range_lab"
+        }
+      ],
+      "flow_confirmations": [
+        "absorption plus close recovery",
+        "positive delta recovery",
+        "participation not dry"
+      ],
+      "vetoes": [
+        {
+          "rule": "LONG side + sol_vs_btc_rs_96 in [-0.0355, -0.0119]",
+          "feature": "sol_vs_btc_rs_96",
+          "side": "LONG",
+          "range": "(-0.0365, -0.0119]",
+          "profit_factor": 0.0835,
+          "pnl": -574.1873,
+          "trades": 20,
+          "source": "feature_range_lab"
+        },
+        {
+          "rule": "LONG side + flow_strength in [0.0273, 0.0608]",
+          "feature": "flow_strength",
+          "side": "LONG",
+          "range": "(0.0272, 0.0611]",
+          "profit_factor": 0.0995,
+          "pnl": -501.1224,
+          "trades": 24,
+          "source": "feature_range_lab"
+        },
+        {
+          "rule": "LONG side + btc_vol_rank in [0.885, 1.0]",
+          "feature": "btc_vol_rank",
+          "side": "LONG",
+          "range": "(0.884, 1.0]",
+          "profit_factor": 0.1426,
+          "pnl": -539.5029,
+          "trades": 20,
+          "source": "feature_range_lab"
+        }
+      ],
+      "external_sentinel": [
+        "veto long reversal when SOL/BTC relative strength is weak",
+        "veto high BTC volatility"
+      ],
+      "exit_candidates": [
+        "mean_revert_snap",
+        "fast_escape"
+      ],
+      "evidence_summary": {
+        "range_count": 3,
+        "best_profit_factor": 8.5962,
+        "total_positive_pnl": 1226.3709,
+        "total_trades": 75
+      },
+      "risk_flags": [
+        "CONTEXT_FILTERABLE",
+        "COST_FRAGILE",
+        "EXIT_MISMATCH",
+        "FILTERS_HELP",
+        "NO_EDGE",
+        "P2_RESEARCH_REFINEMENT"
+      ],
+      "scores": {
+        "evidence_score": 100.0,
+        "confluence_score": 55.0,
+        "risk_score": 90.0,
+        "synthesis_score": 82.25
+      },
+      "validation_rules": [
+        {
+          "rule": "liquidity_sweep_reversal LONG AND delta_ratio between 0.1168 and 0.3546",
+          "frozen": true
+        },
+        {
+          "rule": "veto LONG when sol_vs_btc_rs_96 between -0.0355 and -0.0119",
+          "frozen": true
+        }
+      ],
+      "research_only": true,
+      "live_promotion": false,
+      "strategy_candidate_generation": false
+    },
+    {
+      "name": "fvg_retest_reaction",
+      "status": "REJECTED_SEED",
+      "validation_priority": "P3_REJECT",
+      "direction": "BOTH_REJECTED_RESEARCH",
+      "market_hypothesis": "FVG retest did not produce a promising range in V1 and should not consume validation budget without new context.",
+      "source_triggers": [
+        "fvg_retest_reaction"
+      ],
+      "regime_filters": [
+        "not assigned"
+      ],
+      "setup_conditions": [
+        "FVG retest plus reaction; insufficient V1 evidence"
+      ],
+      "range_filters": [],
+      "flow_confirmations": [
+        "requires new evidence before validation"
+      ],
+      "vetoes": [
+        {
+          "rule": "LONG side + buy_absorption_score in [0.0, 0.0022]",
+          "feature": "buy_absorption_score",
+          "side": "LONG",
+          "range": "(-0.001, 0.00583]",
+          "profit_factor": 0.326,
+          "pnl": -614.751,
+          "trades": 26,
+          "source": "feature_range_lab"
+        },
+        {
+          "rule": "LONG side + sell_absorption_score in [0.0, 0.0007]",
+          "feature": "sell_absorption_score",
+          "side": "LONG",
+          "range": "(-0.001, 0.0047]",
+          "profit_factor": 0.4552,
+          "pnl": -422.7894,
+          "trades": 26,
+          "source": "feature_range_lab"
+        },
+        {
+          "rule": "sell_absorption_score in [0.0, 0.0102]",
+          "feature": "sell_absorption_score",
+          "side": null,
+          "range": "(-0.001, 0.0102]",
+          "profit_factor": 0.4877,
+          "pnl": -773.5754,
+          "trades": 49,
+          "source": "feature_range_lab"
+        },
+        {
+          "rule": "buy_absorption_score in [0.0, 0.0202]",
+          "feature": "buy_absorption_score",
+          "side": null,
+          "range": "(-0.001, 0.0202]",
+          "profit_factor": 0.4945,
+          "pnl": -792.0837,
+          "trades": 49,
+          "source": "feature_range_lab"
+        },
+        {
+          "rule": "SHORT side + sell_absorption_score in [0.0, 0.0139]",
+          "feature": "sell_absorption_score",
+          "side": "SHORT",
+          "range": "(-0.001, 0.0139]",
+          "profit_factor": 0.6269,
+          "pnl": -256.9622,
+          "trades": 23,
+          "source": "feature_range_lab"
+        }
+      ],
+      "external_sentinel": [
+        "not assigned"
+      ],
+      "exit_candidates": [
+        "mean_revert_snap"
+      ],
+      "evidence_summary": {
+        "range_count": 0,
+        "best_profit_factor": 0.0,
+        "total_positive_pnl": 0.0,
+        "total_trades": 0
+      },
+      "risk_flags": [
+        "CONTEXT_FILTERABLE",
+        "COST_FRAGILE",
+        "FILTERS_HELP",
+        "NO_EDGE",
+        "NO_PROMISING_RANGE",
+        "P2_RESEARCH_REFINEMENT"
+      ],
+      "scores": {
+        "evidence_score": 0.0,
+        "confluence_score": 25.0,
+        "risk_score": 90.0,
+        "synthesis_score": 26.75
+      },
+      "validation_rules": [],
+      "research_only": true,
+      "live_promotion": false,
+      "strategy_candidate_generation": false
+    }
+  ],
+  "ranking": [
+    "short_continuation_breakdown",
+    "liquidity_sweep_reversal_contextual",
+    "vwap_reclaim_momentum",
+    "fvg_retest_reaction"
+  ],
+  "status_counts": {
+    "REJECTED_SEED": 1,
+    "VALIDATION_READY": 1,
+    "WATCHLIST_ONLY": 2
+  }
+}

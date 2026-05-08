@@ -1,0 +1,477 @@
+{
+  "schema_version": "range_scalping_recent_120d_v1",
+  "report": "SOL_RANGE_SCALPING_RECENT_120D_REPORT",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "research_only": true,
+  "live_promotion": false,
+  "strategy_candidate_generation": false,
+  "window": {
+    "start": "2025-12-28T14:00:00",
+    "end": "2026-04-27T14:00:00",
+    "days": 120,
+    "bars": 11521
+  },
+  "variant_results": {
+    "range_reclaim_core": {
+      "signals": 62,
+      "long_signals": 30,
+      "short_signals": 32,
+      "best_profile": "snap_16",
+      "best_result": {
+        "status": "OK",
+        "total_trades": 50,
+        "win_rate": 40.0,
+        "total_pnl": -814.37,
+        "total_pnl_pct": -8.14,
+        "profit_factor": 0.6359,
+        "max_drawdown": 9.09,
+        "sharpe_ratio": -1.4222,
+        "sortino_ratio": -0.7468,
+        "avg_holding_bars": 6.32,
+        "reason_counts": {
+          "SL": 25,
+          "TP": 19,
+          "MAX_TIME": 6
+        }
+      },
+      "side_summary": {
+        "LONG": {
+          "trades": 25,
+          "win_rate": 36.0,
+          "pnl": -326.51,
+          "profit_factor": 0.5942
+        },
+        "SHORT": {
+          "trades": 25,
+          "win_rate": 44.0,
+          "pnl": -251.81,
+          "profit_factor": 0.6787
+        }
+      },
+      "profiles": {
+        "snap_8": {
+          "status": "OK",
+          "total_trades": 52,
+          "win_rate": 34.62,
+          "total_pnl": -1176.14,
+          "total_pnl_pct": -11.76,
+          "profit_factor": 0.4867,
+          "max_drawdown": 12.42,
+          "sharpe_ratio": -1.8293,
+          "sortino_ratio": -0.8289,
+          "avg_holding_bars": 3.83,
+          "reason_counts": {
+            "SL": 25,
+            "TP": 16,
+            "MAX_TIME": 11
+          }
+        },
+        "snap_16": {
+          "status": "OK",
+          "total_trades": 50,
+          "win_rate": 40.0,
+          "total_pnl": -814.37,
+          "total_pnl_pct": -8.14,
+          "profit_factor": 0.6359,
+          "max_drawdown": 9.09,
+          "sharpe_ratio": -1.4222,
+          "sortino_ratio": -0.7468,
+          "avg_holding_bars": 6.32,
+          "reason_counts": {
+            "SL": 25,
+            "TP": 19,
+            "MAX_TIME": 6
+          }
+        },
+        "vwap_snap_proxy": {
+          "status": "OK",
+          "total_trades": 52,
+          "win_rate": 48.08,
+          "total_pnl": -874.36,
+          "total_pnl_pct": -8.74,
+          "profit_factor": 0.6194,
+          "max_drawdown": 9.64,
+          "sharpe_ratio": -1.4381,
+          "sortino_ratio": -0.6291,
+          "avg_holding_bars": 3.88,
+          "reason_counts": {
+            "TP": 24,
+            "SL": 24,
+            "MAX_TIME": 4
+          }
+        }
+      }
+    },
+    "range_vwap_snap": {
+      "signals": 33,
+      "long_signals": 16,
+      "short_signals": 17,
+      "best_profile": "vwap_snap_proxy",
+      "best_result": {
+        "status": "OK",
+        "total_trades": 27,
+        "win_rate": 40.74,
+        "total_pnl": -609.4,
+        "total_pnl_pct": -6.09,
+        "profit_factor": 0.4805,
+        "max_drawdown": 6.38,
+        "sharpe_ratio": -1.2779,
+        "sortino_ratio": -0.3709,
+        "avg_holding_bars": 4.41,
+        "reason_counts": {
+          "SL": 15,
+          "TP": 10,
+          "MAX_TIME": 2
+        }
+      },
+      "side_summary": {
+        "LONG": {
+          "trades": 13,
+          "win_rate": 30.77,
+          "pnl": -348.04,
+          "profit_factor": 0.2913
+        },
+        "SHORT": {
+          "trades": 14,
+          "win_rate": 50.0,
+          "pnl": -129.85,
+          "profit_factor": 0.6971
+        }
+      },
+      "profiles": {
+        "snap_8": {
+          "status": "OK",
+          "total_trades": 27,
+          "win_rate": 25.93,
+          "total_pnl": -824.12,
+          "total_pnl_pct": -8.24,
+          "profit_factor": 0.3105,
+          "max_drawdown": 8.24,
+          "sharpe_ratio": -1.7321,
+          "sortino_ratio": -0.5048,
+          "avg_holding_bars": 4.3,
+          "reason_counts": {
+            "SL": 15,
+            "MAX_TIME": 7,
+            "TP": 5
+          }
+        },
+        "snap_16": {
+          "status": "OK",
+          "total_trades": 26,
+          "win_rate": 26.92,
+          "total_pnl": -824.4,
+          "total_pnl_pct": -8.24,
+          "profit_factor": 0.3168,
+          "max_drawdown": 8.86,
+          "sharpe_ratio": -1.719,
+          "sortino_ratio": -0.718,
+          "avg_holding_bars": 6.92,
+          "reason_counts": {
+            "SL": 17,
+            "TP": 6,
+            "MAX_TIME": 3
+          }
+        },
+        "vwap_snap_proxy": {
+          "status": "OK",
+          "total_trades": 27,
+          "win_rate": 40.74,
+          "total_pnl": -609.4,
+          "total_pnl_pct": -6.09,
+          "profit_factor": 0.4805,
+          "max_drawdown": 6.38,
+          "sharpe_ratio": -1.2779,
+          "sortino_ratio": -0.3709,
+          "avg_holding_bars": 4.41,
+          "reason_counts": {
+            "SL": 15,
+            "TP": 10,
+            "MAX_TIME": 2
+          }
+        }
+      }
+    },
+    "range_absorption_confirmed": {
+      "signals": 9,
+      "long_signals": 4,
+      "short_signals": 5,
+      "best_profile": "vwap_snap_proxy",
+      "best_result": {
+        "status": "OK",
+        "total_trades": 9,
+        "win_rate": 66.67,
+        "total_pnl": -1.24,
+        "total_pnl_pct": -0.01,
+        "profit_factor": 1.2879,
+        "max_drawdown": 0.77,
+        "sharpe_ratio": -0.0014,
+        "sortino_ratio": -0.0017,
+        "avg_holding_bars": 4.22,
+        "reason_counts": {
+          "TP": 6,
+          "SL": 3
+        }
+      },
+      "side_summary": {
+        "LONG": {
+          "trades": 4,
+          "win_rate": 50.0,
+          "pnl": -47.86,
+          "profit_factor": 0.599
+        },
+        "SHORT": {
+          "trades": 5,
+          "win_rate": 80.0,
+          "pnl": 98.83,
+          "profit_factor": 2.7131
+        }
+      },
+      "profiles": {
+        "snap_8": {
+          "status": "OK",
+          "total_trades": 9,
+          "win_rate": 55.56,
+          "total_pnl": -34.85,
+          "total_pnl_pct": -0.35,
+          "profit_factor": 1.0888,
+          "max_drawdown": 0.68,
+          "sharpe_ratio": -0.1529,
+          "sortino_ratio": -0.0357,
+          "avg_holding_bars": 4.0,
+          "reason_counts": {
+            "TP": 4,
+            "SL": 3,
+            "MAX_TIME": 2
+          }
+        },
+        "snap_16": {
+          "status": "OK",
+          "total_trades": 9,
+          "win_rate": 33.33,
+          "total_pnl": -236.84,
+          "total_pnl_pct": -2.37,
+          "profit_factor": 0.4342,
+          "max_drawdown": 2.63,
+          "sharpe_ratio": -0.9097,
+          "sortino_ratio": -1.6347,
+          "avg_holding_bars": 5.33,
+          "reason_counts": {
+            "SL": 6,
+            "TP": 3
+          }
+        },
+        "vwap_snap_proxy": {
+          "status": "OK",
+          "total_trades": 9,
+          "win_rate": 66.67,
+          "total_pnl": -1.24,
+          "total_pnl_pct": -0.01,
+          "profit_factor": 1.2879,
+          "max_drawdown": 0.77,
+          "sharpe_ratio": -0.0014,
+          "sortino_ratio": -0.0017,
+          "avg_holding_bars": 4.22,
+          "reason_counts": {
+            "TP": 6,
+            "SL": 3
+          }
+        }
+      }
+    },
+    "range_conservative": {
+      "signals": 9,
+      "long_signals": 4,
+      "short_signals": 5,
+      "best_profile": "vwap_snap_proxy",
+      "best_result": {
+        "status": "OK",
+        "total_trades": 9,
+        "win_rate": 66.67,
+        "total_pnl": -1.24,
+        "total_pnl_pct": -0.01,
+        "profit_factor": 1.2879,
+        "max_drawdown": 0.77,
+        "sharpe_ratio": -0.0014,
+        "sortino_ratio": -0.0017,
+        "avg_holding_bars": 4.22,
+        "reason_counts": {
+          "TP": 6,
+          "SL": 3
+        }
+      },
+      "side_summary": {
+        "LONG": {
+          "trades": 4,
+          "win_rate": 50.0,
+          "pnl": -47.86,
+          "profit_factor": 0.599
+        },
+        "SHORT": {
+          "trades": 5,
+          "win_rate": 80.0,
+          "pnl": 98.83,
+          "profit_factor": 2.7131
+        }
+      },
+      "profiles": {
+        "snap_8": {
+          "status": "OK",
+          "total_trades": 9,
+          "win_rate": 55.56,
+          "total_pnl": -34.85,
+          "total_pnl_pct": -0.35,
+          "profit_factor": 1.0888,
+          "max_drawdown": 0.68,
+          "sharpe_ratio": -0.1529,
+          "sortino_ratio": -0.0357,
+          "avg_holding_bars": 4.0,
+          "reason_counts": {
+            "TP": 4,
+            "SL": 3,
+            "MAX_TIME": 2
+          }
+        },
+        "snap_16": {
+          "status": "OK",
+          "total_trades": 9,
+          "win_rate": 33.33,
+          "total_pnl": -236.84,
+          "total_pnl_pct": -2.37,
+          "profit_factor": 0.4342,
+          "max_drawdown": 2.63,
+          "sharpe_ratio": -0.9097,
+          "sortino_ratio": -1.6347,
+          "avg_holding_bars": 5.33,
+          "reason_counts": {
+            "SL": 6,
+            "TP": 3
+          }
+        },
+        "vwap_snap_proxy": {
+          "status": "OK",
+          "total_trades": 9,
+          "win_rate": 66.67,
+          "total_pnl": -1.24,
+          "total_pnl_pct": -0.01,
+          "profit_factor": 1.2879,
+          "max_drawdown": 0.77,
+          "sharpe_ratio": -0.0014,
+          "sortino_ratio": -0.0017,
+          "avg_holding_bars": 4.22,
+          "reason_counts": {
+            "TP": 6,
+            "SL": 3
+          }
+        }
+      }
+    }
+  },
+  "ranked_variants": [
+    {
+      "variant": "range_absorption_confirmed",
+      "best_profile": "vwap_snap_proxy",
+      "signals": 9,
+      "long_signals": 4,
+      "short_signals": 5,
+      "trades": 9,
+      "profit_factor": 1.2879,
+      "total_pnl_pct": -0.01,
+      "win_rate": 66.67,
+      "max_drawdown": 0.77,
+      "side_summary": {
+        "LONG": {
+          "trades": 4,
+          "win_rate": 50.0,
+          "pnl": -47.86,
+          "profit_factor": 0.599
+        },
+        "SHORT": {
+          "trades": 5,
+          "win_rate": 80.0,
+          "pnl": 98.83,
+          "profit_factor": 2.7131
+        }
+      }
+    },
+    {
+      "variant": "range_conservative",
+      "best_profile": "vwap_snap_proxy",
+      "signals": 9,
+      "long_signals": 4,
+      "short_signals": 5,
+      "trades": 9,
+      "profit_factor": 1.2879,
+      "total_pnl_pct": -0.01,
+      "win_rate": 66.67,
+      "max_drawdown": 0.77,
+      "side_summary": {
+        "LONG": {
+          "trades": 4,
+          "win_rate": 50.0,
+          "pnl": -47.86,
+          "profit_factor": 0.599
+        },
+        "SHORT": {
+          "trades": 5,
+          "win_rate": 80.0,
+          "pnl": 98.83,
+          "profit_factor": 2.7131
+        }
+      }
+    },
+    {
+      "variant": "range_reclaim_core",
+      "best_profile": "snap_16",
+      "signals": 62,
+      "long_signals": 30,
+      "short_signals": 32,
+      "trades": 50,
+      "profit_factor": 0.6359,
+      "total_pnl_pct": -8.14,
+      "win_rate": 40.0,
+      "max_drawdown": 9.09,
+      "side_summary": {
+        "LONG": {
+          "trades": 25,
+          "win_rate": 36.0,
+          "pnl": -326.51,
+          "profit_factor": 0.5942
+        },
+        "SHORT": {
+          "trades": 25,
+          "win_rate": 44.0,
+          "pnl": -251.81,
+          "profit_factor": 0.6787
+        }
+      }
+    },
+    {
+      "variant": "range_vwap_snap",
+      "best_profile": "vwap_snap_proxy",
+      "signals": 33,
+      "long_signals": 16,
+      "short_signals": 17,
+      "trades": 27,
+      "profit_factor": 0.4805,
+      "total_pnl_pct": -6.09,
+      "win_rate": 40.74,
+      "max_drawdown": 6.38,
+      "side_summary": {
+        "LONG": {
+          "trades": 13,
+          "win_rate": 30.77,
+          "pnl": -348.04,
+          "profit_factor": 0.2913
+        },
+        "SHORT": {
+          "trades": 14,
+          "win_rate": 50.0,
+          "pnl": -129.85,
+          "profit_factor": 0.6971
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "phase": 2,
+  "total_combos_ranked": 0,
+  "correlation_threshold": 0.6,
+  "combos": [],
+  "correlation_matrix": {
+    "signals": [
+      "keltner_breakout",
+      "choppiness",
+      "bollinger_reversion",
+      "squeeze_momentum"
+    ],
+    "matrix": [
+      [
+        1.0,
+        0.4,
+        0.0,
+        1.0
+      ],
+      [
+        0.4,
+        1.0,
+        0.0,
+        0.5833333333333334
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        1.0,
+        0.5833333333333334,
+        0.0,
+        1.0
+      ]
+    ]
+  }
+}

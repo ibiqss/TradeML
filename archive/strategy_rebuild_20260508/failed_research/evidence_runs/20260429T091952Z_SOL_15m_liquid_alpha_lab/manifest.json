@@ -1,0 +1,66 @@
+{
+  "schema_version": "evidence_ledger_v1",
+  "run_id": "20260429T091952Z_SOL_15m_liquid_alpha_lab",
+  "run_type": "liquid_alpha_lab",
+  "created_at_utc": "2026-04-29T09:19:53.005851+00:00",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "data": {
+    "path": "data\\historical\\SOLUSDT_15m.parquet",
+    "format": "parquet",
+    "rows": 86603,
+    "start": "2023-11-07 11:30:00",
+    "end": "2026-04-27 14:00:00",
+    "schema_version": "historical_schema_v1",
+    "sha256": "fb64ac27693e471b30540792c080d0db5e9a9ed8e947c247d4e77a8b43405688"
+  },
+  "features": {
+    "feature_layer_version": "feature_layer_v1",
+    "readiness": {
+      "rows": 86603,
+      "warmup_bars": 240,
+      "feature_columns": 50,
+      "bucket_columns": 14,
+      "missing_features": [],
+      "missing_buckets": [],
+      "fully_null_after_warmup": [],
+      "infinite_values": 0,
+      "unexpected_bucket_values": {},
+      "status": "PASS"
+    },
+    "fingerprint": "33ddd8bb82a1e336f9e0470358dbb40e4f7d4e90d34098c8d30a77f471430378"
+  },
+  "execution": {
+    "git_commit": "ba41fa1f0aeff146307ccd6b245516bae1bb3791",
+    "script": "analysis/liquid_alpha_lab.py",
+    "params": {
+      "symbol": "SOL"
+    },
+    "output_path": "analysis\\liquid_alpha_report.json"
+  },
+  "result": {
+    "report": "SOL_LIQUID_ALPHA_HIERARCHICAL_VALIDATION_V1",
+    "signals": {
+      "total": 292,
+      "long": 127,
+      "short": 165
+    },
+    "decision": "RESEARCH_MORE",
+    "holdout_90d": {
+      "sample": 37,
+      "side_counts": {
+        "LONG": 20,
+        "SHORT": 17
+      },
+      "profit_factor": 1.1525,
+      "win_rate": 45.9459,
+      "avg_win_r": 1.1463,
+      "avg_loss_r": 0.8454,
+      "expectancy_r": 0.0697,
+      "stress_expectancy_r": -0.067,
+      "avg_mfe_r": 1.6428,
+      "avg_mae_r": 1.1625,
+      "target_before_stop_rate": 27.027
+    }
+  }
+}

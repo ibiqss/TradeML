@@ -1,0 +1,104 @@
+{
+  "schema_version": "strategy_workbench_15m_v1",
+  "report": "SOL_STRATEGY_WORKBENCH_15M_V1",
+  "generated_at_utc": "20260508T123045Z_SOL_15m_strategy_workbench_15m",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "research_only": true,
+  "live_promotion": false,
+  "strategy_candidate_generation": false,
+  "optimizer_scope": false,
+  "blueprint_dir": "analysis\\strategy_factory\\blueprints",
+  "idea_policy": "ideas are not loaded as strategies; only blueprints/*.json are evaluated",
+  "standard_validation_gates": {
+    "gate_set": "standard_15m_v1",
+    "min_closed_trades": 80,
+    "min_profit_factor": 1.2,
+    "require_recent_120d_positive": true,
+    "require_holdout_positive": true,
+    "require_stress_positive": true,
+    "require_shifted_random_control_lift": true,
+    "max_drawdown_pct": 30.0
+  },
+  "blueprint_count": 3,
+  "decision_counts": {
+    "BLOCKED": 3
+  },
+  "evaluations": [
+    {
+      "id": "btc_sol_lag_reaction",
+      "name": "BTC Lead / SOL Lag Reaction",
+      "source_path": "analysis\\strategy_factory\\blueprints\\btc_sol_lag_reaction.json",
+      "timeframe": "15m",
+      "blueprint_validation": {
+        "complete": true,
+        "status": "COMPLETE",
+        "missing_fields": [],
+        "reason": "BLUEPRINT_COMPLETE"
+      },
+      "gate_result": {
+        "decision": "BLOCKED",
+        "reason": "BACKTEST_BLOCKED_NO_VALIDATION_METRICS",
+        "failed_gates": [
+          "validation_metrics"
+        ],
+        "gate_set": "standard_15m_v1"
+      },
+      "decision": "BLOCKED",
+      "reason": "BACKTEST_BLOCKED_NO_VALIDATION_METRICS",
+      "research_only": true,
+      "live_promotion": false,
+      "strategy_candidate_generation": false
+    },
+    {
+      "id": "session_range_reversion_limit",
+      "name": "Session Range Reversion Limit",
+      "source_path": "analysis\\strategy_factory\\blueprints\\session_range_reversion_limit.json",
+      "timeframe": "15m",
+      "blueprint_validation": {
+        "complete": true,
+        "status": "COMPLETE",
+        "missing_fields": [],
+        "reason": "BLUEPRINT_COMPLETE"
+      },
+      "gate_result": {
+        "decision": "BLOCKED",
+        "reason": "BACKTEST_BLOCKED_NO_VALIDATION_METRICS",
+        "failed_gates": [
+          "validation_metrics"
+        ],
+        "gate_set": "standard_15m_v1"
+      },
+      "decision": "BLOCKED",
+      "reason": "BACKTEST_BLOCKED_NO_VALIDATION_METRICS",
+      "research_only": true,
+      "live_promotion": false,
+      "strategy_candidate_generation": false
+    },
+    {
+      "id": "volatility_compression_expansion",
+      "name": "Volatility Compression Expansion",
+      "source_path": "analysis\\strategy_factory\\blueprints\\volatility_compression_expansion.json",
+      "timeframe": "15m",
+      "blueprint_validation": {
+        "complete": true,
+        "status": "COMPLETE",
+        "missing_fields": [],
+        "reason": "BLUEPRINT_COMPLETE"
+      },
+      "gate_result": {
+        "decision": "BLOCKED",
+        "reason": "BACKTEST_BLOCKED_NO_VALIDATION_METRICS",
+        "failed_gates": [
+          "validation_metrics"
+        ],
+        "gate_set": "standard_15m_v1"
+      },
+      "decision": "BLOCKED",
+      "reason": "BACKTEST_BLOCKED_NO_VALIDATION_METRICS",
+      "research_only": true,
+      "live_promotion": false,
+      "strategy_candidate_generation": false
+    }
+  ]
+}

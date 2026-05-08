@@ -25,6 +25,7 @@ if _PROJECT_ROOT not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT)
 
 from strategy.indicators import calc_atr  # noqa: E402
+from data.historical_loader import load_historical_ohlcv, resolve_historical_path  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logger = logging.getLogger(__name__)
@@ -87,6 +88,7 @@ class OptimizedBacktest:
         reject_on_min_notional=False,
         tp_fill_mode="touch",
         tp_fill_buffer_bps=0.0,
+        tp_execution_mode="market",
         # --- Entry quality filters ---
         filter_volume_confirm=False,
         filter_volume_min_ratio=0.8,
@@ -129,11 +131,12 @@ class OptimizedBacktest:
         self.tp_atr_mult = tp_atr_mult
         self.risk_per_trade = risk_per_trade
         self.fee_rate = fee_rate
+        # Binance Futures VIP0: maker=0.02%, taker=0.05%
         self.maker_fee_rate = (
-            float(maker_fee_rate) if maker_fee_rate is not None else float(fee_rate) / 2
+            float(maker_fee_rate) if maker_fee_rate is not None else 0.0002
         )
         self.taker_fee_rate = (
-            float(taker_fee_rate) if taker_fee_rate is not None else float(fee_rate) / 2
+            float(taker_fee_rate) if taker_fee_rate is not None else float(fee_rate)
         )
         self.slippage = slippage
         self.leverage = leverage
@@ -179,6 +182,9 @@ class OptimizedBacktest:
         if self.tp_fill_mode not in {"touch", "through"}:
             self.tp_fill_mode = "touch"
         self.tp_fill_buffer_bps = max(0.0, float(tp_fill_buffer_bps))
+        self.tp_execution_mode = str(tp_execution_mode).lower()
+        if self.tp_execution_mode not in {"market", "limit"}:
+            self.tp_execution_mode = "market"
         self.pending_entry = None
 
         # Entry quality filters
@@ -490,6 +496,24 @@ class OptimizedBacktest:
         pnl = self._directional_pnl(pos, exit_price)
         self._close_position(exit_price, pnl, reason, ts)
 
+    def _close_take_profit(self, pos, ts):
+        """Close TP using the configured TP execution model.
+
+        Live uses TAKE_PROFIT_MARKET, so the default is market/taker with
+        adverse slippage. Legacy limit/maker behavior is available only when
+        tp_execution_mode="limit" is explicitly requested.
+        """
+        if self.tp_execution_mode == "limit":
+            exit_price = pos["tp"]
+            pnl = self._directional_pnl(pos, exit_price)
+            self._close_position(exit_price, pnl, "TP", ts, is_maker_exit=True)
+            return
+
+        exit_side = "SHORT" if pos["side"] == "LONG" else "LONG"
+        exit_price = self._fill_price(pos["tp"], exit_side, pos["atr"], is_limit=False)
+        pnl = self._directional_pnl(pos, exit_price)
+        self._close_position(exit_price, pnl, "TP", ts, is_maker_exit=False)
+
     def _close_position(self, exit_price, pnl, reason, ts, is_maker_exit=False):
         """Close position and record trade.
 
@@ -531,6 +555,7 @@ class OptimizedBacktest:
                 "capital_after": self.capital,
             }
         )
+        self.equity_curve.append({"timestamp": ts, "equity": self.capital})
 
         self.position = None
 
@@ -659,7 +684,14 @@ class OptimizedBacktest:
 
     def run(self, df_15m):
         """Run backtest — signals come from _strategy_rules or _external_signals."""
+        self.capital = self.initial_capital
+        self.position = None
+        self.trades = []
+        self.equity_curve = []
         self.pending_entry = None
+        self._consecutive_losses = 0
+        self._pause_until_bar = 0
+        self._current_bar_idx = 0
 
         # ATR — use precomputed if available, else compute fresh
         if "atr" in df_15m.columns:
@@ -716,6 +748,7 @@ class OptimizedBacktest:
 
         for i in range(start_idx, n_bars):
             ts = ts_arr[i]
+            self._current_bar_idx = i
 
             bar = {
                 "open": open_arr[i],
@@ -798,7 +831,6 @@ class OptimizedBacktest:
                 continue
 
             # === LOSS STREAK PAUSE (live parity) ===
-            self._current_bar_idx = i
             if i < self._pause_until_bar:
                 continue
 
@@ -899,25 +931,25 @@ class OptimizedBacktest:
         if sl_hit and tp_hit:
             first_hit = self._resolve_dual_hit(pos, bar)
             if first_hit == "SL":
-                exit_price = pos["sl"]
+                # SL is a market order — apply slippage against us
+                sl_exit_side = "SHORT" if pos["side"] == "LONG" else "LONG"
+                exit_price = self._fill_price(pos["sl"], sl_exit_side, pos["atr"], is_limit=False)
                 pnl = self._directional_pnl(pos, exit_price)
                 self._close_position(exit_price, pnl, sl_reason, ts)
             else:
-                exit_price = pos["tp"]
-                pnl = self._directional_pnl(pos, exit_price)
-                self._close_position(exit_price, pnl, "TP", ts, is_maker_exit=True)
+                self._close_take_profit(pos, ts)
             return
 
         if sl_hit:
-            exit_price = pos["sl"]
+            # SL is a market order — apply slippage against us
+            sl_exit_side = "SHORT" if pos["side"] == "LONG" else "LONG"
+            exit_price = self._fill_price(pos["sl"], sl_exit_side, pos["atr"], is_limit=False)
             pnl = self._directional_pnl(pos, exit_price)
             self._close_position(exit_price, pnl, sl_reason, ts)
             return
 
         if tp_hit:
-            exit_price = pos["tp"]
-            pnl = self._directional_pnl(pos, exit_price)
-            self._close_position(exit_price, pnl, "TP", ts, is_maker_exit=True)
+            self._close_take_profit(pos, ts)
             return
 
         # ------------------------------------------------------------------
@@ -1015,6 +1047,7 @@ class OptimizedBacktest:
                 self.capital += partial_pnl
                 pos["size"] -= partial_size
                 pos["partial_taken"] = True
+                self.equity_curve.append({"timestamp": ts, "equity": self.capital})
 
                 self.trades.append(
                     {
@@ -1251,33 +1284,22 @@ def print_comparison_table(results):
 # =============================================================================
 # MAIN
 if __name__ == "__main__":
-    import os
     import sys
     from collections import Counter
 
     # Check for BTC argument
     symbol = "BTC" if len(sys.argv) > 1 and sys.argv[1].upper() == "BTC" else "SOL"
 
-    # Try multiple data paths
-    data_paths = [
-        f"data/historical/{symbol}USDT_15m.csv",
-        f"C:/Users/ibiş/Desktop/TradeBOTU/data/historical/{symbol}USDT_15m.csv",
-    ]
-
-    df_15m = None
-    for path in data_paths:
-        if os.path.exists(path):
-            df_15m = pd.read_csv(path)
-            df_15m["timestamp"] = pd.to_datetime(df_15m["timestamp"])
-            df_15m.set_index("timestamp", inplace=True)
-            print(f"Data loaded: {path}")
-            print(
-                f"Range: {df_15m.index[0]} -> {df_15m.index[-1]} ({len(df_15m)} bars, {(df_15m.index[-1] - df_15m.index[0]).days} days)"
-            )
-            break
-
-    if df_15m is None:
-        print(f"ERROR: {symbol}USDT_15m.csv not found!")
+    data_dir = Path("data") / "historical"
+    try:
+        data_path = resolve_historical_path(symbol, data_dir, "15m")
+        df_15m = load_historical_ohlcv(symbol, data_dir, "15m", index=True)
+        print(f"Data loaded: {data_path}")
+        print(
+            f"Range: {df_15m.index[0]} -> {df_15m.index[-1]} ({len(df_15m)} bars, {(df_15m.index[-1] - df_15m.index[0]).days} days)"
+        )
+    except FileNotFoundError:
+        print(f"ERROR: {symbol}USDT_15m parquet/csv not found!")
         sys.exit(1)
 
     # =========================================================================

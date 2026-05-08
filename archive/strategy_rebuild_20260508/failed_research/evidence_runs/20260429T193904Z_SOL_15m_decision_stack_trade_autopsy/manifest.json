@@ -1,0 +1,174 @@
+{
+  "schema_version": "evidence_ledger_v1",
+  "run_id": "20260429T193904Z_SOL_15m_decision_stack_trade_autopsy",
+  "run_type": "decision_stack_trade_autopsy",
+  "created_at_utc": "2026-04-29T19:39:04.957484+00:00",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "data": {
+    "path": "data\\historical\\SOLUSDT_15m.parquet",
+    "format": "parquet",
+    "rows": 86603,
+    "start": "2023-11-07 11:30:00",
+    "end": "2026-04-27 14:00:00",
+    "schema_version": "historical_schema_v1",
+    "sha256": "fb64ac27693e471b30540792c080d0db5e9a9ed8e947c247d4e77a8b43405688"
+  },
+  "features": {
+    "feature_layer_version": "feature_layer_v1",
+    "readiness": {
+      "rows": 86603,
+      "warmup_bars": 240,
+      "feature_columns": 50,
+      "bucket_columns": 14,
+      "missing_features": [],
+      "missing_buckets": [],
+      "fully_null_after_warmup": [],
+      "infinite_values": 0,
+      "unexpected_bucket_values": {},
+      "status": "PASS"
+    },
+    "fingerprint": "33ddd8bb82a1e336f9e0470358dbb40e4f7d4e90d34098c8d30a77f471430378"
+  },
+  "execution": {
+    "git_commit": "ba41fa1f0aeff146307ccd6b245516bae1bb3791",
+    "script": "analysis/probes/decision_stack_trade_autopsy.py",
+    "params": {
+      "family": "all",
+      "profile": "loose_trail_48",
+      "min_trades": 20
+    },
+    "output_path": "analysis\\reports\\decision_stack_trade_autopsy_all_report.json"
+  },
+  "result": {
+    "report": "SOL_DECISION_STACK_TRADE_AUTOPSY_V1",
+    "symbol": "SOL",
+    "target": {
+      "family": "all",
+      "profile": "loose_trail_48"
+    },
+    "backtest_summary": {
+      "trades": 839,
+      "wins": 333,
+      "losses": 506,
+      "win_rate": 39.69,
+      "closed_trade_pnl_after_exit_fees": -850.48,
+      "profit_factor": 0.9601,
+      "avg_win": 61.47,
+      "avg_loss": -42.14,
+      "reason_counts": {
+        "SL": 344,
+        "TP": 256,
+        "TS": 183,
+        "MAX_TIME": 42,
+        "REVERSAL": 14
+      }
+    },
+    "best_numeric_ranges": [
+      {
+        "feature": "vwap_z_96",
+        "range": "(-0.889, -0.44]",
+        "trades": 168,
+        "win_rate": 45.83,
+        "pnl": 918.29,
+        "profit_factor": 1.2321,
+        "avg_pnl": 5.47,
+        "avg_holding_bars": 16.0,
+        "reason_counts": {
+          "SL": 66,
+          "TP": 62,
+          "TS": 27,
+          "MAX_TIME": 8,
+          "REVERSAL": 5
+        }
+      },
+      {
+        "feature": "overextension_down_pct_50",
+        "range": "(1.433, 2.248]",
+        "trades": 167,
+        "win_rate": 43.71,
+        "pnl": 840.15,
+        "profit_factor": 1.2142,
+        "avg_pnl": 5.03,
+        "avg_holding_bars": 14.05,
+        "reason_counts": {
+          "SL": 61,
+          "TP": 60,
+          "TS": 40,
+          "REVERSAL": 4,
+          "MAX_TIME": 2
+        }
+      },
+      {
+        "feature": "participation_score",
+        "range": "(0.999, 1.098]",
+        "trades": 168,
+        "win_rate": 45.24,
+        "pnl": 810.9,
+        "profit_factor": 1.209,
+        "avg_pnl": 4.83,
+        "avg_holding_bars": 17.6,
+        "reason_counts": {
+          "SL": 62,
+          "TP": 57,
+          "TS": 38,
+          "MAX_TIME": 8,
+          "REVERSAL": 3
+        }
+      }
+    ],
+    "worst_numeric_ranges": [
+      {
+        "feature": "atr_pct_rank_200",
+        "range": "(0.149, 0.245]",
+        "trades": 173,
+        "win_rate": 33.53,
+        "pnl": -1498.61,
+        "profit_factor": 0.7091,
+        "avg_pnl": -8.66,
+        "avg_holding_bars": 14.75,
+        "reason_counts": {
+          "SL": 86,
+          "TP": 47,
+          "TS": 35,
+          "MAX_TIME": 3,
+          "REVERSAL": 2
+        }
+      },
+      {
+        "feature": "delta_ratio",
+        "range": "(0.0544, 0.127]",
+        "trades": 168,
+        "win_rate": 38.1,
+        "pnl": -1125.2,
+        "profit_factor": 0.7555,
+        "avg_pnl": -6.7,
+        "avg_holding_bars": 16.15,
+        "reason_counts": {
+          "SL": 75,
+          "TP": 42,
+          "TS": 39,
+          "MAX_TIME": 8,
+          "REVERSAL": 4
+        }
+      },
+      {
+        "feature": "taker_buy_ratio",
+        "range": "(0.527, 0.563]",
+        "trades": 168,
+        "win_rate": 38.1,
+        "pnl": -1125.2,
+        "profit_factor": 0.7555,
+        "avg_pnl": -6.7,
+        "avg_holding_bars": 16.15,
+        "reason_counts": {
+          "SL": 75,
+          "TP": 42,
+          "TS": 39,
+          "MAX_TIME": 8,
+          "REVERSAL": 4
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,245 @@
+{
+  "schema_version": "decision_stack_validation_lab_v1",
+  "report": "SOL_DECISION_STACK_VALIDATION_LAB_V1",
+  "generated_at_utc": "20260501T130437Z_SOL_15m_decision_stack_validation",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "research_only": true,
+  "live_promotion": false,
+  "strategy_candidate_generation": false,
+  "target": {
+    "variant": "short_downtrend",
+    "profile": "loose_trail_48"
+  },
+  "full_sample": {
+    "status": "OK",
+    "total_trades": 348,
+    "win_rate": 44.83,
+    "total_pnl": 1518.45,
+    "total_pnl_pct": 15.18,
+    "profit_factor": 1.2454,
+    "max_drawdown": 7.83,
+    "sharpe_ratio": 0.9716,
+    "sortino_ratio": 1.1651,
+    "avg_holding_bars": 15.6,
+    "reason_counts": {
+      "SL": 136,
+      "TP": 131,
+      "TS": 67,
+      "MAX_TIME": 14
+    }
+  },
+  "stress": {
+    "status": "OK",
+    "total_trades": 349,
+    "win_rate": 43.55,
+    "total_pnl": 105.02,
+    "total_pnl_pct": 1.05,
+    "profit_factor": 1.1043,
+    "max_drawdown": 15.87,
+    "sharpe_ratio": 0.0984,
+    "sortino_ratio": 0.109,
+    "avg_holding_bars": 15.55,
+    "reason_counts": {
+      "SL": 144,
+      "TP": 130,
+      "TS": 61,
+      "MAX_TIME": 14
+    }
+  },
+  "walk_forward_windows": [
+    {
+      "window": 1,
+      "start": "2023-11-07T11:30:00",
+      "end": "2024-04-05T19:30:00",
+      "bars": 14433,
+      "signals": 76,
+      "status": "OK",
+      "total_trades": 45,
+      "win_rate": 44.44,
+      "total_pnl": 185.6,
+      "total_pnl_pct": 1.86,
+      "profit_factor": 1.2168,
+      "max_drawdown": 2.5,
+      "sharpe_ratio": 0.7328,
+      "sortino_ratio": 0.8318,
+      "avg_holding_bars": 16.8,
+      "reason_counts": {
+        "SL": 18,
+        "TP": 16,
+        "TS": 9,
+        "MAX_TIME": 2
+      }
+    },
+    {
+      "window": 2,
+      "start": "2024-04-05T19:45:00",
+      "end": "2024-09-03T04:00:00",
+      "bars": 14434,
+      "signals": 115,
+      "status": "OK",
+      "total_trades": 67,
+      "win_rate": 58.21,
+      "total_pnl": 1292.44,
+      "total_pnl_pct": 12.92,
+      "profit_factor": 2.2244,
+      "max_drawdown": 1.99,
+      "sharpe_ratio": 4.2831,
+      "sortino_ratio": 5.8357,
+      "avg_holding_bars": 16.19,
+      "reason_counts": {
+        "TP": 32,
+        "SL": 17,
+        "TS": 16,
+        "MAX_TIME": 2
+      }
+    },
+    {
+      "window": 3,
+      "start": "2024-09-03T04:15:00",
+      "end": "2025-01-31T12:30:00",
+      "bars": 14434,
+      "signals": 93,
+      "status": "OK",
+      "total_trades": 51,
+      "win_rate": 49.02,
+      "total_pnl": 665.44,
+      "total_pnl_pct": 6.65,
+      "profit_factor": 1.815,
+      "max_drawdown": 2.98,
+      "sharpe_ratio": 2.5033,
+      "sortino_ratio": 3.3523,
+      "avg_holding_bars": 14.53,
+      "reason_counts": {
+        "TP": 21,
+        "SL": 14,
+        "TS": 14,
+        "MAX_TIME": 2
+      }
+    },
+    {
+      "window": 4,
+      "start": "2025-01-31T12:45:00",
+      "end": "2025-06-30T21:00:00",
+      "bars": 14434,
+      "signals": 128,
+      "status": "OK",
+      "total_trades": 67,
+      "win_rate": 41.79,
+      "total_pnl": 33.67,
+      "total_pnl_pct": 0.34,
+      "profit_factor": 1.0714,
+      "max_drawdown": 5.11,
+      "sharpe_ratio": -0.1147,
+      "sortino_ratio": -0.1222,
+      "avg_holding_bars": 13.45,
+      "reason_counts": {
+        "SL": 31,
+        "TP": 25,
+        "TS": 10,
+        "MAX_TIME": 1
+      }
+    },
+    {
+      "window": 5,
+      "start": "2025-06-30T21:15:00",
+      "end": "2025-11-28T05:30:00",
+      "bars": 14434,
+      "signals": 95,
+      "status": "OK",
+      "total_trades": 55,
+      "win_rate": 40.0,
+      "total_pnl": -59.59,
+      "total_pnl_pct": -0.6,
+      "profit_factor": 1.0156,
+      "max_drawdown": 4.6,
+      "sharpe_ratio": -0.1887,
+      "sortino_ratio": -0.197,
+      "avg_holding_bars": 15.07,
+      "reason_counts": {
+        "SL": 25,
+        "TP": 19,
+        "TS": 8,
+        "MAX_TIME": 3
+      }
+    },
+    {
+      "window": 6,
+      "start": "2025-11-28T05:45:00",
+      "end": "2026-04-27T14:00:00",
+      "bars": 14434,
+      "signals": 105,
+      "status": "OK",
+      "total_trades": 56,
+      "win_rate": 35.71,
+      "total_pnl": -510.98,
+      "total_pnl_pct": -5.11,
+      "profit_factor": 0.7557,
+      "max_drawdown": 5.94,
+      "sharpe_ratio": -1.8669,
+      "sortino_ratio": -2.1657,
+      "avg_holding_bars": 17.43,
+      "reason_counts": {
+        "SL": 27,
+        "TP": 16,
+        "TS": 9,
+        "MAX_TIME": 4
+      }
+    }
+  ],
+  "holdout_split": {
+    "split_timestamp": "2025-07-30T23:00:00",
+    "train_like": {
+      "status": "OK",
+      "total_trades": 246,
+      "win_rate": 48.78,
+      "total_pnl": 2401.42,
+      "total_pnl_pct": 24.01,
+      "profit_factor": 1.5222,
+      "max_drawdown": 5.56,
+      "sharpe_ratio": 2.0212,
+      "sortino_ratio": 2.4627,
+      "avg_holding_bars": 15.21,
+      "reason_counts": {
+        "TP": 101,
+        "SL": 85,
+        "TS": 52,
+        "MAX_TIME": 8
+      }
+    },
+    "holdout": {
+      "status": "OK",
+      "total_trades": 100,
+      "win_rate": 35.0,
+      "total_pnl": -904.5,
+      "total_pnl_pct": -9.05,
+      "profit_factor": 0.7585,
+      "max_drawdown": 9.71,
+      "sharpe_ratio": -1.9468,
+      "sortino_ratio": -2.1232,
+      "avg_holding_bars": 16.55,
+      "reason_counts": {
+        "SL": 50,
+        "TP": 29,
+        "TS": 15,
+        "MAX_TIME": 6
+      }
+    },
+    "pf_retention": 0.4983
+  },
+  "monte_carlo": {
+    "runs": 1000,
+    "seed": 42,
+    "trade_count": 348,
+    "closed_trade_pnl_sum": 2029.32,
+    "max_drawdown_p50": 6.06,
+    "max_drawdown_p75": 7.07,
+    "max_drawdown_p90": 8.36,
+    "max_drawdown_p95": 9.49,
+    "min_equity_p05": 9399.01,
+    "ruin_probability_dd_gt_25": 0.0,
+    "ruin_probability_dd_gt_35": 0.0,
+    "accounting_note": "Monte Carlo shuffles closed trade pnl rows; engine-level entry fees/funding are not replayed in this lightweight sequence test."
+  },
+  "classification": "VALIDATION_FAIL"
+}

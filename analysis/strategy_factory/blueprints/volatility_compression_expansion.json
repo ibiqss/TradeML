@@ -1,0 +1,41 @@
+{
+  "id": "volatility_compression_expansion",
+  "name": "Volatility Compression Expansion",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "status": "BLUEPRINT_ONLY",
+  "market_mechanism": "After a measurable volatility contraction, a confirmed expansion may produce directional continuation if the release is not random chop.",
+  "setup": {
+    "context": "SOL compresses on 15m volatility/range metrics before breaking a causal compression box.",
+    "primary_question": "Can post-compression expansion beat random breakout timing?"
+  },
+  "trigger": {
+    "type": "compression_release",
+    "entry_timing": "closed 15m expansion candle; executable trigger must be specified before backtest"
+  },
+  "confirmation": {
+    "required": [
+      "range expansion",
+      "volume participation",
+      "directional close outside compression box"
+    ]
+  },
+  "invalidation": {
+    "conditions": [
+      "failed close back inside compression box",
+      "extreme volatility without continuation",
+      "BTC context contradicts release"
+    ]
+  },
+  "exit_model": {
+    "type": "fixed_horizon_or_failed_release",
+    "notes": "Exit must harvest early expansion; trend-runner exit is not assumed."
+  },
+  "risk_model": {
+    "risk_per_trade": "research_only_fixed_small_risk",
+    "daily_stop": "required before live consideration"
+  },
+  "validation_gates": {
+    "gate_set": "standard_15m_v1"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "run_id": "20260322T120553Z",
+  "symbol": "SOL",
+  "phases": {
+    "phase1": {
+      "total_signals": 18,
+      "viable": 7,
+      "core": 6,
+      "speculative": 1
+    }
+  }
+}

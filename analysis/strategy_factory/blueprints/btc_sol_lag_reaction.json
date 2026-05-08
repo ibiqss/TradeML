@@ -1,0 +1,41 @@
+{
+  "id": "btc_sol_lag_reaction",
+  "name": "BTC Lead / SOL Lag Reaction",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "status": "BLUEPRINT_ONLY",
+  "market_mechanism": "BTC often leads broad crypto impulse moves; SOL can lag for one to several 15m bars before repricing beta.",
+  "setup": {
+    "context": "BTC impulse with SOL relative underreaction while SOL remains liquid enough to execute.",
+    "primary_question": "Does delayed SOL beta response produce forward movement after BTC leads?"
+  },
+  "trigger": {
+    "type": "lag_reaction",
+    "entry_timing": "closed 15m signal candle; executable trigger must be specified before backtest"
+  },
+  "confirmation": {
+    "required": [
+      "BTC impulse direction",
+      "SOL/BTC relative lag",
+      "no extreme SOL volatility"
+    ]
+  },
+  "invalidation": {
+    "conditions": [
+      "BTC impulse reverses",
+      "SOL volatility becomes extreme",
+      "correlation context breaks"
+    ]
+  },
+  "exit_model": {
+    "type": "time_or_beta_snap",
+    "notes": "Exit must be tied to beta catch-up, not generic trailing."
+  },
+  "risk_model": {
+    "risk_per_trade": "research_only_fixed_small_risk",
+    "daily_stop": "required before live consideration"
+  },
+  "validation_gates": {
+    "gate_set": "standard_15m_v1"
+  }
+}

@@ -1,6 +1,11 @@
 # TradeBOTU
 
-Binance Futures scalping bot + strategy discovery pipeline.
+Binance Futures SOL/USDT 15m research workspace.
+
+The old GA/combo strategy discovery path has been archived. Active strategy
+research now starts with a strategy blueprint: market mechanism, setup, trigger,
+confirmation, invalidation, exit, risk, and validation gates must be explicit
+before any backtest work.
 
 ## Quick Start
 
@@ -8,84 +13,64 @@ Binance Futures scalping bot + strategy discovery pipeline.
 pip install -r requirements.txt
 cp .env.example .env
 
-# Discover, optimize, and validate a candidate
-python ml/strategy_pipeline.py --symbol SOL --trials 200
+# Validate core data/feature/backtest contracts
+python -m pytest tests/test_feature_layer.py tests/test_historical_data_storage.py tests/test_backtest_realism.py -q -p no:cacheprovider
 
-# Promote the approved strategy into the active pointer
-python scripts/promote_strategy.py --input analysis/strategy_candidate.json
-
-# Run the live bot
-python live_trading/live_botv2.py --live
+# Inspect research-only 15m strategy blueprints
+python analysis/strategy_factory/workbench_15m.py --symbol SOL --save analysis/reports/strategy_workbench_15m_report.json
 ```
 
 ## Strategy Lifecycle
 
 ```text
-ml/strategy_pipeline.py
-  -> analysis/strategy_candidate.json
-  -> strategies/approved/<strategy>.json
-  -> strategies/active/active.json
-  -> live_trading/live_botv2.py reads the pointer
+analysis/strategy_factory/ideas/
+  -> analysis/strategy_factory/blueprints/<idea>.json
+  -> analysis/strategy_factory/workbench_15m.py
+  -> validation metrics only after the blueprint is complete
 ```
 
-- Canonical active strategy path: `strategies/active/active.json`
-- The pointer resolves to a real strategy file under `strategies/approved/`
-- Legacy `strategies/active.json` remains only for backward-compatible tooling
+- Ideas are not executable strategies.
+- Incomplete blueprints are blocked with `BACKTEST_BLOCKED_INCOMPLETE_BLUEPRINT`.
+- The workbench is research-only: no live config, approved strategy, or strategy candidate is generated.
 
-## Pipeline
+## Active Research Core
 
 ```text
-Phase 1: ml/signal_screener.py
-Phase 2: ml/combo_builder.py
-Phase 3: ml/parameter_optimizer.py
-Phase 4: ml/walk_forward_validator.py
+data/update_historical.py
+data/historical_loader.py
+data/historical_schema.py
+analysis/feature_layer.py
+analysis/optimized_backtest.py
+analysis/scoring.py
+analysis/backtest_data_audit.py
+analysis/evidence_ledger.py
 ```
 
 Useful commands:
 
 ```bash
-python ml/strategy_pipeline.py --symbol SOL --trials 300 --skip-to 3
-python ml/parameter_optimizer.py --input strategies/active/active.json --trials 300
-python ml/walk_forward_validator.py --symbol SOL
-python analysis/live_vs_backtest.py --strategy strategies/active/active.json
-python deploy/preflight_check.py
-python -m pytest tests/ -q
+python data/update_historical.py --symbol SOL --timeframe 15m --dry-run --format parquet
+python analysis/backtest_data_audit.py --symbol SOL --data-only --save analysis/historical_data_trust_report.json
+python analysis/strategy_factory/workbench_15m.py --symbol SOL --save analysis/reports/strategy_workbench_15m_report.json --ledger
+python -m pytest tests/test_feature_layer.py tests/test_historical_data_storage.py tests/test_backtest_realism.py tests/test_backtest_data_audit.py tests/test_evidence_ledger.py tests/test_strategy_blueprint.py tests/test_strategy_workbench_15m.py -q -p no:cacheprovider
 ```
 
-## Live Runtime
+## Archived Research
 
-- Entry point: `live_trading/live_botv2.py`
-- Orchestrator: `live_trading/core/bot.py`
-- Live strategy loader: `live_trading/strategies/indicator_combo.py`
-- Active config loader: `live_trading/core/config.py`
-- Market data: `live_trading/core/data_fetcher.py`
-- Order safety: `live_trading/core/order_executor.py`, `live_trading/core/entry_engine.py`, `live_trading/core/exit_engine.py`
+Failed strategy/probe research is archived under:
 
-## Key Runtime Guarantees
+```text
+archive/strategy_rebuild_20260508/failed_research/
+```
 
-- Active strategy resolution is pointer-aware and shared across live/tools
-- Binance symbol normalization is shared across REST, WebSocket, leverage, and exposure tracking
-- Exit flows use reduce-only market closes for safety-critical position reductions
-- Closed-candle analysis is used for live signal/filter checks to reduce live/backtest drift
+That archive contains decision-stack, range scalping, upper-trap, range-box, and falsification experiments that did not produce a tradable 15m strategy.
 
 ## Important Paths
 
 ```text
-analysis/strategy_candidate.json
-strategies/active/active.json
-strategies/approved/*.json
-logs/runtime/trade_history.json
-logs/runtime/position_state.json
-config/settings.yaml
-config/risk.yaml
+analysis/strategy_factory/ideas/
+analysis/strategy_factory/blueprints/
+analysis/reports/strategy_workbench_15m_report.json
+archive/strategy_rebuild_20260508/failed_research/ARCHIVE_MANIFEST.md
+data/historical/
 ```
-
-## Deploy
-
-```bash
-python deploy/preflight_check.py
-python deploy/deploy.py --dry-run
-python deploy/deploy.py
-```
-
-`deploy/deploy.py` uploads runtime code, `config/`, and the active strategy pointer + target.

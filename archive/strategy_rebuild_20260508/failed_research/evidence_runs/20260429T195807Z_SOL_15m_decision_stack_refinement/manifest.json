@@ -1,0 +1,118 @@
+{
+  "schema_version": "evidence_ledger_v1",
+  "run_id": "20260429T195807Z_SOL_15m_decision_stack_refinement",
+  "run_type": "decision_stack_refinement",
+  "created_at_utc": "2026-04-29T19:58:07.483405+00:00",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "data": {
+    "path": "data\\historical\\SOLUSDT_15m.parquet",
+    "format": "parquet",
+    "rows": 86603,
+    "start": "2023-11-07 11:30:00",
+    "end": "2026-04-27 14:00:00",
+    "schema_version": "historical_schema_v1",
+    "sha256": "fb64ac27693e471b30540792c080d0db5e9a9ed8e947c247d4e77a8b43405688"
+  },
+  "features": {
+    "feature_layer_version": "feature_layer_v1",
+    "readiness": {
+      "rows": 86603,
+      "warmup_bars": 240,
+      "feature_columns": 50,
+      "bucket_columns": 14,
+      "missing_features": [],
+      "missing_buckets": [],
+      "fully_null_after_warmup": [],
+      "infinite_values": 0,
+      "unexpected_bucket_values": {},
+      "status": "PASS"
+    },
+    "fingerprint": "33ddd8bb82a1e336f9e0470358dbb40e4f7d4e90d34098c8d30a77f471430378"
+  },
+  "execution": {
+    "git_commit": "ba41fa1f0aeff146307ccd6b245516bae1bb3791",
+    "script": "analysis/probes/decision_stack_refinement_lab.py",
+    "params": {
+      "symbol": "SOL",
+      "research_only": true
+    },
+    "output_path": "analysis\\reports\\decision_stack_refinement_report.json"
+  },
+  "result": {
+    "report": "SOL_DECISION_STACK_REFINEMENT_LAB_V1",
+    "symbol": "SOL",
+    "best_variants": [
+      {
+        "variant": "autopsy_short_quality_v1",
+        "classification": "INSUFFICIENT_SAMPLE",
+        "signals": 76,
+        "long": 0,
+        "short": 76,
+        "best_profile": "no_trail_runner_48",
+        "trades": 71,
+        "profit_factor": 1.3472,
+        "total_pnl_pct": 5.42,
+        "max_drawdown": 2.18,
+        "stress_profit_factor": 1.2651,
+        "stress_total_pnl_pct": 3.45
+      },
+      {
+        "variant": "short_downtrend",
+        "classification": "EDGE_CANDIDATE_FOR_VALIDATION",
+        "signals": 612,
+        "long": 0,
+        "short": 612,
+        "best_profile": "loose_trail_48",
+        "trades": 348,
+        "profit_factor": 1.2454,
+        "total_pnl_pct": 15.18,
+        "max_drawdown": 7.83,
+        "stress_profit_factor": 1.1043,
+        "stress_total_pnl_pct": 1.05
+      },
+      {
+        "variant": "short_downtrend_normal_rvol",
+        "classification": "EDGE_CANDIDATE_FOR_VALIDATION",
+        "signals": 214,
+        "long": 0,
+        "short": 214,
+        "best_profile": "no_trail_runner_48",
+        "trades": 170,
+        "profit_factor": 1.2038,
+        "total_pnl_pct": 7.41,
+        "max_drawdown": 5.51,
+        "stress_profit_factor": 1.0691,
+        "stress_total_pnl_pct": -0.34
+      },
+      {
+        "variant": "autopsy_no_bad_bands_v1",
+        "classification": "WEAK_EDGE_RESEARCH_MORE",
+        "signals": 563,
+        "long": 276,
+        "short": 287,
+        "best_profile": "loose_trail_48",
+        "trades": 407,
+        "profit_factor": 1.0837,
+        "total_pnl_pct": 1.31,
+        "max_drawdown": 8.49,
+        "stress_profit_factor": 0.9843,
+        "stress_total_pnl_pct": -12.31
+      },
+      {
+        "variant": "short_only",
+        "classification": "WEAK_EDGE_RESEARCH_MORE",
+        "signals": 793,
+        "long": 0,
+        "short": 793,
+        "best_profile": "loose_trail_48",
+        "trades": 473,
+        "profit_factor": 1.0747,
+        "total_pnl_pct": 1.93,
+        "max_drawdown": 14.33,
+        "stress_profit_factor": 0.98,
+        "stress_total_pnl_pct": -13.54
+      }
+    ]
+  }
+}

@@ -1,0 +1,1371 @@
+{
+  "schema_version": "probe_robustness_envelope_v1",
+  "report": "SOL_S4_HURST_TREND_ROBUSTNESS_ENVELOPE_V1",
+  "generated_at_utc": "20260429T100438Z_SOL_15m_s4_hurst_trend_robustness",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "target_variant": "S4_hurst_trend",
+  "research_only": true,
+  "live_promotion": false,
+  "strategy_candidate_generation": false,
+  "legacy_combo_scope": false,
+  "contract": {
+    "scope": "diagnose_and_minimal_veto_only",
+    "candidate_file": false,
+    "live_config": false,
+    "approved_strategy": false
+  },
+  "params": {
+    "mc_sims": 1000,
+    "p_sims": 2000,
+    "candidate_vetoes": [
+      "drop_dense_clusters",
+      "drop_very_wide_risk",
+      "drop_shock_range",
+      "short_only",
+      "drop_late_us"
+    ]
+  },
+  "data": {
+    "start": "2023-11-07 11:30:00",
+    "end": "2026-04-27 14:00:00",
+    "bars": 86603
+  },
+  "base": {
+    "summary": {
+      "sample": 111,
+      "side_counts": {
+        "SHORT": 84,
+        "LONG": 27
+      },
+      "profit_factor": 1.5979,
+      "win_rate": 58.5586,
+      "avg_win_r": 0.8444,
+      "avg_loss_r": 0.7467,
+      "expectancy_r": 0.185,
+      "stress_expectancy_r": 0.1118,
+      "avg_mfe_r": 1.1718,
+      "avg_mae_r": 0.8221,
+      "target_before_stop_rate": 24.3243
+    },
+    "cliff_edge": {
+      "sample": 111,
+      "score": 0.3729,
+      "near_stop_rate": 32.4324,
+      "winner_near_stop_rate": 7.6923,
+      "p75_mae_r": 1.0482,
+      "decision": "FAIL"
+    },
+    "monte_carlo_ruin": {
+      "sample": 111,
+      "simulations": 1000,
+      "seed": 42,
+      "score": 0.1024,
+      "p5_total_r": -4.7145,
+      "median_total_r": 12.6561,
+      "p95_max_drawdown_pct": 13.0062,
+      "ruin_rate": 0.0,
+      "profitable_rate": 87.8,
+      "decision": "FAIL"
+    },
+    "walk_forward_decay": {
+      "sample": 111,
+      "score": 0.06,
+      "median_retention": 1.0482,
+      "final_retention": 1.187,
+      "positive_oos_windows": 3,
+      "windows": [
+        {
+          "window": 1,
+          "train_sample": 19,
+          "oos_sample": 19,
+          "train_stress_expectancy_r": 0.1907,
+          "oos_stress_expectancy_r": -0.0808,
+          "retention": -0.4238
+        },
+        {
+          "window": 2,
+          "train_sample": 38,
+          "oos_sample": 19,
+          "train_stress_expectancy_r": 0.0549,
+          "oos_stress_expectancy_r": 0.3773,
+          "retention": 6.8666
+        },
+        {
+          "window": 3,
+          "train_sample": 57,
+          "oos_sample": 18,
+          "train_stress_expectancy_r": 0.1624,
+          "oos_stress_expectancy_r": 0.1702,
+          "retention": 1.0482
+        },
+        {
+          "window": 4,
+          "train_sample": 75,
+          "oos_sample": 18,
+          "train_stress_expectancy_r": 0.1643,
+          "oos_stress_expectancy_r": -0.1235,
+          "retention": -0.7521
+        },
+        {
+          "window": 5,
+          "train_sample": 93,
+          "oos_sample": 18,
+          "train_stress_expectancy_r": 0.1086,
+          "oos_stress_expectancy_r": 0.1289,
+          "retention": 1.187
+        }
+      ],
+      "decision": "PASS"
+    },
+    "statistical_significance": {
+      "sample": 111,
+      "observed_expectancy_r": 0.185,
+      "null_p95_expectancy_r": 0.1517,
+      "p_value": 0.021489,
+      "decision": "SIGNIFICANT",
+      "rule": "p-value must be < 0.05 with at least 80 independent events."
+    }
+  },
+  "attribution": {
+    "side": [
+      {
+        "bucket": "LONG",
+        "sample": 27,
+        "share": 0.2432,
+        "expectancy_r": 0.1522,
+        "stress_expectancy_r": 0.0428,
+        "profit_factor": 1.3735,
+        "p75_mae_r": 1.5955,
+        "near_stop_rate": 48.1481,
+        "decision": "MEASURED",
+        "toxicity_score": 0.3288
+      },
+      {
+        "bucket": "SHORT",
+        "sample": 84,
+        "share": 0.7568,
+        "expectancy_r": 0.1956,
+        "stress_expectancy_r": 0.134,
+        "profit_factor": 1.7037,
+        "p75_mae_r": 0.8395,
+        "near_stop_rate": 27.381,
+        "decision": "MEASURED",
+        "toxicity_score": 0.0685
+      }
+    ],
+    "session_label": [
+      {
+        "bucket": "europe",
+        "sample": 16,
+        "share": 0.1441,
+        "expectancy_r": 0.0858,
+        "stress_expectancy_r": -0.0175,
+        "profit_factor": 1.1856,
+        "p75_mae_r": 1.5171,
+        "near_stop_rate": 62.5,
+        "decision": "MEASURED",
+        "toxicity_score": 0.2838
+      },
+      {
+        "bucket": "us",
+        "sample": 51,
+        "share": 0.4595,
+        "expectancy_r": 0.0997,
+        "stress_expectancy_r": 0.0342,
+        "profit_factor": 1.3214,
+        "p75_mae_r": 0.8758,
+        "near_stop_rate": 29.4118,
+        "decision": "MEASURED",
+        "toxicity_score": 0.0735
+      },
+      {
+        "bucket": "asia",
+        "sample": 35,
+        "share": 0.3153,
+        "expectancy_r": 0.252,
+        "stress_expectancy_r": 0.1777,
+        "profit_factor": 1.9127,
+        "p75_mae_r": 0.9522,
+        "near_stop_rate": 28.5714,
+        "decision": "MEASURED",
+        "toxicity_score": 0.0714
+      },
+      {
+        "bucket": "late_us",
+        "sample": 9,
+        "share": 0.0811,
+        "expectancy_r": 0.5849,
+        "stress_expectancy_r": 0.5253,
+        "profit_factor": 4.5585,
+        "p75_mae_r": 0.7785,
+        "near_stop_rate": 11.1111,
+        "decision": "MEASURED",
+        "toxicity_score": 0.0125
+      }
+    ],
+    "market_type": [
+      {
+        "bucket": "range",
+        "sample": 12,
+        "share": 0.1081,
+        "expectancy_r": 0.1152,
+        "stress_expectancy_r": -0.027,
+        "profit_factor": 1.226,
+        "p75_mae_r": 1.6994,
+        "near_stop_rate": 58.3333,
+        "decision": "MEASURED",
+        "toxicity_score": 0.2506
+      },
+      {
+        "bucket": "trend_up",
+        "sample": 10,
+        "share": 0.0901,
+        "expectancy_r": -0.0202,
+        "stress_expectancy_r": -0.1379,
+        "profit_factor": 0.9496,
+        "p75_mae_r": 1.5817,
+        "near_stop_rate": 40.0,
+        "decision": "MEASURED",
+        "toxicity_score": 0.2207
+      },
+      {
+        "bucket": "trend_down",
+        "sample": 72,
+        "share": 0.6486,
+        "expectancy_r": 0.1661,
+        "stress_expectancy_r": 0.1083,
+        "profit_factor": 1.5888,
+        "p75_mae_r": 0.8468,
+        "near_stop_rate": 29.1667,
+        "decision": "MEASURED",
+        "toxicity_score": 0.0729
+      },
+      {
+        "bucket": "volatile_expansion",
+        "sample": 14,
+        "share": 0.1261,
+        "expectancy_r": 0.3673,
+        "stress_expectancy_r": 0.3011,
+        "profit_factor": 2.6194,
+        "p75_mae_r": 0.6928,
+        "near_stop_rate": 21.4286,
+        "decision": "MEASURED",
+        "toxicity_score": 0.0375
+      },
+      {
+        "bucket": "chaos_no_trade",
+        "sample": 3,
+        "share": 0.027,
+        "expectancy_r": 0.7517,
+        "stress_expectancy_r": 0.7027,
+        "profit_factor": 4.0268,
+        "p75_mae_r": 0.5323,
+        "near_stop_rate": 33.3333,
+        "decision": "NOISY",
+        "toxicity_score": 0.0125
+      }
+    ],
+    "volatility_bucket": [
+      {
+        "bucket": "normal",
+        "sample": 26,
+        "share": 0.2342,
+        "expectancy_r": 0.0317,
+        "stress_expectancy_r": -0.0825,
+        "profit_factor": 1.0664,
+        "p75_mae_r": 1.8786,
+        "near_stop_rate": 53.8462,
+        "decision": "MEASURED",
+        "toxicity_score": 0.5246
+      },
+      {
+        "bucket": "high",
+        "sample": 21,
+        "share": 0.1892,
+        "expectancy_r": -0.1449,
+        "stress_expectancy_r": -0.2133,
+        "profit_factor": 0.6417,
+        "p75_mae_r": 1.0669,
+        "near_stop_rate": 42.8571,
+        "decision": "MEASURED",
+        "toxicity_score": 0.3439
+      },
+      {
+        "bucket": "low",
+        "sample": 8,
+        "share": 0.0721,
+        "expectancy_r": 0.6911,
+        "stress_expectancy_r": 0.5816,
+        "profit_factor": 3.7643,
+        "p75_mae_r": 1.0643,
+        "near_stop_rate": 37.5,
+        "decision": "MEASURED",
+        "toxicity_score": 0.0465
+      },
+      {
+        "bucket": "extreme",
+        "sample": 56,
+        "share": 0.5045,
+        "expectancy_r": 0.3076,
+        "stress_expectancy_r": 0.2569,
+        "profit_factor": 2.5069,
+        "p75_mae_r": 0.6359,
+        "near_stop_rate": 17.8571,
+        "decision": "MEASURED",
+        "toxicity_score": 0.0446
+      }
+    ],
+    "mtf_trend_alignment": [
+      {
+        "bucket": "bearish",
+        "sample": 18,
+        "share": 0.1622,
+        "expectancy_r": 0.0016,
+        "stress_expectancy_r": -0.0824,
+        "profit_factor": 1.004,
+        "p75_mae_r": 1.2925,
+        "near_stop_rate": 50.0,
+        "decision": "MEASURED",
+        "toxicity_score": 0.2788
+      },
+      {
+        "bucket": "mixed",
+        "sample": 71,
+        "share": 0.6396,
+        "expectancy_r": 0.1383,
+        "stress_expectancy_r": 0.073,
+        "profit_factor": 1.4305,
+        "p75_mae_r": 1.1076,
+        "near_stop_rate": 32.3944,
+        "decision": "MEASURED",
+        "toxicity_score": 0.1186
+      },
+      {
+        "bucket": "neutral",
+        "sample": 21,
+        "share": 0.1892,
+        "expectancy_r": 0.4376,
+        "stress_expectancy_r": 0.3486,
+        "profit_factor": 3.0978,
+        "p75_mae_r": 0.7065,
+        "near_stop_rate": 19.0476,
+        "decision": "MEASURED",
+        "toxicity_score": 0.0476
+      },
+      {
+        "bucket": "bullish",
+        "sample": 1,
+        "share": 0.009,
+        "expectancy_r": 1.5,
+        "stress_expectancy_r": 1.3951,
+        "profit_factor": "inf",
+        "p75_mae_r": 0.4429,
+        "near_stop_rate": 0.0,
+        "decision": "NOISY",
+        "toxicity_score": 0.0
+      }
+    ],
+    "nearest_liquidity_side": [
+      {
+        "bucket": "high",
+        "sample": 28,
+        "share": 0.2523,
+        "expectancy_r": 0.2094,
+        "stress_expectancy_r": 0.103,
+        "profit_factor": 1.5457,
+        "p75_mae_r": 1.5102,
+        "near_stop_rate": 46.4286,
+        "decision": "MEASURED",
+        "toxicity_score": 0.2946
+      },
+      {
+        "bucket": "low",
+        "sample": 83,
+        "share": 0.7477,
+        "expectancy_r": 0.1768,
+        "stress_expectancy_r": 0.1148,
+        "profit_factor": 1.6217,
+        "p75_mae_r": 0.8414,
+        "near_stop_rate": 27.7108,
+        "decision": "MEASURED",
+        "toxicity_score": 0.0693
+      }
+    ],
+    "nearest_liquidity_level_type": [
+      {
+        "bucket": "last_swing_low",
+        "sample": 10,
+        "share": 0.0901,
+        "expectancy_r": -0.2437,
+        "stress_expectancy_r": -0.3254,
+        "profit_factor": 0.6076,
+        "p75_mae_r": 1.8941,
+        "near_stop_rate": 70.0,
+        "decision": "MEASURED",
+        "toxicity_score": 0.4067
+      },
+      {
+        "bucket": "prev_day_high",
+        "sample": 3,
+        "share": 0.027,
+        "expectancy_r": -0.4972,
+        "stress_expectancy_r": -0.6653,
+        "profit_factor": 0.2542,
+        "p75_mae_r": 3.1404,
+        "near_stop_rate": 66.6667,
+        "decision": "NOISY",
+        "toxicity_score": 0.2372
+      },
+      {
+        "bucket": "prior_session_low",
+        "sample": 15,
+        "share": 0.1351,
+        "expectancy_r": -0.0738,
+        "stress_expectancy_r": -0.1522,
+        "profit_factor": 0.834,
+        "p75_mae_r": 1.1352,
+        "near_stop_rate": 40.0,
+        "decision": "MEASURED",
+        "toxicity_score": 0.2246
+      },
+      {
+        "bucket": "session_high",
+        "sample": 12,
+        "share": 0.1081,
+        "expectancy_r": 0.0678,
+        "stress_expectancy_r": -0.0376,
+        "profit_factor": 1.1356,
+        "p75_mae_r": 1.5102,
+        "near_stop_rate": 58.3333,
+        "decision": "MEASURED",
+        "toxicity_score": 0.2172
+      },
+      {
+        "bucket": "session_low",
+        "sample": 52,
+        "share": 0.4685,
+        "expectancy_r": 0.29,
+        "stress_expectancy_r": 0.2345,
+        "profit_factor": 2.4502,
+        "p75_mae_r": 0.7557,
+        "near_stop_rate": 19.2308,
+        "decision": "MEASURED",
+        "toxicity_score": 0.0481
+      },
+      {
+        "bucket": "last_swing_high",
+        "sample": 3,
+        "share": 0.027,
+        "expectancy_r": 0.1737,
+        "stress_expectancy_r": 0.0765,
+        "profit_factor": 1.5211,
+        "p75_mae_r": 1.6481,
+        "near_stop_rate": 33.3333,
+        "decision": "NOISY",
+        "toxicity_score": 0.0465
+      },
+      {
+        "bucket": "prior_session_high",
+        "sample": 10,
+        "share": 0.0901,
+        "expectancy_r": 0.602,
+        "stress_expectancy_r": 0.51,
+        "profit_factor": 4.4501,
+        "p75_mae_r": 0.7946,
+        "near_stop_rate": 30.0,
+        "decision": "MEASURED",
+        "toxicity_score": 0.0375
+      },
+      {
+        "bucket": "prev_day_low",
+        "sample": 6,
+        "share": 0.0541,
+        "expectancy_r": 0.5231,
+        "stress_expectancy_r": 0.4792,
+        "profit_factor": 10.4158,
+        "p75_mae_r": 0.3747,
+        "near_stop_rate": 0.0,
+        "decision": "NOISY",
+        "toxicity_score": 0.0
+      }
+    ],
+    "hurst_bucket": [
+      {
+        "bucket": "trend_low",
+        "sample": 45,
+        "share": 0.4054,
+        "expectancy_r": 0.2989,
+        "stress_expectancy_r": 0.2163,
+        "profit_factor": 1.9929,
+        "p75_mae_r": 1.1864,
+        "near_stop_rate": 35.5556,
+        "decision": "MEASURED",
+        "toxicity_score": 0.1541
+      },
+      {
+        "bucket": "trend_mid",
+        "sample": 49,
+        "share": 0.4414,
+        "expectancy_r": 0.0477,
+        "stress_expectancy_r": -0.0187,
+        "profit_factor": 1.1338,
+        "p75_mae_r": 1.0294,
+        "near_stop_rate": 32.6531,
+        "decision": "MEASURED",
+        "toxicity_score": 0.1106
+      },
+      {
+        "bucket": "trend_high",
+        "sample": 17,
+        "share": 0.1532,
+        "expectancy_r": 0.2795,
+        "stress_expectancy_r": 0.2116,
+        "profit_factor": 2.4215,
+        "p75_mae_r": 0.7556,
+        "near_stop_rate": 23.5294,
+        "decision": "MEASURED",
+        "toxicity_score": 0.05
+      }
+    ],
+    "range_expansion_bucket": [
+      {
+        "bucket": "expanded",
+        "sample": 25,
+        "share": 0.2252,
+        "expectancy_r": 0.0682,
+        "stress_expectancy_r": -0.0266,
+        "profit_factor": 1.1485,
+        "p75_mae_r": 1.5568,
+        "near_stop_rate": 52.0,
+        "decision": "MEASURED",
+        "toxicity_score": 0.3515
+      },
+      {
+        "bucket": "shock",
+        "sample": 21,
+        "share": 0.1892,
+        "expectancy_r": 0.1584,
+        "stress_expectancy_r": 0.0623,
+        "profit_factor": 1.3602,
+        "p75_mae_r": 1.3222,
+        "near_stop_rate": 57.1429,
+        "decision": "MEASURED",
+        "toxicity_score": 0.2556
+      },
+      {
+        "bucket": "compressed",
+        "sample": 29,
+        "share": 0.2613,
+        "expectancy_r": 0.1936,
+        "stress_expectancy_r": 0.1424,
+        "profit_factor": 1.7798,
+        "p75_mae_r": 0.6578,
+        "near_stop_rate": 20.6897,
+        "decision": "MEASURED",
+        "toxicity_score": 0.0517
+      },
+      {
+        "bucket": "normal",
+        "sample": 36,
+        "share": 0.3243,
+        "expectancy_r": 0.2748,
+        "stress_expectancy_r": 0.2122,
+        "profit_factor": 2.5372,
+        "p75_mae_r": 0.6655,
+        "near_stop_rate": 13.8889,
+        "decision": "MEASURED",
+        "toxicity_score": 0.0347
+      }
+    ],
+    "rvol_bucket": [
+      {
+        "bucket": "surge",
+        "sample": 22,
+        "share": 0.1982,
+        "expectancy_r": 0.1545,
+        "stress_expectancy_r": 0.0429,
+        "profit_factor": 1.3482,
+        "p75_mae_r": 1.3495,
+        "near_stop_rate": 45.4545,
+        "decision": "MEASURED",
+        "toxicity_score": 0.236
+      },
+      {
+        "bucket": "active",
+        "sample": 31,
+        "share": 0.2793,
+        "expectancy_r": 0.0279,
+        "stress_expectancy_r": -0.0401,
+        "profit_factor": 1.0796,
+        "p75_mae_r": 1.1079,
+        "near_stop_rate": 45.1613,
+        "decision": "MEASURED",
+        "toxicity_score": 0.1908
+      },
+      {
+        "bucket": "normal",
+        "sample": 24,
+        "share": 0.2162,
+        "expectancy_r": 0.2975,
+        "stress_expectancy_r": 0.2308,
+        "profit_factor": 2.0486,
+        "p75_mae_r": 0.9472,
+        "near_stop_rate": 29.1667,
+        "decision": "MEASURED",
+        "toxicity_score": 0.0729
+      },
+      {
+        "bucket": "dry",
+        "sample": 34,
+        "share": 0.3063,
+        "expectancy_r": 0.2687,
+        "stress_expectancy_r": 0.211,
+        "profit_factor": 2.3213,
+        "p75_mae_r": 0.5494,
+        "near_stop_rate": 14.7059,
+        "decision": "MEASURED",
+        "toxicity_score": 0.0368
+      }
+    ],
+    "risk_bucket": [
+      {
+        "bucket": "normal",
+        "sample": 15,
+        "share": 0.1351,
+        "expectancy_r": 0.3973,
+        "stress_expectancy_r": 0.2478,
+        "profit_factor": 1.9932,
+        "p75_mae_r": 1.9347,
+        "near_stop_rate": 46.6667,
+        "decision": "MEASURED",
+        "toxicity_score": 0.3329
+      },
+      {
+        "bucket": "wide",
+        "sample": 31,
+        "share": 0.2793,
+        "expectancy_r": 0.3212,
+        "stress_expectancy_r": 0.2322,
+        "profit_factor": 1.9053,
+        "p75_mae_r": 1.4905,
+        "near_stop_rate": 45.1613,
+        "decision": "MEASURED",
+        "toxicity_score": 0.2846
+      },
+      {
+        "bucket": "tight",
+        "sample": 2,
+        "share": 0.018,
+        "expectancy_r": -1.0,
+        "stress_expectancy_r": -1.2538,
+        "profit_factor": 0.0,
+        "p75_mae_r": 3.881,
+        "near_stop_rate": 100.0,
+        "decision": "NOISY",
+        "toxicity_score": 0.2512
+      },
+      {
+        "bucket": "very_wide",
+        "sample": 63,
+        "share": 0.5676,
+        "expectancy_r": 0.1051,
+        "stress_expectancy_r": 0.0636,
+        "profit_factor": 1.4313,
+        "p75_mae_r": 0.7325,
+        "near_stop_rate": 20.6349,
+        "decision": "MEASURED",
+        "toxicity_score": 0.0516
+      }
+    ],
+    "cluster_bucket": [
+      {
+        "bucket": "single",
+        "sample": 71,
+        "share": 0.6396,
+        "expectancy_r": -0.0071,
+        "stress_expectancy_r": -0.0846,
+        "profit_factor": 0.9831,
+        "p75_mae_r": 1.2993,
+        "near_stop_rate": 40.8451,
+        "decision": "MEASURED",
+        "toxicity_score": 0.2915
+      },
+      {
+        "bucket": "clustered",
+        "sample": 35,
+        "share": 0.3153,
+        "expectancy_r": 0.5607,
+        "stress_expectancy_r": 0.4894,
+        "profit_factor": 5.365,
+        "p75_mae_r": 0.7558,
+        "near_stop_rate": 20.0,
+        "decision": "MEASURED",
+        "toxicity_score": 0.05
+      },
+      {
+        "bucket": "dense_cluster",
+        "sample": 5,
+        "share": 0.045,
+        "expectancy_r": 0.2839,
+        "stress_expectancy_r": 0.2581,
+        "profit_factor": "inf",
+        "p75_mae_r": 0.1597,
+        "near_stop_rate": 0.0,
+        "decision": "NOISY",
+        "toxicity_score": 0.0
+      }
+    ]
+  },
+  "candidate_vetoes": [
+    {
+      "name": "drop_dense_clusters",
+      "signals": {
+        "total": 106,
+        "long": 27,
+        "short": 79
+      },
+      "sample": 106,
+      "removed": 5,
+      "removed_rate": 0.045,
+      "summary": {
+        "sample": 106,
+        "side_counts": {
+          "SHORT": 79,
+          "LONG": 27
+        },
+        "profit_factor": 1.5566,
+        "win_rate": 56.6038,
+        "avg_win_r": 0.8912,
+        "avg_loss_r": 0.7467,
+        "expectancy_r": 0.1804,
+        "stress_expectancy_r": 0.1049,
+        "avg_mfe_r": 1.1821,
+        "avg_mae_r": 0.8551,
+        "target_before_stop_rate": 25.4717
+      },
+      "cliff_edge": {
+        "sample": 106,
+        "score": 0.382,
+        "near_stop_rate": 33.9623,
+        "winner_near_stop_rate": 8.3333,
+        "p75_mae_r": 1.1279,
+        "decision": "FAIL"
+      },
+      "monte_carlo_ruin": {
+        "sample": 106,
+        "simulations": 1000,
+        "seed": 42,
+        "score": 0.1095,
+        "p5_total_r": -4.6063,
+        "median_total_r": 10.9038,
+        "p95_max_drawdown_pct": 13.414,
+        "ruin_rate": 0.0,
+        "profitable_rate": 85.5,
+        "decision": "FAIL"
+      },
+      "walk_forward_decay": {
+        "sample": 106,
+        "score": 0.61,
+        "median_retention": 0.0,
+        "final_retention": 2.2833,
+        "positive_oos_windows": 3,
+        "windows": [
+          {
+            "window": 1,
+            "train_sample": 18,
+            "oos_sample": 18,
+            "train_stress_expectancy_r": 0.2197,
+            "oos_stress_expectancy_r": -0.3201,
+            "retention": -1.4567
+          },
+          {
+            "window": 2,
+            "train_sample": 36,
+            "oos_sample": 18,
+            "train_stress_expectancy_r": -0.0502,
+            "oos_stress_expectancy_r": 0.4982,
+            "retention": 0.0
+          },
+          {
+            "window": 3,
+            "train_sample": 54,
+            "oos_sample": 18,
+            "train_stress_expectancy_r": 0.1326,
+            "oos_stress_expectancy_r": 0.1181,
+            "retention": 0.8904
+          },
+          {
+            "window": 4,
+            "train_sample": 72,
+            "oos_sample": 17,
+            "train_stress_expectancy_r": 0.129,
+            "oos_stress_expectancy_r": -0.0906,
+            "retention": -0.7024
+          },
+          {
+            "window": 5,
+            "train_sample": 89,
+            "oos_sample": 17,
+            "train_stress_expectancy_r": 0.087,
+            "oos_stress_expectancy_r": 0.1987,
+            "retention": 2.2833
+          }
+        ],
+        "decision": "FAIL"
+      },
+      "statistical_significance": {
+        "sample": 106,
+        "observed_expectancy_r": 0.1804,
+        "null_p95_expectancy_r": 0.1631,
+        "p_value": 0.034983,
+        "decision": "SIGNIFICANT",
+        "rule": "p-value must be < 0.05 with at least 80 independent events."
+      },
+      "stress_expectancy_r": 0.1049,
+      "decision": "REJECT_NO_ROBUSTNESS_GAIN"
+    },
+    {
+      "name": "drop_very_wide_risk",
+      "signals": {
+        "total": 48,
+        "long": 23,
+        "short": 25
+      },
+      "sample": 48,
+      "removed": 63,
+      "removed_rate": 0.5676,
+      "summary": {
+        "sample": 48,
+        "side_counts": {
+          "SHORT": 25,
+          "LONG": 23
+        },
+        "profit_factor": 1.7325,
+        "win_rate": 60.4167,
+        "avg_win_r": 1.1351,
+        "avg_loss_r": 1.0,
+        "expectancy_r": 0.29,
+        "stress_expectancy_r": 0.1751,
+        "avg_mfe_r": 1.5494,
+        "avg_mae_r": 1.2106,
+        "target_before_stop_rate": 39.5833
+      },
+      "cliff_edge": {
+        "sample": 48,
+        "score": 0.4639,
+        "near_stop_rate": 47.9167,
+        "winner_near_stop_rate": 13.7931,
+        "p75_mae_r": 1.6656,
+        "decision": "FAIL"
+      },
+      "monte_carlo_ruin": {
+        "sample": 48,
+        "simulations": 1000,
+        "seed": 42,
+        "score": 0.0913,
+        "p5_total_r": -3.8006,
+        "median_total_r": 8.6954,
+        "p95_max_drawdown_pct": 10.7465,
+        "ruin_rate": 0.0,
+        "profitable_rate": 86.6,
+        "decision": "FAIL"
+      },
+      "walk_forward_decay": {
+        "sample": 48,
+        "score": 0.03,
+        "median_retention": 2.3514,
+        "final_retention": 2.3514,
+        "positive_oos_windows": 4,
+        "windows": [
+          {
+            "window": 1,
+            "train_sample": 8,
+            "oos_sample": 8,
+            "train_stress_expectancy_r": 0.1056,
+            "oos_stress_expectancy_r": -0.0452,
+            "retention": -0.4278
+          },
+          {
+            "window": 2,
+            "train_sample": 16,
+            "oos_sample": 8,
+            "train_stress_expectancy_r": 0.0302,
+            "oos_stress_expectancy_r": 0.1668,
+            "retention": 5.517
+          },
+          {
+            "window": 3,
+            "train_sample": 24,
+            "oos_sample": 8,
+            "train_stress_expectancy_r": 0.0757,
+            "oos_stress_expectancy_r": 0.4438,
+            "retention": 5.86
+          },
+          {
+            "window": 4,
+            "train_sample": 32,
+            "oos_sample": 8,
+            "train_stress_expectancy_r": 0.1678,
+            "oos_stress_expectancy_r": 0.0437,
+            "retention": 0.2603
+          },
+          {
+            "window": 5,
+            "train_sample": 40,
+            "oos_sample": 8,
+            "train_stress_expectancy_r": 0.1429,
+            "oos_stress_expectancy_r": 0.3361,
+            "retention": 2.3514
+          }
+        ],
+        "decision": "PASS"
+      },
+      "statistical_significance": {
+        "sample": 48,
+        "observed_expectancy_r": 0.29,
+        "null_p95_expectancy_r": 0.2831,
+        "p_value": 0.046977,
+        "decision": "NOT_SIGNIFICANT",
+        "rule": "p-value must be < 0.05 with at least 80 independent events."
+      },
+      "stress_expectancy_r": 0.1751,
+      "decision": "REJECT_SAMPLE_LOSS"
+    },
+    {
+      "name": "drop_shock_range",
+      "signals": {
+        "total": 90,
+        "long": 19,
+        "short": 71
+      },
+      "sample": 90,
+      "removed": 21,
+      "removed_rate": 0.1892,
+      "summary": {
+        "sample": 90,
+        "side_counts": {
+          "SHORT": 71,
+          "LONG": 19
+        },
+        "profit_factor": 1.6853,
+        "win_rate": 60.0,
+        "avg_win_r": 0.7839,
+        "avg_loss_r": 0.6977,
+        "expectancy_r": 0.1913,
+        "stress_expectancy_r": 0.1234,
+        "avg_mfe_r": 1.1102,
+        "avg_mae_r": 0.7343,
+        "target_before_stop_rate": 22.2222
+      },
+      "cliff_edge": {
+        "sample": 90,
+        "score": 0.2996,
+        "near_stop_rate": 26.6667,
+        "winner_near_stop_rate": 3.7037,
+        "p75_mae_r": 0.8333,
+        "decision": "PASS"
+      },
+      "monte_carlo_ruin": {
+        "sample": 90,
+        "simulations": 1000,
+        "seed": 42,
+        "score": 0.087,
+        "p5_total_r": -2.9605,
+        "median_total_r": 10.846,
+        "p95_max_drawdown_pct": 11.1927,
+        "ruin_rate": 0.0,
+        "profitable_rate": 90.1,
+        "decision": "FAIL"
+      },
+      "walk_forward_decay": {
+        "sample": 90,
+        "score": 0.06,
+        "median_retention": 2.5985,
+        "final_retention": 3.7826,
+        "positive_oos_windows": 3,
+        "windows": [
+          {
+            "window": 1,
+            "train_sample": 15,
+            "oos_sample": 15,
+            "train_stress_expectancy_r": 0.2101,
+            "oos_stress_expectancy_r": -0.064,
+            "retention": -0.3048
+          },
+          {
+            "window": 2,
+            "train_sample": 30,
+            "oos_sample": 15,
+            "train_stress_expectancy_r": 0.073,
+            "oos_stress_expectancy_r": 0.2288,
+            "retention": 3.1331
+          },
+          {
+            "window": 3,
+            "train_sample": 45,
+            "oos_sample": 15,
+            "train_stress_expectancy_r": 0.125,
+            "oos_stress_expectancy_r": 0.3247,
+            "retention": 2.5985
+          },
+          {
+            "window": 4,
+            "train_sample": 60,
+            "oos_sample": 15,
+            "train_stress_expectancy_r": 0.1749,
+            "oos_stress_expectancy_r": -0.2781,
+            "retention": -1.5898
+          },
+          {
+            "window": 5,
+            "train_sample": 75,
+            "oos_sample": 15,
+            "train_stress_expectancy_r": 0.0843,
+            "oos_stress_expectancy_r": 0.3189,
+            "retention": 3.7826
+          }
+        ],
+        "decision": "PASS"
+      },
+      "statistical_significance": {
+        "sample": 90,
+        "observed_expectancy_r": 0.1913,
+        "null_p95_expectancy_r": 0.1599,
+        "p_value": 0.026987,
+        "decision": "SIGNIFICANT",
+        "rule": "p-value must be < 0.05 with at least 80 independent events."
+      },
+      "stress_expectancy_r": 0.1234,
+      "decision": "IMPROVED_RESEARCH_MORE"
+    },
+    {
+      "name": "short_only",
+      "signals": {
+        "total": 84,
+        "long": 0,
+        "short": 84
+      },
+      "sample": 84,
+      "removed": 27,
+      "removed_rate": 0.2432,
+      "summary": {
+        "sample": 84,
+        "side_counts": {
+          "SHORT": 84
+        },
+        "profit_factor": 1.7037,
+        "win_rate": 58.3333,
+        "avg_win_r": 0.8119,
+        "avg_loss_r": 0.6672,
+        "expectancy_r": 0.1956,
+        "stress_expectancy_r": 0.134,
+        "avg_mfe_r": 1.1414,
+        "avg_mae_r": 0.7167,
+        "target_before_stop_rate": 21.4286
+      },
+      "cliff_edge": {
+        "sample": 84,
+        "score": 0.3125,
+        "near_stop_rate": 27.381,
+        "winner_near_stop_rate": 6.1224,
+        "p75_mae_r": 0.8395,
+        "decision": "PASS"
+      },
+      "monte_carlo_ruin": {
+        "sample": 84,
+        "simulations": 1000,
+        "seed": 42,
+        "score": 0.0822,
+        "p5_total_r": -2.6679,
+        "median_total_r": 11.4779,
+        "p95_max_drawdown_pct": 10.533,
+        "ruin_rate": 0.0,
+        "profitable_rate": 90.5,
+        "decision": "FAIL"
+      },
+      "walk_forward_decay": {
+        "sample": 84,
+        "score": 0.9104,
+        "median_retention": 0.0582,
+        "final_retention": -0.108,
+        "positive_oos_windows": 3,
+        "windows": [
+          {
+            "window": 1,
+            "train_sample": 14,
+            "oos_sample": 14,
+            "train_stress_expectancy_r": 0.4014,
+            "oos_stress_expectancy_r": 0.0234,
+            "retention": 0.0582
+          },
+          {
+            "window": 2,
+            "train_sample": 28,
+            "oos_sample": 14,
+            "train_stress_expectancy_r": 0.2124,
+            "oos_stress_expectancy_r": 0.1488,
+            "retention": 0.7004
+          },
+          {
+            "window": 3,
+            "train_sample": 42,
+            "oos_sample": 14,
+            "train_stress_expectancy_r": 0.1912,
+            "oos_stress_expectancy_r": 0.383,
+            "retention": 2.0033
+          },
+          {
+            "window": 4,
+            "train_sample": 56,
+            "oos_sample": 14,
+            "train_stress_expectancy_r": 0.2391,
+            "oos_stress_expectancy_r": -0.1346,
+            "retention": -0.5628
+          },
+          {
+            "window": 5,
+            "train_sample": 70,
+            "oos_sample": 14,
+            "train_stress_expectancy_r": 0.1644,
+            "oos_stress_expectancy_r": -0.0178,
+            "retention": -0.108
+          }
+        ],
+        "decision": "FAIL"
+      },
+      "statistical_significance": {
+        "sample": 84,
+        "observed_expectancy_r": 0.1956,
+        "null_p95_expectancy_r": 0.1663,
+        "p_value": 0.026487,
+        "decision": "SIGNIFICANT",
+        "rule": "p-value must be < 0.05 with at least 80 independent events."
+      },
+      "stress_expectancy_r": 0.134,
+      "decision": "IMPROVED_RESEARCH_MORE"
+    },
+    {
+      "name": "drop_late_us",
+      "signals": {
+        "total": 102,
+        "long": 24,
+        "short": 78
+      },
+      "sample": 102,
+      "removed": 9,
+      "removed_rate": 0.0811,
+      "summary": {
+        "sample": 102,
+        "side_counts": {
+          "SHORT": 78,
+          "LONG": 24
+        },
+        "profit_factor": 1.4647,
+        "win_rate": 56.8627,
+        "avg_win_r": 0.8301,
+        "avg_loss_r": 0.7471,
+        "expectancy_r": 0.1498,
+        "stress_expectancy_r": 0.0754,
+        "avg_mfe_r": 1.1483,
+        "avg_mae_r": 0.8528,
+        "target_before_stop_rate": 22.549
+      },
+      "cliff_edge": {
+        "sample": 102,
+        "score": 0.3846,
+        "near_stop_rate": 34.3137,
+        "winner_near_stop_rate": 8.6207,
+        "p75_mae_r": 1.1768,
+        "decision": "FAIL"
+      },
+      "monte_carlo_ruin": {
+        "sample": 102,
+        "simulations": 1000,
+        "seed": 42,
+        "score": 0.1269,
+        "p5_total_r": -8.0686,
+        "median_total_r": 7.4063,
+        "p95_max_drawdown_pct": 14.1872,
+        "ruin_rate": 0.0,
+        "profitable_rate": 79.1,
+        "decision": "FAIL"
+      },
+      "walk_forward_decay": {
+        "sample": 102,
+        "score": 0.5921,
+        "median_retention": 0.0326,
+        "final_retention": 3.9201,
+        "positive_oos_windows": 3,
+        "windows": [
+          {
+            "window": 1,
+            "train_sample": 17,
+            "oos_sample": 17,
+            "train_stress_expectancy_r": 0.2354,
+            "oos_stress_expectancy_r": -0.016,
+            "retention": -0.068
+          },
+          {
+            "window": 2,
+            "train_sample": 34,
+            "oos_sample": 17,
+            "train_stress_expectancy_r": 0.1097,
+            "oos_stress_expectancy_r": 0.0036,
+            "retention": 0.0326
+          },
+          {
+            "window": 3,
+            "train_sample": 51,
+            "oos_sample": 17,
+            "train_stress_expectancy_r": 0.0743,
+            "oos_stress_expectancy_r": 0.1622,
+            "retention": 2.1823
+          },
+          {
+            "window": 4,
+            "train_sample": 68,
+            "oos_sample": 17,
+            "train_stress_expectancy_r": 0.0963,
+            "oos_stress_expectancy_r": -0.1316,
+            "retention": -1.3673
+          },
+          {
+            "window": 5,
+            "train_sample": 85,
+            "oos_sample": 17,
+            "train_stress_expectancy_r": 0.0507,
+            "oos_stress_expectancy_r": 0.1987,
+            "retention": 3.9201
+          }
+        ],
+        "decision": "FAIL"
+      },
+      "statistical_significance": {
+        "sample": 102,
+        "observed_expectancy_r": 0.1498,
+        "null_p95_expectancy_r": 0.1593,
+        "p_value": 0.06047,
+        "decision": "NOT_SIGNIFICANT",
+        "rule": "p-value must be < 0.05 with at least 80 independent events."
+      },
+      "stress_expectancy_r": 0.0754,
+      "decision": "REJECT_NOT_SIGNIFICANT"
+    }
+  ],
+  "neighborhood": {
+    "variants": 5,
+    "median_stress_expectancy_r": 0.1234,
+    "worst_decile_stress_expectancy_r": 0.0872,
+    "positive_variant_rate": 100.0,
+    "min_sample": 48,
+    "decision": "FAIL"
+  },
+  "best_veto": {
+    "name": "short_only",
+    "signals": {
+      "total": 84,
+      "long": 0,
+      "short": 84
+    },
+    "sample": 84,
+    "removed": 27,
+    "removed_rate": 0.2432,
+    "summary": {
+      "sample": 84,
+      "side_counts": {
+        "SHORT": 84
+      },
+      "profit_factor": 1.7037,
+      "win_rate": 58.3333,
+      "avg_win_r": 0.8119,
+      "avg_loss_r": 0.6672,
+      "expectancy_r": 0.1956,
+      "stress_expectancy_r": 0.134,
+      "avg_mfe_r": 1.1414,
+      "avg_mae_r": 0.7167,
+      "target_before_stop_rate": 21.4286
+    },
+    "cliff_edge": {
+      "sample": 84,
+      "score": 0.3125,
+      "near_stop_rate": 27.381,
+      "winner_near_stop_rate": 6.1224,
+      "p75_mae_r": 0.8395,
+      "decision": "PASS"
+    },
+    "monte_carlo_ruin": {
+      "sample": 84,
+      "simulations": 1000,
+      "seed": 42,
+      "score": 0.0822,
+      "p5_total_r": -2.6679,
+      "median_total_r": 11.4779,
+      "p95_max_drawdown_pct": 10.533,
+      "ruin_rate": 0.0,
+      "profitable_rate": 90.5,
+      "decision": "FAIL"
+    },
+    "walk_forward_decay": {
+      "sample": 84,
+      "score": 0.9104,
+      "median_retention": 0.0582,
+      "final_retention": -0.108,
+      "positive_oos_windows": 3,
+      "windows": [
+        {
+          "window": 1,
+          "train_sample": 14,
+          "oos_sample": 14,
+          "train_stress_expectancy_r": 0.4014,
+          "oos_stress_expectancy_r": 0.0234,
+          "retention": 0.0582
+        },
+        {
+          "window": 2,
+          "train_sample": 28,
+          "oos_sample": 14,
+          "train_stress_expectancy_r": 0.2124,
+          "oos_stress_expectancy_r": 0.1488,
+          "retention": 0.7004
+        },
+        {
+          "window": 3,
+          "train_sample": 42,
+          "oos_sample": 14,
+          "train_stress_expectancy_r": 0.1912,
+          "oos_stress_expectancy_r": 0.383,
+          "retention": 2.0033
+        },
+        {
+          "window": 4,
+          "train_sample": 56,
+          "oos_sample": 14,
+          "train_stress_expectancy_r": 0.2391,
+          "oos_stress_expectancy_r": -0.1346,
+          "retention": -0.5628
+        },
+        {
+          "window": 5,
+          "train_sample": 70,
+          "oos_sample": 14,
+          "train_stress_expectancy_r": 0.1644,
+          "oos_stress_expectancy_r": -0.0178,
+          "retention": -0.108
+        }
+      ],
+      "decision": "FAIL"
+    },
+    "statistical_significance": {
+      "sample": 84,
+      "observed_expectancy_r": 0.1956,
+      "null_p95_expectancy_r": 0.1663,
+      "p_value": 0.026487,
+      "decision": "SIGNIFICANT",
+      "rule": "p-value must be < 0.05 with at least 80 independent events."
+    },
+    "stress_expectancy_r": 0.134,
+    "decision": "IMPROVED_RESEARCH_MORE"
+  },
+  "decision": "RESEARCH_MORE_ROBUSTNESS"
+}

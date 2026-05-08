@@ -1,0 +1,42 @@
+{
+  "id": "session_range_reversion_limit",
+  "name": "Session Range Reversion Limit",
+  "symbol": "SOL",
+  "timeframe": "15m",
+  "status": "BLUEPRINT_ONLY",
+  "market_mechanism": "In specific low-impulse sessions, SOL may mean-revert from dynamic range edges when execution waits passively near the edge instead of chasing market entries.",
+  "setup": {
+    "context": "Session-filtered range box with causal upper/lower levels and no breakout expansion.",
+    "primary_question": "Does passive edge fill plus midpoint/VWAP snap outperform broad range scalping?"
+  },
+  "trigger": {
+    "type": "range_edge_limit_fill",
+    "entry_timing": "closed 15m setup candle creates a limit intent for the next bars; executable fill rules must be specified before backtest"
+  },
+  "confirmation": {
+    "required": [
+      "range regime",
+      "session filter",
+      "edge rejection or absorption proxy",
+      "no surge volatility"
+    ]
+  },
+  "invalidation": {
+    "conditions": [
+      "range expansion",
+      "range break with continuation",
+      "limit order not filled within allowed window"
+    ]
+  },
+  "exit_model": {
+    "type": "midpoint_or_vwap_snap",
+    "notes": "Exit must be range-native; trailing trend exit is disallowed for this blueprint."
+  },
+  "risk_model": {
+    "risk_per_trade": "research_only_fixed_small_risk",
+    "daily_stop": "required before live consideration"
+  },
+  "validation_gates": {
+    "gate_set": "standard_15m_v1"
+  }
+}
