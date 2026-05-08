@@ -24,14 +24,14 @@ PARAM_MAP = {
     "sl_atr_mult": ("sl_atr_mult", None),
     "tp_atr_mult": ("tp_atr_mult", None),
     # Position management
-    "partial_close_pct": ("partial_close_pct", lambda v: v / 100),
+    "partial_close_pct": ("partial_close_pct", float),
     "partial_size": ("partial_size", None),
     "stale_min_profit": ("stale_min_profit", None),
     "max_bars": ("max_bars_in_trade", lambda v: min(int(v), 48)),
     "stale_timeout_bars": ("stale_timeout_bars", lambda v: int(v)),
     # Params not yet in optimizer but map names differ
-    "retrace_trigger": ("retrace_trigger_pct", lambda v: v / 100),
-    "retrace_exit_pct": ("retrace_exit_pct", lambda v: v / 100),
+    "retrace_trigger": ("retrace_trigger_pct", float),
+    "retrace_exit_pct": ("retrace_exit_pct", float),
     "trail_start": ("trailing_start_pct", lambda v: v / 100),
     # Entry quality filters
     "filter_rsi_guard": ("filter_rsi_guard", lambda v: bool(v)),
@@ -88,15 +88,15 @@ class BotConfig:
     trail_mult_low: float = 1.6
     trail_mult_mid: float = 1.4
     trail_mult_high: float = 1.2
-    partial_close_pct: float = 0.022  # 2.2% (backtest parity)
+    partial_close_pct: float = 2.2  # percent threshold, backtest parity
     partial_size: float = 0.5  # 50% partial
 
     # MAX_TIME and RETRACE Exit Rules — from optimizer + fixed
     max_bars_in_trade: int = 21  # Backtest parity (overridden by combo_max_bars)
     stale_timeout_bars: int = 5  # 5 bars (from optimizer)
     stale_min_profit: float = 0.01  # 1% (fixed param)
-    retrace_trigger_pct: float = 0.03
-    retrace_exit_pct: float = 0.05
+    retrace_trigger_pct: float = 3.0  # percent threshold
+    retrace_exit_pct: float = 5.0  # percent threshold
 
     # Entry quality filters (from Optuna optimizer)
     filter_rsi_guard: bool = True
@@ -131,6 +131,15 @@ class BotConfig:
     data_skew_guard_enabled: bool = True
     data_skew_max_bps: float = 15.0
     data_skew_max_age_seconds: int = 1800
+    market_context_enabled: bool = True
+    market_context_depth_levels: int = 5
+    market_context_depth_interval_ms: int = 100
+    market_context_gate_enabled: bool = False
+    market_context_max_age_seconds: int = 10
+    market_context_max_spread_bps: float = 8.0
+    market_context_min_imbalance: float = 0.05
+    market_context_require_delta: bool = True
+    market_context_require_vwap: bool = True
     balance_sync_interval: int = 30
     position_sync_interval: int = 15
 
@@ -232,6 +241,40 @@ class BotConfig:
             if "data_skew_max_age_seconds" in data_cfg:
                 cfg.data_skew_max_age_seconds = int(
                     data_cfg["data_skew_max_age_seconds"]
+                )
+            if "market_context_enabled" in data_cfg:
+                cfg.market_context_enabled = bool(data_cfg["market_context_enabled"])
+            if "market_context_depth_levels" in data_cfg:
+                cfg.market_context_depth_levels = int(
+                    data_cfg["market_context_depth_levels"]
+                )
+            if "market_context_depth_interval_ms" in data_cfg:
+                cfg.market_context_depth_interval_ms = int(
+                    data_cfg["market_context_depth_interval_ms"]
+                )
+            if "market_context_gate_enabled" in data_cfg:
+                cfg.market_context_gate_enabled = bool(
+                    data_cfg["market_context_gate_enabled"]
+                )
+            if "market_context_max_age_seconds" in data_cfg:
+                cfg.market_context_max_age_seconds = int(
+                    data_cfg["market_context_max_age_seconds"]
+                )
+            if "market_context_max_spread_bps" in data_cfg:
+                cfg.market_context_max_spread_bps = float(
+                    data_cfg["market_context_max_spread_bps"]
+                )
+            if "market_context_min_imbalance" in data_cfg:
+                cfg.market_context_min_imbalance = float(
+                    data_cfg["market_context_min_imbalance"]
+                )
+            if "market_context_require_delta" in data_cfg:
+                cfg.market_context_require_delta = bool(
+                    data_cfg["market_context_require_delta"]
+                )
+            if "market_context_require_vwap" in data_cfg:
+                cfg.market_context_require_vwap = bool(
+                    data_cfg["market_context_require_vwap"]
                 )
 
         strategy_cfg = (
@@ -365,6 +408,21 @@ class BotConfig:
         cfg.candle_fetch_limit = max(200, int(cfg.candle_fetch_limit))
         cfg.data_skew_max_bps = max(0.1, min(float(cfg.data_skew_max_bps), 100.0))
         cfg.data_skew_max_age_seconds = max(30, int(cfg.data_skew_max_age_seconds))
+        cfg.market_context_depth_levels = (
+            10 if int(cfg.market_context_depth_levels) >= 10 else 5
+        )
+        cfg.market_context_depth_interval_ms = (
+            100 if int(cfg.market_context_depth_interval_ms) <= 100 else 250
+        )
+        cfg.market_context_max_age_seconds = max(
+            1, int(cfg.market_context_max_age_seconds)
+        )
+        cfg.market_context_max_spread_bps = max(
+            0.1, min(float(cfg.market_context_max_spread_bps), 100.0)
+        )
+        cfg.market_context_min_imbalance = max(
+            0.0, min(float(cfg.market_context_min_imbalance), 0.95)
+        )
         cfg.balance_sync_interval = max(5, int(cfg.balance_sync_interval))
         cfg.position_sync_interval = max(3, int(cfg.position_sync_interval))
         cfg.ml_min_confidence = max(0.0, min(float(cfg.ml_min_confidence), 1.0))

@@ -8,11 +8,13 @@ Delegates entry logic to EntryEngine and exit logic to ExitEngine.
 from __future__ import annotations
 
 import asyncio
+import json
 from typing import Optional
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
 import ccxt.pro as ccxt
+import pandas as pd
 import traceback
 
 from .config import BotConfig, logger
@@ -25,6 +27,7 @@ from .data_fetcher import DataFetcher
 from .telegram import TelegramNotifier
 from .entry_engine import EntryEngine
 from .exit_engine import ExitEngine
+from .decision_ledger import DecisionLedger
 from .metrics import MetricsExporter
 from .metrics_server import MetricsServer
 from .symbols import normalize_binance_symbol
@@ -114,6 +117,7 @@ class LiveTradingBot:
 
         self.runtime_dir = Path(__file__).parent.parent.parent / "logs" / "runtime"
         self.runtime_dir.mkdir(parents=True, exist_ok=True)
+        self.decision_ledger = DecisionLedger(self.runtime_dir)
 
         # Trade History
         history_path = self.runtime_dir / "trade_history.json"
@@ -218,6 +222,7 @@ class LiveTradingBot:
             data_fetcher=self.data_fetcher,
             trade_history=self.trade_history,
             notify_fn=self._notify,
+            event_callback=self._record_runtime_event,
         )
         self.exit_engine = ExitEngine(
             config=self.config,
@@ -230,6 +235,7 @@ class LiveTradingBot:
             trade_history=self.trade_history,
             notify_fn=self._notify,
             sync_balance_fn=self._sync_balance,
+            event_callback=self._record_runtime_event,
         )
 
         # Multi-pair: create SymbolContexts for all configured symbols
@@ -254,6 +260,7 @@ class LiveTradingBot:
                     trade_history=self.trade_history,
                     notify_fn=self._notify,
                     sync_balance_fn=self._sync_balance,
+                    event_callback=self._record_runtime_event,
                 )
             self.contexts[sym] = ctx
 
@@ -524,15 +531,14 @@ class LiveTradingBot:
     async def _sync_balance(self):
         """Sync balance with exchange."""
         if self.exchange is None:
-            return
+            return self.balance
 
         # Dry-run without API keys: keep synthetic balance for local testing.
         if self.config.dry_run and (not self.api_key or not self.api_secret):
             if self.balance <= 0:
                 self.balance = 100.0
-            if self.exit_engine:
-                self.exit_engine.balance = self.balance
-            return
+            self._propagate_balance(self.balance)
+            return self.balance
 
         try:
             balance_data = await self.exchange.fetch_balance()
@@ -540,11 +546,17 @@ class LiveTradingBot:
             free = float(bal.get("free", 0.0) or 0.0)
             used = float(bal.get("used", 0.0) or 0.0)
             self.balance = free + used
-            # Keep exit engine in sync
-            if self.exit_engine:
-                self.exit_engine.balance = self.balance
+            self._propagate_balance(self.balance)
         except Exception as e:
             logger.debug(f"Balance sync error: {e}")
+        return self.balance
+
+    def _propagate_balance(self, balance: float) -> None:
+        self.balance = float(balance)
+        if self.exit_engine:
+            self.exit_engine.balance = self.balance
+        for ctx in self.contexts.values():
+            ctx.exit_engine.balance = self.balance
 
     def _build_no_trade_diagnosis(self) -> str:
         checks = int(self.stats.get("signal_checks", 0))
@@ -694,12 +706,8 @@ class LiveTradingBot:
                 # WS-aware polling: wait for candle close event OR timeout
                 # This makes signals instant when WS delivers candle close
                 sleep_time = self._get_adaptive_interval()
-                if (
-                    self.config.use_websocket
-                    and self.data_fetcher
-                    and self.data_fetcher.has_recent_ws_data()
-                ):
-                    ws_triggered = await self.data_fetcher.wait_for_candle_close(
+                if self.config.use_websocket:
+                    ws_triggered = await self._wait_for_any_candle_close(
                         timeout=sleep_time
                     )
                     if ws_triggered:
@@ -783,6 +791,13 @@ class LiveTradingBot:
                         f"[{ctx.symbol}] Warmup: {have}/{required_bars} closed bars "
                         "(signal analysis waiting)"
                     )
+                    self._record_signal_decision(
+                        ctx,
+                        curr_time,
+                        analysis_df,
+                        decision_state="warmup_wait",
+                        message=f"{have}/{required_bars} closed bars",
+                    )
                     ctx.signal_pending = False
                     return
                 self.stats["signal_checks"] = (
@@ -811,6 +826,13 @@ class LiveTradingBot:
                     )
                     can_trade, msg = self.risk_engine.can_trade(self.balance)
                     if can_trade:
+                        self._record_signal_decision(
+                            ctx,
+                            curr_time,
+                            analysis_df,
+                            setup=setup,
+                            decision_state="setup_ready",
+                        )
                         self.balance = await ctx.entry_engine.execute_entry(
                             setup, curr_time, self.balance, self.stats
                         )
@@ -822,6 +844,14 @@ class LiveTradingBot:
                             int(self.stats.get("block_risk_guard", 0)) + 1
                         )
                         logger.warning(f"[{ctx.symbol}] Risk blocked: {msg}")
+                        self._record_signal_decision(
+                            ctx,
+                            curr_time,
+                            analysis_df,
+                            setup=setup,
+                            decision_state="block_risk_guard",
+                            message=msg,
+                        )
                         ctx.signal_pending = False
                 else:
                     self.stats["signal_none"] = (
@@ -847,9 +877,139 @@ class LiveTradingBot:
                             f"rsi={b_rsi},combo={b_combo},exposure={b_exp},risk={b_risk}]"
                         )
                     logger.debug(f"📊 [{ctx.symbol}] Signal: NONE")
+                    self._record_signal_decision(
+                        ctx,
+                        curr_time,
+                        analysis_df,
+                        decision_state="signal_none",
+                    )
                     ctx.signal_pending = False
             else:
                 logger.debug(f"[{ctx.symbol}] Waiting for candle close...")
+
+    async def _wait_for_any_candle_close(self, timeout: float) -> bool:
+        fetchers = [
+            ctx.data_fetcher
+            for ctx in self.contexts.values()
+            if ctx.data_fetcher and ctx.data_fetcher.has_recent_ws_data()
+        ]
+        if not fetchers:
+            await asyncio.sleep(timeout)
+            return False
+
+        tasks = [
+            asyncio.create_task(fetcher.wait_for_candle_close(timeout))
+            for fetcher in fetchers
+        ]
+        done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        triggered = False
+        try:
+            for task in done:
+                try:
+                    triggered = bool(task.result()) or triggered
+                except Exception:
+                    continue
+        finally:
+            for task in pending:
+                task.cancel()
+            if pending:
+                await asyncio.gather(*pending, return_exceptions=True)
+        return triggered
+
+    def _record_runtime_event(self, event_type: str, payload: dict) -> None:
+        try:
+            self.decision_ledger.append(event_type, payload)
+        except Exception as e:
+            logger.debug(f"Decision ledger write failed: {e}")
+
+    def _record_signal_decision(
+        self,
+        ctx: SymbolContext,
+        candle_time,
+        analysis_df,
+        setup=None,
+        decision_state: str = "signal_none",
+        message: str = "",
+    ) -> None:
+        status = ctx.data_fetcher.get_status() if ctx.data_fetcher else {}
+        setup_payload = None
+        if setup is not None:
+            setup_payload = {
+                "signal": setup.signal.value,
+                "entry_price": round(float(setup.entry_price), 6),
+                "stop_loss": round(float(setup.stop_loss), 6),
+                "take_profit": round(float(setup.take_profit), 6),
+                "atr": round(float(setup.atr), 6),
+                "confidence": round(float(setup.confidence), 6),
+                "reason": setup.reason,
+                "metadata": dict(setup.metadata or {}),
+            }
+        replay_snapshot = self._write_replay_snapshot(
+            ctx.symbol, candle_time, analysis_df
+        )
+
+        payload = {
+            "symbol": ctx.symbol,
+            "candle_time": candle_time,
+            "decision_state": decision_state,
+            "message": message,
+            "strategy_rules_path": self.config.strategy_rules_path,
+            "analysis_bars": int(len(analysis_df)) if analysis_df is not None else 0,
+            "market_data": {
+                "last_price": status.get("last_price"),
+                "ws_recent": status.get("ws_recent"),
+                "raw_klines_ok": status.get("raw_klines_ok"),
+                "analysis_candle_count": status.get("analysis_candle_count"),
+                "data_source": status.get("data_source"),
+            },
+            "setup": setup_payload,
+            "replay_snapshot": replay_snapshot,
+            "primary_decision": getattr(
+                ctx.signal_engine, "last_primary_decision", None
+            ),
+            "shadow_decision": getattr(ctx.signal_engine, "last_shadow_decision", None),
+            "shadow": getattr(ctx.signal_engine, "last_shadow_report", {}),
+        }
+        self._record_runtime_event("signal_decision", payload)
+
+    def _write_replay_snapshot(
+        self, symbol: str, candle_time, analysis_df
+    ) -> str | None:
+        if analysis_df is None or len(analysis_df) == 0:
+            return None
+        try:
+            snapshot_dir = self.runtime_dir / "replay_snapshots"
+            snapshot_dir.mkdir(parents=True, exist_ok=True)
+            ts = pd.Timestamp(candle_time).strftime("%Y%m%dT%H%M%SZ")
+            safe_symbol = normalize_binance_symbol(symbol)
+            path = snapshot_dir / f"{safe_symbol}_{ts}.json"
+            cols = [
+                c
+                for c in ["open", "high", "low", "close", "volume", "taker_buy_volume"]
+                if c in analysis_df.columns
+            ]
+            df_tail = analysis_df[cols].tail(220).copy()
+            payload = {
+                "symbol": symbol,
+                "candle_time": pd.Timestamp(candle_time).isoformat(),
+                "columns": cols,
+                "rows": [
+                    {
+                        "timestamp": pd.Timestamp(idx).isoformat(),
+                        **{
+                            col: (None if pd.isna(row[col]) else float(row[col]))
+                            for col in cols
+                        },
+                    }
+                    for idx, row in df_tail.iterrows()
+                ],
+            }
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(payload, f, ensure_ascii=False)
+            return str(path.relative_to(self.runtime_dir).as_posix())
+        except Exception as e:
+            logger.debug(f"Replay snapshot write failed: {e}")
+            return None
 
     async def _refresh_symbol_data(self, ctx: SymbolContext):
         """Refresh candles for a specific symbol (WS-first + REST fallback)."""
@@ -1047,10 +1207,16 @@ class LiveTradingBot:
         import json
 
         try:
+            # Persist loss streak pause state for crash recovery
+            pause_until = getattr(self.risk_engine, "pause_until", None)
             state = {
                 "balance": self.balance,
                 "stats": self.stats,
                 "positions": {},
+                "pause_until": pause_until.isoformat() if pause_until else None,
+                "consecutive_losses": getattr(
+                    self.risk_engine, "consecutive_losses", 0
+                ),
             }
             for sym, ctx in self.contexts.items():
                 pos = ctx.position_manager.position
@@ -1114,6 +1280,22 @@ class LiveTradingBot:
 
             if "balance" in state and state["balance"] > 0:
                 self.balance = state["balance"]
+
+            # Restore loss streak pause state
+            if state.get("pause_until"):
+                from datetime import datetime, timezone
+
+                try:
+                    pause_dt = datetime.fromisoformat(state["pause_until"])
+                    if pause_dt.tzinfo is None:
+                        pause_dt = pause_dt.replace(tzinfo=timezone.utc)
+                    if pause_dt > datetime.now(timezone.utc):
+                        self.risk_engine.pause_until = pause_dt
+                        logger.info(f"Restored loss streak pause until {pause_dt}")
+                except (ValueError, TypeError):
+                    pass
+            if state.get("consecutive_losses"):
+                self.risk_engine.consecutive_losses = int(state["consecutive_losses"])
 
             # Don't delete state file — keep for next crash recovery
             # File is overwritten on each save anyway

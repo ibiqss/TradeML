@@ -4,8 +4,10 @@
 from __future__ import annotations
 
 import sys
+from copy import deepcopy
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 import pandas as pd
 
@@ -14,7 +16,26 @@ _PROJECT_ROOT = str(Path(__file__).resolve().parent.parent.parent)
 if _PROJECT_ROOT not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT)
 
-from live_trading.strategies import StrategyDecision, build_strategy  # noqa: E402
+try:
+    from live_trading.strategies import StrategyDecision, build_strategy  # noqa: E402
+except ModuleNotFoundError as exc:  # pragma: no cover - reset-mode fallback
+    if exc.name != "live_trading.strategies":
+        raise
+
+    @dataclass
+    class StrategyDecision:  # type: ignore[no-redef]
+        signal: Optional[str] = None
+        atr: Optional[float] = None
+        confidence: float = 0.0
+        reason: str = ""
+        metadata: Optional[dict[str, Any]] = None
+
+    def build_strategy(mode: str, config):  # type: ignore[no-redef]
+        raise RuntimeError(
+            "No active live strategy package is installed. Strategy discovery was "
+            "reset to analysis/strategy_factory/ and live promotion is disabled "
+            "until a blueprint passes validation."
+        )
 
 from .config import BotConfig, logger
 from .models import Signal, TradeSetup
@@ -41,7 +62,12 @@ class SignalEngine:
             "agreements": 0,
             "primary_only": 0,
             "shadow_only": 0,
+            "signal_mismatches": 0,
+            "confidence_gap_sum": 0.0,
         }
+        self.last_primary_decision: Optional[dict] = None
+        self.last_shadow_decision: Optional[dict] = None
+        self.last_shadow_report: dict = {}
 
         logger.info(
             f"Strategy engine initialized: primary={self.primary_strategy.name}"
@@ -55,36 +81,84 @@ class SignalEngine:
             "primary": self.primary_strategy.name,
             "shadow": self.shadow_strategy.name if self.shadow_strategy else None,
             "shadow_stats": dict(self.shadow_stats),
+            "last_shadow_report": dict(self.last_shadow_report),
+        }
+
+    def _serialize_decision(
+        self, decision: Optional[StrategyDecision]
+    ) -> Optional[dict]:
+        if decision is None:
+            return None
+        return {
+            "signal": decision.signal,
+            "atr": decision.atr,
+            "confidence": round(float(decision.confidence or 0.0), 6),
+            "reason": decision.reason,
+            "metadata": deepcopy(decision.metadata or {}),
         }
 
     def _record_shadow(
         self,
         primary: Optional[StrategyDecision],
         shadow: Optional[StrategyDecision],
-    ) -> None:
+    ) -> dict:
         if self.shadow_strategy is None:
-            return
+            self.last_shadow_report = {}
+            return {}
 
         self.shadow_stats["samples"] += 1
+        primary_signal = (
+            str(primary.signal).upper()
+            if primary and primary.signal is not None
+            else None
+        )
+        shadow_signal = (
+            str(shadow.signal).upper() if shadow and shadow.signal is not None else None
+        )
+        confidence_gap = abs(
+            float((primary.confidence if primary else 0.0) or 0.0)
+            - float((shadow.confidence if shadow else 0.0) or 0.0)
+        )
+        self.shadow_stats["confidence_gap_sum"] += confidence_gap
+
         if (
             primary is not None
             and shadow is not None
             and primary.signal == shadow.signal
         ):
             self.shadow_stats["agreements"] += 1
+            divergence_reason = "agreement"
         elif primary is not None and shadow is None:
             self.shadow_stats["primary_only"] += 1
+            divergence_reason = "shadow_none"
         elif primary is None and shadow is not None:
             self.shadow_stats["shadow_only"] += 1
+            divergence_reason = "primary_none"
+        else:
+            self.shadow_stats["signal_mismatches"] += 1
+            divergence_reason = "signal_mismatch"
+
+        report = {
+            "primary_signal": primary_signal,
+            "shadow_signal": shadow_signal,
+            "confidence_gap": round(confidence_gap, 6),
+            "diverged": divergence_reason != "agreement",
+            "reason": divergence_reason,
+        }
+        self.last_shadow_report = report
 
         if self.shadow_stats["samples"] % 20 == 0:
             samples = max(self.shadow_stats["samples"], 1)
             agreement = (self.shadow_stats["agreements"] / samples) * 100
+            avg_conf_gap = self.shadow_stats["confidence_gap_sum"] / samples
             logger.info(
                 f"SHADOW STATS | Samples: {samples} | Agreement: {agreement:.1f}% | "
                 f"Primary-only: {self.shadow_stats['primary_only']} | "
-                f"Shadow-only: {self.shadow_stats['shadow_only']}"
+                f"Shadow-only: {self.shadow_stats['shadow_only']} | "
+                f"Mismatches: {self.shadow_stats['signal_mismatches']} | "
+                f"Avg conf gap: {avg_conf_gap:.3f}"
             )
+        return report
 
     def analyze(self, df: pd.DataFrame) -> Optional[TradeSetup]:
         """Analyze latest data and generate executable trade setup."""
@@ -99,6 +173,8 @@ class SignalEngine:
             except Exception as e:
                 logger.debug(f"Shadow strategy failed: {e}")
 
+        self.last_primary_decision = self._serialize_decision(primary_decision)
+        self.last_shadow_decision = self._serialize_decision(shadow_decision)
         self._record_shadow(primary_decision, shadow_decision)
 
         if shadow_decision is not None:

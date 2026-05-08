@@ -22,6 +22,7 @@ except Exception:  # pragma: no cover - optional runtime dependency
     websockets = None
 
 from .config import BotConfig, logger
+from .market_context import MarketContextEngine, MarketContextSnapshot
 from .symbols import normalize_binance_symbol, normalize_stream_symbol
 
 
@@ -48,6 +49,7 @@ class DataFetcher:
         self._last_skew_ts: Optional[pd.Timestamp] = None
         self._last_raw_klines_ok: Optional[bool] = None
         self._raw_klines_failures: int = 0
+        self.market_context = MarketContextEngine(self.config.symbol)
         # Signal: WS candle just closed → main loop should process immediately
         self._candle_closed_event: Optional[asyncio.Event] = None
 
@@ -318,14 +320,45 @@ class DataFetcher:
         tf = self.config.timeframe.lower()
         return f"{symbol}@kline_{tf}"
 
+    def _build_stream_names(self) -> list[str]:
+        symbol = normalize_stream_symbol(self.config.symbol)
+        streams = [self._build_stream_name()]
+        if bool(getattr(self.config, "market_context_enabled", False)):
+            depth_levels = (
+                10 if int(self.config.market_context_depth_levels) >= 10 else 5
+            )
+            interval = (
+                100
+                if int(self.config.market_context_depth_interval_ms) <= 100
+                else 250
+            )
+            streams.extend(
+                [
+                    f"{symbol}@aggTrade",
+                    f"{symbol}@depth{depth_levels}@{interval}ms",
+                ]
+            )
+        return streams
+
     def _build_ws_url(self) -> str:
         base = str(self.config.ws_url).rstrip("/")
-        stream = self._build_stream_name()
-        if base.endswith("/ws"):
+        streams = self._build_stream_names()
+        if len(streams) == 1:
+            stream = streams[0]
+            if base.endswith("/ws"):
+                return f"{base}/{stream}"
+            if "/stream" in base and "streams=" not in base:
+                return f"{base}?streams={stream}"
             return f"{base}/{stream}"
-        if "/stream" in base and "streams=" not in base:
-            return f"{base}?streams={stream}"
-        return f"{base}/{stream}"
+
+        stream_param = "/".join(streams)
+        if "/stream" in base:
+            stream_base = base.split("?", 1)[0]
+        elif base.endswith("/ws"):
+            stream_base = base[: -len("/ws")] + "/stream"
+        else:
+            stream_base = base.rstrip("/") + "/stream"
+        return f"{stream_base}?streams={stream_param}"
 
     async def start_websocket(self) -> None:
         """Start websocket stream in background (optional)."""
@@ -400,7 +433,28 @@ class DataFetcher:
             return
 
         data = payload.get("data", payload)
-        kline = data.get("k") if isinstance(data, dict) else None
+        if not isinstance(data, dict):
+            return
+
+        event_type = str(data.get("e", ""))
+        stream_name = str(payload.get("stream", ""))
+
+        if event_type == "aggTrade" or stream_name.endswith("@aggTrade"):
+            self.market_context.handle_agg_trade(data)
+            self._last_ws_event = datetime.now(timezone.utc)
+            return
+
+        if (
+            event_type == "depthUpdate"
+            or "@depth" in stream_name
+            or "bids" in data
+            or "asks" in data
+        ):
+            self.market_context.handle_depth(data)
+            self._last_ws_event = datetime.now(timezone.utc)
+            return
+
+        kline = data.get("k")
         if not isinstance(kline, dict):
             return
 
@@ -452,6 +506,10 @@ class DataFetcher:
             if candles is None or candles.empty:
                 return 0.0
             return float(candles["close"].iloc[-1])
+
+    def get_market_context(self) -> MarketContextSnapshot:
+        """Return latest aggTrade/depth-derived market context."""
+        return self.market_context.snapshot()
 
     def get_last_candle_time(self) -> Optional[datetime]:
         """Get timestamp of last candle."""
@@ -520,4 +578,6 @@ class DataFetcher:
             else None,
             "raw_klines_ok": self._last_raw_klines_ok,
             "raw_klines_failures": int(self._raw_klines_failures),
+            "market_context_enabled": bool(self.config.market_context_enabled),
+            "market_context": self.get_market_context().as_dict(),
         }

@@ -40,7 +40,9 @@ def main() -> int:
             if not target.exists():
                 errors.append(f"active strategy target missing: {target}")
     elif legacy_ptr.exists():
-        warns.append("legacy strategies/active.json exists (migrate to strategies/active/active.json)")
+        warns.append(
+            "legacy strategies/active.json exists (migrate to strategies/active/active.json)"
+        )
     else:
         warns.append("no active strategy pointer found")
 
@@ -49,6 +51,19 @@ def main() -> int:
         latest_runs = [p for p in run_root.iterdir() if p.is_dir()]
         if not latest_runs:
             warns.append("no run directories found under analysis/pipeline_runs")
+
+    temp_files = list(ROOT.glob("tmp_*.*"))
+    if temp_files:
+        warns.append(
+            "temporary files present: " + ", ".join(p.name for p in temp_files[:5])
+        )
+
+    optimized = list((ROOT / "analysis").glob("strategy_optimized*.json"))
+    if optimized:
+        warns.append(
+            "generated optimized strategy snapshots present under analysis/: "
+            + ", ".join(p.name for p in optimized[:5])
+        )
 
     if errors:
         print("[FAIL] ops healthcheck")

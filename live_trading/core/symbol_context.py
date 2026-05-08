@@ -8,7 +8,7 @@ entry/exit engines, and position manager for one trading pair.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional, Callable
 
@@ -72,6 +72,7 @@ def create_symbol_context(
     trade_history: TradeHistoryManager,
     notify_fn: Callable,
     sync_balance_fn: Callable,
+    event_callback: Optional[Callable] = None,
 ) -> SymbolContext:
     """Factory: create a complete SymbolContext for one trading pair.
 
@@ -103,6 +104,7 @@ def create_symbol_context(
         data_fetcher=data_fetcher,
         trade_history=trade_history,
         notify_fn=notify_fn,
+        event_callback=event_callback,
     )
 
     exit_engine = ExitEngine(
@@ -116,6 +118,7 @@ def create_symbol_context(
         trade_history=trade_history,
         notify_fn=notify_fn,
         sync_balance_fn=sync_balance_fn,
+        event_callback=event_callback,
     )
 
     logger.info(f"Created SymbolContext for {symbol}")

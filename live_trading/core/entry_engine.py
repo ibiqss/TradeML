@@ -14,11 +14,12 @@ import numpy as np
 import pandas as pd
 
 from .config import BotConfig, logger, trade_logger
-from .models import Signal, TradeSetup, Position
+from .models import Signal, TradeSetup
 from .risk_engine import RiskEngine
 from .order_executor import OrderExecutor
 from .position import PositionManager, TradeHistoryManager
 from .data_fetcher import DataFetcher
+from .market_context import context_gate_allows
 
 
 class EntryEngine:
@@ -38,6 +39,7 @@ class EntryEngine:
         data_fetcher: DataFetcher,
         trade_history: Optional[TradeHistoryManager] = None,
         notify_fn=None,
+        event_callback=None,
     ):
         self.config = config
         self.exchange = exchange
@@ -47,12 +49,21 @@ class EntryEngine:
         self.data_fetcher = data_fetcher
         self.trade_history = trade_history
         self._notify = notify_fn or (lambda msg, **kwargs: None)
+        self._event_callback = event_callback
         self._is_entering = False
 
     @staticmethod
     def _inc_stat(stats: dict, key: str) -> None:
         try:
             stats[key] = int(stats.get(key, 0)) + 1
+        except Exception:
+            pass
+
+    def _emit_event(self, event_type: str, payload: dict) -> None:
+        if self._event_callback is None:
+            return
+        try:
+            self._event_callback(event_type, payload)
         except Exception:
             pass
 
@@ -72,6 +83,10 @@ class EntryEngine:
         """
         if self._is_entering:
             logger.warning("Entry already in progress, skipping (duplicate protection)")
+            self._emit_event(
+                "entry_skip",
+                {"symbol": self.config.symbol, "reason": "duplicate_in_progress"},
+            )
             return balance
         self._is_entering = True
 
@@ -80,18 +95,28 @@ class EntryEngine:
             spread_ok = await self.check_spread()
             if not spread_ok:
                 self._inc_stat(stats, "block_spread")
+                self._emit_event(
+                    "entry_blocked", {"symbol": self.config.symbol, "reason": "spread"}
+                )
                 return balance
 
             side = "buy" if setup.signal == Signal.LONG else "sell"
             funding_ok = await self.check_funding_rate(side)
             if not funding_ok:
                 self._inc_stat(stats, "block_funding")
+                self._emit_event(
+                    "entry_blocked", {"symbol": self.config.symbol, "reason": "funding"}
+                )
                 return balance
 
             # Loss streak protection (backtest parity)
             if not self._check_loss_streak():
                 logger.warning("LOSS STREAK — entry blocked")
                 self._inc_stat(stats, "block_loss_streak")
+                self._emit_event(
+                    "entry_blocked",
+                    {"symbol": self.config.symbol, "reason": "loss_streak"},
+                )
                 return balance
 
             # RSI extreme guard — use combo thresholds if available
@@ -116,12 +141,33 @@ class EntryEngine:
                 )
                 if rsi_blocked:
                     self._inc_stat(stats, "block_rsi_guard")
+                    self._emit_event(
+                        "entry_blocked",
+                        {"symbol": self.config.symbol, "reason": "rsi_guard"},
+                    )
                     return balance
 
             # Combo entry quality filters (backtest-live parity)
             filter_blocked = self._check_combo_entry_filters(setup)
             if filter_blocked:
                 self._inc_stat(stats, "block_combo_filter")
+                self._emit_event(
+                    "entry_blocked",
+                    {"symbol": self.config.symbol, "reason": "combo_filter"},
+                )
+                return balance
+
+            context_blocked, context_reason = self._check_market_context_gate(setup)
+            if context_blocked:
+                self._inc_stat(stats, "block_market_context")
+                self._emit_event(
+                    "entry_blocked",
+                    {
+                        "symbol": self.config.symbol,
+                        "reason": "market_context",
+                        "detail": context_reason,
+                    },
+                )
                 return balance
 
             size, notional = self.risk_engine.calculate_position_size(
@@ -130,6 +176,10 @@ class EntryEngine:
 
             if size == 0:
                 logger.warning("Position size is 0, skipping")
+                self._emit_event(
+                    "entry_blocked",
+                    {"symbol": self.config.symbol, "reason": "size_zero"},
+                )
                 return balance
 
             # Enforce Binance min_notional ($5)
@@ -162,6 +212,14 @@ class EntryEngine:
             if not exposure_ok:
                 logger.warning(f"Portfolio risk blocked: {exposure_msg}")
                 self._inc_stat(stats, "block_exposure")
+                self._emit_event(
+                    "entry_blocked",
+                    {
+                        "symbol": self.config.symbol,
+                        "reason": "exposure",
+                        "message": exposure_msg,
+                    },
+                )
                 return balance
 
             logger.info(
@@ -174,6 +232,10 @@ class EntryEngine:
                 side, size, setup.entry_price
             )
             if not order:
+                self._emit_event(
+                    "entry_failed",
+                    {"symbol": self.config.symbol, "reason": "market_order_failed"},
+                )
                 return balance
 
             fill_price = self.order_executor.get_fill_price(order, setup.entry_price)
@@ -229,6 +291,10 @@ class EntryEngine:
                             "MANUAL INTERVENTION REQUIRED!",
                             critical=True,
                         )
+                self._emit_event(
+                    "entry_failed",
+                    {"symbol": self.config.symbol, "reason": "sl_protection_failed"},
+                )
                 return balance
 
             if not tp_id:
@@ -410,6 +476,32 @@ class EntryEngine:
             trade_logger.info(
                 f"OPEN | {side.upper()} | {fill_price} | {size} | SL:{sl:.2f} | TP:{tp:.2f} | Liq:{liq_price:.2f}"
             )
+            self._emit_event(
+                "entry_executed",
+                {
+                    "symbol": self.config.symbol,
+                    "side": side,
+                    "expected_entry_price": setup.entry_price,
+                    "actual_entry_price": fill_price,
+                    "entry_delta_bps": round(
+                        ((fill_price - setup.entry_price) / setup.entry_price) * 10000
+                        if setup.entry_price
+                        else 0.0,
+                        4,
+                    ),
+                    "fill_price": fill_price,
+                    "size": size,
+                    "notional": notional,
+                    "sl": sl,
+                    "tp": tp,
+                    "sl_order_id": sl_id,
+                    "tp_order_id": tp_id,
+                    "dry_run": bool(self.config.dry_run),
+                    "reason": setup.reason,
+                    "confidence": setup.confidence,
+                    "slippage_pct": float(order.get("slippage_pct", 0.0) or 0.0),
+                },
+            )
 
             return balance
         finally:
@@ -439,8 +531,8 @@ class EntryEngine:
                 logger.debug(f"Spread OK: {spread_pct * 100:.4f}%")
             return True
         except Exception as e:
-            logger.warning(f"Spread check failed: {e} — allowing entry")
-            return True
+            logger.warning(f"Spread check failed: {e} — blocking entry (fail-safe)")
+            return False
 
     async def check_funding_rate(self, side: str) -> bool:
         """Check funding rate before entry. Skip if against our direction."""
@@ -469,8 +561,8 @@ class EntryEngine:
             )
             return True
         except Exception as e:
-            logger.debug(f"Funding check skipped: {e}")
-            return True
+            logger.warning(f"Funding check failed: {e} — blocking entry (fail-safe)")
+            return False
 
     def _check_loss_streak(self) -> bool:
         """RiskEngine owns loss-streak pauses; keep entry checks consistent."""
@@ -656,3 +748,27 @@ class EntryEngine:
             logger.debug(f"Combo entry filter check failed: {e}")
 
         return False
+
+    def _check_market_context_gate(self, setup) -> tuple[bool, str]:
+        """Block entries when real-time orderflow/depth disagrees with signal."""
+        if not bool(getattr(self.config, "market_context_gate_enabled", False)):
+            return False, "disabled"
+
+        side = "LONG" if setup.signal == Signal.LONG else "SHORT"
+        snapshot = self.data_fetcher.get_market_context()
+        allowed, reason = context_gate_allows(
+            snapshot,
+            side,
+            max_age_seconds=float(self.config.market_context_max_age_seconds),
+            max_spread_bps=float(self.config.market_context_max_spread_bps),
+            min_abs_imbalance=float(self.config.market_context_min_imbalance),
+            require_delta_agreement=bool(self.config.market_context_require_delta),
+            require_vwap_agreement=bool(self.config.market_context_require_vwap),
+        )
+        if not allowed:
+            logger.info(
+                f"MARKET CONTEXT blocked | side={side} | reason={reason} | "
+                f"ctx={snapshot.as_dict()}"
+            )
+            return True, reason
+        return False, "ok"

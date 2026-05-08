@@ -102,9 +102,20 @@ class OrderExecutor:
             fake_id = self._next_dry_id()
             try:
                 ticker = await self.exchange.fetch_ticker(self.config.symbol)
-                price = ticker.get("last", 0)
+                last = float(ticker.get("last", 0) or 0)
+                bid = float(ticker.get("bid", 0) or 0)
+                ask = float(ticker.get("ask", 0) or 0)
+                if side == "buy":
+                    price = ask if ask > 0 else last
+                else:
+                    price = bid if bid > 0 else last
+                if price <= 0:
+                    price = last
             except Exception:
                 price = 0
+            slippage_pct = 0.0
+            if expected_price > 0 and price > 0:
+                slippage_pct = abs(price - expected_price) / expected_price * 100
             logger.info(
                 f"[DRY-RUN] Market {side.upper()} | Size: {size} | ~Price: {price:.2f}"
             )
@@ -113,7 +124,7 @@ class OrderExecutor:
                 "average": price,
                 "status": "closed",
                 "dry_run": True,
-                "slippage_pct": 0.0,
+                "slippage_pct": slippage_pct,
                 "reduce_only": bool(reduce_only),
             }
 

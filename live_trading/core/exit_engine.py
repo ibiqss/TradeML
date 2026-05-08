@@ -47,6 +47,7 @@ class ExitEngine:
         trade_history: TradeHistoryManager,
         notify_fn=None,
         sync_balance_fn=None,
+        event_callback=None,
     ):
         self.config = config
         self.exchange = exchange
@@ -57,6 +58,7 @@ class ExitEngine:
         self.signal_engine = signal_engine
         self.trade_history = trade_history
         self._notify = notify_fn or (lambda msg, **kwargs: None)
+        self._event_callback = event_callback
         if sync_balance_fn is None:
 
             async def _noop_sync_balance():
@@ -73,6 +75,14 @@ class ExitEngine:
         # SL health check throttle (avoid API rate limit)
         self._last_sl_check_time: float = 0.0
         self._sl_check_interval: float = 30.0  # seconds between checks
+
+    def _emit_event(self, event_type: str, payload: dict) -> None:
+        if self._event_callback is None:
+            return
+        try:
+            self._event_callback(event_type, payload)
+        except Exception:
+            pass
 
     # =========================================================================
     # HELPERS
@@ -194,6 +204,7 @@ class ExitEngine:
                 fallback_price,
                 exit_type,
                 cancel_orders=cancel_orders,
+                expected_exit_price=fallback_price,
             )
             return True
 
@@ -213,6 +224,7 @@ class ExitEngine:
             exit_price,
             exit_type,
             cancel_orders=cancel_orders,
+            expected_exit_price=fallback_price,
         )
         return True
 
@@ -562,16 +574,16 @@ class ExitEngine:
             if pos.combo_retrace_exit_pct is not None
             else self.config.retrace_exit_pct
         )
-        if pos.highest_pnl >= retrace_trigger:
+        if pos.highest_pnl * 100 >= retrace_trigger:
             if pos.side == "buy":
-                retrace_pct = (pos.highest_price - curr_price) / pos.highest_price
+                retrace_pct = (pos.highest_price - curr_price) / pos.highest_price * 100
             else:
-                retrace_pct = (curr_price - pos.highest_price) / pos.highest_price
+                retrace_pct = (curr_price - pos.highest_price) / pos.highest_price * 100
 
             if retrace_pct >= retrace_exit_pct:
                 close_size = await self._get_exchange_position_size(pos.size)
                 logger.warning(
-                    f"RETRACE EXIT | Peak: {pos.highest_pnl * 100:.1f}% | Retrace: {retrace_pct * 100:.1f}% | Size: {close_size}"
+                    f"RETRACE EXIT | Peak: {pos.highest_pnl * 100:.1f}% | Retrace: {retrace_pct:.1f}% | Size: {close_size}"
                 )
                 return await self._close_position_market(
                     pos,
@@ -596,7 +608,7 @@ class ExitEngine:
             if pos.combo_partial_size is not None
             else self.config.partial_size
         )
-        if pnl_pct >= partial_pct and not pos.partial_close_done:
+        if pnl_pct * 100 >= partial_pct and not pos.partial_close_done:
             close_side = "sell" if pos.side == "buy" else "buy"
             partial_amount = pos.size * partial_sz
             partial_notional = partial_amount * curr_price
@@ -1006,6 +1018,7 @@ class ExitEngine:
         exit_price: float,
         exit_type: str,
         cancel_orders: bool = True,
+        expected_exit_price: float | None = None,
     ) -> tuple:
         """Unified exit handler: cancel orders, calc PnL, update stats, record trade, notify."""
         # Cancel SL/TP orders
@@ -1032,8 +1045,11 @@ class ExitEngine:
         # Sync real balance from exchange for verification
         balance_before = self.balance
         try:
-            await self._sync_balance()
-            real_balance = self.balance
+            synced_balance = await self._sync_balance()
+            real_balance = (
+                float(synced_balance) if synced_balance is not None else self.balance
+            )
+            self.balance = real_balance
             real_pnl = real_balance - (
                 balance_before - pnl_usdt
             )  # real_balance - pre_trade_balance
@@ -1102,6 +1118,35 @@ class ExitEngine:
             balance_after=round(real_balance, 2),
         )
         self.trade_history.record_trade(trade_result)
+        expected_exit = (
+            float(expected_exit_price)
+            if expected_exit_price is not None
+            else float(exit_price)
+        )
+        exit_delta_bps = 0.0
+        if expected_exit > 0:
+            exit_delta_bps = (
+                (float(exit_price) - expected_exit) / expected_exit
+            ) * 10000.0
+        self._emit_event(
+            "exit_closed",
+            {
+                "symbol": self.config.symbol,
+                "side": pos.side,
+                "exit_type": exit_type,
+                "entry_price": pos.entry_price,
+                "expected_exit_price": expected_exit,
+                "actual_exit_price": exit_price,
+                "exit_delta_bps": round(exit_delta_bps, 4),
+                "exit_price": exit_price,
+                "size": pos.size,
+                "pnl_usdt": round(pnl_usdt, 4),
+                "pnl_pct": round(pnl_pct * 100, 2),
+                "duration_bars": pos.bars_in_trade,
+                "trade_id": trade_result.trade_id,
+                "cancel_errors": cancel_errors,
+            },
+        )
 
         # 1. Console Log (visible in tmux)
         emoji = "✅" if pnl_usdt > 0 else "❌"

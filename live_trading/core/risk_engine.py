@@ -102,6 +102,15 @@ class RiskEngine:
             for v in self._open_exposure.values()
         )
 
+    def _notional_cap(self, equity: float, pct: float) -> float:
+        """Return exposure cap in notional terms.
+
+        Exposure state tracks notional, so caps must also be expressed in notional.
+        We treat config exposure percentages as a fraction of leveraged buying power.
+        """
+        leverage = max(float(getattr(self.config, "leverage", 1) or 1), 1.0)
+        return max(float(equity) * leverage * float(pct), 0.0)
+
     def _check_correlation_group_limit(self, symbol: str) -> tuple[bool, str]:
         if not bool(getattr(self.config, "enable_correlation_throttle", False)):
             return True, "OK"
@@ -153,9 +162,12 @@ class RiskEngine:
             return False, corr_msg
 
         total_after = self._current_total_notional() + requested_notional
-        total_cap = max(equity * self.config.max_total_exposure_pct, 0.0)
+        total_cap = self._notional_cap(equity, self.config.max_total_exposure_pct)
         if total_after > total_cap > 0:
-            return False, f"Total exposure cap: {total_after:.2f} > {total_cap:.2f}"
+            return (
+                False,
+                f"Total exposure notional cap: {total_after:.2f} > {total_cap:.2f}",
+            )
 
         symbol_key = normalize_binance_symbol(symbol)
         per_symbol = self._open_exposure.get(symbol_key, {"long": 0.0, "short": 0.0})
@@ -164,18 +176,24 @@ class RiskEngine:
             + per_symbol.get("short", 0.0)
             + requested_notional
         )
-        symbol_cap = max(equity * self.config.max_symbol_exposure_pct, 0.0)
+        symbol_cap = self._notional_cap(equity, self.config.max_symbol_exposure_pct)
         if symbol_after > symbol_cap > 0:
-            return False, f"Symbol exposure cap: {symbol_after:.2f} > {symbol_cap:.2f}"
+            return (
+                False,
+                f"Symbol exposure notional cap: {symbol_after:.2f} > {symbol_cap:.2f}",
+            )
 
         side_key = "long" if side.lower() in {"buy", "long"} else "short"
         side_after = per_symbol.get(side_key, 0.0) + requested_notional
         if side_key == "long":
-            side_cap = max(equity * self.config.max_long_exposure_pct, 0.0)
+            side_cap = self._notional_cap(equity, self.config.max_long_exposure_pct)
         else:
-            side_cap = max(equity * self.config.max_short_exposure_pct, 0.0)
+            side_cap = self._notional_cap(equity, self.config.max_short_exposure_pct)
         if side_after > side_cap > 0:
-            return False, f"Side exposure cap: {side_after:.2f} > {side_cap:.2f}"
+            return (
+                False,
+                f"Side exposure notional cap: {side_after:.2f} > {side_cap:.2f}",
+            )
 
         return True, "OK"
 

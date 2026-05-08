@@ -12,7 +12,6 @@ Exit code 1 = BLOCKED — fix issues before deploying.
 """
 
 import sys
-import os
 
 # Force UTF-8 output on Windows (cp1254 doesn't support emoji)
 if sys.platform == "win32":
