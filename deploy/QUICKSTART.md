@@ -1,73 +1,67 @@
-# ⚡ Oracle Cloud — Hızlı Deploy
+# TradeBOTU — Yerel shadow quickstart
 
-## 🖥️ Sunucu Bilgileri
-```
-IP: 193.122.51.92
-User: opc
-SSH Key: C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key
-Bot Path: ~/live_trading/
-```
+Bu dosya eski Oracle/tmux deploy talimatlarının yerine geçer. Eski WAE/ADX
+parametreleri ve getiri rakamları artık aktif pipeline'ı temsil etmez; sunucu
+adresi veya SSH anahtarı bu repoda tutulmaz.
 
----
+## Güvenli varsayılanlar
 
-## 🚀 Deploy Komutları
+- `config/pipeline_freeze.json` shadow gözlemini açık, gerçek emirleri kapalı
+  tutan güvenlik sınırıdır. Sadece açık gözlem durumu ve başarılı preflight ile
+  worker başlatılır; dosya eksikse veya tekrar freeze edilirse fail-closed olur.
+- Gerçek emirler kapalıdır; dashboard read-only'dir.
+- Eski shadow state/ledger/replay dosyaları silinmez ve yeni ölçümlere
+  otomatik olarak karıştırılmaz.
+- Bundle yüklemesi bundle_hash, artifact manifest ve immutable artifact
+  SHA-256 kayıtlarını doğrular; doğrulama yoksa başlatılmaz.
+- Bundle ancak kendi `bundle_hash`, artifact manifest ve immutable artifact
+  SHA-256 kayıtları birlikte doğrulanırsa başlatılabilir.
 
-### 1️⃣ Bot Dosyasını Upload Et
+## Kontrol ve başlatma
+
+Repository kökünden çalıştırın:
+
 ```powershell
-scp -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" "c:\Users\ibiş\Desktop\TradeBOTU\live_trading\live_botv2.py" opc@193.122.51.92:~/live_trading/
+python deploy/shadow_preflight_check.py
 ```
 
-### 2️⃣ Bot'u Başlat (tmux)
+Bu komut freeze ve bundle sözleşmesini kontrol eder. `UNFROZEN_FOR_SHADOW_OBSERVATION`
+durumu olmadan gerçek shadow başlatılmaz. Acceptance sonrasında immutable bir bundle ile:
+
 ```powershell
-ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 "tmux kill-session -t bot 2>/dev/null; tmux new-session -d -s bot 'cd ~/live_trading && python3 live_botv2.py'; sleep 8; tmux capture-pane -pt bot | tail -25"
+pwsh -File deploy/start_shadow_bundle.ps1 `
+  -BundlePath analysis/runs/<run_id>/shadow_bundle.json
 ```
 
-### 3️⃣ Bot Durumunu Kontrol Et
+Desteklenen operasyon komutları `deploy/README.md` ve `scripts/README.md`
+içinde listelenir; dashboard process başlatmaz, deploy etmez ve emir açmaz.
+
+## Durdurma ve uzlaştırma
+
 ```powershell
-ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 "tmux capture-pane -pt bot | tail -30"
+pwsh -File deploy/stop_shadow_paper.ps1
+python deploy/reconcile_runtime.py --help
 ```
 
-### 4️⃣ Botu Sürekli Canlı İzle
+Kapatmadan önce `logs/runtime/<runtime_id>/` altındaki SQLite/state/ledger
+kanıtlarını koruyun. Açık eski paper pozisyonları silinmez; pause/recovery
+raporunda `OPEN_AT_PAUSE` veya `RECONCILIATION_REQUIRED` olarak kalır.
+
+## Dashboard ve raporlar
+
 ```powershell
-ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 -t "tmux attach -t bot"
+python dashboard_web/main.py
 ```
 
-### 5️⃣ Bot'u Durdur
-```powershell
-ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92 "tmux kill-session -t bot"
-```
+Güncel okunabilir raporların tek listesi:
 
----
+- [`analysis/reports/INDEX.md`](../analysis/reports/INDEX.md)
+- [`tests/TEST_MATRIX.md`](../tests/TEST_MATRIX.md)
+- [`docs/WORKTREE_CLEANUP_20260815.md`](../docs/WORKTREE_CLEANUP_20260815.md)
 
-## 📊 Aktif Strateji (Şubat 2026 — OPTIMIZED)
+## Sunucuya taşıma notu
 
-**WAE + T3 + ADX + DI — 7-Layer Multi-Timeframe**
-```
-LONG:  T3↑ + WAE💥×0.5 + ADX>11 + DI+ + 1H↑ + !4H↓ + Vol>0.97
-SHORT: T3↓ + WAE💥×0.5 + ADX>13.09 + DI- + 1H↓ + !4H↑ + RSI<62.81
-```
-
-| Parametre | Değer |
-|-----------|-------|
-| ADX Threshold (L/S) | 11 / 13.09 |
-| SL | 1.71× ATR |
-| TP | 1.0× ATR |
-| Risk per Trade | %15.6 |
-| Breakeven | 2.35% |
-| Partial Close | 1.1% → %86.1 close |
-| Stale Exit | 4 bar < %0.65 kâr |
-| Max Time | 24 bar (~6 saat) |
-
-**Backtest (Optimized, 12 ay):** 77.3% WR | +10,147% PnL | 4.2% DD | 12.62 Sharpe | 2,207 trades
-
----
-
-## 🔧 Sunucuya Bağlan (İnteraktif)
-```powershell
-ssh -i "C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key" opc@193.122.51.92
-```
-
-Sonra:
-```bash
-tmux attach -t bot  # Bot loglarını canlı izle
-```
+Sunucu dağıtımı için `deploy/deploy.py` staged release kullanır; mevcut bot
+staging doğrulanmadan durdurulmaz ve başarısız health check'te rollback yapılır.
+Auth/reverse-proxy ve ayrı operator token katmanı kurulmadan `--live`
+çalıştırmayın.

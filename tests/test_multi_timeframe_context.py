@@ -20,7 +20,7 @@ from analysis.multi_timeframe_context import (  # noqa: E402
 
 
 def _canonical(n: int = 320) -> pd.DataFrame:
-    idx = pd.date_range("2026-01-01", periods=n, freq="15min")
+    idx = pd.date_range("2026-01-01", periods=n, freq="1h")
     close = np.linspace(100.0, 130.0, n) + np.sin(np.arange(n) / 5.0)
     volume = np.linspace(100.0, 180.0, n)
     return pd.DataFrame(
@@ -43,9 +43,9 @@ def _features(df: pd.DataFrame) -> pd.DataFrame:
     return df.set_index("timestamp")[["open", "high", "low", "close", "volume"]].copy()
 
 
-def test_resample_ohlcv_aggregates_complete_1h_candles():
+def test_resample_ohlcv_aggregates_complete_4h_candles():
     df = _canonical(8)
-    out = resample_ohlcv(df, "1h")
+    out = resample_ohlcv(df, "4h")
 
     assert len(out) == 2
     assert out.iloc[0]["open"] == pytest.approx(df.iloc[0]["open"])
@@ -66,18 +66,18 @@ def test_add_mtf_context_accepts_timestamp_column_or_index_and_does_not_mutate_r
 
     pd.testing.assert_frame_equal(raw, raw_before)
     pd.testing.assert_series_equal(out_indexed["mtf_trend_alignment"], out_column["mtf_trend_alignment"])
-    assert "mtf_1h_trend_bucket" in out_indexed.columns
     assert "mtf_4h_trend_bucket" in out_indexed.columns
+    assert "mtf_1d_trend_bucket" in out_indexed.columns
 
 
 def test_causal_alignment_uses_only_closed_higher_timeframe_candles():
     raw = _canonical(8)
     features = _features(raw)
-    out = add_mtf_context(features, raw, timeframes=("1h",))
+    out = add_mtf_context(features, raw, timeframes=("4h",))
 
-    assert pd.isna(out.loc[pd.Timestamp("2026-01-01 00:30:00"), "mtf_1h_volatility_bucket"])
-    assert out.loc[pd.Timestamp("2026-01-01 00:45:00"), "mtf_1h_volatility_bucket"] == "normal"
-    assert out.loc[pd.Timestamp("2026-01-01 01:00:00"), "mtf_1h_volatility_bucket"] == "normal"
+    assert pd.isna(out.loc[pd.Timestamp("2026-01-01 02:00:00"), "mtf_4h_volatility_bucket"])
+    assert out.loc[pd.Timestamp("2026-01-01 03:00:00"), "mtf_4h_volatility_bucket"] == "normal"
+    assert out.loc[pd.Timestamp("2026-01-01 04:00:00"), "mtf_4h_volatility_bucket"] == "normal"
 
 
 def test_lookahead_smoke_last_4h_change_does_not_change_past_context():
@@ -92,17 +92,17 @@ def test_lookahead_smoke_last_4h_change_does_not_change_past_context():
 
 
 def test_mtf_readiness_and_bucket_values_are_deterministic():
-    raw = _canonical(420)
+    raw = _canonical(1500)
     out = add_mtf_context(_features(raw), raw)
     report = build_mtf_readiness_report(out)
 
     assert report["status"] == "PASS"
-    assert set(out["mtf_1h_volatility_bucket"].dropna().unique()) <= {"low", "normal", "high", "extreme"}
+    assert set(out["mtf_4h_volatility_bucket"].dropna().unique()) <= {"low", "normal", "high", "extreme"}
     assert set(out["mtf_trend_alignment"].dropna().unique()) <= {"bullish", "bearish", "mixed", "neutral"}
 
 
 def test_mtf_no_trade_is_true_for_extreme_volatility():
-    raw = _canonical(420)
+    raw = _canonical(1500)
     raw.loc[raw.index[-80:], "high"] = raw.loc[raw.index[-80:], "close"] * 1.25
     raw.loc[raw.index[-80:], "low"] = raw.loc[raw.index[-80:], "close"] * 0.75
     out = add_mtf_context(_features(raw), raw)

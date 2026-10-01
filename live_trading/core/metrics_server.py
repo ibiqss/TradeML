@@ -28,8 +28,14 @@ class MetricsServer:
     DEFAULT_PORT = 8787
     SSE_HEARTBEAT_SECONDS = 2
 
-    def __init__(self, port: int = DEFAULT_PORT, metrics_path: Optional[Path] = None):
+    def __init__(
+        self,
+        port: int = DEFAULT_PORT,
+        metrics_path: Optional[Path] = None,
+        host: str = "127.0.0.1",
+    ):
         self._port = port
+        self._host = host or "127.0.0.1"
         self._metrics_path = (
             metrics_path
             or Path(__file__).parent.parent.parent / "logs" / "runtime" / "metrics.json"
@@ -44,11 +50,14 @@ class MetricsServer:
         """Start the metrics server in background."""
         try:
             self._server = await asyncio.start_server(
-                self._handle_request, "0.0.0.0", self._port
+                self._handle_request, self._host, self._port
             )
-            logger.info(f"Metrics server running on port {self._port}")
+            logger.info(f"Metrics server running on {self._host}:{self._port}")
+            return True
         except OSError as e:
             logger.warning(f"Metrics server failed to start: {e}")
+            self._server = None
+            return False
 
     async def stop(self):
         """Stop the server gracefully."""

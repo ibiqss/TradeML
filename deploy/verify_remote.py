@@ -12,6 +12,17 @@ import json
 import os
 from pathlib import Path
 
+if sys.platform == "win32":  # keep local dry-run diagnostics readable too
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
+PROJECT_ROOT = Path(__file__).resolve().parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 PASSED = 0
 FAILED = 0
 
@@ -34,6 +45,9 @@ def check_imports():
     """Try importing all bot modules."""
     print("\n🔍 Import Check")
     modules = [
+        "analysis.pipeline_contracts",
+        "analysis.spot_perp_flow_features",
+        "data.stream_archive",
         "live_trading.core.config",
         "live_trading.core.models",
         "live_trading.core.position",
@@ -44,8 +58,11 @@ def check_imports():
         "live_trading.core.entry_engine",
         "live_trading.core.exit_engine",
         "live_trading.core.bot",
-        "live_trading.strategies.base",
-        "live_trading.strategies.indicator_combo",
+        "live_trading.core.shadow_bundle",
+        "live_trading.core.research_paper",
+        "live_trading.core.research_context",
+        "live_trading.core.runtime_store",
+        "live_trading.strategies",
     ]
 
     for mod in modules:
@@ -62,7 +79,7 @@ def check_config():
     try:
         from live_trading.core.config import BotConfig
 
-        cfg = BotConfig.from_project_config(project_root=Path.home())
+        cfg = BotConfig.from_project_config(project_root=PROJECT_ROOT)
 
         checks = [
             (cfg.risk_per_trade <= 0.10, f"risk_per_trade={cfg.risk_per_trade} ≤ 0.10"),
@@ -79,11 +96,11 @@ def check_config():
             (hasattr(cfg, "exit_vol_dryup"), "exit_vol_dryup exists"),
             (hasattr(cfg, "exit_mom_fade"), "exit_mom_fade exists"),
             (
-                Path.home().joinpath("config", "settings.yaml").exists(),
+                PROJECT_ROOT.joinpath("config", "settings.yaml").exists(),
                 "settings.yaml deployed",
             ),
             (
-                Path.home().joinpath("config", "risk.yaml").exists(),
+                PROJECT_ROOT.joinpath("config", "risk.yaml").exists(),
                 "risk.yaml deployed",
             ),
         ]
@@ -99,43 +116,66 @@ def check_config():
 
 
 def check_strategy():
-    """Validate strategy pointer and resolved active strategy."""
-    print("\n🔍 Strategy Validation")
-    ptr_path = os.path.expanduser("~/strategies/active/active.json")
+    """Validate the current registry/bundle architecture.
 
-    if not os.path.exists(ptr_path):
-        fail("active pointer not found", ptr_path)
+    The former ``strategies/active/active.json`` pointer was intentionally
+    retired.  Verifying it here made every isolated release fail even though
+    the runtime now consumes the explicit registry and immutable bundles.
+    """
+    print("\n🔍 Strategy Validation")
+    registry_path = PROJECT_ROOT / "analysis" / "reports" / "shadow_paper_candidate_registry.json"
+    if not registry_path.exists():
+        fail("shadow registry not found", str(registry_path))
         return
 
     try:
-        with open(ptr_path) as f:
-            ptr = json.load(f)
+        from live_trading.core.shadow_bundle import validate_shadow_registry
 
-        rel = str(ptr.get("active_strategy", "")).strip()
-        if not rel:
-            fail("active pointer missing active_strategy", ptr_path)
-            return
-
-        target = os.path.expanduser("~/" + rel)
-        if not os.path.exists(target):
-            fail("active strategy target not found", target)
-            return
-
-        with open(target) as f:
-            data = json.load(f)
-
-        combo = data.get("combo", {})
-        sl = combo.get("hard_stop_loss_atr")
-        tp = combo.get("tp_atr_mult")
-        trail = combo.get("trailing_step_atr")
-
-        if sl and tp and trail:
-            ok(f"Combo valid: SL={sl} TP={tp} Trail={trail}")
+        registry_payload = json.loads(registry_path.read_text(encoding="utf-8"))
+        empty_reset = (
+            isinstance(registry_payload, dict)
+            and registry_payload.get("registry_status") == "RESEARCH_RESTART_EMPTY"
+            and int(registry_payload.get("active_candidate_count", 0) or 0) == 0
+            and not registry_payload.get("candidates")
+        )
+        if empty_reset:
+            ok("Research reset registry valid; no shadow bundle is eligible to start")
+            entries = []
         else:
-            fail("Combo missing required keys", f"SL={sl} TP={tp} Trail={trail}")
+            entries = validate_shadow_registry(registry_path)
+        if not empty_reset:
+            if len(entries) != 4:
+                fail("active shadow registry must contain four sleeves", str(len(entries)))
+                return
+            sleeves = {str(item["registry"].get("sleeve") or "") for item in entries}
+            if len(sleeves) != 4:
+                fail("shadow registry sleeves are not unique", str(sorted(sleeves)))
+                return
+            for entry in entries:
+                candidate = entry["registry"]
+                bundle = entry["bundle"]
+                if bundle.get("live_execution_enabled") is True:
+                    fail("bundle enables live execution", str(candidate.get("candidate_id")))
+                elif bundle.get("live_eligibility") != "LIVE_INELIGIBLE":
+                    fail("bundle is not live-ineligible", str(candidate.get("candidate_id")))
+                else:
+                    ok(
+                        f"Bundle valid: {candidate.get('candidate_id')} "
+                        f"({candidate.get('sleeve')})"
+                    )
+
+        approval_path = PROJECT_ROOT / "config" / "live_approval.json"
+        if not approval_path.exists():
+            fail("live approval manifest not found", str(approval_path))
+        else:
+            approval = json.loads(approval_path.read_text(encoding="utf-8"))
+            if not isinstance(approval, dict):
+                fail("live approval manifest is not an object", str(approval_path))
+            else:
+                ok(f"Live approval manifest present (status={approval.get('status', 'UNKNOWN')})")
 
     except Exception as e:
-        fail("active strategy parse error", str(e))
+        fail("shadow registry/bundle validation failed", str(e)[:300])
 
 
 def check_no_pycache():
@@ -144,7 +184,7 @@ def check_no_pycache():
     import subprocess
 
     result = subprocess.run(
-        ["find", os.path.expanduser("~/live_trading"), "-name", "__pycache__"],
+        ["find", str(PROJECT_ROOT), "-name", "__pycache__"],
         capture_output=True,
         text=True,
     )

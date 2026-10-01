@@ -5,12 +5,12 @@ Metrics exporter: writes bot metrics to JSON file for dashboard consumption.
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from datetime import datetime, timezone
 from typing import Optional
 
 from .config import logger
+from .durable_storage import atomic_json_write
 
 
 class MetricsExporter:
@@ -32,6 +32,7 @@ class MetricsExporter:
         config_summary: dict,
         strategy_state: Optional[dict] = None,
         data_state: Optional[dict] = None,
+        paper_state: Optional[dict] = None,
     ) -> None:
         """Write current metrics snapshot to JSON file.
 
@@ -53,10 +54,9 @@ class MetricsExporter:
                 "config": config_summary,
                 "strategy": strategy_state or {},
                 "data_pipeline": data_state or {},
+                "paper": paper_state or {},
             }
-            self._path.parent.mkdir(parents=True, exist_ok=True)
-            with open(self._path, "w", encoding="utf-8") as f:
-                json.dump(metrics, f, indent=2, default=str, ensure_ascii=False)
+            atomic_json_write(self._path, metrics)
         except Exception as e:
             logger.debug(f"Metrics export failed: {e}")
 
@@ -99,6 +99,12 @@ class MetricsExporter:
             "leverage": config.leverage,
             "risk_per_trade": config.risk_per_trade,
             "dry_run": config.dry_run,
+            "exchange_environment": getattr(config, "exchange_environment", "paper"),
+            "margin_mode": getattr(config, "margin_mode", "isolated"),
+            "hedge_mode": getattr(config, "hedge_mode", False),
+            "live_mainnet_approved": getattr(config, "live_mainnet_approved", False),
+            "live_kill_switch_path": getattr(config, "live_kill_switch_path", "config/live_kill_switch"),
+            "live_circuit_breaker_errors": getattr(config, "live_circuit_breaker_errors", 5),
             "sl_atr_mult": config.sl_atr_mult,
             "tp_atr_mult": config.tp_atr_mult,
             "strategy_mode": getattr(config, "strategy_mode", "ml_rules"),

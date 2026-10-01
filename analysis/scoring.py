@@ -69,7 +69,7 @@ PIPELINE_STRESS_MULTIPLIERS = {
 }
 
 
-def _apply_live_slippage_feedback() -> None:
+def _apply_live_slippage_feedback(defaults: dict) -> None:
     """Adjust backtest slippage/spread defaults using realized live stats.
 
     SAFETY: caps applied to prevent poisoning the pipeline with outlier data.
@@ -97,28 +97,30 @@ def _apply_live_slippage_feedback() -> None:
         # Hard caps: never let feedback exceed 5 bps slippage / 2 bps spread
         capped_slip = max(0.0001, min(realized, 0.0005))
         capped_spread = max(0.5, min(avg_pct * 5.0, 2.0))
-        PIPELINE_BT_DEFAULTS["slippage"] = round(capped_slip, 6)
-        PIPELINE_BT_DEFAULTS["spread_bps"] = round(capped_spread, 2)
+        defaults["slippage"] = round(capped_slip, 6)
+        defaults["spread_bps"] = round(capped_spread, 2)
         logger.info(
             "Applied live slippage feedback: samples=%s avg_pct=%.4f -> slippage=%.6f spread_bps=%.2f",
             samples,
             avg_pct,
-            PIPELINE_BT_DEFAULTS["slippage"],
-            PIPELINE_BT_DEFAULTS["spread_bps"],
+            defaults["slippage"],
+            defaults["spread_bps"],
         )
     except Exception as e:
         logger.debug(f"Could not apply slippage feedback: {e}")
 
 
-_apply_live_slippage_feedback()
-
-
 def get_pipeline_execution_defaults(
     stress: bool = False,
-    use_live_feedback: bool = True,
+    use_live_feedback: bool = False,
 ) -> dict:
     """Return the single source-of-truth execution model for pipeline backtests."""
     defaults = dict(PIPELINE_BT_DEFAULTS)
+    # Research imports must be deterministic.  Runtime telemetry is applied
+    # only when a caller explicitly opts in; importing this module never
+    # mutates the process-wide defaults.
+    if use_live_feedback:
+        _apply_live_slippage_feedback_to(defaults)
     if not use_live_feedback:
         defaults["slippage"] = 0.0005
         defaults["spread_bps"] = 1.5
@@ -141,6 +143,15 @@ def get_pipeline_execution_defaults(
         defaults["fee_rate"] = FIXED_PARAMS["fee_rate"]
 
     return defaults
+
+
+def _apply_live_slippage_feedback_to(defaults: dict) -> None:
+    """Apply legacy runtime feedback to one caller-owned defaults mapping.
+
+    This adapter is retained for backwards compatibility.  New economic
+    research passes an immutable ExecutionCostSnapshot instead.
+    """
+    _apply_live_slippage_feedback(defaults)
 
 
 def build_pipeline_backtest(
@@ -259,13 +270,15 @@ def score_result(result: Optional[dict], n_bars: int = 10000) -> float:
         return -999.0
     if dd > 40.0:
         return -999.0
-    if pnl < -30.0:
-        return -999.0
-
     # ── PROFITABILITY GATE ──
     # Negative PnL → score is negative (can never be promoted)
     if pnl <= 0:
-        penalty = -0.10 + 0.05 * min(pnl / -30.0, 1.0)  # [-0.10, -0.05]
+        # Keep the negative branch finite, continuous, and monotonic: a
+        # larger loss must never receive a better score.  Do not hard-cut at
+        # -30%, because that created a discontinuity and discarded useful
+        # ordering among losing results.  The existing invalid-result and DD
+        # hard kills above remain unchanged.
+        penalty = -0.10 - 0.05 * (-pnl / 30.0)
         return round(penalty, 6)
 
     # PF < 1.0 means losing money despite positive PnL% (edge case w/ leverage)
@@ -273,7 +286,7 @@ def score_result(result: Optional[dict], n_bars: int = 10000) -> float:
         return round(-0.02, 6)
 
     # ── POSITIVE TERRITORY (only profitable strategies reach here) ──
-    pnl_norm = min(pnl / 50.0, 1.0)  # 50% = max credit (realistic for 15m scalping)
+    pnl_norm = min(pnl / 50.0, 1.0)  # 50% = max credit for research scoring
     sharpe_norm = min(max(sharpe, 0.0) / 4.0, 1.0)  # only positive sharpe rewarded
     pf_norm = min((pf - 1.0) / 2.0, 1.0)  # PF=1 is zero, PF=3 is max
     dd_norm = max(0.0, 1.0 - dd / 25.0)  # lower DD = better

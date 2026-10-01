@@ -1,0 +1,3 @@
+# Strategy/data provenance hashes exact bytes. Never convert line endings on
+# add/checkout via platform-dependent core.autocrlf defaults.
+* -text

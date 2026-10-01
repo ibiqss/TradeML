@@ -22,6 +22,7 @@ from .exit_engine import ExitEngine
 from .position import PositionManager, TradeHistoryManager
 from .order_executor import OrderExecutor
 from .risk_engine import RiskEngine
+from .symbols import normalize_binance_symbol
 
 
 @dataclass
@@ -49,6 +50,7 @@ class SymbolContext:
     last_rest_refresh: Optional[datetime] = None
     signal_pending: bool = False
     consecutive_errors: int = 0
+    paper_recovery_done: bool = False
 
 
 def create_symbol_config(base_config: BotConfig, symbol: str) -> BotConfig:
@@ -61,6 +63,10 @@ def create_symbol_config(base_config: BotConfig, symbol: str) -> BotConfig:
 
     kwargs = {f.name: getattr(base_config, f.name) for f in dc_fields(base_config)}
     kwargs["symbol"] = symbol
+    leverage_map = getattr(base_config, "research_symbol_leverage", None) or {}
+    symbol_key = normalize_binance_symbol(symbol)
+    if symbol_key in leverage_map:
+        kwargs["leverage"] = int(leverage_map[symbol_key])
     return BotConfig(**kwargs)
 
 
@@ -92,7 +98,11 @@ def create_symbol_context(
 
     data_fetcher = DataFetcher(exchange, sym_config)
     signal_engine = SignalEngine(sym_config)
-    order_executor = OrderExecutor(exchange, sym_config)
+    order_executor = OrderExecutor(
+        exchange,
+        sym_config,
+        audit_callback=event_callback,
+    )
     position_manager = PositionManager()
 
     entry_engine = EntryEngine(

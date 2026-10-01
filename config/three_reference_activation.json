@@ -1,0 +1,9 @@
+{
+  "schema_version": "shadow_activation_v1",
+  "deployment_id": "three_reference_shadow_v1",
+  "enabled": false,
+  "live_execution_enabled": false,
+  "deployment_manifest_sha256": null,
+  "bundle_hashes": {},
+  "reason": "INSTALL_ONLY: explicit subsequent shadow activation required"
+}

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Deterministic feature layer for canonical 15m historical data.
+"""Deterministic feature layer for canonical 1h historical data.
 
 Raw historical Parquet remains the source of truth. This module appends rolling
 context features without mutating or persisting the raw dataset.
@@ -140,7 +140,7 @@ def _calc_atr(high: pd.Series, low: pd.Series, close: pd.Series, period: int = 1
 
 
 def build_feature_frame(df: pd.DataFrame) -> pd.DataFrame:
-    """Append SOL 15m research features to a canonical OHLCV frame.
+    """Append SOL 1h research features to a canonical OHLCV frame.
 
     All rolling calculations use current/past bars only. The function accepts an
     indexed frame or a frame with a `timestamp` column and returns an indexed

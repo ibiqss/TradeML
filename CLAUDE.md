@@ -1,63 +1,70 @@
-# TradeBOTU — Project Guide
+# TradeBOTU — çalışma rehberi
 
-## Project Overview
-Binance Futures uzerinde SOL/USDT ve BTC/USDT icin 15m scalping botu.
-Discovery akisi artik eski GA merkezli akis yerine Pipeline V2 etrafinda donuyor:
-- signal screening
-- combo building
-- parameter optimization
-- walk-forward validation
+## Zorunlu araştırma güncellemesi — 2026-09-05
 
-Gate'i gecen strateji once `analysis/strategy_candidate.json` olarak uretilir, sonra `strategies/approved/` altina alinip `strategies/active/active.json` pointer'i ile live'a verilir.
+Strateji çalışmasından önce [tek araştırma protokolünü](docs/RESEARCH_PROTOCOL.md)
+ve [AGENTS.md](AGENTS.md) okuyun. Eski beşli kabul geçersizdir. Kayıtlı plan,
+kanıta bağlı JSON rapor ve Markdown sonuç özeti olmadan yeni shadow paketi yoktur.
+Alttaki tarihsel akış notları bu protokolün yerini alamaz; runtime durumunu güncel
+registry/config dosyalarından doğrulayın, eski metinden aktif/kapalı varsaymayın.
 
-## Tech Stack
-- Python 3.13, CCXT, Pandas, NumPy, LightGBM
-- Telegram Bot API
-- Multiprocessing / offline search tooling
+## Proje durumu
 
-## Canonical Paths
-- Active strategy pointer: `strategies/active/active.json`
-- Approved live strategies: `strategies/approved/*.json`
-- Live bot entrypoint: `live_trading/live_botv2.py`
-- Pipeline orchestrator: `ml/strategy_pipeline.py`
-- Parameter optimizer: `ml/parameter_optimizer.py`
-- Walk-forward validator: `ml/walk_forward_validator.py`
+TradeBOTU, SOL/ETH/BTC için kapalı mum, next-open backtest ve shadow gözlem
+pipeline'ıdır. Aktif araştırma 1H ve 5M bundle'larıyla sınırlıdır; eski GA,
+combo ve 15M kripto workbench'leri arşivdedir.
 
-## Live Architecture
-- `live_trading/core/bot.py` — orchestration, sync, heartbeat, multi-symbol loop
-- `live_trading/core/data_fetcher.py` — REST + WebSocket candles, raw klines parity
-- `live_trading/core/order_executor.py` — market / SL / TP execution, fill verification
-- `live_trading/core/entry_engine.py` — pre-entry checks + order placement
-- `live_trading/core/exit_engine.py` — exits, close bookkeeping, SL safety
-- `live_trading/core/risk_engine.py` — sizing, drawdown, exposure, cooldown
-- `live_trading/strategies/indicator_combo.py` — active combo loader + signal metadata
+Şu an `config/pipeline_freeze.json` aktif olduğu için yeni shadow sinyali ve
+gerçek emir üretilemez. Bu freeze kaldırılmadan strateji promote edilmez.
 
-## Discovery Pipeline
-1. `ml/strategy_pipeline.py`
-2. candidate written to `analysis/strategy_candidate.json`
-3. optional promotion to `strategies/approved/*.json`
-4. `strategies/active/active.json` updated
-5. live bot resolves pointer and trades
+## Kaynak-gerçeklik sırası
 
-## Runtime Notes
-- Strategy loading is pointer-aware and shared across live/tools
-- Binance symbol normalization is shared across REST, WebSocket, leverage, and exposure
-- Safety-critical closes use reduce-only market orders
-- Closed-candle analysis is preferred for live/backtest parity
-
-## Commands
-
-```bash
-python ml/strategy_pipeline.py --symbol SOL --trials 200
-python ml/parameter_optimizer.py --input strategies/active/active.json --trials 300
-python ml/walk_forward_validator.py --symbol SOL
-python analysis/live_vs_backtest.py --strategy strategies/active/active.json
-python deploy/preflight_check.py
-python -m pytest tests/ -q
-python live_trading/live_botv2.py --live
+```text
+ResearchRun (analysis/runs/<run_id>/)
+  → artifact_manifest.json
+  → validation_snapshot.json
+  → shadow_bundle.json
+  → shadow runtime (logs/runtime/<runtime_id>/)
+  → parity/read-only dashboard
 ```
 
+`analysis/reports/` insan-okur export ve legacy evidence alanıdır; yeni
+araştırma çıktısı üzerine yazılmaz. `analysis/generated/` geçici scratch alanı,
+`archive/` ise frozen kanıttır.
 
-## Secrets
-- `.env` contains API keys
-- never commit `.env`
+## Kanonik kod alanları
+
+- `data/` — tarihsel OHLCV, futures context ve microstructure girdileri
+- `analysis/strategy_factory/` — fikir, blueprint, workbench ve adapter'lar
+- `analysis/optimized_backtest.py`, `analysis/scoring.py` — backtest contract
+- `analysis/backtest_data_audit.py`, `analysis/evidence_ledger.py` — kanıt/audit
+- `live_trading/` — runtime; research çıktısı bu alana dosya yazmaz
+- `dashboard_web/` — read-only normalized read model
+- `deploy/` — preflight, başlatma/durdurma ve reconciliation
+- `tests/` — contract, integration ve safety testleri
+
+## Değişiklik kuralları
+
+1. Fikir önce tam blueprint olmalıdır: mekanizma, setup, trigger, confirmation,
+   invalidation, exit, risk ve validation gates.
+2. Research run immutable manifest/hash üretmeden shadow bundle oluşturulmaz.
+3. Backtest ve shadow aynı execution profile kullanır; horizon, maliyet ve PnL
+   birimleri farklıysa sonuç `NON_COMPARABLE` olarak işaretlenir.
+4. Dashboard backtest çalıştırmaz, promote/deploy etmez ve emir açmaz.
+5. JSON/JSONL/parquet export'ları silinmez; runtime'ın durable state'i SQLite
+   ve açıkça tanımlı runtime evidence alanıdır.
+6. `.env` ve anahtarlar commit edilmez.
+
+## Faydalı komutlar
+
+```powershell
+python tools/verify_layout.py
+pwsh -File scripts/run_test_matrix.ps1 -Suite smoke
+pwsh -File scripts/run_test_matrix.ps1 -Suite research
+pwsh -File scripts/clean_workspace.ps1
+python deploy/shadow_preflight_check.py
+```
+
+Güncel raporlar [`analysis/reports/INDEX.md`](analysis/reports/INDEX.md), test
+matrisi [`tests/TEST_MATRIX.md`](tests/TEST_MATRIX.md) ve yapı sözleşmesi
+[`PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md) içindedir.

@@ -4,17 +4,46 @@
 
 trading:
   symbol: "SOL/USDT"
-  timeframe: 15m
-  leverage: 10
+  default_timeframe: 1h
+  leverage: 5
   dry_run: true  # Deploy script --live overrides this
 
 data:
   candle_fetch_limit: 1500  # Binance single-request cap
   ws_stale_seconds: 90
   rest_refresh_seconds: 45
+  # Shadow OI is refreshed from Binance's public futures metrics endpoint and
+  # persisted under data/futures_context/runtime_tail (research archives stay
+  # immutable).  5M context older than 20 minutes is not signal-ready.
+  research_open_interest_refresh_enabled: true
+  research_open_interest_refresh_seconds: 60
+  research_open_interest_limit: 500
+  research_open_interest_runtime_root: "data/futures_context/runtime_tail"
+  research_open_interest_max_age_minutes: 20
+  stream_archive_retention_days: 30
+  # Raw trade JSONL grows by tens of MB per partial day on a single symbol.
+  # Persist compact closed flow bars instead; retain sparse liquidation events.
+  stream_archive_raw_trade_enabled: false
+  stream_archive_force_order_retention_days: 400
+  stream_archive_flow_retention_days: 400
 
 strategy:
-  mode: "indicator_combo"
-  strategy_rules_path: "strategies/active/active.json"
-  strategy_require_active: true
-  ml_shadow_mode: false  # ml_rules module removed — never enable
+  mode: "no_trade"
+  strategy_require_active: false
+  # Shadow is an explicit opt-in: live_botv2.py --shadow-paper loads and
+  # validates the immutable registry/bundles. A bare bot start must observe
+  # nothing and must not resurrect the retired leveraged-rotation path.
+  ml_shadow_mode: false
+  ml_shadow_strategy: ""
+  auto_discovery: false
+  research_overlay_enabled: false
+  research_live_execution_enabled: false
+  research_paper_enabled: false
+  research_paper_candidate_id: ""
+  research_paper_components: []
+  research_paper_risk_sizing_enabled: false
+  research_paper_risk_profile_path: "analysis/strategy_factory/risk_profiles/shadow_10x_risk5.json"
+  # Explicit 5% wallet-risk research profile.  It has no effect while paper
+  # sizing is disabled and never enables live execution.
+  research_paper_risk_budget_pct: 0.05
+  research_paper_max_drawdown_pct: 0.10

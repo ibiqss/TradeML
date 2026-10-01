@@ -7,6 +7,7 @@ Uses immutable Position — all updates via dataclasses.replace().
 from __future__ import annotations
 
 import asyncio
+import math
 import time as _time
 
 from dataclasses import replace as _replace
@@ -79,10 +80,7 @@ class ExitEngine:
     def _emit_event(self, event_type: str, payload: dict) -> None:
         if self._event_callback is None:
             return
-        try:
-            self._event_callback(event_type, payload)
-        except Exception:
-            pass
+        self._event_callback(event_type, payload)
 
     # =========================================================================
     # HELPERS
@@ -105,6 +103,8 @@ class ExitEngine:
             positions = await self.exchange.fetch_positions([self.config.symbol])
             for p in positions:
                 contracts = abs(float(p.get("contracts", 0)))
+                if not math.isfinite(contracts):
+                    raise RuntimeError("exchange position size is non-finite")
                 if contracts > 0:
                     if contracts != fallback:
                         logger.info(
@@ -115,6 +115,9 @@ class ExitEngine:
             return 0.0
         except Exception as e:
             logger.warning(f"Could not fetch exchange position size: {e}")
+            if not self.config.dry_run:
+                self._emit_event("safety_halt", {"symbol": self.config.symbol, "reason": "exchange_position_sync_failed", "error": str(e)})
+                raise RuntimeError("SAFETY_HALT: exchange position size unavailable") from e
         return fallback
 
     async def _estimate_exchange_exit_price(self, pos: Position) -> float:
@@ -131,9 +134,21 @@ class ExitEngine:
             )
         except Exception as e:
             logger.warning(f"Could not fetch accurate exit price: {e}")
+            if not self.config.dry_run:
+                self._emit_event(
+                    "safety_halt",
+                    {"symbol": self.config.symbol, "reason": "exit_fill_unavailable", "error": str(e)},
+                )
+                raise RuntimeError("NON_COMPARABLE: exchange exit fill unavailable") from e
             return fallback_price
 
         if not recent_trades:
+            if not self.config.dry_run:
+                self._emit_event(
+                    "safety_halt",
+                    {"symbol": self.config.symbol, "reason": "exit_fill_unavailable"},
+                )
+                raise RuntimeError("NON_COMPARABLE: exchange returned no exit fills")
             return fallback_price
 
         close_side = "sell" if pos.side == "buy" else "buy"
@@ -161,22 +176,33 @@ class ExitEngine:
                 matches = id_matches
 
         if not matches:
-            return fallback_price
-
-        qty = sum(float(t.get("amount", 0) or 0) for t in matches)
-        if qty > 0:
-            return (
-                sum(
-                    float(t.get("price", 0) or 0) * float(t.get("amount", 0) or 0)
-                    for t in matches
+            if not self.config.dry_run:
+                self._emit_event(
+                    "safety_halt",
+                    {"symbol": self.config.symbol, "reason": "exit_fill_unmatched"},
                 )
-                / qty
-            )
-
-        try:
-            return float(matches[-1].get("price", 0) or 0) or fallback_price
-        except Exception:
+                raise RuntimeError("NON_COMPARABLE: no matching exchange exit fill")
             return fallback_price
+
+        valid_fills: list[tuple[float, float]] = []
+        for trade in matches:
+            try:
+                amount = float(trade.get("amount", 0) or 0)
+                price = float(trade.get("price", 0) or 0)
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if math.isfinite(amount) and math.isfinite(price) and amount > 0 and price > 0:
+                valid_fills.append((price, amount))
+        qty = sum(amount for _, amount in valid_fills)
+        if qty > 0:
+            return sum(price * amount for price, amount in valid_fills) / qty
+        if not self.config.dry_run:
+            self._emit_event(
+                "safety_halt",
+                {"symbol": self.config.symbol, "reason": "exit_fill_invalid"},
+            )
+            raise RuntimeError("NON_COMPARABLE: exchange exit fills invalid")
+        return fallback_price
 
     async def _close_position_market(
         self,
@@ -194,6 +220,8 @@ class ExitEngine:
             else await self._get_exchange_position_size(pos.size)
         )
 
+        if not math.isfinite(close_size):
+            raise RuntimeError("SAFETY_HALT: close position size is non-finite")
         if close_size <= 0:
             logger.warning(
                 "Close skipped market order because exchange is already flat | %s",
@@ -214,6 +242,17 @@ class ExitEngine:
             expected_price=fallback_price,
         )
         if not order:
+            return False
+        if bool(order.get("unverified_fill")) and not self.config.dry_run:
+            self._emit_event(
+                "safety_halt",
+                {
+                    "symbol": self.config.symbol,
+                    "reason": "exit_fill_unverified",
+                    "order_id": order.get("id"),
+                },
+            )
+            logger.critical("Exit order accepted but fill is unverified; preserving local position")
             return False
 
         exit_price = self.order_executor.get_fill_price(order, fallback_price)
@@ -238,7 +277,10 @@ class ExitEngine:
                 is_open = self.position_manager.has_position()
             else:
                 positions = await self.exchange.fetch_positions([self.config.symbol])
-                is_open = any(abs(float(p["contracts"])) > 0 for p in positions)
+                contract_sizes = [abs(float(p["contracts"])) for p in positions]
+                if any(not math.isfinite(size) for size in contract_sizes):
+                    raise RuntimeError("exchange position size is non-finite")
+                is_open = any(size > 0 for size in contract_sizes)
 
             logger.debug(
                 f"Position check: exchange_open={is_open}, internal={self.position_manager.has_position()}"
@@ -284,11 +326,19 @@ class ExitEngine:
                     "Position may be unmonitored!",
                     critical=True,
                 )
+            if not self.config.dry_run:
+                self._emit_event("safety_halt", {"symbol": self.config.symbol, "reason": "position_check_failed", "error": str(e)})
+                raise RuntimeError("SAFETY_HALT: position check failed") from e
 
     async def _run_exit_checks(
         self, pos: Position, curr_price: float, pnl_pct: float
     ) -> bool:
         """Run exit checks (async because some trigger order placement)."""
+        if pos.execution_contract:
+            # Frozen research contract is stop/target-or-fixed-time only. Generic
+            # stale, retrace, reversal, partial, and momentum exits would create
+            # a strategy that was never validated.
+            return await self._check_max_time_exit(pos, curr_price, pnl_pct)
         if await self._check_stale_exit(pos, pnl_pct):
             return True
         if await self._check_max_time_exit(pos, curr_price, pnl_pct):
@@ -309,6 +359,8 @@ class ExitEngine:
         self, pos: Position, curr_price: float, pnl_pct: float
     ) -> None:
         """Run management actions (async because trailing updates SL orders)."""
+        if pos.execution_contract:
+            return
         # Trailing stop is the only management action (breakeven removed)
         await self._check_trailing_stop(pos, curr_price, pnl_pct)
 
@@ -380,6 +432,8 @@ class ExitEngine:
                 f"⚠️ <b>SL health check failed</b>\nError: {e}\nWill retry next cycle.",
                 critical=True,
             )
+            self._emit_event("safety_halt", {"symbol": self.config.symbol, "reason": "sl_health_check_failed", "error": str(e)})
+            raise RuntimeError("SAFETY_HALT: SL health check failed") from e
 
     async def _emergency_replace_sl(
         self, pos: Position, real_size: float | None = None
@@ -426,7 +480,7 @@ class ExitEngine:
             expected_price=self.data_fetcher.get_last_price(),
         )
 
-        if close_order:
+        if close_order and not bool(close_order.get("unverified_fill")):
             exit_price = self.order_executor.get_fill_price(
                 close_order,
                 self.data_fetcher.get_last_price(),
@@ -460,6 +514,8 @@ class ExitEngine:
                 "MANUAL INTERVENTION REQUIRED IMMEDIATELY!",
                 critical=True,
             )
+            self._emit_event("safety_halt", {"symbol": self.config.symbol, "reason": "unprotected_position_emergency_close_failed"})
+            raise RuntimeError("SAFETY_HALT: unprotected position could not be closed")
 
     # =========================================================================
     # TRACKING
@@ -626,6 +682,19 @@ class ExitEngine:
                 expected_price=curr_price,
             )
             if order:
+                if bool(order.get("unverified_fill")) and not self.config.dry_run:
+                    self._emit_event(
+                        "safety_halt",
+                        {
+                            "symbol": self.config.symbol,
+                            "reason": "partial_exit_fill_unverified",
+                            "order_id": order.get("id"),
+                        },
+                    )
+                    logger.critical(
+                        "Partial exit fill is unverified; preserving prior size and protection state"
+                    )
+                    return False
                 exit_price = self.order_executor.get_fill_price(order, curr_price)
 
                 if partial_sz >= 1.0:
@@ -946,10 +1015,10 @@ class ExitEngine:
 
         if pos.side == "buy":
             hit_sl = candle_low <= pos.stop_loss
-            hit_tp = candle_high >= pos.take_profit
+            hit_tp = (not pos.execution_contract or pos.frozen_has_take_profit) and candle_high >= pos.take_profit
         else:
             hit_sl = candle_high >= pos.stop_loss
-            hit_tp = candle_low <= pos.take_profit
+            hit_tp = (not pos.execution_contract or pos.frozen_has_take_profit) and candle_low <= pos.take_profit
 
         # SL takes priority when both hit (conservative)
         if hit_sl:
@@ -967,13 +1036,42 @@ class ExitEngine:
         if pos is None:
             return
 
-        # Cancel remaining orders — each independently (one may already be filled)
+        # Cancel remaining orders — each independently (one may already be
+        # filled), then reconcile the exchange order book before recording the
+        # local trade as closed.
+        cancel_errors: list[str] = []
         for order_id, label in [(pos.sl_order_id, "SL"), (pos.tp_order_id, "TP")]:
             if order_id:
                 try:
                     await self.order_executor.cancel_order(order_id)
                 except Exception as e:
-                    logger.debug(f"{label} cancel after exchange close: {e}")
+                    cancel_errors.append(f"{label}: {e}")
+
+        if cancel_errors and not self.config.dry_run:
+            try:
+                remaining = await self.exchange.fetch_open_orders(self.config.symbol)
+            except Exception as exc:
+                self._emit_event(
+                    "safety_halt",
+                    {
+                        "symbol": self.config.symbol,
+                        "reason": "exchange_close_order_reconciliation_failed",
+                        "errors": cancel_errors,
+                        "error": str(exc),
+                    },
+                )
+                raise RuntimeError("SAFETY_HALT: exchange-close order reconciliation failed") from exc
+            if remaining:
+                self._emit_event(
+                    "safety_halt",
+                    {
+                        "symbol": self.config.symbol,
+                        "reason": "exchange_close_orders_remaining",
+                        "errors": cancel_errors,
+                        "open_order_count": len(remaining),
+                    },
+                )
+                raise RuntimeError("SAFETY_HALT: orders remain after exchange close")
 
         await self._sync_balance()
 
@@ -992,6 +1090,31 @@ class ExitEngine:
         Returns (pnl_usdt, pnl_pct) where pnl_usdt includes estimated
         commission deduction for Binance accuracy.
         """
+        numeric_values = {
+            "entry_price": pos.entry_price,
+            "exit_price": exit_price,
+            "size": pos.size,
+            "leverage": self.config.leverage,
+            "commission_rate": self.config.commission_rate,
+        }
+        parsed: dict[str, float] = {}
+        for name, value in numeric_values.items():
+            try:
+                parsed[name] = float(value)
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise RuntimeError(f"invalid PnL input: {name}") from exc
+            if not math.isfinite(parsed[name]):
+                raise RuntimeError(f"invalid PnL input: {name}")
+        if (
+            parsed["entry_price"] <= 0
+            or parsed["exit_price"] <= 0
+            or parsed["size"] <= 0
+            or parsed["leverage"] <= 0
+            or parsed["commission_rate"] < 0
+        ):
+            raise RuntimeError("invalid non-positive PnL input")
+        exit_price = parsed["exit_price"]
+
         if pos.side == "buy":
             price_change_pct = (exit_price - pos.entry_price) / pos.entry_price
         else:
@@ -1039,6 +1162,35 @@ class ExitEngine:
             except Exception as e:
                 cancel_errors.append(f"cancel_all_open_orders failed: {e}")
 
+            if cancel_errors and not self.config.dry_run:
+                # A cancel error is benign only if a fresh exchange query
+                # proves that no order remains for this symbol.  Otherwise a
+                # closed local position could leave untracked exposure.
+                try:
+                    remaining = await self.exchange.fetch_open_orders(self.config.symbol)
+                except Exception as exc:
+                    self._emit_event(
+                        "safety_halt",
+                        {
+                            "symbol": self.config.symbol,
+                            "reason": "exit_order_cancel_reconciliation_failed",
+                            "errors": cancel_errors,
+                            "error": str(exc),
+                        },
+                    )
+                    raise RuntimeError("SAFETY_HALT: exit order cancellation unresolved") from exc
+                if remaining:
+                    self._emit_event(
+                        "safety_halt",
+                        {
+                            "symbol": self.config.symbol,
+                            "reason": "exit_orders_remaining_after_cancel",
+                            "errors": cancel_errors,
+                            "open_order_count": len(remaining),
+                        },
+                    )
+                    raise RuntimeError("SAFETY_HALT: open orders remain after exit")
+
         pnl_usdt, pnl_pct = self.calculate_trade_pnl(pos, exit_price)
         self.balance += pnl_usdt
 
@@ -1063,6 +1215,16 @@ class ExitEngine:
             real_balance = self.balance
             real_pnl = pnl_usdt
             logger.debug(f"Post-trade balance sync failed: {e}")
+            if not self.config.dry_run:
+                self._emit_event(
+                    "safety_halt",
+                    {
+                        "symbol": self.config.symbol,
+                        "reason": "post_close_balance_sync_failed",
+                        "error": str(e),
+                    },
+                )
+                raise RuntimeError("SAFETY_HALT: post-close balance reconciliation failed") from e
 
         # Update stats
         if pnl_usdt > 0:

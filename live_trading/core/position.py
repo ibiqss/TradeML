@@ -36,6 +36,8 @@ class PositionManager:
         tp: float,
         candle_time: datetime,
         entry_volume: float = 0.0,
+        execution_contract: Optional[str] = None,
+        frozen_has_take_profit: bool = False,
     ):
         """Record new position."""
         self.position = Position(
@@ -44,10 +46,16 @@ class PositionManager:
             size=size,
             stop_loss=sl,
             take_profit=tp,
-            entry_time=datetime.now(),
+            entry_time=datetime.now(timezone.utc),
             entry_volume=entry_volume,
             highest_price=entry,  # Initialize to entry (defensive)
+            execution_contract=execution_contract,
+            frozen_has_take_profit=bool(frozen_has_take_profit),
         )
+        if candle_time.tzinfo is None:
+            candle_time = candle_time.replace(tzinfo=timezone.utc)
+        else:
+            candle_time = candle_time.astimezone(timezone.utc)
         self.last_trade_candle_time = candle_time
 
     def set_order_ids(self, sl_id: Optional[str], tp_id: Optional[str]):

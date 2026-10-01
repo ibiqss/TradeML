@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Causal liquidity-level context for 15m research frames.
+"""Causal liquidity-level context for 1h research frames.
 
 The context is built only from closed historical OHLCV bars. It creates level
 features that raw anomaly detectors can use without pulling in legacy strategy

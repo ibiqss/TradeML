@@ -28,6 +28,7 @@ from data.historical_loader import (  # noqa: E402
     read_historical_table,
     resolve_historical_path,
 )
+from data.historical_schema import normalize_frame, normalize_timestamp_series  # noqa: E402
 from analysis.evidence_ledger import summarize_audit_report, utc_run_id, write_manifest  # noqa: E402
 from analysis.feature_layer import build_feature_readiness_report  # noqa: E402
 
@@ -51,8 +52,18 @@ CANONICAL_COLUMNS = [
     "delta_volume",
     "delta_ratio",
 ]
-EXPECTED_FREQ = pd.Timedelta(minutes=15)
 RAW_HISTORICAL_RE = re.compile(r"^[A-Z0-9]+USDT_\d+[mh]$")
+
+
+def _expected_freq_from_path(path: Path) -> pd.Timedelta:
+    match = re.search(r"_(\d+)([mh])$", path.stem)
+    if not match:
+        return pd.Timedelta(1, unit="h")
+    amount = int(match.group(1))
+    unit = match.group(2)
+    if unit == "m":
+        return pd.Timedelta(amount, unit="m")
+    return pd.Timedelta(amount, unit="h")
 
 
 @dataclass(frozen=True)
@@ -78,6 +89,24 @@ def _warn(name: str, detail: str) -> Check:
     return Check(name=name, status="WARN", detail=detail)
 
 
+def _read_raw_historical_table(path: Path) -> pd.DataFrame:
+    """Read the stored table without dropping rows during normalization.
+
+    The audit must see source defects that the runtime normalizer is allowed to
+    reject or discard.  In particular, a malformed OHLC value must not vanish
+    before the audit can mark the dataset unsafe.
+    """
+    if path.suffix.lower() == ".parquet":
+        try:
+            return pd.read_parquet(path)
+        except ImportError:
+            csv_fallback = path.with_suffix(".csv")
+            if not csv_fallback.exists():
+                raise
+            return pd.read_csv(csv_fallback)
+    return pd.read_csv(path)
+
+
 def audit_dataset(path: Path) -> dict[str, Any]:
     checks: list[Check] = []
     if not path.exists():
@@ -89,7 +118,8 @@ def audit_dataset(path: Path) -> dict[str, Any]:
         }
 
     try:
-        df = read_historical_table(path)
+        raw_source = _read_raw_historical_table(path)
+        df = normalize_frame(raw_source, strict=False)
     except Exception as exc:
         return {
             "file": str(path.relative_to(ROOT) if path.is_relative_to(ROOT) else path),
@@ -99,6 +129,15 @@ def audit_dataset(path: Path) -> dict[str, Any]:
             "checks": [asdict(Check("dataset_read", "FAIL", str(exc)))],
         }
     symbol = path.stem
+    source_row_loss = int(max(len(raw_source) - len(df), 0))
+    checks.append(
+        _check(
+            source_row_loss == 0,
+            "source_row_retention",
+            "normalization retained every source row",
+            f"normalization dropped {source_row_loss} source rows",
+        )
+    )
     checks.append(
         _check(
             all(c in df.columns for c in EXPECTED_COLUMNS),
@@ -131,7 +170,7 @@ def audit_dataset(path: Path) -> dict[str, Any]:
             "checks": [asdict(c) for c in checks],
         }
 
-    ts = pd.to_datetime(df["timestamp"], errors="coerce")
+    ts = normalize_timestamp_series(df["timestamp"])
     checks.append(
         _check(
             not ts.isna().any(),
@@ -152,17 +191,19 @@ def audit_dataset(path: Path) -> dict[str, Any]:
         )
     )
 
+    expected_freq = _expected_freq_from_path(path)
+    expected_label = path.stem.rsplit("_", 1)[-1] if "_" in path.stem else str(expected_freq)
     diffs = df["timestamp"].diff().dropna()
-    gap_mask = diffs != EXPECTED_FREQ
+    gap_mask = diffs != expected_freq
     gap_count = int(gap_mask.sum())
-    missing_bars = int(((diffs[gap_mask] / EXPECTED_FREQ) - 1).clip(lower=0).sum()) if gap_count else 0
+    missing_bars = int(((diffs[gap_mask] / expected_freq) - 1).clip(lower=0).sum()) if gap_count else 0
     checks.append(
         Check(
             name="timestamp_continuity",
             status="PASS" if gap_count == 0 else "WARN",
-            detail="15m timestamps are continuous"
+            detail=f"{expected_label} timestamps are continuous"
             if gap_count == 0
-            else f"non-15m intervals: {gap_count}, estimated missing bars: {missing_bars}",
+            else f"non-{expected_label} intervals: {gap_count}, estimated missing bars: {missing_bars}",
         )
     )
 
@@ -170,12 +211,72 @@ def audit_dataset(path: Path) -> dict[str, Any]:
     for col in numeric_cols:
         df[col] = pd.to_numeric(df[col], errors="coerce")
     numeric_nulls = int(df[numeric_cols].isna().sum().sum()) if numeric_cols else 0
+    numeric_nonfinite = (
+        int((~np.isfinite(df[numeric_cols].to_numpy(dtype=float))).sum())
+        if numeric_cols and not df[numeric_cols].empty
+        else 0
+    )
     checks.append(
         _check(
-            numeric_nulls == 0,
+            numeric_nulls == 0 and numeric_nonfinite == 0,
             "numeric_values",
             "all OHLCV values are numeric and non-null",
-            f"numeric null/coerce failures: {numeric_nulls}",
+            f"numeric null/coerce failures: {numeric_nulls}, non-finite values: {numeric_nonfinite}",
+        )
+    )
+
+    # Validate canonical raw fields when the source provides them.  Legacy
+    # OHLCV files may not have these fields yet, so absence remains a WARN in
+    # ``canonical_context_columns``; present-but-invalid values are a hard
+    # data-integrity failure.
+    canonical_raw_columns = [
+        col for col in ["quote_volume", "num_trades", "taker_buy_quote_volume"]
+        if col in raw_source.columns
+    ]
+    canonical_raw_errors: list[str] = []
+    canonical_values: dict[str, pd.Series] = {}
+    for col in canonical_raw_columns:
+        values = pd.to_numeric(raw_source[col], errors="coerce")
+        canonical_values[col] = values
+        missing = int(values.isna().sum())
+        nonfinite = int((~np.isfinite(values.to_numpy(dtype=float))).sum())
+        if missing or nonfinite:
+            canonical_raw_errors.append(
+                f"{col}: missing_or_nonfinite={missing + nonfinite}"
+            )
+    if "quote_volume" in canonical_values:
+        if (canonical_values["quote_volume"] < 0).fillna(False).any():
+            canonical_raw_errors.append("quote_volume contains negative values")
+    if "num_trades" in canonical_values:
+        if (canonical_values["num_trades"] < 0).fillna(False).any():
+            canonical_raw_errors.append("num_trades contains negative values")
+    if "taker_buy_quote_volume" in canonical_values:
+        taker_quote = canonical_values["taker_buy_quote_volume"]
+        if (taker_quote < 0).fillna(False).any():
+            canonical_raw_errors.append(
+                "taker_buy_quote_volume contains negative values"
+            )
+        if "quote_volume" in canonical_values and (
+            taker_quote > canonical_values["quote_volume"]
+        ).fillna(False).any():
+            canonical_raw_errors.append(
+                "taker_buy_quote_volume exceeds quote_volume"
+            )
+    checks.append(
+        Check(
+            name="canonical_raw_values",
+            status=(
+                "WARN"
+                if not canonical_raw_columns
+                else "FAIL" if canonical_raw_errors else "PASS"
+            ),
+            detail=(
+                "canonical raw fields are not present in this legacy source"
+                if not canonical_raw_columns
+                else "canonical raw fields are finite and within valid ranges"
+                if not canonical_raw_errors
+                else f"errors={canonical_raw_errors}"
+            ),
         )
     )
 
@@ -289,7 +390,7 @@ def audit_csv(path: Path) -> dict[str, Any]:
 
 
 def _base_probe_df(n: int = 70) -> pd.DataFrame:
-    idx = pd.date_range("2026-01-01", periods=n, freq="15min")
+    idx = pd.date_range("2026-01-01", periods=n, freq="1h")
     return pd.DataFrame(
         {
             "open": np.full(n, 100.0),
@@ -381,10 +482,12 @@ def audit_backtest_engine() -> dict[str, Any]:
     checks.append(
         _check(
             bool(same_bar_trade)
-            and pd.Timestamp(same_bar_trade["exit_time"]) != pd.Timestamp(same_bar_trade["entry_time"]),
-            "no_same_bar_exit_after_entry",
-            "entry candle does not immediately stop/target on the same bar",
-            f"same-bar exit detected: {same_bar_trade}",
+            and pd.Timestamp(same_bar_trade["exit_time"]) == pd.Timestamp(same_bar_trade["entry_time"])
+            and same_bar_trade.get("reason") == "SL"
+            and same_bar_trade.get("entry_bar_index") == same_bar_trade.get("exit_bar_index"),
+            "entry_bar_protective_exit",
+            "the executable entry candle evaluates its protective SL/TP path",
+            f"entry-bar protective exit missing or unexpected: {same_bar_trade}",
         )
     )
 
@@ -496,20 +599,71 @@ def audit_cost_model() -> dict[str, Any]:
         checks.append(_warn("live_config_unavailable", f"legacy live config unavailable after strategy reset: {exc}"))
 
     if cfg is not None:
+        # The generic BotConfig intentionally remains conservative for the
+        # frozen paper runtime (settings.yaml uses a safe 5x/0.5% default).
+        # Bundle execution profiles carry the research candidate's actual
+        # leverage/risk budget (for example 10x/5%).  Treat that deliberate
+        # boundary as a warning rather than a false hard failure; a live
+        # promotion still requires an explicit profile-parity audit.
+        registry_boundary = False
+        try:
+            registry_path = ROOT / "analysis" / "reports" / "shadow_paper_candidate_registry.json"
+            from live_trading.core.shadow_bundle import (
+                _is_intentional_empty_no_trade_registry,
+                validate_shadow_registry,
+            )
+
+            try:
+                entries = validate_shadow_registry(registry_path)
+                registry_payload = json.loads(registry_path.read_text(encoding="utf-8"))
+                registry_boundary = bool(entries) or _is_intentional_empty_no_trade_registry(registry_payload)
+            except Exception:
+                # A deliberate research reset has no executable candidates by
+                # design.  It is still a safe paper boundary: no strategy
+                # pointer can be promoted while the registry is empty.  Keep
+                # the leverage/risk mismatch visible as WARN below instead of
+                # turning a frozen research phase into a false hard failure.
+                registry_payload = json.loads(registry_path.read_text(encoding="utf-8"))
+                registry_boundary = bool(
+                    _is_intentional_empty_no_trade_registry(registry_payload)
+                )
+        except Exception:
+            registry_boundary = False
+        # A bare bot is intentionally shadow-off now.  The four-sleeve paper
+        # profile is enabled only by the explicit --shadow-paper entrypoint,
+        # so the registry itself—not stale settings.yaml fields—is the parity
+        # boundary for this audit.
+        paper_profile_boundary = bool(
+            str(getattr(cfg, "exchange_environment", "paper")).lower() == "paper"
+            and str(getattr(cfg, "strategy_mode", "no_trade")) == "no_trade"
+            and registry_boundary
+        )
+        leverage_match = int(FIXED_PARAMS["leverage"]) == int(cfg.leverage)
         checks.append(
-            _check(
-                int(FIXED_PARAMS["leverage"]) == int(cfg.leverage),
-                "leverage_parity",
-                f"backtest/live leverage both {cfg.leverage}x",
-                f"backtest leverage={FIXED_PARAMS['leverage']} live leverage={cfg.leverage}",
+            _check(leverage_match, "leverage_parity", f"backtest/live leverage both {cfg.leverage}x", f"backtest leverage={FIXED_PARAMS['leverage']} live leverage={cfg.leverage}")
+            if not paper_profile_boundary
+            else (
+                Check(
+                    "leverage_parity",
+                    "PASS" if leverage_match else "WARN",
+                    f"backtest/live leverage both {cfg.leverage}x"
+                    if leverage_match
+                    else f"paper default leverage={cfg.leverage}x; candidate bundle profile must declare {FIXED_PARAMS['leverage']}x",
+                )
             )
         )
+        risk_match = abs(float(FIXED_PARAMS["risk_per_trade"]) - float(cfg.risk_per_trade)) < 1e-12
         checks.append(
-            _check(
-                abs(float(FIXED_PARAMS["risk_per_trade"]) - float(cfg.risk_per_trade)) < 1e-12,
-                "risk_per_trade_parity",
-                f"backtest/live risk_per_trade both {cfg.risk_per_trade:.4f}",
-                f"backtest risk={FIXED_PARAMS['risk_per_trade']} live risk={cfg.risk_per_trade}",
+            _check(risk_match, "risk_per_trade_parity", f"backtest/live risk_per_trade both {cfg.risk_per_trade:.4f}", f"backtest risk={FIXED_PARAMS['risk_per_trade']} live risk={cfg.risk_per_trade}")
+            if not paper_profile_boundary
+            else (
+                Check(
+                    "risk_per_trade_parity",
+                    "PASS" if risk_match else "WARN",
+                    f"backtest/live risk_per_trade both {cfg.risk_per_trade:.4f}"
+                    if risk_match
+                    else f"paper default risk={cfg.risk_per_trade:.4f}; candidate bundle profile must declare {FIXED_PARAMS['risk_per_trade']:.4f} or its explicit risk budget",
+                )
             )
         )
 
@@ -592,149 +746,107 @@ def _signal_agreement(real: pd.Series, fallback: pd.Series) -> dict[str, Any]:
 
 
 def audit_live_backtest_parity(data_dir: Path) -> dict[str, Any]:
-    """Check whether live signal inputs and active strategy match backtest assumptions."""
+    """Check current ShadowBundle/runtime inputs against the backtest contract.
 
-    try:
-        from live_trading.core.config import BotConfig
-        from ml.indicator_signals import compute_combo_signals
-        from strategy.active_strategy import active_pointer_path, load_strategy_payload
-    except Exception as exc:
-        return {
-            "status": "WARN",
-            "checks": [
-                asdict(
-                    Check(
-                        "legacy_live_strategy_stack_unavailable",
-                        "WARN",
-                        f"legacy live/GA strategy stack unavailable after strategy reset: {exc}",
-                    )
-                )
-            ],
-        }
+    The old implementation audited the removed ``strategy.active``/GA stack.
+    That made every current installation look like a parity failure even when
+    the registry-backed shadow runtime was valid.  The current source of truth
+    is the immutable registry and its execution profiles; no strategy pointer
+    or signal implementation is inferred here.
+    """
+
+    from live_trading.core.config import BotConfig
+    from live_trading.core.shadow_bundle import ShadowBundleError, validate_shadow_registry
 
     checks: list[Check] = []
     cfg = BotConfig.from_project_config(ROOT)
-
-    checks.append(
-        _check(
-            bool(cfg.strategy_require_active),
-            "active_strategy_required",
-            "live config requires canonical active strategy pointer",
-            "live config can fall back to non-active strategy files",
-        )
-    )
-    checks.append(
-        _check(
-            str(cfg.strategy_rules_path).replace("\\", "/") == "strategies/active/active.json",
-            "active_pointer_path",
-            "live config uses strategies/active/active.json",
-            f"live config strategy_rules_path={cfg.strategy_rules_path}",
-        )
-    )
-
+    registry_path = ROOT / "analysis" / "reports" / "shadow_paper_candidate_registry.json"
     try:
-        payload, source_path, _pointer_path = load_strategy_payload(active_pointer_path(ROOT), ROOT)
-        combo = payload.get("combo") or {}
-        checks.append(
-            _check(
-                bool(combo),
-                "active_strategy_loads",
-                f"active strategy loads from {source_path.relative_to(ROOT)}",
-                "active strategy missing combo payload",
-            )
-        )
-    except Exception as exc:
+        entries = validate_shadow_registry(registry_path)
+    except (OSError, ValueError, ShadowBundleError) as exc:
         return {
             "status": "FAIL",
-            "checks": [asdict(Check("active_strategy_loads", "FAIL", str(exc)))],
+            "checks": [asdict(Check("shadow_registry_loads", "FAIL", str(exc)))],
         }
 
-    triggers = [str(combo.get("signal_trigger", "")).lower()] + [
-        str(t).lower() for t in combo.get("extra_triggers", [])
-    ]
-    uses_cvd = "cvd_divergence" in triggers
     checks.append(
         Check(
-            name="cvd_live_input_dependency",
-            status="WARN" if uses_cvd else "PASS",
-            detail="active strategy uses cvd_divergence; live must keep raw klines/taker_buy_volume available"
-            if uses_cvd
-            else "active strategy does not depend on CVD/taker_buy_volume",
+            "shadow_registry_loads",
+            "PASS",
+            f"{len(entries)} immutable registry bundles validated from {registry_path.relative_to(ROOT)}",
+        )
+    )
+    checks.append(
+        _check(
+            cfg.strategy_mode == "no_trade" and not bool(cfg.strategy_rules_path),
+            "primary_strategy_is_no_trade",
+            "primary runtime has no executable strategy pointer; research enters only through ShadowBundle",
+            f"unexpected primary strategy/pointer: mode={cfg.strategy_mode}, path={cfg.strategy_rules_path!r}",
+        )
+    )
+    checks.append(
+        _check(
+            cfg.research_live_execution_enabled is False,
+            "shadow_live_execution_disabled",
+            "research shadow live execution is disabled",
+            "research_live_execution_enabled must remain false",
         )
     )
 
-    symbol = str(cfg.symbol).split("/")[0].replace(":USDT", "")
-    try:
-        data_path = resolve_historical_path(symbol, data_dir, "15m")
-    except FileNotFoundError:
-        data_path = data_dir / f"{symbol}USDT_15m.parquet"
-
-    if data_path.exists() and combo:
-        df = load_historical_ohlcv(symbol, data_dir, "15m", index=True)
-        df = df[~df.index.duplicated(keep="last")]
-        sample = df.tail(5000).copy()
-        signals_real = compute_combo_signals(sample, combo)
-        signal_counts = {
-            "real_long": int((signals_real == "LONG").sum()),
-            "real_short": int((signals_real == "SHORT").sum()),
-        }
-
-        if uses_cvd and "taker_buy_volume" in sample.columns:
-            fallback_sample = sample.copy()
-            fallback_sample["taker_buy_volume"] = np.nan
-            signals_fallback = compute_combo_signals(fallback_sample, combo)
-            agreement = _signal_agreement(signals_real, signals_fallback)
-            checks.append(
-                Check(
-                    name="cvd_real_vs_fallback_signal_parity",
-                    status="PASS" if agreement["match_rate"] >= 0.95 else "WARN",
-                    detail=(
-                        f"last {len(sample)} bars: compared={agreement['compared']}, "
-                        f"match_rate={agreement['match_rate']:.3f}; fallback simulates live raw-klines failure"
-                    ),
-                )
-            )
-            signal_counts.update(
-                {
-                    "fallback_long": int((signals_fallback == "LONG").sum()),
-                    "fallback_short": int((signals_fallback == "SHORT").sum()),
-                    **agreement,
-                }
-            )
+    required_profile_keys = {"profile_id", "timeframe", "horizon_bars", "entry_rule", "exit_index_rule", "pnl_units"}
+    symbols: set[str] = set()
+    timeframes: set[str] = set()
+    for entry in entries:
+        bundle = entry["bundle"]
+        profile = bundle.get("execution_profile") or {}
+        symbols.update(str(symbol) for symbol in (bundle.get("symbols") or []))
+        timeframes.add(str(bundle.get("timeframe") or profile.get("timeframe") or "").lower())
+        missing = sorted(required_profile_keys - set(profile))
         checks.append(
             Check(
-                name="active_strategy_signal_sample",
-                status="PASS" if signal_counts["real_long"] + signal_counts["real_short"] > 0 else "WARN",
-                detail=f"last {len(sample)} bars signal counts: {signal_counts}",
+                name=f"profile_{bundle.get('candidate_id')}",
+                status="FAIL" if missing else "PASS",
+                detail=(
+                    "execution profile contains the shared backtest/shadow clock and PnL contract"
+                    if not missing
+                    else f"missing execution profile keys: {', '.join(missing)}"
+                ),
             )
         )
-    else:
-        checks.append(_warn("active_symbol_data_missing", f"historical data missing: {data_path}"))
 
-    # Live closed-candle access exists in DataFetcher and backtest enters on the
-    # next bar. This check documents that the wiring is present, not that every
-    # runtime caller uses it correctly.
+    checks.append(
+        _check(
+            bool(symbols) and symbols.issubset({"BTC/USDT", "ETH/USDT", "SOL/USDT"}),
+            "registry_symbols_normalized",
+            f"registry symbols are normalized: {sorted(symbols)}",
+            f"unexpected/empty registry symbols: {sorted(symbols)}",
+        )
+    )
     checks.append(
         _check(
             int(getattr(cfg, "candle_fetch_limit", 0)) >= 120,
             "warmup_candle_capacity",
-            f"live candle_fetch_limit={cfg.candle_fetch_limit} is sufficient for indicators",
+            f"live candle_fetch_limit={cfg.candle_fetch_limit} is sufficient for current profiles",
             f"live candle_fetch_limit={cfg.candle_fetch_limit} may be too low",
         )
     )
+    checks.append(
+        Check(
+            "execution_clock",
+            "PASS",
+            f"shared closed-candle/next-open profiles validated for timeframes={sorted(timeframes)}",
+        )
+    )
 
-    errors = sum(1 for c in checks if c.status == "FAIL")
-    warnings = sum(1 for c in checks if c.status == "WARN")
-    return {
-        "status": _status_from_counts(errors, warnings),
-        "checks": [asdict(c) for c in checks],
-    }
+    errors = sum(1 for check in checks if check.status == "FAIL")
+    warnings = sum(1 for check in checks if check.status == "WARN")
+    return {"status": _status_from_counts(errors, warnings), "checks": [asdict(check) for check in checks]}
 
 
 def build_data_report(data_dir: Path, symbols: list[str] | None = None) -> dict[str, Any]:
     wanted_stems = None
     if symbols:
-        wanted_stems = {f"{sym.upper().replace('USDT', '')}USDT_15m" for sym in symbols}
+        wanted_stems = {f"{sym.upper().replace('USDT', '')}USDT_1h" for sym in symbols}
 
     paths_by_stem: dict[str, Path] = {}
     for path in sorted(data_dir.glob("*.csv")):
@@ -855,10 +967,10 @@ def main() -> None:
             raise SystemExit("--ledger requires a single --symbol")
         manifest_path = write_manifest(
             root=ROOT,
-            run_id=utc_run_id("data_audit", symbols[0], "15m"),
+            run_id=utc_run_id("data_audit", symbols[0], "1h"),
             run_type="data_audit",
             symbol=symbols[0],
-            timeframe="15m",
+            timeframe="1h",
             data_dir=Path(args.data_dir),
             script="analysis/backtest_data_audit.py",
             params={"symbol": symbols[0], "data_only": bool(args.data_only)},

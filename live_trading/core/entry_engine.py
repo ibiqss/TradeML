@@ -6,6 +6,7 @@ Entry engine: pre-entry checks and trade execution.
 from __future__ import annotations
 
 import asyncio
+import math
 from dataclasses import replace as _replace
 from datetime import datetime, timezone
 from typing import Optional
@@ -20,6 +21,10 @@ from .order_executor import OrderExecutor
 from .position import PositionManager, TradeHistoryManager
 from .data_fetcher import DataFetcher
 from .market_context import context_gate_allows
+from .liquidation_guard import (
+    evaluate_liquidation_buffer_with_brackets,
+    fetch_binance_leverage_brackets,
+)
 
 
 class EntryEngine:
@@ -62,10 +67,49 @@ class EntryEngine:
     def _emit_event(self, event_type: str, payload: dict) -> None:
         if self._event_callback is None:
             return
+        self._event_callback(event_type, payload)
+
+    @staticmethod
+    def _validate_setup(setup: TradeSetup) -> str | None:
+        """Return an entry-block reason for malformed or non-finite setups."""
+        if setup.signal not in {Signal.LONG, Signal.SHORT}:
+            return "invalid_signal"
+        numeric = {
+            "entry_price": setup.entry_price,
+            "stop_loss": setup.stop_loss,
+            "atr": setup.atr,
+            "confidence": setup.confidence,
+        }
         try:
-            self._event_callback(event_type, payload)
-        except Exception:
-            pass
+            values = {key: float(value) for key, value in numeric.items()}
+        except (TypeError, ValueError):
+            return "invalid_numeric"
+        if any(not math.isfinite(value) for value in values.values()):
+            return "non_finite_numeric"
+        if values["entry_price"] <= 0 or values["stop_loss"] <= 0 or values["atr"] <= 0:
+            return "non_positive_price_or_atr"
+        if not 0.0 <= values["confidence"] <= 1.0:
+            return "confidence_out_of_range"
+        if setup.signal == Signal.LONG and values["stop_loss"] >= values["entry_price"]:
+            return "invalid_long_stop"
+        if setup.signal == Signal.SHORT and values["stop_loss"] <= values["entry_price"]:
+            return "invalid_short_stop"
+
+        meta = setup.metadata or {}
+        frozen_contract = bool(meta.get("frozen_execution_contract"))
+        requires_target = not frozen_contract or meta.get("frozen_has_take_profit") is True
+        if requires_target:
+            try:
+                take_profit = float(setup.take_profit)
+            except (TypeError, ValueError):
+                return "invalid_take_profit"
+            if not math.isfinite(take_profit) or take_profit <= 0:
+                return "invalid_take_profit"
+            if setup.signal == Signal.LONG and take_profit <= values["entry_price"]:
+                return "invalid_long_target"
+            if setup.signal == Signal.SHORT and take_profit >= values["entry_price"]:
+                return "invalid_short_target"
+        return None
 
     async def execute_entry(
         self, setup: TradeSetup, candle_time, balance: float, stats: dict
@@ -91,6 +135,19 @@ class EntryEngine:
         self._is_entering = True
 
         try:
+            setup_error = self._validate_setup(setup)
+            if setup_error:
+                logger.error("Invalid trade setup blocked: %s", setup_error)
+                self._inc_stat(stats, "block_invalid_setup")
+                self._emit_event(
+                    "entry_blocked",
+                    {
+                        "symbol": self.config.symbol,
+                        "reason": "invalid_setup",
+                        "detail": setup_error,
+                    },
+                )
+                return balance
             # Pre-entry checks
             spread_ok = await self.check_spread()
             if not spread_ok:
@@ -170,8 +227,30 @@ class EntryEngine:
                 )
                 return balance
 
+            meta = setup.metadata or {}
+            frozen_contract = bool(meta.get("frozen_execution_contract"))
             size, notional = self.risk_engine.calculate_position_size(
-                balance, setup.entry_price, setup.stop_loss
+                balance,
+                setup.entry_price,
+                setup.stop_loss,
+                symbol=self.config.symbol,
+                leverage_cap=float(self.config.leverage),
+                wallet_utilization=float(
+                    getattr(self.config, "research_paper_wallet_utilization", 0.85)
+                ) if frozen_contract else 0.85,
+                risk_cost_buffer_pct=float(
+                    getattr(self.config, "research_paper_risk_cost_buffer_pct", 0.004)
+                ) if frozen_contract else 0.0,
+                risk_budget_pct=(
+                    float(
+                        getattr(self.config, "research_paper_risk_budget_pct", None)
+                        if getattr(self.config, "research_paper_risk_budget_pct", None) is not None
+                        else self.config.risk_per_trade
+                    )
+                    if frozen_contract
+                    else None
+                ),
+                side=str(getattr(setup.signal, "value", setup.signal)).upper(),
             )
 
             if size == 0:
@@ -200,6 +279,39 @@ class EntryEngine:
                     f"Size bumped for min_notional: {old_size} → {size} (${notional:.2f})"
                 )
 
+            if frozen_contract:
+                min_equity = float(getattr(self.config, "research_live_min_equity_usdt", 130.0))
+                if not self.config.dry_run and float(balance) < min_equity:
+                    self._inc_stat(stats, "block_min_live_equity")
+                    self._emit_event(
+                        "entry_blocked",
+                        {
+                            "symbol": self.config.symbol,
+                            "reason": "minimum_live_equity",
+                            "balance": float(balance),
+                            "required": min_equity,
+                        },
+                    )
+                    return balance
+                risk_distance = (
+                    abs(setup.entry_price - setup.stop_loss) / setup.entry_price
+                    + float(getattr(self.config, "research_paper_risk_cost_buffer_pct", 0.004))
+                )
+                planned_loss_pct = (notional * risk_distance / max(float(balance), 1e-9)) * 100.0
+                budget_pct = float(self.config.risk_per_trade) * 100.0
+                if planned_loss_pct > budget_pct * 1.05:
+                    self._inc_stat(stats, "block_risk_budget")
+                    self._emit_event(
+                        "entry_blocked",
+                        {
+                            "symbol": self.config.symbol,
+                            "reason": "risk_budget_after_min_notional",
+                            "planned_loss_pct": planned_loss_pct,
+                            "budget_pct": budget_pct,
+                        },
+                    )
+                    return balance
+
             close_side = "sell" if side == "buy" else "buy"
 
             # Portfolio exposure guardrails (phase-5)
@@ -222,6 +334,40 @@ class EntryEngine:
                 )
                 return balance
 
+            # A frozen candidate may only reach a real exchange after an exact
+            # Binance maintenance-bracket check. The old approximation was a
+            # warning; a live risk contract needs a hard entry gate.
+            if frozen_contract and not self.config.dry_run:
+                try:
+                    brackets = await fetch_binance_leverage_brackets(
+                        self.exchange, self.config.symbol
+                    )
+                    expected_adverse_bps = (
+                        abs(setup.entry_price - setup.stop_loss) / setup.entry_price
+                        + float(getattr(self.config, "research_paper_risk_cost_buffer_pct", 0.004))
+                    ) * 10000.0
+                    liquidation = evaluate_liquidation_buffer_with_brackets(
+                        leverage=float(self.config.leverage),
+                        expected_adverse_bps=expected_adverse_bps,
+                        min_buffer_pct=float(
+                            getattr(self.config, "research_live_min_liquidation_buffer_pct", 50.0)
+                        ),
+                        position_notional=notional,
+                        brackets=brackets,
+                        require_exact_for_live=True,
+                    )
+                except Exception as exc:
+                    logger.error("Frozen candidate liquidation guard failed: %s", exc)
+                    liquidation = None
+                if liquidation is None or not liquidation.allowed:
+                    detail = liquidation.as_dict() if liquidation is not None else {"reason": "bracket_lookup_failed"}
+                    self._inc_stat(stats, "block_liquidation_buffer")
+                    self._emit_event(
+                        "entry_blocked",
+                        {"symbol": self.config.symbol, "reason": "liquidation_buffer", "detail": detail},
+                    )
+                    return balance
+
             logger.info(
                 f"Executing {side.upper()} | Size: {size} | Notional: ${notional:.2f} | "
                 f"Confidence: {setup.confidence:.2f}"
@@ -238,31 +384,132 @@ class EntryEngine:
                 )
                 return balance
 
+            if bool(order.get("unverified_fill")) and not self.config.dry_run:
+                logger.critical(
+                    "Market order accepted without a verified fill; issuing reduce-only emergency close"
+                )
+                close_order = await self.order_executor.close_position_market(
+                    close_side, size, expected_price=0.0
+                )
+                self._emit_event(
+                    "entry_failed",
+                    {
+                        "symbol": self.config.symbol,
+                        "reason": "unverified_fill_emergency_close",
+                        "close_succeeded": bool(close_order),
+                    },
+                )
+                return balance
+
             fill_price = self.order_executor.get_fill_price(order, setup.entry_price)
             if fill_price <= 0:
+                if not self.config.dry_run:
+                    logger.critical("Fill price missing/zero in live mode; entry blocked")
+                    return balance
                 fill_price = setup.entry_price
-                logger.warning(
-                    f"Fill price missing/zero from exchange, using setup price: {fill_price}"
-                )
+                logger.warning(f"Fill price missing/zero from exchange, using setup price: {fill_price}")
 
-            # Recalculate SL/TP based on actual fill — use combo params if available
+            if bool(order.get("partial_fill")) and not self.config.dry_run:
+                if bool(order.get("partial_fill_unresolved")):
+                    self._emit_event(
+                        "safety_halt",
+                        {
+                            "symbol": self.config.symbol,
+                            "reason": "partial_fill_remainder_cancel_failed",
+                            "order_id": order.get("id"),
+                        },
+                    )
+                    raise RuntimeError("SAFETY_HALT: partial fill remainder could not be cancelled")
+                filled_size = float(order.get("filled_amount", 0.0) or 0.0)
+                if filled_size <= 0:
+                    logger.critical("Partial-fill flag has no positive filled amount")
+                    return balance
+                logger.warning(
+                    "Using actual partial fill size %.8f instead of requested %.8f",
+                    filled_size,
+                    size,
+                )
+                size = filled_size
+                notional = size * fill_price
+
+            # Recalculate legacy ATR exits from actual fill. Frozen candidate exits
+            # retain their validated structural/catastrophic contract instead.
             atr = setup.atr
-            meta = setup.metadata or {}
-            sl_mult = float(meta.get("combo_sl_atr", self.config.sl_atr_mult))
-            tp_mult = float(meta.get("combo_tp_atr", self.config.tp_atr_mult))
-            if side == "buy":
-                sl = fill_price - (atr * sl_mult)
-                tp = fill_price + (atr * tp_mult)
+            if frozen_contract:
+                if meta.get("stop_price") is not None:
+                    sl = float(meta["stop_price"])
+                elif meta.get("catastrophic_stop_pct") is not None:
+                    distance = float(meta["catastrophic_stop_pct"])
+                    sl = fill_price * (1.0 - distance if side == "buy" else 1.0 + distance)
+                else:
+                    self._emit_event(
+                        "entry_failed", {"symbol": self.config.symbol, "reason": "frozen_stop_missing"}
+                    )
+                    return balance
+                if (side == "buy" and sl >= fill_price) or (side == "sell" and sl <= fill_price):
+                    self._emit_event(
+                        "entry_failed", {"symbol": self.config.symbol, "reason": "frozen_stop_invalid_after_fill"}
+                    )
+                    return balance
+                actual_risk_distance = (
+                    abs(fill_price - sl) / fill_price
+                    + float(getattr(self.config, "research_paper_risk_cost_buffer_pct", 0.004))
+                )
+                actual_loss_pct = (notional * actual_risk_distance / max(float(balance), 1e-9)) * 100.0
+                budget_pct = float(self.config.risk_per_trade) * 100.0
+                if actual_loss_pct > budget_pct * 1.10:
+                    logger.error(
+                        "Frozen candidate fill exceeded risk budget: %.3f%% > %.3f%%; emergency closing.",
+                        actual_loss_pct,
+                        budget_pct,
+                    )
+                    await self.order_executor.close_position_market(
+                        close_side, size, expected_price=fill_price
+                    )
+                    self._emit_event(
+                        "entry_failed",
+                        {
+                            "symbol": self.config.symbol,
+                            "reason": "risk_budget_exceeded_after_fill",
+                            "actual_loss_pct": actual_loss_pct,
+                            "budget_pct": budget_pct,
+                        },
+                    )
+                    return balance
+                tp = float(meta["target_price"]) if bool(meta.get("frozen_has_take_profit")) else (
+                    fill_price * (10.0 if side == "buy" else 0.1)
+                )
+                if bool(meta.get("frozen_has_take_profit")) and (
+                    (side == "buy" and tp <= fill_price) or (side == "sell" and tp >= fill_price)
+                ):
+                    await self.order_executor.close_position_market(
+                        close_side, size, expected_price=fill_price
+                    )
+                    self._emit_event(
+                        "entry_failed",
+                        {"symbol": self.config.symbol, "reason": "frozen_target_invalid_after_fill"},
+                    )
+                    return balance
             else:
-                sl = fill_price + (atr * sl_mult)
-                tp = fill_price - (atr * tp_mult)
+                sl_mult = float(meta.get("combo_sl_atr", self.config.sl_atr_mult))
+                tp_mult = float(meta.get("combo_tp_atr", self.config.tp_atr_mult))
+                if side == "buy":
+                    sl = fill_price - (atr * sl_mult)
+                    tp = fill_price + (atr * tp_mult)
+                else:
+                    sl = fill_price + (atr * sl_mult)
+                    tp = fill_price - (atr * tp_mult)
 
             # Place SL/TP in parallel (reduces latency from ~1.2s to ~0.6s)
             sl_task = self.order_executor.place_sl_order(close_side, size, sl)
-            tp_task = self.order_executor.place_tp_order(close_side, size, tp)
-            sl_id, tp_id = await asyncio.gather(
-                sl_task, tp_task, return_exceptions=True
-            )
+            if frozen_contract and not bool(meta.get("frozen_has_take_profit")):
+                sl_id = await sl_task
+                tp_id = None
+            else:
+                tp_task = self.order_executor.place_tp_order(close_side, size, tp)
+                sl_id, tp_id = await asyncio.gather(
+                    sl_task, tp_task, return_exceptions=True
+                )
             # Handle gather exceptions: if either returned an exception, treat as None
             if isinstance(sl_id, BaseException):
                 logger.error(f"SL order raised exception: {sl_id}")
@@ -291,6 +538,15 @@ class EntryEngine:
                             "MANUAL INTERVENTION REQUIRED!",
                             critical=True,
                         )
+                    self._emit_event(
+                        "safety_halt",
+                        {
+                            "symbol": self.config.symbol,
+                            "reason": "stop_loss_and_emergency_close_failed",
+                            "order_id": order.get("id"),
+                        },
+                    )
+                    raise RuntimeError("SAFETY_HALT: position remains unprotected")
                 self._emit_event(
                     "entry_failed",
                     {"symbol": self.config.symbol, "reason": "sl_protection_failed"},
@@ -312,7 +568,15 @@ class EntryEngine:
 
             # Record position (with entry_atr for trailing stop parity)
             self.position_manager.open_position(
-                side, fill_price, size, sl, tp, candle_time, entry_volume=avg_volume
+                side,
+                fill_price,
+                size,
+                sl,
+                tp,
+                candle_time,
+                entry_volume=avg_volume,
+                execution_contract=meta.get("frozen_execution_contract") if frozen_contract else None,
+                frozen_has_take_profit=bool(meta.get("frozen_has_take_profit")) if frozen_contract else False,
             )
             self.position_manager.set_order_ids(sl_id, tp_id)
             # Store entry ATR + combo overrides in position (immutable update)
@@ -519,16 +783,27 @@ class EntryEngine:
             if inspect.isawaitable(ticker):
                 ticker = await ticker
 
-            bid = ticker.get("bid", 0)
-            ask = ticker.get("ask", 0)
-            if bid and ask and bid > 0:
-                spread_pct = (ask - bid) / bid
-                if spread_pct > self.config.max_spread_pct:
-                    logger.warning(
-                        f"SPREAD TOO WIDE: {spread_pct * 100:.4f}% — skipping entry"
-                    )
-                    return False
-                logger.debug(f"Spread OK: {spread_pct * 100:.4f}%")
+            bid = float(ticker.get("bid"))
+            ask = float(ticker.get("ask"))
+            max_spread = float(self.config.max_spread_pct)
+            if (
+                not math.isfinite(bid)
+                or not math.isfinite(ask)
+                or not math.isfinite(max_spread)
+                or bid <= 0
+                or ask <= 0
+                or ask < bid
+                or max_spread < 0
+            ):
+                logger.warning("Spread check received invalid bid/ask/config values")
+                return False
+            spread_pct = (ask - bid) / bid
+            if spread_pct > max_spread:
+                logger.warning(
+                    f"SPREAD TOO WIDE: {spread_pct * 100:.4f}% — skipping entry"
+                )
+                return False
+            logger.debug(f"Spread OK: {spread_pct * 100:.4f}%")
             return True
         except Exception as e:
             logger.warning(f"Spread check failed: {e} — blocking entry (fail-safe)")
@@ -543,14 +818,20 @@ class EntryEngine:
             if inspect.isawaitable(funding):
                 funding = await funding
 
-            rate = funding.get("fundingRate", 0)
+            rate = funding.get("fundingRate")
             if rate is None:
-                return True
+                logger.warning("Funding rate missing — blocking entry")
+                return False
+            rate = float(rate)
+            max_rate = float(self.config.max_funding_rate)
+            if not math.isfinite(rate) or not math.isfinite(max_rate) or max_rate < 0:
+                logger.warning("Funding check received invalid rate/config values")
+                return False
 
             is_paying = (side == "buy" and rate > 0) or (side == "sell" and rate < 0)
             abs_rate = abs(rate)
 
-            if is_paying and abs_rate > self.config.max_funding_rate:
+            if is_paying and abs_rate > max_rate:
                 logger.warning(
                     f"FUNDING RATE: {rate * 100:.4f}% — {side.upper()} would pay — skipping"
                 )

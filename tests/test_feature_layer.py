@@ -21,7 +21,7 @@ from data.historical_loader import load_historical_ohlcv  # noqa: E402
 
 
 def _canonical_df(n: int = 260) -> pd.DataFrame:
-    idx = pd.date_range("2026-01-01", periods=n, freq="15min")
+    idx = pd.date_range("2026-01-01", periods=n, freq="1h")
     close = np.linspace(100.0, 120.0, n)
     volume = np.linspace(100.0, 200.0, n)
     taker_buy = volume * 0.6

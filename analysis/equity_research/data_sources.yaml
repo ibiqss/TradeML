@@ -1,0 +1,114 @@
+schema_version: equity_data_source_registry_v1
+researched_at: 2026-07-22
+
+principles:
+  broker_is_not_research_warehouse: true
+  provider_specific_fields_forbidden_in_strategy_logic: true
+  paid_subscription_requires_owner_approval: true
+  initial_monthly_data_budget_usd: 0
+  free_only_initially: true
+  paid_trials_allowed: false
+  raw_data_is_immutable: true
+  all_canonical_timestamps_are_utc: true
+
+sources:
+  filings_primary:
+    provider: SEC_EDGAR
+    status: verified_for_metadata_fixture
+    verification_report: data/equity_research/fixtures/sec/sec_8k_item_202_fixture_report.json
+    role:
+      - submissions
+      - filing_documents
+      - xbrl_company_facts
+    authentication: none
+    official_docs: https://www.sec.gov/search-filings/edgar-application-programming-interfaces
+    acceptance_requirements:
+      - compliant_user_agent
+      - published_and_received_times_preserved
+      - accession_number_preserved
+      - raw_document_hash_preserved
+
+  historical_market_data_primary:
+    provider: Massive_Stocks_Basic
+    status: verified_for_free_feasibility_only
+    monthly_cost_usd: 0
+    verified_at: 2026-07-22
+    verification_report: analysis/equity_research/reports/massive_free_capability_report.json
+    ten_symbol_fixture_report: data/equity_research/fixtures/massive/massive_10_symbol_fixture_report.json
+    verified_capabilities:
+      - active_common_stock_reference
+      - delisted_common_stock_reference
+      - splits
+      - dividends
+      - unadjusted_minute_aggregates
+    advertised_limits_as_of_2026_07_22:
+      history_years: 2
+      api_calls_per_minute: 5
+      market_coverage: full_us
+      end_of_day_data: true
+      minute_aggregates: true
+      reference_data: true
+      corporate_actions: true
+    role:
+      - sip_minute_bars
+      - instrument_reference
+      - delisted_tickers
+      - ticker_events
+      - splits_and_dividends
+    official_docs: https://massive.com/docs/flat-files/stocks/overview
+    caveats:
+      - flat_files_are_unadjusted
+      - stocks_basic_free_does_not_include_stock_flat_file_downloads
+      - free_bulk_daily_history_must_use_the_rate_limited_rest_grouped_endpoint
+      - two_year_history_cannot_pass_full_five_year_validation_gate
+      - free_phase_cannot_approve_paper_or_live
+      - rate_limit_requires_checkpointed_polite_ingestion
+      - aggregate_day_response_includes_non_regular_session_bars_and_must_be_session_labeled
+
+  historical_market_data_alternative:
+    provider: Alpaca_Market_Data
+    status: rejected_as_canonical_free_backtest_feed
+    role:
+      - historical_stock_bars
+      - historical_news_if_later_approved
+    official_docs: https://docs.alpaca.markets/us/docs/historical-api
+    caveats:
+      - free_live_feed_is_iex_single_exchange_not_consolidated_sip
+      - may_be_used_only_for_adapter_or_shadow_experiments
+      - news_is_not_part_of_v1
+
+  execution:
+    provider: Interactive_Brokers
+    status: deferred_until_offline_research_earns_paper_review
+    role:
+      - account_state
+      - paper_orders
+      - live_orders_after_separate_approval
+      - execution_quotes
+    official_docs: https://www.interactivebrokers.com/campus/ibkr-api-page/webapi-doc/
+    caveats:
+      - not_the_bulk_backtest_source
+      - market_data_subscriptions_may_be_required
+      - paper_fills_are_simulated
+      - live_account_must_be_open_and_funded_for_web_api
+
+  earnings_consensus:
+    provider: undecided
+    status: not_required_for_first_price_confirmed_blueprint
+    forbidden_until_selected:
+      - consensus_surprise_features
+      - analyst_revision_features
+
+  general_news:
+    provider: none
+    status: excluded_from_v1
+    reason: avoid_unstructured_sentiment_and_timestamp_ambiguity
+
+free_phase_result_policy:
+  allowed:
+    - REJECT
+    - REDESIGN
+    - PROMISING_NEEDS_MORE_DATA
+  forbidden:
+    - PAPER_READY
+    - LIVE_READY

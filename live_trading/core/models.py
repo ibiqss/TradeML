@@ -85,3 +85,7 @@ class Position:
     combo_exit_mom_fade: Optional[bool] = None
     combo_exit_mom_fade_threshold: Optional[float] = None
     combo_exit_mom_fade_min_bars: Optional[int] = None
+    # Immutable execution contract for a specifically validated research candidate.
+    # Empty for legacy/standard strategies.
+    execution_contract: Optional[str] = None
+    frozen_has_take_profit: bool = False

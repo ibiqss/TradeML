@@ -22,7 +22,7 @@ from analysis.context_features import (  # noqa: E402
 
 
 def _df(n=120, start=100.0):
-    idx = pd.date_range("2026-01-01", periods=n, freq="15min")
+    idx = pd.date_range("2026-01-01", periods=n, freq="1h")
     close = np.linspace(start, start + 10.0, n)
     return pd.DataFrame(
         {

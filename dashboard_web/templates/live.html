@@ -1,73 +1,84 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="flex-between" style="margin-bottom: 2rem;">
+<section class="dashboard-shell" data-shadow-dashboard>
+  <header class="dashboard-header">
     <div>
-        <h1>Live Trading</h1>
-        <div class="flex-row" style="margin-bottom: 1.5rem;">
-            <span class="badge-status stopped">STOPPED</span>
-            <span style="color: var(--text-muted); font-size: 0.85rem; font-weight: 500;">Oracle Cloud · 193.122.51.92</span>
-        </div>
+      <div class="eyebrow">LOCAL OBSERVABILITY · READ ONLY</div>
+      <h1>Shadow Control Room</h1>
+      <p class="subtitle">Dört sleeve’in gerçek karar akışını, veri sağlığını ve paper lifecycle durumunu tek ekranda izle.</p>
     </div>
-</div>
-
-<!-- Instance Status Banner -->
-<div class="glass-card" style="margin-bottom: 2rem; padding: 1rem 1.5rem; border-left: 3px solid #fbbf24; background: rgba(251,191,36,0.05);">
-    <div class="flex-row">
-        <i class="ph-fill ph-lightning" style="color: #fbbf24; font-size: 1.2rem;"></i>
-        <span style="font-weight: 500; font-family: 'Outfit'; color: var(--text-headline);">Oracle Bot Kontrolü</span>
+    <div class="header-actions">
+      <span class="mode-pill"><span class="live-dot"></span> SHADOW / PAPER</span>
+      <button class="btn btn-outline refresh-btn" data-refresh><i class="ph-bold ph-arrows-clockwise"></i><span>Yenile</span></button>
+      <span class="updated-label" data-last-updated>Yükleniyor…</span>
     </div>
-</div>
+  </header>
 
-<!-- Control Panel -->
-<div class="glass-card" style="margin-bottom: 2rem;">
-    <div class="control-panel">
-        <div class="form-group" style="flex: 1; min-width: 200px;">
-            <label>Mod</label>
-            <select class="input-modern" style="width: 100%;">
-                <option value="test_net">TESTNET (Paper Trading)</option>
-                <option value="live">LIVE (Gerçek Para)</option>
-            </select>
-        </div>
-        
-        <div class="form-group" style="width: 150px;">
-            <label>Risk %</label>
-            <input type="number" step="0.01" value="0.10" class="input-modern" style="width: 100%;">
-        </div>
+  <div class="safety-banner">
+    <i class="ph-fill ph-shield-check"></i>
+    <div><strong>Gerçek emir kapalı.</strong><span>Primary: no_trade · Shadow adayları yalnızca gözlem ve paper lifecycle için çalışıyor.</span></div>
+    <span class="safety-tag">LIVE OFF</span>
+  </div>
 
-        <div class="form-group" style="width: 120px;">
-            <label>Leverage</label>
-            <input type="number" step="1" value="5" class="input-modern" style="width: 100%;">
-        </div>
+  <section class="metric-grid" data-metrics>
+    <article class="metric-card"><div class="metric-icon cyan"><i class="ph-bold ph-pulse"></i></div><div><div class="metric-label">Analiz kontrolü</div><div class="metric-value" data-total-checks>—</div><div class="metric-hint">1H + 5M closed-bar checks</div></div></article>
+    <article class="metric-card"><div class="metric-icon green"><i class="ph-bold ph-target"></i></div><div><div class="metric-label">Benzersiz pozitif aday</div><div class="metric-value" data-positive-count>—</div><div class="metric-hint">duplicate’ler ayıklandı</div></div></article>
+    <article class="metric-card"><div class="metric-icon amber"><i class="ph-bold ph-hourglass-medium"></i></div><div><div class="metric-label">Paper bekleyen</div><div class="metric-value" data-queued>—</div><div class="metric-hint"><span data-ignored>—</span> duplicate/ignored</div></div></article>
+    <article class="metric-card"><div class="metric-icon purple"><i class="ph-bold ph-chart-line-up"></i></div><div><div class="metric-label">Kapanmış paper trade</div><div class="metric-value" data-paper-trades>—</div><div class="metric-hint">gerçek emir yok</div></div></article>
+  </section>
 
-        <div class="flex-row" style="margin-left: auto;">
-            <button class="btn btn-danger" style="margin-right: 1rem;">
-                <i class="ph-bold ph-stop"></i> Durdur
-            </button>
-            <button class="btn btn-primary" style="background: var(--danger); box-shadow: 0 4px 14px rgba(239,68,68,0.3);">
-                <i class="ph-bold ph-rocket-launch"></i> Başlat (LIVE)
-            </button>
-        </div>
-        
-        <div class="flex-col" style="gap: 0.5rem; padding-left: 1.5rem; border-left: 1px dashed var(--border-subtle);">
-            <button class="btn btn-outline" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
-                <i class="ph-fill ph-cloud-arrow-up"></i> Deploy
-            </button>
-            <button class="btn btn-outline" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
-                <i class="ph-bold ph-arrows-clockwise"></i> Sync PnL
-            </button>
-        </div>
-    </div>
-</div>
+  <section class="metric-grid shadow-performance-grid" data-shadow-performance>
+    <article class="metric-card"><div class="metric-icon green"><i class="ph-bold ph-trend-up"></i></div><div><div class="metric-label">Realize PnL</div><div class="metric-value" data-shadow-realized-pnl>—</div><div class="metric-hint"><span data-shadow-closed-trades>—</span> kapanmış · <span data-shadow-wins>—</span>W / <span data-shadow-losses>—</span>L</div></div></article>
+    <article class="metric-card"><div class="metric-icon amber"><i class="ph-bold ph-hourglass-medium"></i></div><div><div class="metric-label">Açık PnL</div><div class="metric-value" data-shadow-unrealized-pnl>—</div><div class="metric-hint" data-shadow-mark-status>mark bekleniyor</div></div></article>
+    <article class="metric-card"><div class="metric-icon purple"><i class="ph-bold ph-chart-line-up"></i></div><div><div class="metric-label">Toplam PnL</div><div class="metric-value" data-shadow-total-pnl>—</div><div class="metric-hint"><span data-shadow-open-positions>—</span> açık pozisyon · equity <span data-shadow-equity>—</span></div></div></article>
+    <article class="metric-card"><div class="metric-icon cyan"><i class="ph-bold ph-wallet"></i></div><div><div class="metric-label">Paper cüzdan</div><div class="metric-value" data-shadow-equity-card>—</div><div class="metric-hint">synthetic USDT · live emir yok</div></div></article>
+  </section>
 
-<!-- Log Terminal -->
-<div class="glass-card" style="background: rgba(0,0,0,0.6); font-family: monospace; font-size: 0.85rem;">
-    <div style="color: var(--text-muted); border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.5rem; margin-bottom: 1rem;">
-        <i class="ph-fill ph-terminal" style="margin-right: 8px;"></i> Live Log Stream
-    </div>
-    <div style="color: var(--text-body); padding: 1rem 0;">
-        <span style="color: #fbbf24; margin-right: 8px;">[WARN]</span> Bot çalışmıyor — log akışı yok. Başlatmak için 'Başlat' butonuna basın.
-    </div>
-</div>
+  <section class="content-grid shadow-parity-grid">
+    <article class="panel parity-panel">
+      <div class="panel-heading"><div><div class="eyebrow">BACKTEST ↔ SHADOW</div><h2>Parity kanıt zinciri</h2></div><span class="section-note" data-shadow-parity-status>ölçüm bekleniyor</span></div>
+      <div data-shadow-parity class="risk-detail-grid"></div>
+      <div class="research-disclaimer">Exact match yoksa sistem bunu başarısızlık diye yorumlamaz; yalnızca tarihsel dağılım referansı veya eksik kanıt olarak gösterir.</div>
+    </article>
+  </section>
 
+  <div class="section-heading"><div><div class="eyebrow">REGIME MAP</div><h2>Sleeve durumu</h2></div><span class="section-note">Pozitif sinyal = benzersiz shadow kararı</span></div>
+  <section class="sleeve-grid" data-sleeves></section>
+
+  <section class="content-grid shadow-chart-grid">
+    <article class="panel chart-panel">
+      <div class="panel-heading"><div><div class="eyebrow">SIGNAL ACTIVITY</div><h2>Karar yoğunluğu</h2></div><span class="section-note">saatlik event bucket</span></div>
+      <div class="activity-chart" data-shadow-activity role="img" aria-label="Shadow karar yoğunluğu"></div>
+    </article>
+    <article class="panel sleeve-mix-panel">
+      <div class="panel-heading"><div><div class="eyebrow">SLEEVE MIX</div><h2>Kontrol / pozitif oranı</h2></div><span class="section-note">rejim bazlı</span></div>
+      <div class="sleeve-mix" data-sleeve-mix></div>
+    </article>
+  </section>
+
+  <section class="content-grid">
+    <article class="panel runtime-panel">
+      <div class="panel-heading"><div><div class="eyebrow">RUNTIME HEALTH</div><h2>Çalışan akışlar</h2></div><span class="health-key"><i class="status-dot good"></i> WS · REST · CANDLE</span></div>
+      <div class="runtime-list" data-runtimes></div>
+    </article>
+    <article class="panel paper-panel">
+      <div class="panel-heading"><div><div class="eyebrow">PAPER LIFECYCLE</div><h2>Bekleyen / açık durum</h2></div><i class="ph-bold ph-clipboard-text panel-icon"></i></div>
+      <div data-paper-state class="paper-state"></div>
+    </article>
+  </section>
+
+  <section class="content-grid lower-grid">
+    <article class="panel signals-panel">
+      <div class="panel-heading"><div><div class="eyebrow">ALPHA EVENTS</div><h2>Pozitif shadow sinyalleri</h2></div><span class="section-note">aynı mum tek kez</span></div>
+      <div data-positive-signals class="signal-table-wrap"></div>
+    </article>
+    <article class="panel events-panel">
+      <div class="panel-heading"><div><div class="eyebrow">AUDIT STREAM</div><h2>Son olaylar</h2></div><select data-event-filter class="event-filter"><option value="all">Tümü</option><option value="signal_decision">Karar</option><option value="research_paper_runtime_heartbeat">Heartbeat</option><option value="research_paper_signal_queued">Paper queue</option></select></div>
+      <div data-events class="event-stream"></div>
+    </article>
+  </section>
+
+  <footer class="dashboard-footer"><span>Kaynak: decision_ledger.jsonl · research_paper_state.json · metrics.json</span><span data-api-status>API bekleniyor</span></footer>
+</section>
 {% endblock %}

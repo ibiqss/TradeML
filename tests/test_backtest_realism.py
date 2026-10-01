@@ -19,7 +19,7 @@ from optimized_backtest import OptimizedBacktest
 
 def _make_base_df(n=61):
     """Minimal OHLCV + ATR dataframe for tests."""
-    idx = pd.date_range("2026-01-01", periods=n, freq="15min")
+    idx = pd.date_range("2026-01-01", periods=n, freq="1h")
     return pd.DataFrame(
         {
             "open": np.full(n, 100.0),
@@ -35,7 +35,7 @@ def _make_base_df(n=61):
 
 def _make_same_bar_stop_df(n=61):
     """OHLCV where entry bar hits stop-loss intrabar."""
-    idx = pd.date_range("2026-01-01", periods=n, freq="15min")
+    idx = pd.date_range("2026-01-01", periods=n, freq="1h")
     open_arr = np.full(n, 100.0)
     close_arr = np.full(n, 100.5)
     high_arr = np.full(n, 101.0)
@@ -175,6 +175,35 @@ def test_dual_hit_conservative_prefers_stop_loss():
     assert bt.trades[0]["reason"] == "SL"
 
 
+def test_stop_market_gap_fills_at_open_not_trigger_price():
+    bt = OptimizedBacktest(
+        leverage=1,
+        slippage_model="fixed",
+        slippage=0.0,
+        min_slippage=0.0,
+    )
+    bt.position = {
+        "side": "LONG",
+        "entry_price": 100.0,
+        "entry_time": pd.Timestamp("2026-01-01 00:00:00"),
+        "sl": 99.0,
+        "tp": 110.0,
+        "size": 1.0,
+        "atr": 1.0,
+        "funding_paid": 0.0,
+        "next_funding_ts": pd.Timestamp("2026-01-01 08:00:00"),
+    }
+
+    bt._check_exit(
+        {"open": 90.0, "high": 91.0, "low": 89.0, "close": 90.5},
+        pd.Timestamp("2026-01-01 00:15:00"),
+    )
+
+    assert bt.position is None
+    assert bt.trades[0]["reason"] == "SL"
+    assert bt.trades[0]["exit_price"] == 90.0
+
+
 def test_funding_cost_applied_on_schedule():
     bt = OptimizedBacktest(funding_rate_per_8h=0.001)
     bt.position = {
@@ -292,13 +321,9 @@ def test_tp_fill_mode_through_requires_buffer_cross():
     assert bt.trades[-1]["reason"] == "TP"
 
 
-def test_entry_with_zero_latency_exits_next_bar():
-    """External signals mode: entry on bar N, exit checked from bar N+1.
-
-    FIX #6 changed behavior: same-bar exit is no longer allowed to prevent
-    inflated trade counts. Positions are checked for exit on the next bar.
-    """
-    df = _make_same_bar_stop_df()
+def test_entry_with_zero_latency_checks_stop_on_entry_bar():
+    """The next-open entry candle is included in protective exits."""
+    df = _make_same_bar_stop_df(n=62)
     bt = OptimizedBacktest(
         slippage_model="fixed",
         slippage=0.0,
@@ -313,9 +338,9 @@ def test_entry_with_zero_latency_exits_next_bar():
 
     bt.run(df)
 
-    # Trade should still happen - just exits on next bar, not same bar
-    assert len(bt.trades) >= 1
-    assert bt.trades[-1]["reason"] in {"SL", "TS", "BE", "EOD", "MAX_TIME"}
+    assert len(bt.trades) == 1
+    assert bt.trades[-1]["reason"] == "SL"
+    assert bt.trades[-1]["exit_time"] == bt.trades[-1]["entry_time"]
 
 
 def test_max_bars_supports_extended_window():
@@ -466,3 +491,33 @@ def test_early_exit_blocked_when_mfe_guard_reached():
 
     assert bt.position is not None
     assert not any(t["reason"] == "EARLY" for t in bt.trades)
+
+
+def test_rsi_guard_blocks_overbought_long_signal():
+    idx = pd.date_range("2026-01-01", periods=90, freq="1h")
+    close = np.linspace(100.0, 140.0, len(idx))
+    df = pd.DataFrame(
+        {
+            "open": close - 0.1,
+            "high": close + 0.5,
+            "low": close - 0.5,
+            "close": close,
+            "volume": np.full(len(idx), 1000.0),
+            "atr": np.full(len(idx), 1.0),
+        },
+        index=idx,
+    )
+    bt = OptimizedBacktest(
+        slippage_model="fixed",
+        slippage=0.0,
+        leverage=1,
+        filter_rsi_guard=True,
+        filter_rsi_ob=75.0,
+        sl_atr_mult=2.0,
+        tp_atr_mult=2.0,
+    )
+    bt._external_signals = {df.index[70]: "LONG"}
+
+    result = bt.run(df)
+
+    assert result["error"] == "No trades"

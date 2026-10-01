@@ -42,6 +42,15 @@ class TelegramNotifier:
         self._polling = False
         self._last_update_id = 0
 
+    def _safe_error(self, error: object) -> str:
+        """Redact bot credentials from transport/HTTP exception text."""
+
+        text = str(error)
+        for secret in (self.token, self._base_url):
+            if secret:
+                text = text.replace(secret, "<telegram-token-redacted>")
+        return text
+
     # =========================================================================
     # SENDING
     # =========================================================================
@@ -70,7 +79,7 @@ class TelegramNotifier:
             except Exception as e:
                 logger.warning(
                     f"Telegram send failed "
-                    f"(attempt {attempt + 1}/{retries}): {e}"
+                    f"(attempt {attempt + 1}/{retries}): {self._safe_error(e)}"
                 )
 
             if attempt < retries - 1:
@@ -162,7 +171,7 @@ class TelegramNotifier:
             else:
                 logger.debug("No pending Telegram updates to flush")
         except Exception as e:
-            logger.warning(f"Telegram flush failed (non-fatal): {e}")
+            logger.warning(f"Telegram flush failed (non-fatal): {self._safe_error(e)}")
 
     async def start_polling(self):
         """Start background command polling task."""
@@ -236,7 +245,7 @@ class TelegramNotifier:
             except asyncio.CancelledError:
                 break
             except Exception as e:
-                logger.debug(f"Telegram poll error: {e}")
+                logger.debug(f"Telegram poll error: {self._safe_error(e)}")
                 await asyncio.sleep(self.POLL_INTERVAL)
 
     async def _handle_command(self, text: str):

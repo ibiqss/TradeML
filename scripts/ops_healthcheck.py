@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -16,41 +17,59 @@ def main() -> int:
     warns: list[str] = []
 
     required_paths = [
-        (ROOT / "ml" / "strategy_pipeline.py", "pipeline orchestrator"),
+        (ROOT / "analysis" / "strategy_factory" / "research_orchestrator.py", "research-to-shadow orchestrator"),
         (ROOT / "live_trading" / "core" / "bot.py", "live bot core"),
+        (ROOT / "live_trading" / "core" / "shadow_bundle.py", "shadow bundle loader"),
         (ROOT / "config" / "settings.yaml", "runtime settings"),
         (ROOT / "config" / "risk.yaml", "risk config"),
-        (ROOT / "strategies", "strategy registry"),
-        (ROOT / "analysis" / "pipeline_runs", "pipeline runs dir"),
+        (ROOT / "config" / "pipeline_freeze.json", "pipeline safety manifest"),
+        (ROOT / "analysis" / "reports" / "shadow_paper_candidate_registry.json", "shadow candidate registry"),
+        (ROOT / "analysis" / "runs", "immutable research runs dir"),
+        (ROOT / "analysis" / "runs" / "latest_shadow_bundle.json", "latest shadow bundle pointer"),
     ]
 
     for p, label in required_paths:
         check_exists(p, label, errors)
 
-    active_ptr = ROOT / "strategies" / "active" / "active.json"
-    legacy_ptr = ROOT / "strategies" / "active.json"
+    registry_path = ROOT / "analysis" / "reports" / "shadow_paper_candidate_registry.json"
+    if registry_path.exists():
+        try:
+            if str(ROOT) not in sys.path:
+                sys.path.insert(0, str(ROOT))
+            from live_trading.core.shadow_bundle import load_shadow_bundle, validate_shadow_registry
 
-    if active_ptr.exists():
-        data = json.loads(active_ptr.read_text(encoding="utf-8"))
-        rel = data.get("active_strategy")
-        if not rel:
-            errors.append("active pointer exists but active_strategy is empty")
-        else:
-            target = ROOT / rel
-            if not target.exists():
-                errors.append(f"active strategy target missing: {target}")
-    elif legacy_ptr.exists():
-        warns.append(
-            "legacy strategies/active.json exists (migrate to strategies/active/active.json)"
-        )
-    else:
-        warns.append("no active strategy pointer found")
+            entries = validate_shadow_registry(registry_path)
+            if len(entries) != 4:
+                errors.append(f"shadow registry must contain four sleeves, got {len(entries)}")
+            if any(item["bundle"].get("live_execution_enabled") is not False for item in entries):
+                errors.append("shadow registry contains a live-enabled bundle")
+            else:
+                print(f"[INFO] validated {len(entries)} immutable shadow bundles")
+            for item in entries:
+                for warning in item["bundle"].get("lineage_warnings", []) or []:
+                    warns.append(f"{item['registry'].get('candidate_id')}: {warning}")
+            pointer = ROOT / "analysis" / "runs" / "latest_shadow_bundle.json"
+            load_shadow_bundle(pointer, require_unfrozen=False, verify_manifest=True)
+            print("[INFO] validated latest shadow bundle pointer")
+        except Exception as exc:
+            errors.append(f"shadow registry/bundle validation failed: {exc}")
 
-    run_root = ROOT / "analysis" / "pipeline_runs"
+    freeze_path = ROOT / "config" / "pipeline_freeze.json"
+    if freeze_path.exists():
+        try:
+            freeze = json.loads(freeze_path.read_text(encoding="utf-8"))
+            if not isinstance(freeze, dict) or freeze.get("allow_live_orders") is not False:
+                errors.append("pipeline safety manifest does not explicitly disable live orders")
+            if freeze.get("allow_new_shadow_signals") is not True:
+                warns.append("new shadow signals are currently frozen")
+        except Exception as exc:
+            errors.append(f"pipeline safety manifest unreadable: {exc}")
+
+    run_root = ROOT / "analysis" / "runs"
     if run_root.exists():
         latest_runs = [p for p in run_root.iterdir() if p.is_dir()]
         if not latest_runs:
-            warns.append("no run directories found under analysis/pipeline_runs")
+            warns.append("no immutable research run directories found under analysis/runs")
 
     temp_files = list(ROOT.glob("tmp_*.*"))
     if temp_files:

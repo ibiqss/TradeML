@@ -16,7 +16,7 @@ from analysis.liquidity_context import add_liquidity_context, build_liquidity_co
 
 
 def _ohlcv(n: int = 160) -> pd.DataFrame:
-    idx = pd.date_range("2026-01-01", periods=n, freq="15min")
+    idx = pd.date_range("2026-01-01", periods=n, freq="1h")
     close = np.linspace(100.0, 110.0, n)
     return pd.DataFrame(
         {

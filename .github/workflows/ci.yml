@@ -4,41 +4,54 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   tests:
+    name: ${{ matrix.suite }} tests
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        layer: [unit, integration]
+        suite:
+          - smoke
+          - dashboard
+          - research
+          - governance
+          - runtime
+          - strategy
+          - mechanism
+          - all
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Install deps
+      - name: Install validation dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
-      - name: Run ${{ matrix.layer }} tests
+          python -m pip install -r requirements-validation.txt
+      - name: Run ${{ matrix.suite }} suite
         run: |
-          if [ "${{ matrix.layer }}" = "unit" ]; then
-            pytest -q tests/test_indicator_signals.py tests/test_risk_and_config.py tests/test_websocket.py tests/test_backtest_realism.py
-          else
-            pytest -q tests/test_integration.py tests/test_live_core.py tests/test_strategy_pipeline.py tests/test_filters_ab.py tests/test_compound_wf.py tests/test_multi_coin.py
-          fi
+          export TRADEBOTU_PYTHON="$(command -v python)"
+          pwsh -NoLogo -NoProfile -NonInteractive -File ./scripts/run_test_matrix.ps1 -Suite "${{ matrix.suite }}"
 
   quality-gates:
+    name: Compile active scripts
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Install deps
+      - name: Compile current Python utilities
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-      - name: Compile critical scripts
-        run: |
-          python -m py_compile ml/strategy_pipeline.py scripts/validate_run_artifacts.py scripts/promote_strategy.py scripts/rollback_strategy.py scripts/ops_healthcheck.py
+          python -m py_compile \
+            scripts/collect_orderflow_snapshot.py \
+            scripts/compact_runtime_store.py \
+            scripts/ops_healthcheck.py \
+            scripts/prune_replay_snapshots.py \
+            scripts/recover_runtime_owner.py \
+            scripts/run_rolling_shadow_parity.py \
+            scripts/verify_runtime_backup.py

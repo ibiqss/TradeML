@@ -17,9 +17,11 @@ sys.path.insert(0, str(ROOT))
 from analysis.evidence_ledger import (  # noqa: E402
     dataset_evidence,
     feature_evidence,
+    futures_context_evidence,
     summarize_hypothesis_report,
     write_manifest,
 )
+from data.futures_context import atomic_write_context, normalize_funding_response  # noqa: E402
 
 
 def _tmp_dir(name: str) -> Path:
@@ -29,7 +31,7 @@ def _tmp_dir(name: str) -> Path:
 
 
 def _canonical_df(n: int = 260) -> pd.DataFrame:
-    idx = pd.date_range("2026-01-01", periods=n, freq="15min")
+    idx = pd.date_range("2026-01-01", periods=n, freq="1h")
     close = np.linspace(100.0, 120.0, n)
     volume = np.linspace(100.0, 200.0, n)
     taker_ratio = 0.55 + np.sin(np.arange(n) / 10.0) * 0.05
@@ -61,7 +63,7 @@ def test_dataset_and_feature_evidence_capture_fingerprints():
     tmp_path = _tmp_dir("evidence_fingerprints")
     data_dir = tmp_path / "historical"
     data_dir.mkdir()
-    _canonical_df().to_parquet(data_dir / "SOLUSDT_15m.parquet", index=False)
+    _canonical_df().to_parquet(data_dir / "SOLUSDT_1h.parquet", index=False)
 
     data = dataset_evidence("SOL", data_dir)
     features = feature_evidence("SOL", data_dir)
@@ -73,23 +75,50 @@ def test_dataset_and_feature_evidence_capture_fingerprints():
     assert features["fingerprint"]
 
 
+def test_futures_context_evidence_captures_hashes_and_coverage():
+    tmp_path = _tmp_dir("evidence_futures_context")
+    funding = normalize_funding_response(
+        [
+            {
+                "symbol": "SOLUSDT",
+                "fundingRate": "0.0001",
+                "fundingTime": 1700000000000,
+                "markPrice": "100.0",
+            }
+        ]
+    )
+    atomic_write_context(funding, tmp_path / "SOLUSDT_funding.parquet")
+
+    evidence = futures_context_evidence("SOL", tmp_path)
+
+    assert evidence["funding"]["status"] == "PASS"
+    assert evidence["funding"]["sha256"]
+    assert evidence["premium_index"]["status"] == "MISSING"
+
+
 def test_write_manifest_creates_run_manifest():
     tmp_path = _tmp_dir("evidence_manifest")
     root = tmp_path
     data_dir = root / "data" / "historical"
     data_dir.mkdir(parents=True)
-    _canonical_df().to_parquet(data_dir / "SOLUSDT_15m.parquet", index=False)
+    _canonical_df().to_parquet(data_dir / "SOLUSDT_1h.parquet", index=False)
+    script_path = root / "unit.py"
+    script_path.write_text("print('unit')\n", encoding="utf-8")
+    output_path = root / "analysis" / "reports" / "unit_report.json"
+    output_path.parent.mkdir(parents=True)
+    output_path.write_text(json.dumps({"status": "PASS"}), encoding="utf-8")
 
     path = write_manifest(
         root=root,
         run_id="test_run",
         run_type="unit",
         symbol="SOL",
-        timeframe="15m",
+        timeframe="1h",
         data_dir=data_dir,
         script="unit.py",
         params={"x": 1},
         result={"status": "PASS"},
+        output_path=output_path,
     )
 
     manifest = json.loads(path.read_text(encoding="utf-8"))
@@ -97,6 +126,13 @@ def test_write_manifest_creates_run_manifest():
     assert manifest["schema_version"] == "evidence_ledger_v1"
     assert manifest["data"]["rows"] == 260
     assert manifest["features"]["readiness"]["status"] == "PASS"
+    assert "futures_context" in manifest
+    assert manifest["execution"]["script_sha256"]
+    assert manifest["execution"]["output_sha256"]
+    assert "git_dirty" in manifest["execution"]
+    assert "git_status_sha256" in manifest["execution"]
+    assert "git_diff_sha256" in manifest["execution"]
+    assert manifest["context_contract"]["included_contexts"] == ["funding", "premium_index", "mark_price", "index_price"]
     assert manifest["result"]["status"] == "PASS"
 
 

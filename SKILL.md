@@ -3,7 +3,7 @@
 name: llm-council
 
 
-description: "Run any question, idea, or decision through a council of 5 AI advisors who independently analyze it, peer-review each other anonymously, and synthesize a final verdict. Based on Karpathy's LLM Council methodology. MANDATORY TRIGGERS: 'council this', 'run the council', 'war room this', 'pressure-test this', 'stress-test this', 'debate this'. STRONG TRIGGERS (use when combined with a real decision or tradeoff): 'should I X or Y', 'which option', 'what would you do', 'is this the right move', 'validate this', 'get multiple perspectives', 'I can't decide', 'I'm torn between'. Do NOT trigger on simple yes/no questions, factual lookups, or casual 'should I' without a meaningful tradeoff (e.g. 'should I use markdown' is not a council question). DO trigger when the user presents a genuine decision with stakes, multiple options, and context that suggests they want it pressure-tested from multiple angles."
+description: "Run any question, idea, or decision through a council of 5 AI advisors who independently analyze it, peer-review each other anonymously, and synthesize a final verdict. Based on Karpathy's LLM Council methodology. Supports both one-off council sessions and persistent project audit mode when the user asks for ongoing directional oversight. MANDATORY TRIGGERS: 'council this', 'run the council', 'war room this', 'pressure-test this', 'stress-test this', 'debate this'. STRONG TRIGGERS (use when combined with a real decision or tradeoff): 'should I X or Y', 'which option', 'what would you do', 'is this the right move', 'validate this', 'get multiple perspectives', 'I can't decide', 'I'm torn between'. Do NOT trigger on simple yes/no questions, factual lookups, or casual 'should I' without a meaningful tradeoff (e.g. 'should I use markdown' is not a council question). DO trigger when the user presents a genuine decision with stakes, multiple options, and context that suggests they want it pressure-tested from multiple angles."
 
 ---
 
@@ -52,6 +52,187 @@ Bad council questions:
 
 
 The council shines when there's genuine uncertainty and the cost of a bad call is high. If you already know the answer and just want validation, the council will likely tell you things you don't want to hear. That's the point.
+
+### persistent project audit mode
+
+If the user explicitly asks for ongoing oversight, the council stops being only a
+one-off tool and becomes a standing project discipline until the user turns it
+off.
+
+In persistent project audit mode:
+
+- every meaningful work unit gets a **direction check** after completion
+- every meaningful decision gets a **direction check** before commitment
+- major direction changes, sprint boundaries, repeated failures, and suspiciously
+  good results get a **full council review**
+- the job is not only to ask "was this done well?" but also "was this worth
+  doing at all?"
+
+Meaningful work includes research outputs, diagnostics, new mechanisms, new data
+branches, validation results, architectural choices, and any step that changes
+what the project believes. It does **not** include every file read, shell command,
+formatting change, or tiny mechanical edit.
+
+### two review levels
+
+**1. Lightweight direction check**
+
+Use this after each meaningful completed step or before a non-trivial local
+decision. It may use a small set of targeted reviewers instead of the full five
+advisor ceremony. It must still ask:
+
+1. Are we still solving the right problem?
+2. Did this step move the real bottleneck, or only make the machinery prettier?
+3. What new evidence did we gain, and what belief should change because of it?
+4. Are we repeating the same weak information set under new labels?
+5. Should the next move be `CONTINUE`, `NARROW`, `PIVOT`, `PAUSE_FOR_DATA`, or
+   `KILL`?
+
+A lightweight direction check is invalid unless it includes:
+
+- at least one concrete artifact, metric, or report from the current work
+- at least one piece of evidence that argues against continuing
+- at least one materially different next path that was considered
+- an independent contrarian pass whenever the step changes project belief
+
+**2. Full council review**
+
+Run the full five-advisor process when the cost of being directionally wrong is
+high, especially:
+
+- before starting a new research direction, architecture branch, strategy family,
+  or data-acquisition program
+- after any sprint or report that materially changes project understanding
+- when deciding whether to kill, revive, or escalate a hypothesis
+- after 2-3 repeated failures from the same idea family
+- before declaring something promising when the sample is small, results are
+  unusually strong, or the conclusion would redirect the project
+- when changing timeframe, market universe, information source, or execution
+  model
+- whenever the user asks whether the project is still on the right path
+
+The persistent mode is meant to keep the project honest, not to turn every small
+implementation step into a committee meeting.
+
+### directional review contract
+
+A directional review is valid only if it answers all of these:
+
+1. What is the real objective right now?
+2. Does the current work materially increase the chance of finding tradable edge,
+   or only improve infrastructure around a weak thesis?
+3. What assumption would make the current direction wrong?
+4. What evidence already in the repo argues against continuing?
+5. What should we stop doing now?
+6. Are we confusing:
+   - data quality with alpha sufficiency?
+   - execution timeframe with alpha source?
+   - feature richness with information advantage?
+   - backtest performance with mechanism evidence?
+   - more scripts with actual progress?
+7. Is the apparent success broad-sample evidence or a small bright pocket?
+8. What is the single best next move?
+
+Every full review must end with:
+
+- one directional verdict:
+  - `CONTINUE`
+  - `CONTINUE_WITH_CONSTRAINTS`
+  - `NARROW`
+  - `PIVOT`
+  - `PAUSE_FOR_DATA`
+  - `KILL`
+  - `ESCALATE_TO_FULL_REFRAME`
+- one explicit answer to:
+  - **"Is this still the right direction?"**
+  - answer only `Yes`, `Partly`, or `No`, with a short reason
+- one concrete first next step
+- one clear kill condition or stop condition
+
+A verdict without direction, stop criteria, and a next action is incomplete and
+must be rerun.
+
+### evidence memory and anti-drift rules
+
+Before recommending a direction, the council must check the relevant current
+state, prior negative evidence, killed ideas, recent reviews, and reports. Dead
+ideas must not return under new names unless materially new data or a materially
+different mechanism exists.
+
+Every meaningful directional review must be recorded durably in the project with:
+
+- verdict
+- reason
+- evidence consulted
+- kill or stop condition
+- next step
+
+If two consecutive reviews conclude that the project is drifting, implementation
+must pause until a reframing review happens.
+
+If a project keeps producing more scripts, more features, more filters, or cleaner
+reports without improving:
+
+- information advantage
+- mechanism evidence
+- falsification strength
+- execution realism
+- tradable decision quality
+
+then the council must label that as **drift**, not progress.
+
+### anti-ritual rules
+
+Do not use the council as a morale device or approval ceremony.
+
+A review is invalid if it:
+
+- only says the work is clean, impressive, or well implemented
+- fails to name what should be stopped, killed, or reconsidered
+- reviews execution quality while avoiding directional judgment
+- ignores prior negative evidence
+- treats consensus as proof
+- compares no materially different path
+- blesses a decision only after it has already been committed when the real
+  review should have happened before commitment
+
+At least one reviewer should be instructed to assume the current direction is
+wrong until the evidence proves otherwise.
+
+### explicitly forbidden
+
+- Do not ask reviewers leading questions such as "Does this plan look good?" or
+  "Validate this direction."
+- Do not leak the desired conclusion into the council prompt.
+- Do not count polite agreement as independent evidence.
+- Do not rerun killed ideas under new names without materially new data or a
+  materially different mechanism.
+- Do not continue a branch after a `PIVOT`, `KILL`, or `STOP`-equivalent verdict
+  without recording why the verdict was overridden.
+- Do not council trivial edits, formatting, routine shell commands, or tiny bug
+  fixes.
+- Do not let passing tests or tidy reports stand in for directional evidence.
+
+### trading-project direction checks
+
+For trading research, every directional review must explicitly distinguish:
+
+- data quality from alpha sufficiency
+- execution timeframe from alpha source
+- feature richness from information advantage
+- backtest profit from mechanism evidence
+- strategy polish from actual edge
+
+If the current work does not improve at least one of:
+
+- information advantage
+- mechanism evidence
+- falsification strength
+- execution realism
+- tradable decision quality
+
+then the default answer should be `NARROW`, `PIVOT`, `PAUSE_FOR_DATA`, or `KILL`,
+not automatic continuation.
 
 
 ---

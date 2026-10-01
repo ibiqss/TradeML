@@ -1,0 +1,9 @@
+# Research validation overlay.  Install this in the same environment used by
+# the research runners; it is kept separate so a live/shadow runtime never
+# needs the heavier validation stack.
+-r requirements.txt
+vectorbt==0.28.5
+# VectorBT 0.28.x still registers the legacy scattermapbox template;
+# Plotly 6/7 removed that property and makes the import fail at startup.
+plotly==5.24.1
+backtrader==1.9.78.123

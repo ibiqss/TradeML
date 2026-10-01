@@ -1,0 +1,10 @@
+{
+  "schema_version": "pipeline_freeze_v2",
+  "status": "UNFROZEN_FOR_SHADOW_OBSERVATION",
+  "unfrozen_at": "2026-08-18T00:00:00Z",
+  "reason": "Foundation acceptance passed; shadow observation is enabled with paper execution only. Live orders remain disabled.",
+  "allow_new_shadow_signals": true,
+  "allow_live_orders": false,
+  "preserve_runtime_artifacts": true,
+  "unfreeze_requires": "debug_acceptance_gates_v1"
+}

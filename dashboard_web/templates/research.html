@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="dashboard-shell" data-research-dashboard>
+  <header class="dashboard-header">
+    <div>
+      <div class="eyebrow">RESEARCH · READ ONLY</div>
+      <h1>Research &amp; Backtests</h1>
+      <p class="subtitle">Registry’deki dört sleeve adayını, gerçek kanıt dosyalarını ve validation gate’lerini tek yerde karşılaştır.</p>
+    </div>
+    <div class="header-actions"><span class="mode-pill mode-pill-locked"><span class="live-dot"></span> NO RERUN</span><button class="btn btn-outline refresh-btn" data-research-refresh><i class="ph-bold ph-arrows-clockwise"></i><span>Yenile</span></button><span class="updated-label" data-research-updated>Yükleniyor…</span></div>
+  </header>
+
+  <div class="safety-banner research-banner"><i class="ph-fill ph-flask"></i><div><strong>Bu ekran yalnızca rapor okur.</strong><span>Backtest, optimizasyon veya canlı promotion başlatmaz.</span></div><span class="safety-tag">RESEARCH ONLY</span></div>
+
+  <section class="metric-grid">
+    <article class="metric-card"><div class="metric-icon cyan"><i class="ph-bold ph-circles-four"></i></div><div><div class="metric-label">Aday</div><div class="metric-value" data-research-count>—</div><div class="metric-hint">registry kayıtları</div></div></article>
+    <article class="metric-card"><div class="metric-icon green"><i class="ph-bold ph-check-circle"></i></div><div><div class="metric-label">Shadow ready</div><div class="metric-value" data-research-ready>—</div><div class="metric-hint">doğrudan shadow adayı</div></div></article>
+    <article class="metric-card"><div class="metric-icon amber"><i class="ph-bold ph-warning-circle"></i></div><div><div class="metric-label">Caveat</div><div class="metric-value" data-research-caveat>—</div><div class="metric-hint">araştırma notu olan</div></div></article>
+    <article class="metric-card"><div class="metric-icon purple"><i class="ph-bold ph-files"></i></div><div><div class="metric-label">Evidence</div><div class="metric-value" data-research-evidence>—</div><div class="metric-hint">bağlı rapor</div></div></article>
+  </section>
+
+  <section class="panel research-filter-panel">
+<div class="research-filter-row"><label><span>Sleeve</span><select data-research-filter="sleeve"><option value="">Tümü</option><option value="sideways_long">Yatay LONG</option><option value="sideways_short">Yatay SHORT</option><option value="high_vol_long">High-vol LONG</option><option value="high_vol_short">High-vol SHORT</option></select></label><label><span>Status</span><select data-research-filter="status"><option value="">Tümü</option><option value="SHADOW_OBSERVATION_ALLOWED">Observation allowed</option><option value="NON_COMPARABLE">Non-comparable</option><option value="SHADOW_READY">Legacy SHADOW_READY</option><option value="SHADOW_READY_WITH_RESEARCH_CAVEAT">Legacy caveat</option></select></label><label><span>Yön</span><select data-research-filter="side"><option value="">Tümü</option><option value="LONG">LONG</option><option value="SHORT">SHORT</option></select></label><label class="research-search"><span>Ara</span><input data-research-filter="q" placeholder="candidate / component"></label></div>
+  </section>
+
+  <section class="content-grid research-main-grid">
+    <article class="panel research-table-panel"><div class="panel-heading"><div><div class="eyebrow">CANDIDATE REGISTRY</div><h2>Adaylar</h2></div><span class="section-note" data-research-source>Kaynak okunuyor</span></div><div class="table-responsive"><div data-research-candidates></div></div></article>
+    <article class="panel research-status-panel"><div class="panel-heading"><div><div class="eyebrow">STATUS MIX</div><h2>Durum dağılımı</h2></div></div><div data-research-status class="sleeve-mix"></div><div class="research-disclaimer">Trade sayısı burada bilgi olarak gösterilir; shadow kararını dashboard yeniden hesaplamaz.</div></article>
+  </section>
+  <footer class="dashboard-footer"><span>Kaynak: shadow_paper_candidate_registry.json · analysis/reports/*</span><span data-research-api-status>API bekleniyor</span></footer>
+</section>
+{% endblock %}

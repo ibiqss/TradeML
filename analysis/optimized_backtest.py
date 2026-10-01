@@ -25,15 +25,16 @@ if _PROJECT_ROOT not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT)
 
 from strategy.indicators import calc_atr  # noqa: E402
+from data.candle_clock import validate_candle_clock  # noqa: E402
 from data.historical_loader import load_historical_ohlcv, resolve_historical_path  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logger = logging.getLogger(__name__)
 
 
-def precompute_indicators(df_15m):
+def precompute_indicators(df_1h):
     """Pre-compute ATR (fixed period=14) for fast parquet loading."""
-    df = df_15m.copy()
+    df = df_1h.copy()
     c15 = df["close"]
     h15 = df["high"]
     l15 = df["low"]
@@ -119,8 +120,9 @@ class OptimizedBacktest:
         self.position = None
         self.trades = []
         self.equity_curve = []
+        self.entry_rejections = []
 
-        # Loss streak pause (live parity: 3 losses → 2h pause ≈ 8 bars on 15m)
+        # Loss streak pause (live parity: 3 losses → 2h pause ≈ 8 bars on 1h)
         self._consecutive_losses: int = 0
         self._pause_until_bar: int = 0  # bar index until which entries are blocked
 
@@ -240,26 +242,125 @@ class OptimizedBacktest:
             return value
         return np.floor(value / step) * step
 
+    def _record_min_notional_rejection(
+        self,
+        reason,
+        *,
+        requested_size,
+        rounded_size,
+        entry_price,
+        candidate_size=None,
+        max_notional=None,
+    ):
+        """Keep rejected minimum-notional attempts visible in run results."""
+        requested_size = float(requested_size)
+        rounded_size = float(rounded_size)
+        entry_price = float(entry_price)
+        if max_notional is None:
+            max_notional = self.capital * self.leverage * 0.5
+
+        rejection = {
+            "reason": reason,
+            "entry_price": entry_price,
+            "requested_size": requested_size,
+            "requested_notional": requested_size * entry_price,
+            "rounded_size": rounded_size,
+            "rounded_notional": rounded_size * entry_price,
+            "minimum_notional": float(self.min_notional),
+            "max_notional": float(max_notional),
+            "reject_on_min_notional": bool(self.reject_on_min_notional),
+        }
+        if candidate_size is not None:
+            candidate_size = float(candidate_size)
+            rejection["candidate_size"] = candidate_size
+            rejection["candidate_notional"] = candidate_size * entry_price
+        self.entry_rejections.append(rejection)
+
     def _apply_size_constraints(self, size, entry_price):
         """Apply precision + min_notional constraints, return adjusted size."""
-        if size <= 0 or entry_price <= 0:
+        try:
+            requested_size = float(size)
+            entry_price = float(entry_price)
+            min_notional = float(self.min_notional)
+        except (TypeError, ValueError):
             return 0.0
 
-        size = self._round_down_step(size, self.size_step)
+        if not np.isfinite(requested_size) or not np.isfinite(entry_price):
+            return 0.0
+        if requested_size <= 0 or entry_price <= 0:
+            return 0.0
+
+        size = self._round_down_step(requested_size, self.size_step)
+        if not np.isfinite(size):
+            return 0.0
         if size <= 0:
             return 0.0
 
         notional = size * entry_price
-        if notional >= self.min_notional:
+        if notional >= min_notional:
             return size
 
+        max_notional = self.capital * self.leverage * 0.5
         if self.reject_on_min_notional:
+            self._record_min_notional_rejection(
+                "MIN_NOTIONAL_REJECTED",
+                requested_size=requested_size,
+                rounded_size=size,
+                entry_price=entry_price,
+                max_notional=max_notional,
+            )
             return 0.0
 
-        bumped_size = (self.min_notional + 0.5) / entry_price
+        bumped_size = (min_notional + 0.5) / entry_price
         bumped_size = self._round_down_step(bumped_size, self.size_step)
-        if bumped_size * entry_price < self.min_notional:
+        if bumped_size * entry_price < min_notional:
             bumped_size += self.size_step
+
+        bumped_notional = bumped_size * entry_price
+        if (
+            not np.isfinite(bumped_size)
+            or bumped_size <= 0
+            or not np.isfinite(bumped_notional)
+            or bumped_notional < min_notional
+        ):
+            self._record_min_notional_rejection(
+                "MIN_NOTIONAL_UNREACHABLE_AT_SIZE_STEP",
+                requested_size=requested_size,
+                rounded_size=size,
+                entry_price=entry_price,
+                candidate_size=bumped_size,
+                max_notional=max_notional,
+            )
+            return 0.0
+
+        # ``requested_size`` is the risk-sized amount returned by
+        # _calculate_position_size.  A minimum-notional bump may not turn
+        # that risk budget into a larger position.
+        if bumped_size > requested_size:
+            self._record_min_notional_rejection(
+                "MIN_NOTIONAL_EXCEEDS_RISK_BUDGET",
+                requested_size=requested_size,
+                rounded_size=size,
+                entry_price=entry_price,
+                candidate_size=bumped_size,
+                max_notional=max_notional,
+            )
+            return 0.0
+
+        # Keep the minimum-notional exception inside the same cap used by
+        # _calculate_position_size, including when this helper is called
+        # directly with a size that was not produced by that method.
+        if not np.isfinite(max_notional) or bumped_notional > max_notional:
+            self._record_min_notional_rejection(
+                "MIN_NOTIONAL_EXCEEDS_MAX_NOTIONAL",
+                requested_size=requested_size,
+                rounded_size=size,
+                entry_price=entry_price,
+                candidate_size=bumped_size,
+                max_notional=max_notional,
+            )
+            return 0.0
+
         return max(bumped_size, 0.0)
 
     def _dynamic_slippage_rate(self, price, atr):
@@ -286,6 +387,17 @@ class OptimizedBacktest:
             return raw_price * (1 + slip)
         return raw_price * (1 - slip)
 
+    @staticmethod
+    def _stop_market_raw_price(bar, stop_price, position_side):
+        """Return executable stop-market price, including gap-through opens."""
+        bar_open = float(bar["open"])
+        stop_price = float(stop_price)
+        if position_side == "LONG" and bar_open <= stop_price:
+            return bar_open
+        if position_side == "SHORT" and bar_open >= stop_price:
+            return bar_open
+        return stop_price
+
     def _fee_amount(self, size, price, is_maker=False):
         """Calculate fee with maker/taker split."""
         fee_rate = self.maker_fee_rate if is_maker else self.taker_fee_rate
@@ -311,7 +423,7 @@ class OptimizedBacktest:
         ts = pd.Timestamp(ts)
         base = ts.floor("8h")
         if base <= ts:
-            base += pd.Timedelta(hours=8)
+            base += pd.Timedelta(8, unit="h")
         return base
 
     def _apply_funding_cost(self, ts):
@@ -335,8 +447,23 @@ class OptimizedBacktest:
 
             self.capital += funding_pnl
             pos["funding_paid"] = pos.get("funding_paid", 0.0) - funding_pnl
-            pos["next_funding_ts"] = next_funding_ts + pd.Timedelta(hours=8)
+            pos["next_funding_ts"] = next_funding_ts + pd.Timedelta(8, unit="h")
             next_funding_ts = pos["next_funding_ts"]
+
+    @staticmethod
+    def _take_unreported_funding(pos):
+        """Return funding since the previous ledger event exactly once.
+
+        ``funding_paid`` is the cumulative, signed cost representation kept
+        on the open position.  Funding is settled into ``self.capital`` when
+        it is applied, so close rows must only report the increment that has
+        not already been emitted by an earlier partial close.
+        """
+        cumulative = float(pos.get("funding_paid", 0.0) or 0.0)
+        reported = float(pos.get("funding_paid_reported", 0.0) or 0.0)
+        funding_paid = cumulative - reported
+        pos["funding_paid_reported"] = cumulative
+        return funding_paid
 
     def _position_leveraged_pnl_pct(self, side, entry_price, current_price):
         """Calculate leveraged PnL % for trigger logic."""
@@ -451,8 +578,18 @@ class OptimizedBacktest:
 
         return True
 
-    def _open_position(self, side, entry_price, atr, ts):
+    def _open_position(
+        self,
+        side,
+        entry_price,
+        atr,
+        ts,
+        signal_time=None,
+        signal_bar_index=None,
+        entry_bar_index=None,
+    ):
         """Open position with execution + constraints applied."""
+        raw_entry_price = float(entry_price)
         entry_price_adj = self._fill_price(entry_price, side, atr, is_limit=False)
         if side == "LONG":
             sl = entry_price_adj - (atr * self.sl_atr_mult)
@@ -468,15 +605,29 @@ class OptimizedBacktest:
 
         taker_fee = self._fee_amount(size, entry_price_adj, is_maker=False)
         self.capital -= taker_fee
+        entry_slippage_rate = (
+            abs(entry_price_adj - raw_entry_price) / raw_entry_price
+            if raw_entry_price > 0
+            else 0.0
+        )
         self.position = {
             "side": side,
+            "signal_time": signal_time,
+            "signal_bar_index": signal_bar_index,
             "entry_price": entry_price_adj,
+            "entry_raw_price": raw_entry_price,
+            "entry_slippage_rate": entry_slippage_rate,
+            "entry_bar_index": entry_bar_index,
             "entry_time": ts,
             "sl": sl,
             "tp": tp,
             "size": size,
+            "initial_size": size,
             "atr": atr,
+            "entry_fee": taker_fee,
+            "entry_fee_remaining": taker_fee,
             "funding_paid": 0.0,
+            "funding_paid_reported": 0.0,
             "next_funding_ts": self._next_funding_time(ts),
             "partial_taken": False,
             "trailing_active": False,
@@ -522,16 +673,25 @@ class OptimizedBacktest:
         """
         pos = self.position
 
-        # Apply exit fee
-        fee = self._fee_amount(pos["size"], exit_price, is_maker=is_maker_exit)
-        pnl -= fee
+        gross_pnl = pnl
+        exit_fee = self._fee_amount(pos["size"], exit_price, is_maker=is_maker_exit)
+        # Funding is settled independently while the position is open; keep
+        # this close cashflow separate so the signed funding amount is not
+        # applied to the wallet a second time.
+        capital_delta = gross_pnl - exit_fee
+        entry_fee = float(pos.get("entry_fee_remaining", pos.get("entry_fee", 0.0)) or 0.0)
+        pos["entry_fee_remaining"] = 0.0
+        funding_paid = self._take_unreported_funding(pos)
+        # Funding has already changed self.capital in _apply_funding_cost.
+        # Include it in row economics without applying it to capital again.
+        net_pnl = capital_delta - entry_fee - funding_paid
 
         # Capital before this trade for pnl_pct calculation
         capital_before = self.capital
         if capital_before <= 0:
             capital_before = self.initial_capital
 
-        self.capital += pnl
+        self.capital += capital_delta
 
         # FIX #5: Capital cannot go negative, but NO $1 floor
         if self.capital < 0:
@@ -542,15 +702,27 @@ class OptimizedBacktest:
                 "entry_time": pos["entry_time"],
                 "exit_time": ts,
                 "side": pos["side"],
+                "signal_time": pos.get("signal_time"),
+                "signal_bar_index": pos.get("signal_bar_index"),
+                "entry_bar_index": pos.get("entry_bar_index"),
+                "exit_bar_index": getattr(self, "_current_bar_idx", None),
+                "timestamp_basis": "candle_open_labels",
                 "entry_price": pos["entry_price"],
+                "entry_raw_price": pos.get("entry_raw_price", pos["entry_price"]),
                 "exit_price": exit_price,
                 "size": pos["size"],
-                "pnl": pnl,
-                "pnl_pct": (pnl / capital_before) * 100,
+                "pnl": net_pnl,
+                "net_pnl": net_pnl,
+                "gross_pnl": gross_pnl,
+                "capital_delta": capital_delta,
+                "entry_fee": entry_fee,
+                "exit_fee": exit_fee,
+                "entry_slippage_rate": pos.get("entry_slippage_rate", 0.0),
+                "pnl_pct": (net_pnl / capital_before) * 100,
                 "pnl_pct_leveraged": self._position_leveraged_pnl_pct(
                     pos["side"], pos["entry_price"], exit_price
                 ),
-                "funding_paid": pos.get("funding_paid", 0.0),
+                "funding_paid": funding_paid,
                 "reason": reason,
                 "capital_after": self.capital,
             }
@@ -560,10 +732,10 @@ class OptimizedBacktest:
         self.position = None
 
         # Loss streak tracking (backtest–live parity)
-        if pnl < 0:
+        if net_pnl < 0:
             self._consecutive_losses += 1
             if self._consecutive_losses >= self.loss_streak_trades:
-                # Live: 3 consecutive losses → 2h pause ≈ 8 bars on 15m timeframe
+                # Live: 3 consecutive losses → 2h pause ≈ 8 bars on 1h timeframe
                 pause_bars = 8
                 bar_idx = getattr(self, "_current_bar_idx", 0)
                 self._pause_until_bar = bar_idx + pause_bars
@@ -571,10 +743,22 @@ class OptimizedBacktest:
         else:
             self._consecutive_losses = 0
 
+    def _entry_rejection_summary(self):
+        """Return serializable diagnostics for entries rejected by sizing."""
+        reason_counts = {}
+        for rejection in self.entry_rejections:
+            reason = rejection["reason"]
+            reason_counts[reason] = reason_counts.get(reason, 0) + 1
+        return {
+            "entry_rejection_count": len(self.entry_rejections),
+            "entry_rejection_reasons": reason_counts,
+            "entry_rejections": list(self.entry_rejections),
+        }
+
     def _calculate_results(self):
         """Calculate backtest statistics"""
         if not self.trades:
-            return {"error": "No trades"}
+            return {"error": "No trades", **self._entry_rejection_summary()}
 
         trades_df = pd.DataFrame(self.trades)
 
@@ -603,7 +787,7 @@ class OptimizedBacktest:
             else (gross_profit / gross_loss if gross_loss > 0 else 0.0)
         )
 
-        # Sharpe Ratio (annualized from DAILY returns — not 15m bars)
+        # Sharpe Ratio (annualized from DAILY returns — not 1h bars)
         # FIX #7: Sharpe cannot be positive when total PnL is negative
         sharpe_ratio = 0.0
         sortino_ratio = 0.0
@@ -655,12 +839,14 @@ class OptimizedBacktest:
         if len(core_trades) > 0:
             entry_ts = pd.to_datetime(core_trades["entry_time"])
             exit_ts = pd.to_datetime(core_trades["exit_time"])
-            hold_bars = ((exit_ts - entry_ts) / pd.Timedelta(minutes=15)).clip(lower=0)
+            hold_bars = ((exit_ts - entry_ts) / pd.Timedelta(15, unit="m")).clip(lower=0)
             if len(hold_bars) > 0:
                 avg_holding_bars = float(np.mean(hold_bars))
 
-        return {
+        result = {
             "total_trades": len(trades_df),
+            "trade_events": len(trades_df),
+            "core_trades": len(core_trades),
             "wins": len(wins),
             "losses": len(losses),
             "win_rate": win_rate,
@@ -681,32 +867,64 @@ class OptimizedBacktest:
             "avg_holding_bars": avg_holding_bars,
             "trades": trades_df,
         }
+        result.update(self._entry_rejection_summary())
+        return result
 
-    def run(self, df_15m):
-        """Run backtest — signals come from _strategy_rules or _external_signals."""
+    def run(
+        self,
+        df_1h,
+        *,
+        decision_at=None,
+        as_of=None,
+        timeframe="1h",
+    ):
+        """Run backtest, optionally enforcing a strict candle-close cutoff.
+
+        The cutoff-aware path validates the raw index before using it and
+        processes UTC-aware candle opens.  Calls without a cutoff retain the
+        legacy timestamp path.
+        """
         self.capital = self.initial_capital
         self.position = None
         self.trades = []
         self.equity_curve = []
+        self.entry_rejections = []
         self.pending_entry = None
         self._consecutive_losses = 0
         self._pause_until_bar = 0
         self._current_bar_idx = 0
 
+        # Validate the raw bar order even without an explicit cutoff.  The
+        # engine iterates rows as supplied, so sorting an irregular frame
+        # elsewhere would hide gaps and change the strategy's clock.
+        clock = validate_candle_clock(
+            df_1h,
+            timeframe,
+            timestamp_column=None,
+            decision_at=decision_at,
+            as_of=as_of,
+        )
+
         # ATR — use precomputed if available, else compute fresh
-        if "atr" in df_15m.columns:
-            atr_arr = df_15m["atr"].values
+        if "atr" in df_1h.columns:
+            atr_arr = df_1h["atr"].values
         else:
-            atr_arr = calc_atr(df_15m["high"], df_15m["low"], df_15m["close"]).values
+            atr_arr = calc_atr(df_1h["high"], df_1h["low"], df_1h["close"]).values
 
         # OHLCV arrays
-        open_arr = df_15m["open"].values
-        close_arr = df_15m["close"].values
-        high_arr = df_15m["high"].values
-        low_arr = df_15m["low"].values
-        volume_arr = df_15m["volume"].values if "volume" in df_15m.columns else np.ones(len(df_15m))
-        ts_arr = df_15m.index
-        n_bars = len(df_15m)
+        open_arr = df_1h["open"].values
+        close_arr = df_1h["close"].values
+        high_arr = df_1h["high"].values
+        low_arr = df_1h["low"].values
+        volume_arr = df_1h["volume"].values if "volume" in df_1h.columns else np.ones(len(df_1h))
+        # Preserve legacy naive timestamps in existing diagnostic ledgers.
+        # Cutoff-aware calls opt into the UTC-aware internal clock.
+        ts_arr = (
+            clock.bar_open_utc
+            if decision_at is not None or as_of is not None
+            else df_1h.index
+        )
+        n_bars = len(df_1h)
 
         # Precompute filter arrays (stored on self for _passes_entry_filters)
         self._f_open = open_arr
@@ -731,8 +949,10 @@ class OptimizedBacktest:
         loss = -delta.where(delta < 0, 0.0)
         avg_gain = gain.rolling(14, min_periods=1).mean()
         avg_loss = loss.rolling(14, min_periods=1).mean()
-        rs = avg_gain / avg_loss.replace(0, np.inf)
+        rs = avg_gain / avg_loss.replace(0, np.nan)
         self._f_rsi = (100 - (100 / (1 + rs))).values
+        self._f_rsi = np.where((avg_loss.values == 0) & (avg_gain.values > 0), 100.0, self._f_rsi)
+        self._f_rsi = np.where((avg_loss.values == 0) & (avg_gain.values == 0), 50.0, self._f_rsi)
 
         # Warmup: EMA-200 needs 200 bars to converge.
         # Adaptive: use min(200, n_bars//3) so short test data still works.
@@ -803,8 +1023,14 @@ class OptimizedBacktest:
                         open_arr[i],
                         self.pending_entry["atr"],
                         ts,
+                        signal_time=self.pending_entry.get("signal_time"),
+                        signal_bar_index=self.pending_entry.get("signal_bar_index"),
+                        entry_bar_index=i,
                     )
                     self.pending_entry = None
+                    # The pending order is executable at this candle's open;
+                    # include this candle in the single canonical SL/TP path.
+                    self._check_exit(bar, ts, i)
                 continue
 
             # After a close, do not generate/open a fresh signal on same bar.
@@ -843,14 +1069,25 @@ class OptimizedBacktest:
                 continue
 
             if entry_idx == i:
-                self._open_position(signal_side, open_arr[i], atr, ts)
-                # FIX #6: Do NOT check exit on same bar as entry
+                self._open_position(
+                    signal_side,
+                    open_arr[i],
+                    atr,
+                    ts,
+                    signal_time=ts_arr[idx],
+                    signal_bar_index=idx,
+                    entry_bar_index=i,
+                )
+                # The next-open fill is executable before this candle's
+                # intrabar path, so process its SL/TP path exactly once.
+                self._check_exit(bar, ts, i)
             else:
                 self.pending_entry = {
                     "side": signal_side,
                     "atr": atr,
                     "entry_idx": entry_idx,
                     "signal_time": ts_arr[idx],
+                    "signal_bar_index": idx,
                 }
 
         # Close any remaining position at end of data
@@ -933,7 +1170,8 @@ class OptimizedBacktest:
             if first_hit == "SL":
                 # SL is a market order — apply slippage against us
                 sl_exit_side = "SHORT" if pos["side"] == "LONG" else "LONG"
-                exit_price = self._fill_price(pos["sl"], sl_exit_side, pos["atr"], is_limit=False)
+                raw_stop = self._stop_market_raw_price(bar, pos["sl"], pos["side"])
+                exit_price = self._fill_price(raw_stop, sl_exit_side, pos["atr"], is_limit=False)
                 pnl = self._directional_pnl(pos, exit_price)
                 self._close_position(exit_price, pnl, sl_reason, ts)
             else:
@@ -943,7 +1181,8 @@ class OptimizedBacktest:
         if sl_hit:
             # SL is a market order — apply slippage against us
             sl_exit_side = "SHORT" if pos["side"] == "LONG" else "LONG"
-            exit_price = self._fill_price(pos["sl"], sl_exit_side, pos["atr"], is_limit=False)
+            raw_stop = self._stop_market_raw_price(bar, pos["sl"], pos["side"])
+            exit_price = self._fill_price(raw_stop, sl_exit_side, pos["atr"], is_limit=False)
             pnl = self._directional_pnl(pos, exit_price)
             self._close_position(exit_price, pnl, sl_reason, ts)
             return
@@ -1036,15 +1275,28 @@ class OptimizedBacktest:
                 )
 
                 if pos["side"] == "LONG":
-                    partial_pnl = (exit_price - pos["entry_price"]) * partial_size
+                    gross_partial_pnl = (exit_price - pos["entry_price"]) * partial_size
                 else:
-                    partial_pnl = (pos["entry_price"] - exit_price) * partial_size
+                    gross_partial_pnl = (pos["entry_price"] - exit_price) * partial_size
 
-                partial_pnl -= self._fee_amount(
-                    partial_size, exit_price, is_maker=False
+                exit_fee = self._fee_amount(partial_size, exit_price, is_maker=False)
+                # The wallet receives this close cashflow; funding settled on
+                # the open position is reported separately below.
+                capital_delta = gross_partial_pnl - exit_fee
+                open_size_before_partial = max(float(pos["size"]), 1e-12)
+                fee_fraction = min(max(partial_size / open_size_before_partial, 0.0), 1.0)
+                entry_fee_portion = float(pos.get("entry_fee_remaining", 0.0) or 0.0) * fee_fraction
+                pos["entry_fee_remaining"] = max(
+                    float(pos.get("entry_fee_remaining", 0.0) or 0.0) - entry_fee_portion,
+                    0.0,
                 )
+                funding_paid = self._take_unreported_funding(pos)
+                # Funding is already reflected in the wallet by
+                # _apply_funding_cost; subtract the newly settled amount in
+                # the row only, so it is not charged twice.
+                net_partial_pnl = capital_delta - entry_fee_portion - funding_paid
                 capital_before_partial = self.capital
-                self.capital += partial_pnl
+                self.capital += capital_delta
                 pos["size"] -= partial_size
                 pos["partial_taken"] = True
                 self.equity_curve.append({"timestamp": ts, "equity": self.capital})
@@ -1054,17 +1306,29 @@ class OptimizedBacktest:
                         "entry_time": pos["entry_time"],
                         "exit_time": ts,
                         "side": pos["side"],
+                        "signal_time": pos.get("signal_time"),
+                        "signal_bar_index": pos.get("signal_bar_index"),
+                        "entry_bar_index": pos.get("entry_bar_index"),
                         "entry_price": pos["entry_price"],
+                        "entry_raw_price": pos.get("entry_raw_price", pos["entry_price"]),
                         "exit_price": exit_price,
                         "size": partial_size,
-                        "pnl": partial_pnl,
-                        "pnl_pct": (partial_pnl / max(capital_before_partial, 1e-9))
+                        "pnl": net_partial_pnl,
+                        "net_pnl": net_partial_pnl,
+                        "gross_pnl": gross_partial_pnl,
+                        "capital_delta": capital_delta,
+                        "entry_fee": entry_fee_portion,
+                        "exit_fee": exit_fee,
+                        "entry_slippage_rate": pos.get("entry_slippage_rate", 0.0),
+                        "pnl_pct": (net_partial_pnl / max(capital_before_partial, 1e-9))
                         * 100,
                         "pnl_pct_leveraged": self._position_leveraged_pnl_pct(
                             pos["side"], pos["entry_price"], exit_price
                         ),
-                        "funding_paid": 0.0,
+                        "funding_paid": funding_paid,
                         "reason": "PARTIAL",
+                        "timestamp_basis": "candle_open_labels",
+                        "exit_bar_index": getattr(self, "_current_bar_idx", None),
                         "capital_after": self.capital,
                     }
                 )
@@ -1116,13 +1380,13 @@ OPTIMIZATION_PRESETS = {
 # =============================================================================
 # COMPARISON RUNNER
 # =============================================================================
-def run_comparison(df_15m, presets=None, n_splits=4):
+def run_comparison(df_1h, presets=None, n_splits=4):
     """Run all presets through walk-forward and compare"""
     if presets is None:
         presets = OPTIMIZATION_PRESETS
 
     all_results = {}
-    total_bars = len(df_15m)
+    total_bars = len(df_1h)
     split_size = total_bars // n_splits
 
     for name, params in presets.items():
@@ -1131,7 +1395,7 @@ def run_comparison(df_15m, presets=None, n_splits=4):
         for i in range(1, n_splits):
             test_start = i * split_size
             test_end = (i + 1) * split_size if i < n_splits - 1 else total_bars
-            test_df = df_15m.iloc[test_start:test_end].copy()
+            test_df = df_1h.iloc[test_start:test_end].copy()
 
             bt = OptimizedBacktest(
                 initial_capital=100.0,
@@ -1292,14 +1556,14 @@ if __name__ == "__main__":
 
     data_dir = Path("data") / "historical"
     try:
-        data_path = resolve_historical_path(symbol, data_dir, "15m")
-        df_15m = load_historical_ohlcv(symbol, data_dir, "15m", index=True)
+        data_path = resolve_historical_path(symbol, data_dir, "1h")
+        df_1h = load_historical_ohlcv(symbol, data_dir, "1h", index=True)
         print(f"Data loaded: {data_path}")
         print(
-            f"Range: {df_15m.index[0]} -> {df_15m.index[-1]} ({len(df_15m)} bars, {(df_15m.index[-1] - df_15m.index[0]).days} days)"
+            f"Range: {df_1h.index[0]} -> {df_1h.index[-1]} ({len(df_1h)} bars, {(df_1h.index[-1] - df_1h.index[0]).days} days)"
         )
     except FileNotFoundError:
-        print(f"ERROR: {symbol}USDT_15m parquet/csv not found!")
+        print(f"ERROR: {symbol}USDT_1h parquet/csv not found!")
         sys.exit(1)
 
     # =========================================================================
@@ -1319,7 +1583,7 @@ if __name__ == "__main__":
 
     for name, params in OPTIMIZATION_PRESETS.items():
         bt = OptimizedBacktest(fixed_size_mode=True, **params)
-        result = bt.run(df_15m)
+        result = bt.run(df_1h)
 
         # Count loss reasons
         losses = [t for t in bt.trades if t["pnl"] < 0]

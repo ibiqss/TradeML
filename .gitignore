@@ -12,8 +12,16 @@ venv/
 .venv/
 .mypy_cache/
 .pytest_cache/
+.runtime/audit-packages/
+.runtime/pytest-*/
 .ruff_cache/
 .test_artifacts/
+.hypothesis/
+.codex_tmp/
+
+# Local verification requests/logs are not executable source or authoritative
+# reports. Canonical v2 plans/registrations/receipts/reports remain visible.
+/work/verification/
 
 # Data (optional - remove if you want to track data)
 data/historical/*.csv
@@ -21,19 +29,36 @@ data/historical/*.parquet
 
 # Generated research/runtime artifacts
 analysis/pipeline_runs/
+analysis/generated/*
+!analysis/generated/README.md
 analysis/runs/
 analysis/strategy_optimized*.json
 analysis/validation_report_*.json
 tmp_*.json
 tmp_*.py
 
+# Keep the layout contracts visible while ignoring generated run contents.
+!analysis/runs/
+analysis/runs/*
+!analysis/runs/README.md
+
 # Database
 trades.db
 *.db
+*.coverage
+genetic_optimizer.log
 
 # Logs
 logs/
 *.log
+
+# Keep runtime layout contracts visible while ignoring runtime state/history.
+!logs/
+logs/*
+!logs/README.md
+!logs/runtime/
+logs/runtime/*
+!logs/runtime/README.md
 
 # IDE
 .vscode/
@@ -57,3 +82,4 @@ ssh-key-*.key
 # Local agent workflows / editor artifacts
 .agent/
 *.vsix
+.local/

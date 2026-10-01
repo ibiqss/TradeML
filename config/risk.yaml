@@ -2,9 +2,25 @@
 # Only general risk limits. SL/TP/partial come from combo JSON.
 
 position_sizing:
-  risk_per_trade: 0.02  # 2% per trade
+  risk_per_trade: 0.005  # shadow/paper-safe default; research overlay controls gross exposure
 
 drawdown:
-  max_daily_drawdown: 0.05
-  max_weekly_drawdown: 0.10
-  max_total_drawdown: 0.10  # 10% max ATH drawdown
+  max_daily_drawdown: 0.03
+  max_weekly_drawdown: 0.06
+  max_total_drawdown: 0.10  # live remains blocked; keep ATH guard tight
+
+position_limits:
+  max_positions: 1
+  symbols:
+    - "BTC/USDT"
+    - "SOL/USDT"
+    - "ETH/USDT"
+
+exposure:
+  max_total_exposure: 0.95
+  max_long_exposure: 0.95
+  max_short_exposure: 0.95
+  enable_correlation_throttle: true
+  max_positions_per_correlation_group: 1
+  correlation_groups:
+    - ["BTCUSDT", "SOLUSDT", "ETHUSDT"]

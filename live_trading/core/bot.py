@@ -9,11 +9,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 from typing import Optional
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
 import ccxt.pro as ccxt
+import aiohttp
 import pandas as pd
 import traceback
 
@@ -24,6 +26,7 @@ from .risk_engine import RiskEngine
 from .order_executor import OrderExecutor
 from .position import PositionManager, TradeHistoryManager
 from .data_fetcher import DataFetcher
+from .research_context import add_research_context
 from .telegram import TelegramNotifier
 from .entry_engine import EntryEngine
 from .exit_engine import ExitEngine
@@ -31,6 +34,16 @@ from .decision_ledger import DecisionLedger
 from .metrics import MetricsExporter
 from .metrics_server import MetricsServer
 from .symbols import normalize_binance_symbol
+from .research_paper import ResearchPaperBroker
+from .shadow_bundle import assert_shadow_unfrozen
+from .durable_storage import atomic_json_write, load_json_recover
+from .live_guard import (
+    normalize_environment,
+    validate_live_configuration,
+    validate_exchange_clock,
+    validate_market_contract,
+)
+from .safety import CircuitBreaker, ProcessLock, kill_switch_active
 
 from .symbol_context import SymbolContext, create_symbol_context
 
@@ -44,9 +57,10 @@ class LiveTradingBot:
     - Bot monitors position status via API
     - Production safety: Spread check, daily trade limit, cooldown, funding rate
 
-    Strategy routing via SignalEngine → factory → IndicatorComboStrategy.
-    Combo parameters (SL/TP/trailing/max_bars) flow from strategy_active.json
-    through StrategyDecision.metadata into Position fields.
+    Strategy routing via SignalEngine → validated runtime profile/bundle.
+    The retired ``strategies/active/active.json`` pointer is not a runtime
+    source; bundle parameters flow through StrategyDecision metadata into
+    Position fields.
     """
 
     def __init__(
@@ -71,6 +85,7 @@ class LiveTradingBot:
         self.telegram: Optional[TelegramNotifier] = None
         self.entry_engine: Optional[EntryEngine] = None
         self.exit_engine: Optional[ExitEngine] = None
+        self.research_paper: Optional[ResearchPaperBroker] = None
 
         # State
         self.running = False
@@ -86,6 +101,11 @@ class LiveTradingBot:
         self._consecutive_errors = 0
         self._last_heartbeat = datetime.now(timezone.utc)
         self._heartbeat_interval = 1800  # 30 minutes
+        # Paper incubation needs positive proof that the runtime is alive, not
+        # merely an old decision ledger that happens to exist on disk.
+        self._last_runtime_heartbeat_event = datetime.now(timezone.utc) - timedelta(seconds=60)
+        self._runtime_heartbeat_event_interval = 60
+        self._last_heartbeat_file = datetime.now(timezone.utc) - timedelta(seconds=60)
 
         # Multi-pair contexts
         self.contexts: dict[str, SymbolContext] = {}
@@ -115,16 +135,58 @@ class LiveTradingBot:
                 on_status=self._cmd_status,
             )
 
-        self.runtime_dir = Path(__file__).parent.parent.parent / "logs" / "runtime"
+        runtime_root = Path(__file__).parent.parent.parent / "logs" / "runtime"
+        # The four-sleeve shadow run uses two independent timeframe processes.
+        # Keep their paper state/decision ledgers separate so a 1H process
+        # cannot overwrite a 5M process's pending fill or heartbeat.
+        if bool(getattr(self.config, "research_paper_enabled", False)):
+            # Never let 1H/5M processes or two bundle candidates share state.
+            # The pre-v2 candidate-id check used an obsolete registry id and
+            # silently collapsed both timeframe ledgers into the root runtime.
+            bundle_path = str(getattr(self.config, "research_paper_bundle_path", "") or "")
+            if bundle_path:
+                safe_candidate = "".join(
+                    char if char.isalnum() or char in {"-", "_"} else "_"
+                    for char in str(getattr(self.config, "research_paper_candidate_id", "bundle"))
+                ).strip("_") or "bundle"
+                runtime_name = f"shadow_bundle_{safe_candidate}_{str(self.config.timeframe).lower()}"
+            else:
+                runtime_name = f"shadow_paper_{str(self.config.timeframe).lower()}"
+            self.runtime_dir = runtime_root / runtime_name
+        else:
+            self.runtime_dir = runtime_root
         self.runtime_dir.mkdir(parents=True, exist_ok=True)
+        # Telegram commands are polled by the 1H owner, but the pause state
+        # must apply to both shadow workers.  Keep one durable control file in
+        # the shared runtime root; each timeframe reads it before processing a
+        # cycle.  Normal dry-run/live runtimes retain their in-process pause
+        # semantics and do not create this file.
+        self.shadow_control_file = (
+            runtime_root / "shadow_control.json"
+            if bool(getattr(self.config, "research_paper_enabled", False))
+            else None
+        )
+        self._shared_shadow_paused = False
+        self.position_state_file = self.runtime_dir / "position_state.json"
+        self.heartbeat_file = self.runtime_dir / "heartbeat.json"
+        self.process_lock = ProcessLock(self.runtime_dir / "live_bot.lock")
+        self._owns_process_lock = False
+        self._owns_runtime_store = False
+        self._audit_failed = False
+        self.circuit_breaker = CircuitBreaker(
+            int(getattr(self.config, "live_circuit_breaker_errors", 5))
+        )
+        self._live_contract_audit: dict = {}
+        self._last_safety_notice = ""
         self.decision_ledger = DecisionLedger(self.runtime_dir)
 
         # Trade History
         history_path = self.runtime_dir / "trade_history.json"
         self.trade_history = TradeHistoryManager(history_path)
 
-        # Metrics exporter
-        self.metrics = MetricsExporter()
+        # Metrics exporter is scoped with the runtime directory so two local
+        # shadow timeframe processes do not overwrite one another's snapshot.
+        self.metrics = MetricsExporter(self.runtime_dir / "metrics.json")
 
         logger.info("\n" + "=" * 60)
         mode_tag = "DRY-RUN" if self.config.dry_run else "LIVE"
@@ -151,42 +213,159 @@ class LiveTradingBot:
     # =========================================================================
     # STARTUP
     # =========================================================================
-    async def start(self):
-        """Start the bot."""
-        logger.info("Starting bot...")
+    def _create_exchange(self):
+        """Create a futures-only CCXT client with Windows/WARP-safe DNS.
 
-        if not self.config.dry_run and (not self.api_key or not self.api_secret):
-            raise ValueError(
-                "LIVE mode requires BINANCE_API_KEY and BINANCE_API_SECRET"
-            )
-
-        # Initialize exchange
-        self.exchange = ccxt.binance(
+        aiohttp prefers aiodns when installed, but pycares can fail to reach
+        Windows DNS servers under WARP while the OS resolver remains healthy.
+        ThreadedResolver delegates to the working OS resolver. Restricting
+        market discovery to linear futures also avoids unrelated spot/inverse
+        endpoints during startup.
+        """
+        connector = aiohttp.TCPConnector(
+            resolver=aiohttp.ThreadedResolver(),
+            enable_cleanup_closed=True,
+        )
+        session = aiohttp.ClientSession(connector=connector, trust_env=True)
+        exchange = ccxt.binance(
             {
                 "apiKey": self.api_key,
                 "secret": self.api_secret,
                 "enableRateLimit": True,
+                "timeout": int(getattr(self.config, "exchange_timeout_ms", 60000)),
+                "session": session,
+                "aiohttp_trust_env": True,
                 "options": {
                     "defaultType": "future",
+                    "defaultSubType": "linear",
+                    "fetchMarkets": {"types": ["linear"]},
                     "adjustForTimeDifference": True,
                     "recvWindow": 60000,
                     "fetchCurrencies": False,
                 },
             }
         )
+        # The session is supplied to CCXT, so mark it owned explicitly to make
+        # exchange.close() release both REST and websocket resources.
+        exchange.own_session = True
+        exchange.tcp_connector = connector
+        environment = normalize_environment(getattr(self.config, "exchange_environment", "paper"))
+        if environment == "testnet":
+            # CCXT switches all Binance futures REST URLs to testnet.  Do this
+            # before load_markets so no mainnet discovery call is made.
+            exchange.set_sandbox_mode(True)
+            self.config.ws_url = "wss://stream.binancefuture.com/ws"
+        elif environment == "paper":
+            # Paper/shadow uses the public Binance market-data endpoints with
+            # order execution disabled.  The live guard already rejects
+            # non-dry-run paper configs; keeping this branch non-throwing is
+            # what allows the local shadow process to restart and continue
+            # reading/writing its durable paper ledger.
+            if not bool(getattr(self.config, "dry_run", True)):
+                raise RuntimeError("paper environment must use dry_run=True")
+        return exchange
+
+    async def _configure_account_mode(self) -> None:
+        """Set and verify margin/position mode before the first live order."""
+
+        symbol = normalize_binance_symbol(self.config.symbol)
+        margin_mode = str(getattr(self.config, "margin_mode", "isolated")).lower()
+        hedge_mode = bool(getattr(self.config, "hedge_mode", False))
+        try:
+            set_margin = getattr(self.exchange, "set_margin_mode", None)
+            if callable(set_margin):
+                await set_margin(margin_mode, symbol)
+            else:
+                raise RuntimeError("exchange adapter does not support set_margin_mode")
+
+            set_position = getattr(self.exchange, "set_position_mode", None)
+            if callable(set_position):
+                await set_position(hedge_mode, symbol)
+            else:
+                raise RuntimeError("exchange adapter does not support set_position_mode")
+            logger.info(
+                "Account mode configured | symbol=%s margin=%s hedge=%s",
+                symbol,
+                margin_mode,
+                hedge_mode,
+            )
+        except Exception as exc:
+            raise RuntimeError(f"LIVE START BLOCKED: account mode could not be verified: {exc}") from exc
+
+    def _assert_startup_data_ready(self) -> None:
+        """Fail before enabling live entries when the candle cache is unsafe."""
+        if self.config.dry_run or not bool(getattr(self.config, "live_require_data_ready", True)):
+            return
+        failures: list[str] = []
+        required = int(getattr(self.config, "research_warmup_bars", 220))
+        for symbol, ctx in self.contexts.items():
+            status = ctx.data_fetcher.get_status()
+            if not status.get("raw_klines_ok", False):
+                failures.append(f"{symbol}:raw_klines_not_ready")
+            if int(status.get("analysis_candle_count", 0) or 0) < required:
+                failures.append(
+                    f"{symbol}:warmup_{status.get('analysis_candle_count', 0)}/{required}"
+                )
+        if failures:
+            raise RuntimeError("LIVE START BLOCKED: data readiness failed: " + ", ".join(failures))
+
+    async def start(self):
+        """Start the bot."""
+        logger.info("Starting bot...")
+
+        if bool(getattr(self.config, "research_paper_enabled", False)):
+            # Direct library users must observe the same freeze as the CLI;
+            # otherwise a stale registry can keep emitting shadow signals.
+            assert_shadow_unfrozen()
+
+        validate_live_configuration(
+            self.config,
+            api_key=self.api_key,
+            api_secret=self.api_secret,
+            telegram_token=getattr(self.telegram, "token", None),
+            telegram_chat_id=getattr(self.telegram, "chat_id", None),
+        )
+        if not self.config.dry_run or bool(getattr(self.config, "research_paper_enabled", False)):
+            self.process_lock.acquire()
+            self._owns_process_lock = True
+
+        # Initialize exchange
+        self.exchange = self._create_exchange()
 
         logger.info("Loading markets...")
         await self.exchange.load_markets()
 
-        # Set leverage
-        try:
-            await self.exchange.set_leverage(
-                self.config.leverage,
-                normalize_binance_symbol(self.config.symbol),
+        if not self.config.dry_run and bool(getattr(self.config, "live_contract_validation", True)):
+            self._live_contract_audit["market"] = validate_market_contract(
+                self.exchange, self.config
             )
-            logger.info(f"Leverage set to {self.config.leverage}x")
-        except Exception as e:
-            logger.warning(f"Leverage setting failed: {e}")
+            self._live_contract_audit["clock"] = await validate_exchange_clock(
+                self.exchange, self.config
+            )
+            logger.info(
+                "Live contract verified | %s | clock_skew=%.3fs",
+                self._live_contract_audit["market"].get("symbol"),
+                self._live_contract_audit["clock"].get("skew_seconds", 0.0),
+            )
+
+        if not self.config.dry_run:
+            await self._configure_account_mode()
+
+        # Set leverage for primary symbol. Research/paper profiles may specify
+        # per-symbol leverage; fall back to config.leverage for legacy modes.
+        if not self.config.dry_run:
+            try:
+                leverage_map = getattr(self.config, "research_symbol_leverage", None) or {}
+                primary_leverage = int(
+                    leverage_map.get(normalize_binance_symbol(self.config.symbol), self.config.leverage)
+                )
+                await self.exchange.set_leverage(
+                    primary_leverage,
+                    normalize_binance_symbol(self.config.symbol),
+                )
+                logger.info(f"Leverage set to {primary_leverage}x")
+            except Exception as e:
+                raise RuntimeError(f"LIVE START BLOCKED: leverage setting failed: {e}") from e
 
         # Dynamic min_notional (use exchange value — shared across all modules)
         try:
@@ -205,11 +384,26 @@ class LiveTradingBot:
         # Initialize components
         self.data_fetcher = DataFetcher(self.exchange, self.config)
         self.signal_engine = SignalEngine(self.config)
-        self.risk_engine = RiskEngine(self.config)
+        self.risk_engine = RiskEngine(
+            self.config,
+            state_file=self.runtime_dir / "risk_state.json",
+        )
         self.risk_engine.set_exchange(self.exchange)
+        if bool(getattr(self.config, "research_paper_enabled", False)):
+            self.research_paper = ResearchPaperBroker(self.runtime_dir, self.risk_engine)
+            # The SQLite owner lease is the durable counterpart to the file
+            # lock.  It prevents a duplicate shadow worker from committing
+            # lifecycle/checkpoint events even when the lock file was copied
+            # or the process was started from another wrapper.
+            self.research_paper.runtime_store.acquire_owner()
+            self._owns_runtime_store = True
         if self.config.dry_run:
             self.risk_engine.replace_exposure_snapshot({})
-        self.order_executor = OrderExecutor(self.exchange, self.config)
+        self.order_executor = OrderExecutor(
+            self.exchange,
+            self.config,
+            audit_callback=self._record_runtime_event,
+        )
         self.position_manager = PositionManager()
 
         # Entry & Exit engines
@@ -268,16 +462,27 @@ class LiveTradingBot:
         for sym, ctx in self.contexts.items():
             await ctx.data_fetcher.start_websocket()
             await ctx.data_fetcher.fetch_candles(self.config.candle_fetch_limit)
+            if (
+                bool(getattr(self.config, "research_paper_enabled", False))
+                and str(self.config.timeframe).lower() in {"5m", "1h"}
+            ):
+                # Prime the context before the first closed-bar decision.  A
+                # missing refresh remains a visible safe block; it must never
+                # turn into a synthetic/forward-filled OI value.
+                await ctx.data_fetcher.refresh_open_interest(force=True)
             # Set leverage per symbol (primary already set above)
-            if sym != self.config.symbol:
+            if sym != self.config.symbol and not self.config.dry_run:
                 try:
+                    symbol_leverage = self.risk_engine.research_symbol_leverage(sym)
                     await self.exchange.set_leverage(
-                        self.config.leverage,
+                        symbol_leverage,
                         normalize_binance_symbol(sym),
                     )
-                    logger.info(f"Leverage set to {self.config.leverage}x for {sym}")
+                    logger.info(f"Leverage set to {symbol_leverage}x for {sym}")
                 except Exception as e:
-                    logger.warning(f"Leverage setting for {sym} failed: {e}")
+                    raise RuntimeError(f"LIVE START BLOCKED: leverage setting for {sym} failed: {e}") from e
+
+        self._assert_startup_data_ready()
 
         # Strategy rules loaded synchronously above (readonly)
 
@@ -303,10 +508,45 @@ class LiveTradingBot:
             ctx.exit_engine.stats = self.stats
 
         self.running = True
+        try:
+            self.decision_ledger.store.set_health(
+                "RUNNING",
+                payload={
+                    "dry_run": bool(self.config.dry_run),
+                    "execution_profile_id": getattr(self.config, "execution_profile_id", None),
+                    "bundle_path": getattr(self.config, "research_paper_bundle_path", None),
+                },
+            )
+        except Exception as exc:
+            self._audit_failed = True
+            self.running = False
+            raise RuntimeError("RUNTIME_HEALTH_COMMIT_FAILED") from exc
 
-        # Start metrics HTTP server
-        self._metrics_server = MetricsServer()
-        await self._metrics_server.start()
+        # Start metrics HTTP server.  The local four-sleeve shadow run uses
+        # one port per timeframe; legacy/live modes retain the original port.
+        metrics_port = MetricsServer.DEFAULT_PORT
+        # Every local research-paper process needs its own observability port.
+        # Do not key this safety boundary off a historical candidate ID: the
+        # active registry/bundle ID is intentionally versioned and changes as
+        # candidates are rebuilt.  Without this check, two timeframe workers
+        # both fall back to 8787 and the second worker fails closed before its
+        # main loop starts.
+        if bool(getattr(self.config, "research_paper_enabled", False)):
+            timeframe = str(getattr(self.config, "timeframe", "1h")).lower().strip()
+            metrics_port = {"1h": 8787, "5m": 8788}.get(
+                timeframe, MetricsServer.DEFAULT_PORT
+            )
+        self._metrics_server = MetricsServer(
+            port=metrics_port,
+            host=str(getattr(self.config, "metrics_host", "127.0.0.1")),
+            metrics_path=self.runtime_dir / "metrics.json",
+        )
+        metrics_ready = await self._metrics_server.start()
+        if not metrics_ready:
+            self.circuit_breaker.record_error("observability_bind_failed")
+            self._paused = True
+            if not self.config.dry_run or bool(getattr(self.config, "research_paper_enabled", False)):
+                raise RuntimeError("OBSERVABILITY_DEGRADED: metrics server could not bind")
         self.stats["start_time"] = datetime.now()
 
         # Startup notification
@@ -331,8 +571,22 @@ class LiveTradingBot:
             f"Safety: Spread + DailyLimit + WeeklyLimit + Cooldown"
         )
 
+        if self.research_paper is not None and self.telegram:
+            paper = self.research_paper.dashboard_summary()
+            portfolio = paper.get("portfolio") or {}
+            open_position = paper.get("open")
+            status = paper.get("reconciliation_status") or paper.get("open_status")
+            self._notify(
+                "<b>SHADOW PAPER STATUS</b>\n"
+                f"Closed: {portfolio.get('closed_trades', 0)} | W/L: {portfolio.get('wins', 0)}/{portfolio.get('losses', 0)}\n"
+                f"Realized: {float(portfolio.get('realized_pnl_pct', 0.0) or 0.0):+.3f}% ({float(portfolio.get('realized_pnl_usdt', 0.0) or 0.0):+.4f} USDT)\n"
+                f"Unrealized: {portfolio.get('unrealized_pnl_pct') if portfolio.get('unrealized_pnl_pct') is not None else 'n/a'}\n"
+                f"Open: {(open_position or {}).get('symbol', 'none')} {(open_position or {}).get('side', '')}\n"
+                f"Status: {status or portfolio.get('mark_status', 'FLAT')}"
+            )
+
         # Start Telegram command polling
-        if self.telegram:
+        if self.telegram and bool(getattr(self.config, "telegram_polling_enabled", True)):
             await self.telegram.start_polling()
 
         await self._main_loop()
@@ -340,13 +594,23 @@ class LiveTradingBot:
     # =========================================================================
     # SYNC
     # =========================================================================
+    @staticmethod
+    def _exchange_contracts(position: dict) -> float:
+        try:
+            contracts = abs(float(position.get("contracts", 0.0) or 0.0))
+        except (TypeError, ValueError) as exc:
+            raise RuntimeError("exchange position contracts are invalid") from exc
+        if not math.isfinite(contracts):
+            raise RuntimeError("exchange position contracts are non-finite")
+        return contracts
+
     def _build_exposure_snapshot(
         self, positions: list[dict]
     ) -> dict[str, dict[str, float]]:
         """Convert exchange positions into notional exposure snapshot."""
         snapshot: dict[str, dict[str, float]] = {}
         for p in positions or []:
-            contracts = abs(float(p.get("contracts", 0.0) or 0.0))
+            contracts = self._exchange_contracts(p)
             if contracts <= 0:
                 continue
 
@@ -363,6 +627,8 @@ class LiveTradingBot:
 
             entry_price = float(p.get("entryPrice", 0.0) or 0.0)
             mark_price = float(p.get("markPrice", 0.0) or 0.0)
+            if not math.isfinite(entry_price) or not math.isfinite(mark_price):
+                raise RuntimeError(f"exchange position price is non-finite for {symbol}")
             ref_price = mark_price if mark_price > 0 else entry_price
             notional = contracts * ref_price
             if notional <= 0:
@@ -390,17 +656,19 @@ class LiveTradingBot:
                     (
                         p
                         for p in positions or []
-                        if abs(float(p.get("contracts", 0) or 0)) > 0
+                        if self._exchange_contracts(p) > 0
                     ),
                     None,
                 )
                 open_orders = await self.exchange.fetch_open_orders(sym)
 
                 if open_pos:
-                    contracts = abs(float(open_pos.get("contracts", 0) or 0))
+                    contracts = self._exchange_contracts(open_pos)
                     binance_side = str(open_pos.get("side", "")).lower()
                     side = "buy" if binance_side == "long" else "sell"
                     entry_price = float(open_pos.get("entryPrice", 0) or 0)
+                    if not math.isfinite(entry_price) or entry_price <= 0:
+                        raise RuntimeError(f"invalid exchange entry price for {sym}")
 
                     sl_id, tp_id = None, None
                     if side == "buy":
@@ -420,6 +688,16 @@ class LiveTradingBot:
                         elif "take" in order_type or "limit" in order_type:
                             tp_id = order["id"]
                             tp_price = float(order.get("price", tp_price) or tp_price)
+
+                    if sl_id is None:
+                        # An exchange position without an active protective
+                        # stop must never enter the normal loop.  Continuing
+                        # with a synthetic 5% fallback hid canceled/missing
+                        # SLs until the next periodic health check.
+                        self._paused = True
+                        raise RuntimeError(
+                            f"POSITION_RECONCILIATION_REQUIRED: {sym} open position has no active stop-loss"
+                        )
 
                     ctx.position_manager.position = Position(
                         side=side,
@@ -445,8 +723,10 @@ class LiveTradingBot:
                             logger.info(
                                 f"[{sym}] Cancelled orphan order: {order['id']}"
                             )
-                        except Exception:
-                            pass
+                        except Exception as exc:
+                            raise RuntimeError(
+                                f"POSITION_RECONCILIATION_REQUIRED: orphan order cancel failed for {sym}/{order.get('id')}: {exc}"
+                            ) from exc
                 else:
                     logger.info(f"[{sym}] No existing position or orders")
 
@@ -457,6 +737,10 @@ class LiveTradingBot:
 
         except Exception as e:
             logger.error(f"Position sync failed: {e}")
+            self._paused = True
+            self._audit_failed = True
+            if not self.config.dry_run:
+                raise RuntimeError(f"POSITION_RECONCILIATION_REQUIRED: {e}") from e
 
     async def _sync_position_with_exchange(self):
         """Sync internal state with Binance - detect manual closes.
@@ -475,7 +759,7 @@ class LiveTradingBot:
                 positions = await self.exchange.fetch_positions([sym])
                 all_positions.extend(positions or [])
                 exchange_has_pos = any(
-                    abs(float(p.get("contracts", 0) or 0)) > 0 for p in positions or []
+                    self._exchange_contracts(p) > 0 for p in positions or []
                 )
 
                 if internal_has_pos and not exchange_has_pos:
@@ -490,10 +774,14 @@ class LiveTradingBot:
                                 logger.info(
                                     f"[{sym}] Cancelled orphan order: {order['id']}"
                                 )
-                            except Exception:
-                                pass
-                    except Exception:
-                        pass
+                            except Exception as exc:
+                                raise RuntimeError(
+                                    f"POSITION_RECONCILIATION_REQUIRED: orphan order cancel failed for {sym}/{order.get('id')}: {exc}"
+                                ) from exc
+                    except Exception as exc:
+                        raise RuntimeError(
+                            f"POSITION_RECONCILIATION_REQUIRED: orphan order reconciliation failed for {sym}: {exc}"
+                        ) from exc
 
                     pos = ctx.position_manager.position
                     if pos is not None:
@@ -509,10 +797,9 @@ class LiveTradingBot:
                             )
                             self.balance = ctx.exit_engine.balance
                         except Exception as e:
-                            logger.error(
-                                f"[{sym}] Exchange sync PnL recording failed: {e}"
-                            )
-                            ctx.position_manager.close_position()
+                            raise RuntimeError(
+                                f"POSITION_RECONCILIATION_REQUIRED: exchange sync PnL recording failed for {sym}: {e}"
+                            ) from e
                     else:
                         ctx.position_manager.close_position()
 
@@ -527,14 +814,18 @@ class LiveTradingBot:
 
         except Exception as e:
             logger.debug(f"Sync check failed: {e}")
+            self._paused = True
+            self._audit_failed = True
+            raise RuntimeError(f"POSITION_RECONCILIATION_REQUIRED: {e}") from e
 
     async def _sync_balance(self):
         """Sync balance with exchange."""
         if self.exchange is None:
             return self.balance
 
-        # Dry-run without API keys: keep synthetic balance for local testing.
-        if self.config.dry_run and (not self.api_key or not self.api_secret):
+        # Dry-run must never make private account calls, even if .env contains
+        # keys. Keep a synthetic balance for deterministic paper operation.
+        if self.config.dry_run:
             if self.balance <= 0:
                 self.balance = 100.0
             self._propagate_balance(self.balance)
@@ -545,14 +836,28 @@ class LiveTradingBot:
             bal = balance_data.get("USDT", {})
             free = float(bal.get("free", 0.0) or 0.0)
             used = float(bal.get("used", 0.0) or 0.0)
+            if (
+                not math.isfinite(free)
+                or not math.isfinite(used)
+                or free < 0
+                or used < 0
+                or free + used <= 0
+            ):
+                raise RuntimeError("exchange balance is invalid")
             self.balance = free + used
             self._propagate_balance(self.balance)
         except Exception as e:
             logger.debug(f"Balance sync error: {e}")
+            self._paused = True
+            self._audit_failed = True
+            raise RuntimeError(f"BALANCE_RECONCILIATION_REQUIRED: {e}") from e
         return self.balance
 
     def _propagate_balance(self, balance: float) -> None:
-        self.balance = float(balance)
+        balance = float(balance)
+        if not math.isfinite(balance) or balance <= 0:
+            raise RuntimeError("refusing invalid balance propagation")
+        self.balance = balance
         if self.exit_engine:
             self.exit_engine.balance = self.balance
         for ctx in self.contexts.values():
@@ -600,6 +905,70 @@ class LiveTradingBot:
     async def _heartbeat(self):
         """Periodic state save + metrics export (every 30 min)."""
         now = datetime.now(timezone.utc)
+        if self.research_paper is not None and self._owns_runtime_store:
+            try:
+                # Keep the SQLite owner lease alive independently of the JSON
+                # heartbeat.  Losing ownership means another worker may be
+                # committing the same lifecycle; fail closed immediately.
+                self.research_paper.runtime_store.heartbeat_owner()
+            except Exception as exc:
+                self._audit_failed = True
+                self.running = False
+                logger.critical("Durable runtime owner lease lost: %s", exc)
+                try:
+                    self.research_paper.runtime_store.set_health(
+                        "SAFETY_HALT",
+                        str(exc),
+                        {"reason": "runtime_owner_lease_lost"},
+                    )
+                except Exception:
+                    pass
+                raise
+        if (now - self._last_heartbeat_file).total_seconds() >= 60:
+            self._last_heartbeat_file = now
+            try:
+                import os
+                context_status = {
+                    symbol: context.data_fetcher.get_status()
+                    for symbol, context in self.contexts.items()
+                }
+                payload = {
+                    "status": "running" if self.running else "starting",
+                    "updated_at": now.isoformat(),
+                    "pid": os.getpid(),
+                    "dry_run": bool(self.config.dry_run),
+                    "environment": str(getattr(self.config, "exchange_environment", "paper")),
+                    "strategy": str(getattr(self.config, "strategy_mode", "no_trade")),
+                    "kill_switch": kill_switch_active(getattr(self.config, "live_kill_switch_path", "config/live_kill_switch")),
+                    "circuit_breaker": self.circuit_breaker.as_dict(),
+                    "data_status": context_status,
+                }
+                tmp = self.heartbeat_file.with_suffix(".json.tmp")
+                tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+                tmp.replace(self.heartbeat_file)
+            except Exception as exc:
+                logger.warning("Heartbeat file write failed: %s", exc)
+        if (
+            bool(getattr(self.config, "research_paper_enabled", False))
+            and (now - self._last_runtime_heartbeat_event).total_seconds()
+            >= self._runtime_heartbeat_event_interval
+        ):
+            self._last_runtime_heartbeat_event = now
+            context_status = {
+                symbol: context.data_fetcher.get_status()
+                for symbol, context in self.contexts.items()
+            }
+            self._record_runtime_event(
+                "research_paper_runtime_heartbeat",
+                {
+                    "symbols": sorted(self.contexts),
+                    "data_status": context_status,
+                    "paper_enabled": True,
+                    "live_execution_enabled": bool(
+                        getattr(self.config, "research_live_execution_enabled", False)
+                    ),
+                },
+            )
         elapsed = (now - self._last_heartbeat).total_seconds()
         if elapsed < self._heartbeat_interval:
             return
@@ -623,6 +992,11 @@ class LiveTradingBot:
             if self.signal_engine
             else {},
             data_state=data_state,
+            paper_state=(
+                self.research_paper.dashboard_summary()
+                if self.research_paper is not None
+                else None
+            ),
         )
 
         logger.info(
@@ -643,8 +1017,9 @@ class LiveTradingBot:
 
         while self.running:
             try:
+                self._sync_shared_shadow_pause()
                 # Check Telegram pause
-                if self._paused:
+                if self._paused or self._shared_shadow_paused:
                     await asyncio.sleep(5)
                     continue
 
@@ -687,11 +1062,14 @@ class LiveTradingBot:
                     self._last_position_sync = now
 
                 # ---- Per-symbol trading loop ----
+                cycle_ok = True
                 for sym, ctx in self.contexts.items():
                     try:
                         await self._process_symbol(ctx)
                     except Exception as e:
+                        cycle_ok = False
                         ctx.consecutive_errors += 1
+                        self.circuit_breaker.record_error(f"{sym}: {e}")
                         logger.error(
                             f"[{sym}] Loop error ({ctx.consecutive_errors}x): {e}\n"
                             f"{traceback.format_exc()}"
@@ -702,6 +1080,9 @@ class LiveTradingBot:
                             )
                             await self._reconnect_exchange()
                             ctx.consecutive_errors = 0
+
+                if cycle_ok:
+                    self.circuit_breaker.record_success()
 
                 # WS-aware polling: wait for candle close event OR timeout
                 # This makes signals instant when WS delivers candle close
@@ -719,11 +1100,20 @@ class LiveTradingBot:
 
             except Exception as e:
                 self._consecutive_errors += 1
+                self.circuit_breaker.record_error(f"main_loop: {e}")
                 logger.error(
                     f"Main loop error ({self._consecutive_errors}x): {e}\n"
                     f"{traceback.format_exc()}"
                 )
 
+                if self._audit_failed:
+                    self.running = False
+                    try:
+                        self.decision_ledger.store.set_health("SAFETY_HALT", str(e), {"audit_failed": True})
+                    except Exception:
+                        pass
+                    logger.critical("Runtime stopped fail-closed after durable/audit failure")
+                    break
                 if self._consecutive_errors >= 5:
                     logger.warning("5 consecutive errors — attempting reconnection...")
                     await self._reconnect_exchange()
@@ -739,6 +1129,24 @@ class LiveTradingBot:
 
         if curr_time is None:
             return
+
+        # Restore the candle checkpoint before deciding whether this is a new
+        # candle.  This prevents a restart from duplicating the latest signal
+        # event when that candle was already durably processed before shutdown.
+        if self.research_paper is not None and ctx.last_candle_time is None:
+            processed = self.research_paper.last_processed_candle(ctx.symbol)
+            if processed:
+                try:
+                    if pd.Timestamp(processed) >= pd.Timestamp(curr_time):
+                        ctx.last_candle_time = curr_time
+                except (TypeError, ValueError):
+                    pass
+            elif self.research_paper.state.get("pending") or self.research_paper.state.get("open"):
+                # Legacy state files have no checkpoint.  The pending/open
+                # timestamp is a safe anchor for lifecycle catch-up.
+                anchor = (self.research_paper.state.get("pending") or self.research_paper.state.get("open") or {}).get("signal_time") or (self.research_paper.state.get("open") or {}).get("entry_time")
+                if anchor:
+                    self.research_paper.bootstrap_checkpoint(ctx.symbol, anchor)
 
         is_new_candle = curr_time != ctx.last_candle_time
         if is_new_candle:
@@ -759,6 +1167,23 @@ class LiveTradingBot:
             # Persist position state after every check (crash recovery)
             self._save_position_state()
         else:
+            if not self.config.dry_run:
+                kill_path = getattr(self.config, "live_kill_switch_path", "config/live_kill_switch")
+                safety_reason = None
+                if kill_switch_active(kill_path):
+                    safety_reason = f"kill_switch:{kill_path}"
+                elif self.circuit_breaker.tripped:
+                    safety_reason = f"circuit_breaker:{self.circuit_breaker.reason}"
+                if safety_reason:
+                    if safety_reason != self._last_safety_notice:
+                        self._last_safety_notice = safety_reason
+                        logger.critical("[%s] New entries blocked: %s", ctx.symbol, safety_reason)
+                        self._record_runtime_event(
+                            "live_safety_halt",
+                            {"symbol": ctx.symbol, "reason": safety_reason},
+                        )
+                    ctx.signal_pending = False
+                    return
             should_check = is_new_candle or ctx.signal_pending
             if should_check:
                 if is_new_candle and curr_time != self._last_cooldown_candle_time:
@@ -771,15 +1196,58 @@ class LiveTradingBot:
                         max_age_seconds=self.config.data_skew_max_age_seconds,
                     )
                     if not skew_ok:
-                        # Warn-only mode: keep processing but track telemetry.
                         self.stats["skew_blocks"] = (
                             int(self.stats.get("skew_blocks", 0)) + 1
                         )
                         logger.warning(
-                            f"[{ctx.symbol}] Data skew detected (warn-only): {skew_msg}"
+                            f"[{ctx.symbol}] Data skew detected: {skew_msg}"
                         )
+                        if not self.config.dry_run and bool(
+                            getattr(self.config, "live_require_data_ready", True)
+                        ):
+                            self._record_signal_decision(
+                                ctx,
+                                curr_time,
+                                None,
+                                decision_state="data_not_ready",
+                                message=skew_msg,
+                            )
+                            ctx.signal_pending = False
+                            return
 
-                required_bars = max(1500, int(self.config.candle_fetch_limit))
+                if not self.config.dry_run and bool(
+                    getattr(self.config, "live_require_data_ready", True)
+                ):
+                    data_status = ctx.data_fetcher.get_status()
+                    stale_reasons = []
+                    if not data_status.get("raw_klines_ok", False):
+                        stale_reasons.append("raw_klines_not_ready")
+                    if bool(getattr(self.config, "use_websocket", True)) and not data_status.get(
+                        "ws_recent", False
+                    ):
+                        stale_reasons.append("websocket_stale")
+                    if stale_reasons:
+                        message = ",".join(stale_reasons)
+                        self.stats["data_ready_blocks"] = int(
+                            self.stats.get("data_ready_blocks", 0)
+                        ) + 1
+                        logger.warning(f"[{ctx.symbol}] Live readiness blocked: {message}")
+                        self._record_signal_decision(
+                            ctx,
+                            curr_time,
+                            None,
+                            decision_state="data_not_ready",
+                            message=message,
+                        )
+                        ctx.signal_pending = False
+                        return
+
+                if bool(getattr(self.config, "research_paper_enabled", False)):
+                    required_bars = int(getattr(self.config, "research_warmup_bars", 220))
+                else:
+                    # Binance's request cap includes the currently open bar,
+                    # so a closed-only gate can require at most limit - 1.
+                    required_bars = max(200, int(self.config.candle_fetch_limit) - 1)
                 analysis_df = ctx.data_fetcher.get_analysis_candles(
                     min_bars=required_bars,
                     closed_only=True,
@@ -800,6 +1268,178 @@ class LiveTradingBot:
                     )
                     ctx.signal_pending = False
                     return
+                if bool(getattr(self.config, "research_paper_enabled", False)):
+                    try:
+                        analysis_df = add_research_context(
+                            analysis_df,
+                            ctx.symbol,
+                            timeframe=ctx.data_fetcher.config.timeframe,
+                            runtime_flow_context=ctx.data_fetcher.get_research_flow_context(),
+                            runtime_open_interest=ctx.data_fetcher.get_research_open_interest_context(),
+                        )
+                    except Exception as e:
+                        self._record_runtime_event(
+                            "research_context_enrichment_error",
+                            {"symbol": ctx.symbol, "message": str(e)},
+                        )
+                    if self.research_paper is not None and not ctx.paper_recovery_done:
+                        try:
+                            checkpoint_before = self.research_paper.last_processed_candle(ctx.symbol)
+                            history_window_start = pd.Timestamp(analysis_df.index[0]).isoformat()
+                            history_gap = False
+                            if checkpoint_before:
+                                try:
+                                    history_gap = pd.Timestamp(checkpoint_before) < pd.Timestamp(analysis_df.index[0])
+                                except (TypeError, ValueError):
+                                    history_gap = True
+                            # The REST window is intentionally bounded.  If a
+                            # restart puts the durable checkpoint before that
+                            # window, recover the missing prefix from the
+                            # durable closed-candle archive before deciding
+                            # that recovery is incomplete.  Keep this frame
+                            # separate from the normal signal frame: archived
+                            # rows are lifecycle replay input, not a new live
+                            # signal-analysis window.
+                            recovery_df = analysis_df
+                            if history_gap:
+                                try:
+                                    archived_df = await asyncio.to_thread(
+                                        ctx.data_fetcher.load_closed_candle_archive,
+                                        since=checkpoint_before,
+                                    )
+                                except Exception as archive_error:
+                                    archived_df = pd.DataFrame()
+                                    logger.warning(
+                                        "[%s] Closed-candle archive recovery failed: %s",
+                                        ctx.symbol,
+                                        archive_error,
+                                    )
+                                if archived_df is not None and not archived_df.empty:
+                                    recovery_df = pd.concat(
+                                        [archived_df, analysis_df], axis=0, sort=False
+                                    )
+                                    recovery_df = recovery_df[
+                                        ~recovery_df.index.duplicated(keep="last")
+                                    ].sort_index()
+                                    archived_continuity = self.research_paper.validate_recovery_window(
+                                        ctx.symbol,
+                                        recovery_df,
+                                        include_last=False,
+                                    )
+                                    if archived_continuity.get("ok"):
+                                        history_gap = False
+                                        history_window_start = pd.Timestamp(
+                                            recovery_df.index[0]
+                                        ).isoformat()
+                                    else:
+                                        recovery_df = analysis_df
+                                # The REST window no longer contains the
+                                # checkpoint's expected next candle.  Never
+                                # replay a later prefix and call it complete:
+                                # that would silently omit bars and make
+                                # backtest/shadow parity non-comparable.
+                                if history_gap:
+                                    expected_next = None
+                                    if checkpoint_before:
+                                        expected_next = (
+                                            pd.Timestamp(checkpoint_before)
+                                            + ctx.data_fetcher._timeframe_delta()
+                                        ).isoformat()
+                                    self.research_paper.state["recovery_status"] = "INCOMPLETE_RECOVERY"
+                                    self.research_paper.runtime_store.set_checkpoint(
+                                        ctx.symbol,
+                                        last_processed_candle=checkpoint_before,
+                                        expected_next_candle=expected_next,
+                                        status="INCOMPLETE_RECOVERY",
+                                        payload={
+                                            "reason": "candle_history_window_gap",
+                                            "history_window_start": history_window_start,
+                                        },
+                                        lifecycle_key=getattr(
+                                            self.research_paper, "_active_lifecycle_key", None
+                                        ),
+                                    )
+                                    self.research_paper._save()
+                                    self._record_runtime_event(
+                                        "research_paper_recovery",
+                                        {
+                                            "symbol": ctx.symbol,
+                                            "bars_replayed": 0,
+                                            "from_candle": None,
+                                            "to_candle": None,
+                                            "checkpoint_before": checkpoint_before,
+                                            "history_window_start": history_window_start,
+                                            "history_gap": True,
+                                            "status": "INCOMPLETE_RECOVERY",
+                                            "expected_next_candle": expected_next,
+                                        },
+                                    )
+                                    # Keep paper_recovery_done=False so the next
+                                    # cycle retries after a durable candle archive
+                                    # is restored.  No signal analysis may proceed
+                                    # against a discontinuous recovery window.
+                                    ctx.signal_pending = False
+                                    return
+                            continuity = self.research_paper.validate_recovery_window(
+                                ctx.symbol,
+                                recovery_df,
+                                include_last=False,
+                            )
+                            if not continuity.get("ok"):
+                                # A gap in the middle of the available REST
+                                # window is just as unsafe as a gap before the
+                                # window.  Do not advance the checkpoint or
+                                # generate a signal until the archive is
+                                # contiguous.
+                                expected_next = continuity.get("expected_next_candle")
+                                self.research_paper.state["recovery_status"] = "INCOMPLETE_RECOVERY"
+                                self.research_paper.runtime_store.set_checkpoint(
+                                    ctx.symbol,
+                                    last_processed_candle=checkpoint_before,
+                                    expected_next_candle=expected_next,
+                                    status="INCOMPLETE_RECOVERY",
+                                    payload={
+                                        "reason": continuity.get("reason", "candle_gap"),
+                                        "first_available_candle": continuity.get("first_available_candle"),
+                                    },
+                                    lifecycle_key=getattr(
+                                        self.research_paper, "_active_lifecycle_key", None
+                                    ),
+                                )
+                                self.research_paper._save()
+                                self._record_runtime_event(
+                                    "research_paper_recovery",
+                                    {
+                                        "symbol": ctx.symbol,
+                                        "bars_replayed": 0,
+                                        "checkpoint_before": checkpoint_before,
+                                        "history_gap": True,
+                                        "status": "INCOMPLETE_RECOVERY",
+                                        **continuity,
+                                    },
+                                )
+                                ctx.signal_pending = False
+                                return
+                            # Recovery must advance the paper lifecycle, not
+                            # merely replay signal diagnostics.  catch_up()
+                            # feeds every missed closed candle through the
+                            # durable broker state machine and commits the
+                            # checkpoint only after a contiguous replay.
+                            recovery_events = self.research_paper.catch_up(
+                                ctx.symbol,
+                                recovery_df,
+                                include_last=False,
+                            )
+                            for event in recovery_events:
+                                event_type = str(event.pop("event_type", "runtime_event"))
+                                self._record_runtime_event(event_type, event)
+                                self._notify_research_paper_event(event_type, event)
+                            ctx.paper_recovery_done = True
+                        except Exception as e:
+                            self._record_runtime_event(
+                                "research_paper_recovery_error",
+                                {"symbol": ctx.symbol, "message": str(e)},
+                            )
                 self.stats["signal_checks"] = (
                     int(self.stats.get("signal_checks", 0)) + 1
                 )
@@ -920,7 +1560,11 @@ class LiveTradingBot:
         try:
             self.decision_ledger.append(event_type, payload)
         except Exception as e:
-            logger.debug(f"Decision ledger write failed: {e}")
+            self._audit_failed = True
+            self._paused = True
+            self.circuit_breaker.record_error(f"audit_write_failed:{event_type}:{e}")
+            logger.critical("AUDIT WRITE FAILED; runtime paused: %s", e)
+            raise RuntimeError(f"AUDIT_WRITE_FAILED:{event_type}") from e
 
     def _record_signal_decision(
         self,
@@ -931,6 +1575,15 @@ class LiveTradingBot:
         decision_state: str = "signal_none",
         message: str = "",
     ) -> None:
+        # ``curr_time`` comes from the raw kline cache and normally points at
+        # the newly opened candle.  Signal analysis, however, is explicitly
+        # closed-only, so its last row is the actual signal candle N.  Passing
+        # the raw clock into the paper broker delayed N->N+1 entries by one
+        # additional bar (N->N+2).  Keep both timestamps, but key decisions,
+        # replay evidence and paper lifecycle to the analyzed closed candle.
+        analyzed_candle_time = candle_time
+        if analysis_df is not None and len(analysis_df):
+            analyzed_candle_time = analysis_df.index[-1]
         status = ctx.data_fetcher.get_status() if ctx.data_fetcher else {}
         setup_payload = None
         if setup is not None:
@@ -944,17 +1597,41 @@ class LiveTradingBot:
                 "reason": setup.reason,
                 "metadata": dict(setup.metadata or {}),
             }
-        replay_snapshot = self._write_replay_snapshot(
-            ctx.symbol, candle_time, analysis_df
+        shadow_decisions_payload = getattr(
+            ctx.signal_engine, "last_shadow_decisions", {}
+        )
+        shadow_report = getattr(ctx.signal_engine, "last_shadow_report", {})
+        decision_values = (
+            shadow_decisions_payload.values()
+            if isinstance(shadow_decisions_payload, dict)
+            else ()
+        )
+        has_shadow_signal = any(
+            str((item or {}).get("signal") or "").upper() in {"LONG", "SHORT"}
+            for item in decision_values
+            if isinstance(item, dict)
+        )
+        capture_full_replay = bool(
+            setup is not None
+            or has_shadow_signal
+            or (isinstance(shadow_report, dict) and shadow_report.get("diverged"))
+        )
+        input_hash = self._analysis_input_hash(analysis_df)
+        replay_snapshot = (
+            self._write_replay_snapshot(ctx.symbol, analyzed_candle_time, analysis_df)
+            if capture_full_replay
+            else None
         )
 
         payload = {
             "symbol": ctx.symbol,
-            "candle_time": candle_time,
+            "candle_time": analyzed_candle_time,
+            "runtime_clock_candle_time": candle_time,
             "decision_state": decision_state,
             "message": message,
             "strategy_rules_path": self.config.strategy_rules_path,
             "analysis_bars": int(len(analysis_df)) if analysis_df is not None else 0,
+            "input_hash": input_hash,
             "market_data": {
                 "last_price": status.get("last_price"),
                 "ws_recent": status.get("ws_recent"),
@@ -968,9 +1645,61 @@ class LiveTradingBot:
                 ctx.signal_engine, "last_primary_decision", None
             ),
             "shadow_decision": getattr(ctx.signal_engine, "last_shadow_decision", None),
-            "shadow": getattr(ctx.signal_engine, "last_shadow_report", {}),
+            "shadow_decisions": shadow_decisions_payload,
+            "shadow": shadow_report,
         }
         self._record_runtime_event("signal_decision", payload)
+        if self.research_paper is not None:
+            try:
+                shadow_decisions = payload.get("shadow_decisions")
+                if isinstance(shadow_decisions, dict):
+                    # SignalEngine keeps a component-keyed map for dashboard
+                    # readability; the broker consumes the complete decision
+                    # sequence so every sleeve gets its own lifecycle.
+                    shadow_decisions = list(shadow_decisions.values())
+                if str(getattr(self.config,"ml_shadow_strategy","")) == "three_reference_shadow":
+                    from .reference_batch import ReferenceBatchBuffer
+                    if not hasattr(self,"_reference_batch_buffer"):
+                        self._reference_batch_buffer=ReferenceBatchBuffer(self.research_paper)
+                    paper_events=self._reference_batch_buffer.push(
+                        symbol=ctx.symbol,candle_time=analyzed_candle_time,analysis_df=analysis_df,
+                        shadow_decision=shadow_decisions or payload.get("shadow_decision"))
+                else:
+                    paper_events = self.research_paper.process(
+                        ctx.symbol,
+                        analyzed_candle_time,
+                        analysis_df,
+                        shadow_decisions
+                        or payload.get("shadow_decision"),
+                    )
+                for event in paper_events:
+                    event_type = str(event.pop("event_type", "runtime_event"))
+                    self._record_runtime_event(event_type, event)
+                    self._notify_research_paper_event(event_type, event)
+            except Exception as e:
+                # The paper boundary is observation-only, but its state,
+                # freeze manifest and audit ledger are still safety-critical.
+                # Continuing the loop after a broker exception would make the
+                # worker appear healthy while lifecycle/parity data is
+                # incomplete.  Persist a reconciliation marker and stop the
+                # worker; systemd can restart it after the cause is repaired.
+                self._paused = True
+                self.running = False
+                self.circuit_breaker.record_error(f"research_paper_error:{e}")
+                try:
+                    self.research_paper.state["recovery_status"] = "RUNTIME_ERROR"
+                    self.research_paper.state["reconciliation_status"] = "RECONCILIATION_REQUIRED"
+                    self.research_paper._save()
+                except Exception as state_error:
+                    logger.critical("RESEARCH PAPER STATE SAVE FAILED DURING HALT: %s", state_error)
+                try:
+                    self._record_runtime_event(
+                        "research_paper_safety_halt",
+                        {"symbol": ctx.symbol, "message": str(e), "status": "RECONCILIATION_REQUIRED"},
+                    )
+                except Exception as audit_error:
+                    logger.critical("RESEARCH PAPER SAFETY-HALT AUDIT FAILED: %s", audit_error)
+                return
 
     def _write_replay_snapshot(
         self, symbol: str, candle_time, analysis_df
@@ -982,39 +1711,117 @@ class LiveTradingBot:
             snapshot_dir.mkdir(parents=True, exist_ok=True)
             ts = pd.Timestamp(candle_time).strftime("%Y%m%dT%H%M%SZ")
             safe_symbol = normalize_binance_symbol(symbol)
-            path = snapshot_dir / f"{safe_symbol}_{ts}.json"
-            cols = [
-                c
-                for c in ["open", "high", "low", "close", "volume", "taker_buy_volume"]
-                if c in analysis_df.columns
-            ]
+            cols = [str(c) for c in analysis_df.columns]
             df_tail = analysis_df[cols].tail(220).copy()
+            def _json_value(value):
+                if pd.isna(value):
+                    return None
+                if isinstance(value, (bool, int, float, str)):
+                    return value
+                if hasattr(value, "item"):
+                    try:
+                        return value.item()
+                    except Exception:
+                        pass
+                return str(value)
             payload = {
                 "symbol": symbol,
                 "candle_time": pd.Timestamp(candle_time).isoformat(),
                 "columns": cols,
+                "input_hash": self._analysis_input_hash(df_tail),
                 "rows": [
                     {
                         "timestamp": pd.Timestamp(idx).isoformat(),
-                        **{
-                            col: (None if pd.isna(row[col]) else float(row[col]))
-                            for col in cols
-                        },
+                        **{col: _json_value(row[col]) for col in cols},
                     }
                     for idx, row in df_tail.iterrows()
                 ],
             }
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(payload, f, ensure_ascii=False)
+            # Context such as OI/flow can finalize after the candle close.  A
+            # restart may therefore legitimately observe a second immutable
+            # input version for the same symbol+candle.  Version both the
+            # artifact and SQLite identity by the input hash; lifecycle/event
+            # idempotency remains candle-scoped elsewhere.
+            input_version = payload["input_hash"][:16]
+            path = snapshot_dir / f"{safe_symbol}_{ts}_{input_version}.json"
+            atomic_json_write(path, payload, backup=False)
+            # The JSON replay snapshot is the durable full input.  SQLite is
+            # the indexed runtime ledger, not a second copy of 220 rows of
+            # feature data per candle; duplicating it made a long-lived 5M
+            # worker grow into the gigabytes while adding no recovery value.
+            snapshot_ref = path.relative_to(self.runtime_dir).as_posix()
+            self.decision_ledger.store.add_candle_input_snapshot(
+                snapshot_id=(
+                    f"{self.runtime_dir.name}:{safe_symbol}:{ts}:"
+                    f"{payload['input_hash']}"
+                ),
+                symbol=str(symbol),
+                candle_time=payload["candle_time"],
+                input_hash=payload["input_hash"],
+                payload={
+                    "snapshot_path": snapshot_ref,
+                    "symbol": str(symbol),
+                    "candle_time": payload["candle_time"],
+                    "columns": cols,
+                    "row_count": len(payload["rows"]),
+                    "input_hash": payload["input_hash"],
+                },
+            )
+            limit = max(100, int(getattr(self.config, "research_replay_snapshot_limit", 1000)))
+            snapshots = sorted(snapshot_dir.glob("*.json"), key=lambda item: item.stat().st_mtime_ns)
+            for stale in snapshots[:-limit]:
+                try:
+                    archive_dir = snapshot_dir / "archive"
+                    archive_dir.mkdir(exist_ok=True)
+                    stale.replace(archive_dir / stale.name)
+                except OSError:
+                    logger.warning("Replay snapshot retention could not archive %s", stale)
+            # SQLite input snapshots are the canonical replay evidence.  Keep
+            # a bounded compatibility archive so a long-lived 5M worker cannot
+            # exhaust the server disk even when it runs for months.
+            archive_limit = max(limit, 1000)
+            archive_dir = snapshot_dir / "archive"
+            if archive_dir.exists():
+                archived = sorted(
+                    archive_dir.glob("*.json"),
+                    key=lambda item: item.stat().st_mtime_ns,
+                )
+                for stale in archived[:-archive_limit]:
+                    try:
+                        stale.unlink()
+                    except OSError:
+                        logger.warning("Replay snapshot archive cleanup failed for %s", stale)
             return str(path.relative_to(self.runtime_dir).as_posix())
         except Exception as e:
             logger.debug(f"Replay snapshot write failed: {e}")
+            if bool(getattr(self.config, "research_paper_enabled", False)):
+                raise RuntimeError("INPUT_SNAPSHOT_COMMIT_FAILED") from e
             return None
+
+    @staticmethod
+    def _analysis_input_hash(analysis_df) -> str | None:
+        """Return a compact fingerprint without persisting the full frame."""
+
+        if analysis_df is None or len(analysis_df) == 0:
+            return None
+        frame = analysis_df.tail(220)
+        return __import__("hashlib").sha256(
+            frame.to_json(date_format="iso", orient="split").encode("utf-8")
+        ).hexdigest()
 
     async def _refresh_symbol_data(self, ctx: SymbolContext):
         """Refresh candles for a specific symbol (WS-first + REST fallback)."""
         if ctx.data_fetcher is None:
             return
+
+        # OI is a required input for the frozen 5M/1H research bundles.  It
+        # has its own cadence and tail store, so it must refresh even while
+        # websocket candles make a REST candle refresh unnecessary.
+        if (
+            bool(getattr(self.config, "research_paper_enabled", False))
+            and str(self.config.timeframe).lower() in {"5m", "1h"}
+        ):
+            await ctx.data_fetcher.refresh_open_interest()
 
         now = datetime.now(timezone.utc)
         ws_recent = ctx.data_fetcher.has_recent_ws_data(
@@ -1099,20 +1906,14 @@ class LiveTradingBot:
             except Exception:
                 pass
 
-            self.exchange = ccxt.binance(
-                {
-                    "apiKey": self.api_key,
-                    "secret": self.api_secret,
-                    "enableRateLimit": True,
-                    "options": {
-                        "defaultType": "future",
-                        "adjustForTimeDifference": True,
-                        "recvWindow": 60000,
-                        "fetchCurrencies": False,
-                    },
-                }
-            )
+            self.exchange = self._create_exchange()
             await self.exchange.load_markets()
+            if not self.config.dry_run:
+                await self._configure_account_mode()
+                leverage_map = getattr(self.config, "research_symbol_leverage", None) or {}
+                for sym in self.contexts:
+                    leverage = int(leverage_map.get(normalize_binance_symbol(sym), self.config.leverage))
+                    await self.exchange.set_leverage(leverage, normalize_binance_symbol(sym))
 
             # Update all components with new exchange
             if self.data_fetcher:
@@ -1146,6 +1947,91 @@ class LiveTradingBot:
 
     # =========================================================================
     # NOTIFICATIONS & STOP
+    # =========================================================================
+    def _notify_research_paper_event(self, event_type: str, event: dict) -> None:
+        """Notify meaningful shadow lifecycle transitions.
+
+        Signal decisions and paper lifecycle events are deliberately separate
+        from live order notifications.  Previously they were written only to
+        the runtime ledger, which made a healthy shadow run look silent.  Do
+        not emit one Telegram message for every neutral/ignored candle; emit
+        actionable signal, fill, exit and safety transitions with explicit
+        paper/no-live labels.
+        """
+
+        if not self.telegram or not bool(getattr(self.config, "research_paper_enabled", False)):
+            return
+        event_type = str(event_type or "")
+        symbol = str(event.get("symbol") or "?")
+        component = str(event.get("component") or event.get("candidate_id") or "?")
+        side = str(event.get("side") or "?").upper()
+
+        if event_type == "research_paper_signal_queued":
+            self._notify(
+                "<b>SHADOW SIGNAL</b> (PAPER / NO LIVE ORDER)\n"
+                f"{symbol} {side}\n"
+                f"Sleeve: {component}\n"
+                f"Signal: {event.get('signal_time') or '?'}\n"
+                f"Horizon: {event.get('exit_bars') or '?'} bars | Exit: {event.get('exit_model') or 'fixed'}"
+            )
+            return
+
+        if event_type == "research_paper_entry":
+            stop = event.get("stop_price")
+            target = event.get("target_price")
+            stop_text = f"{float(stop):.6g}" if isinstance(stop, (int, float)) else "none"
+            target_text = f"{float(target):.6g}" if isinstance(target, (int, float)) else "none"
+            self._notify(
+                "<b>SHADOW PAPER ENTRY</b>\n"
+                f"{symbol} {side} @ {float(event.get('entry_price', 0.0)):.6g}\n"
+                f"Sleeve: {component}\n"
+                f"Leverage: {float(event.get('effective_leverage', 1.0)):.2f}x | Notional: {float(event.get('notional_multiple', 1.0)):.3f}x\n"
+                f"SL: {stop_text} | TP: {target_text}\n"
+                f"Entry: {event.get('entry_time') or '?'}"
+            )
+            return
+
+        if event_type == "research_paper_exit":
+            pnl_pct = float(event.get("pnl_pct", 0.0) or 0.0)
+            pnl_usdt = float(event.get("pnl_usdt", 0.0) or 0.0)
+            net_bps = float(event.get("net_return_bps", 0.0) or 0.0)
+            gross_bps = float(event.get("gross_return_bps", 0.0) or 0.0)
+            self._notify(
+                "<b>SHADOW PAPER EXIT</b>\n"
+                f"{symbol} {side} | {event.get('exit_reason') or '?'}\n"
+                f"Net wallet PnL: {pnl_pct:+.3f}% ({pnl_usdt:+.4f} USDT)\n"
+                f"Return: {net_bps:+.1f} bps net / {gross_bps:+.1f} bps gross\n"
+                f"Bars: {event.get('bars_held', '?')} | Duration: {event.get('duration_minutes', '?')} min\n"
+                f"MFE: {float(event.get('mfe_pct', 0.0) or 0.0):+.3f}% | MAE: {float(event.get('mae_pct', 0.0) or 0.0):+.3f}%\n"
+                f"Costs: fee {float(event.get('fee_bps_round_trip', 0.0) or 0.0):.1f} bps + slip {float(event.get('slippage_bps_round_trip', 0.0) or 0.0):.1f} bps + stress {float(event.get('execution_stress_bps', 0.0) or 0.0):.1f} bps"
+            )
+            return
+
+        if event_type in {"research_paper_safety_halt", "research_paper_recovery_error"}:
+            self._notify(
+                "<b>SHADOW SAFETY HALT</b>\n"
+                f"{symbol} | {event.get('message') or event.get('reason') or event_type}\n"
+                "New paper signals are blocked until reconciliation.",
+                critical=True,
+            )
+            return
+
+        if event_type == "research_paper_signal_ignored" and str(event.get("reason")) in {
+            "context_not_ready",
+            "incomplete_recovery",
+            "reconciliation_required",
+            "invalid_shadow_registry",
+            "invalid_shadow_bundle",
+            "pipeline_frozen",
+            "shadow_bundle_not_running",
+        }:
+            self._notify(
+                "<b>SHADOW SIGNAL BLOCKED</b>\n"
+                f"{symbol} | {event.get('reason')}\n"
+                "No paper entry was created.",
+                critical=True,
+            )
+
     # =========================================================================
     def _notify(self, msg: str, critical: bool = False):
         """Send notification via Telegram and log."""
@@ -1181,8 +2067,16 @@ class LiveTradingBot:
     def _position_from_state(payload: dict) -> Position:
         data = dict(payload)
         data["entry_time"] = datetime.fromisoformat(data["entry_time"])
+        if data["entry_time"].tzinfo is None:
+            data["entry_time"] = data["entry_time"].replace(tzinfo=timezone.utc)
+        else:
+            data["entry_time"] = data["entry_time"].astimezone(timezone.utc)
         if data.get("last_bar_time"):
             data["last_bar_time"] = datetime.fromisoformat(data["last_bar_time"])
+            if data["last_bar_time"].tzinfo is None:
+                data["last_bar_time"] = data["last_bar_time"].replace(tzinfo=timezone.utc)
+            else:
+                data["last_bar_time"] = data["last_bar_time"].astimezone(timezone.utc)
         return Position(**data)
 
     @staticmethod
@@ -1200,6 +2094,10 @@ class LiveTradingBot:
         updates["entry_time"] = pos.entry_time
         if updates.get("last_bar_time"):
             updates["last_bar_time"] = datetime.fromisoformat(updates["last_bar_time"])
+            if updates["last_bar_time"].tzinfo is None:
+                updates["last_bar_time"] = updates["last_bar_time"].replace(tzinfo=timezone.utc)
+            else:
+                updates["last_bar_time"] = updates["last_bar_time"].astimezone(timezone.utc)
         return _dc_replace(pos, **updates)
 
     def _save_position_state(self):
@@ -1226,9 +2124,15 @@ class LiveTradingBot:
             state["has_position"] = bool(state["positions"])
             if self.config.symbol in state["positions"]:
                 state["position"] = state["positions"][self.config.symbol]
-            self._POSITION_STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
-            with open(self._POSITION_STATE_FILE, "w") as f:
+            path = self.position_state_file
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(path.suffix + ".tmp")
+            with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(state, f, indent=2, default=str)
+                f.flush()
+                import os
+                os.fsync(f.fileno())
+            tmp.replace(path)
             logger.info("Position state saved to disk")
         except Exception as e:
             logger.error(f"Failed to save position state: {e}")
@@ -1244,10 +2148,11 @@ class LiveTradingBot:
         """
         import json
 
-        if not self._POSITION_STATE_FILE.exists():
+        path = self.position_state_file
+        if not path.exists():
             return
         try:
-            with open(self._POSITION_STATE_FILE, "r") as f:
+            with open(path, "r", encoding="utf-8") as f:
                 state = json.load(f)
 
             payloads = state.get("positions") or {}
@@ -1255,7 +2160,7 @@ class LiveTradingBot:
                 payloads = {self.config.symbol: state["position"]}
 
             if not payloads:
-                self._POSITION_STATE_FILE.unlink(missing_ok=True)
+                path.unlink(missing_ok=True)
                 return
             for sym, payload in payloads.items():
                 ctx = self.contexts.get(sym)
@@ -1272,6 +2177,14 @@ class LiveTradingBot:
                         f"entry_atr={enriched.entry_atr:.4f}, bars={enriched.bars_in_trade}"
                     )
                 else:
+                    if not self.config.dry_run:
+                        # In live mode the exchange snapshot is authoritative.
+                        # Never resurrect a position that Binance reports as flat.
+                        logger.warning(
+                            "[%s] Ignoring stale local position state; exchange is flat",
+                            sym,
+                        )
+                        continue
                     pos = self._position_from_state(payload)
                     ctx.position_manager.position = pos
                     logger.info(
@@ -1304,25 +2217,134 @@ class LiveTradingBot:
 
     async def stop(self):
         """Stop the bot gracefully — save all state."""
+        was_running = self.running
         self.running = False
-        self._save_position_state()
-        if self.risk_engine:
-            self.risk_engine._save_state()
-        for ctx in self.contexts.values():
-            await ctx.data_fetcher.stop_websocket()
-        if self.telegram:
-            await self.telegram.stop_polling()
-        if hasattr(self, "_metrics_server"):
-            await self._metrics_server.stop()
-        self._notify("<b>BOT STOPPED</b>", critical=True)
+        shutdown_timeout = float(
+            getattr(self.config, "shutdown_step_timeout_seconds", 10.0) or 10.0
+        )
+
+        async def bounded(awaitable, label: str) -> None:
+            """Keep one stuck transport from preventing safety cleanup."""
+
+            try:
+                await asyncio.wait_for(awaitable, timeout=shutdown_timeout)
+            except asyncio.TimeoutError:
+                logger.error(
+                    "%s shutdown timed out after %.1fs; continuing cleanup",
+                    label,
+                    shutdown_timeout,
+                )
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                logger.warning("%s shutdown failed: %s", label, exc)
+
+        try:
+            try:
+                self._save_position_state()
+            except Exception as exc:
+                logger.warning("Position state save failed during shutdown: %s", exc)
+            if self.risk_engine:
+                try:
+                    self.risk_engine._save_state()
+                except Exception as exc:
+                    logger.warning("Risk state save failed during shutdown: %s", exc)
+
+            for ctx in self.contexts.values():
+                if ctx.data_fetcher is not None:
+                    await bounded(
+                        ctx.data_fetcher.stop_websocket(),
+                        f"websocket[{ctx.symbol}]",
+                    )
+            if self.telegram:
+                await bounded(self.telegram.stop_polling(), "Telegram polling")
+            if hasattr(self, "_metrics_server"):
+                await bounded(self._metrics_server.stop(), "metrics server")
+            if self.exchange is not None:
+                await bounded(self.exchange.close(), "exchange")
+        finally:
+            # Lock/lease release and truthful health state must run even when a
+            # transport refuses to close cleanly.
+            self.exchange = None
+            if self._owns_process_lock:
+                try:
+                    self.process_lock.release()
+                except Exception as exc:
+                    logger.warning("process lock release failed: %s", exc)
+                finally:
+                    self._owns_process_lock = False
+            if self._owns_runtime_store and self.research_paper is not None:
+                try:
+                    self.research_paper.runtime_store.release_owner()
+                except Exception as exc:
+                    logger.warning("runtime store owner release failed: %s", exc)
+                finally:
+                    self._owns_runtime_store = False
+        try:
+            self.decision_ledger.store.set_health("STOPPED", payload={"was_running": was_running})
+        except Exception:
+            pass
+        try:
+            # A failed/cleanly stopped worker must not leave an old
+            # ``status=running`` heartbeat for the dashboard and watchdog.
+            import os
+
+            heartbeat = load_json_recover(self.heartbeat_file, {}) or {}
+            heartbeat.update(
+                {
+                    "status": "stopped",
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                    "pid": os.getpid(),
+                    "stop_reason": "graceful_stop",
+                }
+            )
+            atomic_json_write(self.heartbeat_file, heartbeat)
+        except Exception as exc:
+            logger.warning("Could not persist stopped heartbeat: %s", exc)
+        if was_running:
+            self._notify("<b>BOT STOPPED</b>", critical=True)
         logger.info("Bot stopped (state saved)")
 
     # =========================================================================
     # TELEGRAM COMMANDS
     # =========================================================================
+    def _sync_shared_shadow_pause(self) -> None:
+        """Apply the durable Telegram pause written by the polling owner."""
+
+        if self.shadow_control_file is None:
+            return
+        state = load_json_recover(self.shadow_control_file, default={})
+        if not isinstance(state, dict):
+            logger.warning("Ignoring malformed shared shadow control state")
+            return
+        paused = bool(state.get("paused", False))
+        if paused != self._shared_shadow_paused:
+            self._shared_shadow_paused = paused
+            logger.warning(
+                "Shared shadow control changed | paused=%s source=%s",
+                paused,
+                state.get("source", "unknown"),
+            )
+
+    def _write_shared_shadow_pause(self, paused: bool, source: str) -> None:
+        if self.shadow_control_file is None:
+            return
+        atomic_json_write(
+            self.shadow_control_file,
+            {
+                "paused": bool(paused),
+                "source": source,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            },
+        )
+        self._shared_shadow_paused = bool(paused)
+
     def _cmd_stop(self):
         """Handle /stop command from Telegram."""
-        self._paused = True
+        if self.shadow_control_file is not None:
+            self._write_shared_shadow_pause(True, "telegram:/stop")
+        else:
+            self._paused = True
         logger.info("Bot PAUSED via Telegram /stop command")
         self._notify(
             "⏸️ <b>BOT PAUSED</b>\n"
@@ -1333,6 +2355,18 @@ class LiveTradingBot:
 
     def _cmd_start(self):
         """Handle /start command from Telegram."""
+        if not self.config.dry_run and (
+            kill_switch_active(getattr(self.config, "live_kill_switch_path", "config/live_kill_switch"))
+            or self.circuit_breaker.tripped
+        ):
+            self._notify(
+                "🚫 <b>LIVE RESUME BLOCKED</b>\n"
+                "Kill switch veya circuit breaker aktif; manuel inceleme gerekiyor.",
+                critical=True,
+            )
+            return
+        if self.shadow_control_file is not None:
+            self._write_shared_shadow_pause(False, "telegram:/start")
         self._paused = False
         logger.info("Bot RESUMED via Telegram /start command")
         self._notify(
@@ -1344,6 +2378,7 @@ class LiveTradingBot:
 
     def _cmd_status(self) -> str:
         """Handle /status command from Telegram. Returns status string."""
+        self._sync_shared_shadow_pause()
         open_positions = []
         for sym, ctx in self.contexts.items():
             pos = ctx.position_manager.position
@@ -1362,10 +2397,22 @@ class LiveTradingBot:
             )
         pos_text = "\n".join(open_positions) if open_positions else "Yok"
 
-        paused = "⏸️ PAUSED" if self._paused else "▶️ ACTIVE"
+        paused = "⏸️ PAUSED" if (self._paused or self._shared_shadow_paused) else "▶️ ACTIVE"
         trades = self.stats.get("trades", 0)
         wins = self.stats.get("wins", 0)
         losses = self.stats.get("losses", 0)
+
+        paper_text = ""
+        if self.research_paper is not None:
+            paper = self.research_paper.dashboard_summary()
+            portfolio = paper.get("portfolio") or {}
+            paper_text = (
+                f"\n<b>SHADOW PAPER</b>\n"
+                f"Closed: {portfolio.get('closed_trades', 0)} ({portfolio.get('wins', 0)}W/{portfolio.get('losses', 0)}L)\n"
+                f"Realized: {float(portfolio.get('realized_pnl_pct', 0.0) or 0.0):+.3f}% / ${float(portfolio.get('realized_pnl_usdt', 0.0) or 0.0):+.4f}\n"
+                f"Unrealized: {portfolio.get('unrealized_pnl_pct') if portfolio.get('unrealized_pnl_pct') is not None else 'n/a'}\n"
+                f"State: {paper.get('reconciliation_status') or paper.get('open_status') or portfolio.get('mark_status', 'FLAT')}"
+            )
 
         return (
             f"📊 <b>BOT STATUS</b>\n"
@@ -1378,4 +2425,5 @@ class LiveTradingBot:
             f"{'─' * 24}\n"
             f"Trades: {trades} ({wins}W/{losses}L)\n"
             f"Strategy: {self.config.strategy_mode}"
+            f"{paper_text}"
         )

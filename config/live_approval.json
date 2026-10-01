@@ -1,0 +1,5 @@
+{
+  "status": "DISABLED",
+  "approved_strategies": [],
+  "notes": "Set to APPROVED_FOR_LIVE only after the candidate-specific 180d/holdout, testnet soak, and operator review gates pass."
+}

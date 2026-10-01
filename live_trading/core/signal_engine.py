@@ -67,6 +67,10 @@ class SignalEngine:
         }
         self.last_primary_decision: Optional[dict] = None
         self.last_shadow_decision: Optional[dict] = None
+        # Registry-backed shadow workers can evaluate several sleeves on one
+        # closed candle.  Keep the legacy singular field for compatibility,
+        # but persist the complete component map for the paper broker.
+        self.last_shadow_decisions: dict[str, dict] = {}
         self.last_shadow_report: dict = {}
 
         logger.info(
@@ -82,10 +86,12 @@ class SignalEngine:
             "shadow": self.shadow_strategy.name if self.shadow_strategy else None,
             "shadow_stats": dict(self.shadow_stats),
             "last_shadow_report": dict(self.last_shadow_report),
+            "last_shadow_decisions": deepcopy(self.last_shadow_decisions),
         }
 
+    @staticmethod
     def _serialize_decision(
-        self, decision: Optional[StrategyDecision]
+        decision: Optional[StrategyDecision]
     ) -> Optional[dict]:
         if decision is None:
             return None
@@ -167,15 +173,47 @@ class SignalEngine:
 
         primary_decision = self.primary_strategy.analyze(df)
         shadow_decision = None
+        shadow_decisions: dict[str, dict] = {}
         if self.shadow_strategy is not None:
             try:
-                shadow_decision = self.shadow_strategy.analyze(df)
+                analyze_candidates = getattr(self.shadow_strategy, "analyze_candidates", None)
+                if callable(analyze_candidates):
+                    candidate_map = analyze_candidates(df) or {}
+                    shadow_decisions = {}
+                    serialized_candidates: list[tuple[StrategyDecision, dict]] = []
+                    for component, decision in candidate_map.items():
+                        serialized = self._serialize_decision(decision)
+                        if serialized is not None:
+                            shadow_decisions[str(component)] = serialized
+                            serialized_candidates.append((decision, serialized))
+                    # The singular compatibility view is the first valid
+                    # signal, or the final deterministic block when all
+                    # sleeves are neutral.
+                    shadow_decision = next(
+                        (decision for decision, _serialized in serialized_candidates if decision.signal in {"LONG", "SHORT"}),
+                        serialized_candidates[-1][0] if serialized_candidates else None,
+                    )
+                else:
+                    shadow_decision = self.shadow_strategy.analyze(df)
             except Exception as e:
+                if getattr(self.shadow_strategy, "fail_closed_on_error", False):
+                    self.last_shadow_decision = None
+                    self.last_shadow_decisions = {}
+                    self.last_shadow_report = {"status": "BLOCKED", "reason": str(e)}
+                    raise RuntimeError("reference inference failed closed") from e
                 logger.debug(f"Shadow strategy failed: {e}")
 
         self.last_primary_decision = self._serialize_decision(primary_decision)
         self.last_shadow_decision = self._serialize_decision(shadow_decision)
+        self.last_shadow_decisions = shadow_decisions or (
+            {str((shadow_decision.metadata or {}).get("component")): self.last_shadow_decision}
+            if self.last_shadow_decision is not None
+            and (shadow_decision.metadata or {}).get("component")
+            else {}
+        )
         self._record_shadow(primary_decision, shadow_decision)
+        if self.last_shadow_decisions:
+            self.last_shadow_report["candidates"] = deepcopy(self.last_shadow_decisions)
 
         if shadow_decision is not None:
             shadow_side = str(shadow_decision.signal).upper()
@@ -185,6 +223,19 @@ class SignalEngine:
             )
 
         if primary_decision is None:
+            return None
+
+        # Shadow adapters may emit a valid research signal, but they must never
+        # cross the primary execution boundary.  Keep this check here as a
+        # defense-in-depth guard even though the strategy factory also blocks
+        # shadow adapters as primary strategies.
+        if not bool(getattr(self.config, "dry_run", True)) and not bool(
+            (primary_decision.metadata or {}).get("execution_allowed", False)
+        ):
+            logger.warning(
+                "Primary signal blocked: execution_allowed is not true | strategy=%s",
+                self.primary_strategy.name,
+            )
             return None
 
         live_price = float(df["close"].iloc[-1])
@@ -206,19 +257,50 @@ class SignalEngine:
             logger.debug(f"Invalid strategy signal skipped: {primary_decision.signal}")
             return None
 
-        # Use combo-specific SL/TP if available, else fall back to config
+        # A frozen candidate carries an execution contract rather than ATR-derived
+        # proxy exits. This branch is unreachable while the primary remains
+        # no_trade, but keeps a future explicitly-enabled live adapter causal.
         meta = primary_decision.metadata or {}
-        sl_mult = float(meta.get("combo_sl_atr", self.config.sl_atr_mult))
-        tp_mult = float(meta.get("combo_tp_atr", self.config.tp_atr_mult))
-
-        if signal == Signal.LONG:
-            sl = live_price - (atr * sl_mult)
-            tp = live_price + (atr * tp_mult)
-            side_text = "LONG"
+        frozen_contract = bool(meta.get("frozen_execution_contract"))
+        if frozen_contract:
+            static_stop = meta.get("stop_price")
+            catastrophic_stop_pct = meta.get("catastrophic_stop_pct")
+            stop_atr_mult = meta.get("stop_atr_mult")
+            if static_stop is not None:
+                sl = float(static_stop)
+            elif catastrophic_stop_pct is not None:
+                distance = float(catastrophic_stop_pct)
+                sl = live_price * (1.0 - distance if signal == Signal.LONG else 1.0 + distance)
+            elif stop_atr_mult is not None:
+                distance = float(stop_atr_mult) * atr
+                sl = live_price - distance if signal == Signal.LONG else live_price + distance
+            else:
+                logger.warning("Frozen candidate has no valid stop; setup blocked")
+                return None
+            static_target = meta.get("target_price")
+            has_target = static_target is not None and (
+                (signal == Signal.LONG and float(static_target) > live_price)
+                or (signal == Signal.SHORT and float(static_target) < live_price)
+            )
+            # Position requires a numeric TP even for fixed-time-only ETH. EntryEngine
+            # uses frozen_has_take_profit to avoid placing this sentinel on exchange.
+            tp = float(static_target) if has_target else live_price * (10.0 if signal == Signal.LONG else 0.1)
+            meta = dict(meta)
+            meta["combo_max_bars"] = int(meta.get("exit_bars", 1))
+            meta["frozen_has_take_profit"] = bool(has_target)
+            side_text = signal.value.upper()
+            sl_mult = tp_mult = 0.0
         else:
-            sl = live_price + (atr * sl_mult)
-            tp = live_price - (atr * tp_mult)
-            side_text = "SHORT"
+            sl_mult = float(meta.get("combo_sl_atr", self.config.sl_atr_mult))
+            tp_mult = float(meta.get("combo_tp_atr", self.config.tp_atr_mult))
+            if signal == Signal.LONG:
+                sl = live_price - (atr * sl_mult)
+                tp = live_price + (atr * tp_mult)
+                side_text = "LONG"
+            else:
+                sl = live_price + (atr * sl_mult)
+                tp = live_price - (atr * tp_mult)
+                side_text = "SHORT"
 
         logger.info(
             f"SIGNAL | {side_text} | price={live_price:.2f} | conf={primary_decision.confidence:.2f} "
@@ -233,5 +315,5 @@ class SignalEngine:
             atr=atr,
             reason=primary_decision.reason or self.primary_strategy.name,
             confidence=primary_decision.confidence,
-            metadata=primary_decision.metadata,
+            metadata=meta,
         )

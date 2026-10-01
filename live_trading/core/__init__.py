@@ -3,18 +3,25 @@
 
 from __future__ import annotations
 
-from .config import BotConfig
-from .models import Signal, TradeSetup, Position
-from .signal_engine import SignalEngine
-from .risk_engine import RiskEngine
-from .order_executor import OrderExecutor
-from .position import PositionManager, TradeResult, TradeHistoryManager
-from .data_fetcher import DataFetcher
-from .telegram import TelegramNotifier
-from .metrics import MetricsExporter
-from .entry_engine import EntryEngine
-from .exit_engine import ExitEngine
-from .bot import LiveTradingBot
+from importlib import import_module
+
+# Research contract/bundle imports must not import exchange clients, metrics
+# servers or Telegram. Runtime components are resolved only when requested.
+_MODULES = {
+    "BotConfig": "config", "Signal": "models", "TradeSetup": "models", "Position": "models",
+    "SignalEngine": "signal_engine", "RiskEngine": "risk_engine", "OrderExecutor": "order_executor",
+    "PositionManager": "position", "TradeResult": "position", "TradeHistoryManager": "position",
+    "DataFetcher": "data_fetcher", "TelegramNotifier": "telegram", "MetricsExporter": "metrics",
+    "EntryEngine": "entry_engine", "ExitEngine": "exit_engine", "LiveTradingBot": "bot",
+}
+
+
+def __getattr__(name):
+    if name not in _MODULES:
+        raise AttributeError(name)
+    value = getattr(import_module(f".{_MODULES[name]}", __name__), name)
+    globals()[name] = value
+    return value
 
 __all__ = [
     "LiveTradingBot",

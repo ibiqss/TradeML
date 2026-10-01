@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TradeBOTU — Dashboard</title>
+    <title>TradeBOTU — Shadow Control Room</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/style.css">
     <!-- Phosphor Icons -->
@@ -17,19 +17,22 @@
         </div>
         
         <div class="nav-links">
-            <a href="/backtest" class="{% if active == 'backtest' %}active{% endif %}">
-                <i class="ph ph-chart-line-up" style="font-size: 1.2rem;"></i> Backtest
+            <a href="/research" class="{% if active == 'research' %}active{% endif %}">
+                <i class="ph ph-chart-line-up" style="font-size: 1.2rem;"></i> Research
             </a>
             <a href="/" class="{% if active == 'live' %}active{% endif %}">
-                <i class="ph ph-broadcast" style="font-size: 1.2rem;"></i> Live Trading
+                <i class="ph ph-broadcast" style="font-size: 1.2rem;"></i> Shadow Room
             </a>
-            <a href="/analysis" class="{% if active == 'analysis' %}active{% endif %}">
-                <i class="ph ph-microscope" style="font-size: 1.2rem;"></i> Analysis
+            <a href="/live" class="{% if active == 'live_runtime' %}active{% endif %}">
+                <i class="ph ph-shield-check" style="font-size: 1.2rem;"></i> Live Runtime
+            </a>
+            <a href="/audit" class="{% if active == 'audit' %}active{% endif %}">
+                <i class="ph ph-microscope" style="font-size: 1.2rem;"></i> Audit &amp; Data
             </a>
         </div>
 
         <div class="sidebar-footer">
-            v6.0-web · Live Connection
+            v6.0-web · Shadow Observability
         </div>
     </nav>
 

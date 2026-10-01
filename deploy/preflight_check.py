@@ -18,7 +18,6 @@ if sys.platform == "win32":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 import py_compile
-import json
 import re
 from pathlib import Path
 from typing import List, Tuple
@@ -28,16 +27,15 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from strategy.active_strategy import active_pointer_path, load_strategy_payload
+from live_trading.core.config import BotConfig
 
 LIVE_DIR = ROOT / "live_trading"
 CORE_DIR = LIVE_DIR / "core"
 STRATEGY_DIR = LIVE_DIR / "strategies"
-STRATEGY_ACTIVE = active_pointer_path(ROOT)
-
-# SSH config for Oracle
-SSH_KEY = r"C:\Users\ibiş\Desktop\ssh\ssh-key-2026-02-01.key"
-ORACLE_HOST = "opc@193.122.51.92"
+LIVE_READINESS_REPORT = ROOT / "analysis" / "reports" / "high_return_live_readiness_2026_report.json"
+LIVE_CONTEXT_REPORT = ROOT / "analysis" / "reports" / "live_research_context_audit_2026_report.json"
+LIFECYCLE_REPLAY_REPORT = ROOT / "analysis" / "reports" / "shadow_paper_lifecycle_replay_2026_report.json"
+LIVE_RISK_REPORT = ROOT / "analysis" / "reports" / "live_risk_candidate_2026_report.json"
 
 # Results tracking
 _passed: List[str] = []
@@ -266,41 +264,72 @@ def check_config_parity() -> None:
 
 
 # =========================================================================
-# CHECK 6: Strategy active file validation
+# CHECK 6: Frozen research-paper candidate validation
 # =========================================================================
 def check_strategy_active() -> None:
-    print("\n🔍 [6/8] Strategy Active JSON")
+    print("\n🔍 [6/8] Four-Sleeve Shadow Contract")
 
-    if not STRATEGY_ACTIVE.exists():
-        _fail("strategy_active.json not found!", str(STRATEGY_ACTIVE))
-        return
+    import json
+
+    registry_path = ROOT / "analysis" / "reports" / "shadow_paper_candidate_registry.json"
+    audit_path = ROOT / "analysis" / "reports" / "shadow_paper_four_sleeve_readiness.json"
+    runtime_path = ROOT / "analysis" / "reports" / "shadow_paper_runtime_readiness.json"
+    freeze_path = ROOT / "config" / "pipeline_freeze.json"
 
     try:
-        data, resolved_strategy_path, _pointer_path = load_strategy_payload(
-            STRATEGY_ACTIVE, ROOT
-        )
-    except json.JSONDecodeError as e:
-        _fail("strategy_active.json is invalid JSON!", str(e))
-        return
-    except Exception as e:
-        _fail("strategy_active.json could not be resolved!", str(e))
-        return
+        from live_trading.core.shadow_bundle import load_shadow_bundle, validate_shadow_registry
 
-    combo = data.get("combo", {})
-    required_keys = ["hard_stop_loss_atr", "tp_atr_mult", "trailing_step_atr"]
+        entries = validate_shadow_registry(registry_path)
+        active = [
+            item for item in json.loads(registry_path.read_text(encoding="utf-8")).get("candidates", [])
+            if item.get("status") == "SHADOW_OBSERVATION_ALLOWED"
+        ]
+        if len(entries) == 4 and len(active) == 4 and len({item["registry"].get("sleeve") for item in entries}) == 4:
+            _ok("Dört aktif sleeve ve benzersiz registry lineage doğrulandı")
+        else:
+            _fail("Dört-sleeve registry sayısı/benzersizliği geçersiz")
+        for entry in entries:
+            candidate = entry["registry"]
+            bundle = load_shadow_bundle(entry["bundle_path"], require_unfrozen=False, verify_manifest=True)
+            profile = bundle.get("execution_profile") or {}
+            if bundle.get("live_execution_enabled") is False and profile.get("profile_id"):
+                _ok(f"Bundle contract PASS: {candidate.get('candidate_id')}")
+            else:
+                _fail(f"Bundle contract FAIL: {candidate.get('candidate_id')}")
+    except Exception as exc:
+        _fail("Four-sleeve registry/bundle contract okunamadı", str(exc))
 
-    missing_keys = [k for k in required_keys if k not in combo]
-    if missing_keys:
-        _fail(f"Missing combo keys: {missing_keys}")
-        return
+    for path, validator, label in (
+        (audit_path, lambda value: value.get("decision") == "SHADOW_READY_ALL_FOUR", "four-sleeve audit"),
+        (runtime_path, lambda value: value.get("primary_strategy") == "no_trade" and value.get("live_orders_enabled") is False, "runtime no-trade"),
+    ):
+        if not path.exists():
+            _fail(f"Required current report missing: {path.name}")
+            continue
+        try:
+            value = json.loads(path.read_text(encoding="utf-8"))
+            _ok(f"Current report PASS: {label}") if validator(value) else _fail(f"Current report FAIL: {label}")
+        except Exception as exc:
+            _fail(f"Current report unreadable: {path.name}", str(exc))
 
-    sl = combo.get("hard_stop_loss_atr")
-    tp = combo.get("tp_atr_mult")
-    trail = combo.get("trailing_step_atr")
-    _ok(
-        f"strategy_active.json OK -> {resolved_strategy_path.name} "
-        f"(SL={sl} ATR, TP={tp} ATR, Trail={trail} ATR)"
-    )
+    if not freeze_path.exists():
+        _fail("Safety freeze manifest missing", str(freeze_path))
+    else:
+        try:
+            freeze = json.loads(freeze_path.read_text(encoding="utf-8"))
+            if not isinstance(freeze, dict):
+                _fail("Safety freeze okunamadı", "manifest bir JSON object değil")
+            elif freeze.get("allow_live_orders") is not False:
+                # Shadow observation may be enabled, but real orders never are.
+                _fail("Safety freeze canlı emirleri kapatmıyor")
+            elif freeze.get("status") == "UNFROZEN_FOR_SHADOW_OBSERVATION" and freeze.get("allow_new_shadow_signals") is True:
+                _ok("Safety boundary: shadow gözlemi açık, gerçek emirler kapalı")
+            elif str(freeze.get("status", "")).startswith("FROZEN_") and freeze.get("allow_new_shadow_signals") is False:
+                _ok("Safety boundary: shadow ve gerçek emirler kapalı")
+            else:
+                _fail("Safety freeze durumu geçersiz", str(freeze.get("status")))
+        except Exception as exc:
+            _fail("Safety freeze okunamadı", str(exc))
 
 
 # =========================================================================
@@ -407,7 +436,7 @@ def check_traceback_logging() -> None:
 # =========================================================================
 def main() -> int:
     print("=" * 60)
-    print("  🚀 PREFLIGHT CHECK — Live Bot Deploy Validation")
+    print("  PREFLIGHT CHECK — Research-Paper Runtime Validation")
     print("=" * 60)
 
     check_syntax()
@@ -428,13 +457,13 @@ def main() -> int:
     print(f"  ❌ Failed: {len(_failed)}")
 
     if _failed:
-        print("\n  🔴 DEPLOY BLOCKED — fix the failures above!")
+        print("\n  RUNTIME BLOCKED — fix the failures above!")
         return 1
     elif _warned:
-        print("\n  🟡 DEPLOY OK with warnings — review above items")
+        print("\n  PAPER RUNTIME OK with warnings — review above items")
         return 0
     else:
-        print("\n  🟢 ALL CHECKS PASSED — safe to deploy!")
+        print("\n  ALL CHECKS PASSED — safe for dry-run paper incubation; live execution remains disabled.")
         return 0
 
 

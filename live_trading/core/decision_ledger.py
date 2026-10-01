@@ -4,9 +4,14 @@
 from __future__ import annotations
 
 import json
+import os
+import hashlib
+from collections import deque
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
+
+from .runtime_store import RuntimeStore
 
 
 def _sanitize(value: Any) -> Any:
@@ -33,27 +38,123 @@ def _sanitize(value: Any) -> Any:
 class DecisionLedger:
     """Append-only JSONL ledger of runtime decisions and outcomes."""
 
+    MAX_COMPAT_JSONL_BYTES = 50 * 1024 * 1024
+
     def __init__(self, runtime_dir: Path):
         self.runtime_dir = Path(runtime_dir)
         self.runtime_dir.mkdir(parents=True, exist_ok=True)
         self.path = self.runtime_dir / "decision_ledger.jsonl"
+        self.store = RuntimeStore(self.runtime_dir)
 
-    def append(self, event_type: str, payload: dict[str, Any]) -> None:
+    def append(self, event_type: str, payload: dict[str, Any]) -> str:
+        clean_payload = _sanitize(payload)
+        if not isinstance(clean_payload, dict):
+            clean_payload = {"payload": clean_payload}
         record = {
             "ts": datetime.now(timezone.utc).isoformat(),
             "event_type": event_type,
-            **_sanitize(payload),
+            "event_time": clean_payload.get("event_time") or clean_payload.get("candle_time") or clean_payload.get("signal_candle_time"),
+            **clean_payload,
         }
-        with open(self.path, "a", encoding="utf-8") as f:
-            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+        # A signal/lifecycle event must be idempotent across restart and
+        # JSONL export.  Callers can still provide an explicit event_id for
+        # unusual repeated observations (heartbeat, diagnostics, etc.).
+        deterministic_id = clean_payload.get("event_id")
+        if not deterministic_id:
+            identity = {
+                "runtime": self.runtime_dir.name,
+                "event_type": event_type,
+                "lifecycle_key": clean_payload.get("lifecycle_key"),
+                "symbol": clean_payload.get("symbol"),
+                "signal_candle_time": clean_payload.get("signal_candle_time") or clean_payload.get("candle_time"),
+                "event_time": record.get("event_time"),
+                "payload": clean_payload,
+            }
+            deterministic_id = hashlib.sha256(
+                json.dumps(identity, ensure_ascii=False, sort_keys=True, default=str, separators=(",", ":")).encode("utf-8")
+            ).hexdigest()
+        already_exported = False
+        if self.path.exists():
+            try:
+                with self.path.open("r", encoding="utf-8") as handle:
+                    for line in handle.readlines()[-2000:]:
+                        try:
+                            if json.loads(line).get("event_id") == deterministic_id:
+                                already_exported = True
+                                break
+                        except json.JSONDecodeError:
+                            continue
+            except OSError:
+                pass
+        event_id = self.store.append_event(
+            event_type,
+            record,
+            event_id=deterministic_id,
+            run_id=clean_payload.get("run_id"),
+            candidate_version=clean_payload.get("candidate_version"),
+            lifecycle_key=clean_payload.get("lifecycle_key"),
+            sleeve=clean_payload.get("sleeve"),
+            symbol=clean_payload.get("symbol"),
+            signal_candle_time=clean_payload.get("signal_candle_time") or clean_payload.get("candle_time"),
+            event_time=record.get("event_time"),
+        )
+        record["event_id"] = event_id
+        # Open per event so every decision is closed and flushed immediately;
+        # shadow runs must retain their audit trail through an abrupt machine
+        # shutdown, not only through the graceful bot.stop() path.
+        # Avoid appending a second JSONL row when SQLite already contains the
+        # same deterministic event.  The JSONL file remains a durable export,
+        # while SQLite is the idempotent source of truth.
+        if not already_exported:
+            self._rotate_compat_export_if_needed()
+            with open(self.path, "a", encoding="utf-8", newline="\n") as f:
+                f.write(json.dumps(record, ensure_ascii=False) + "\n")
+                f.flush()
+                os.fsync(f.fileno())
+        return event_id
+
+    def _rotate_compat_export_if_needed(self) -> None:
+        """Bound the JSONL compatibility export without touching SQLite truth."""
+
+        try:
+            if not self.path.exists() or self.path.stat().st_size < self.MAX_COMPAT_JSONL_BYTES:
+                return
+            archive_dir = self.runtime_dir / "decision_ledger_archive"
+            archive_dir.mkdir(parents=True, exist_ok=True)
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            target = archive_dir / f"decision_ledger_{stamp}_{os.getpid()}.jsonl"
+            self.path.replace(target)
+        except OSError:
+            # A failed rotation must not hide an append failure; the current
+            # file remains the durable compatibility surface.
+            return
 
     def load_recent(self, limit: int = 200) -> list[dict[str, Any]]:
+        try:
+            rows = self.store.recent_events(limit=limit)
+            if rows:
+                result = []
+                for row in reversed(rows):
+                    payload = json.loads(row.get("payload_json") or "{}")
+                    if not isinstance(payload, dict):
+                        payload = {"payload": payload}
+                    payload.setdefault("event_id", row.get("event_id"))
+                    payload.setdefault("event_type", row.get("event_type"))
+                    payload.setdefault("event_time", row.get("event_time"))
+                    payload.setdefault("ingested_at", row.get("ingested_at"))
+                    payload.setdefault("monotonic_sequence", row.get("monotonic_sequence"))
+                    result.append(payload)
+                return result
+        except Exception:
+            # JSONL remains a compatibility/recovery reader if the SQLite
+            # index is damaged; append still raises on a failed durable write.
+            pass
         if not self.path.exists():
             return []
         with open(self.path, "r", encoding="utf-8") as f:
-            lines = f.readlines()
+            lines = deque(f, maxlen=max(1, int(limit)))
         rows = []
-        for line in lines[-limit:]:
+        for line in lines:
             line = line.strip()
             if not line:
                 continue

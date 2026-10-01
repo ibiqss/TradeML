@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
+import uuid
 from pathlib import Path
 from datetime import datetime, timezone
 from typing import Optional
@@ -46,24 +48,44 @@ class OrderExecutor:
         Path(__file__).parent.parent.parent / "logs" / "runtime" / "slippage_stats.json"
     )
 
-    def __init__(self, exchange, config: BotConfig):
+    def __init__(self, exchange, config: BotConfig, audit_callback=None):
         self.exchange = exchange
         self.config = config
         self._dry_run_counter = 0
+        self.audit_callback = audit_callback
+
+    def _audit(self, event_type: str, payload: dict) -> None:
+        if not callable(self.audit_callback):
+            return
+        try:
+            self.audit_callback(event_type, {"symbol": self.config.symbol, **payload})
+        except Exception as exc:
+            logger.critical("ORDER AUDIT WRITE FAILED: %s", exc)
+            raise RuntimeError(f"AUDIT_WRITE_FAILED:{event_type}") from exc
 
     @staticmethod
     def get_fill_price(order: Optional[dict], fallback: float = 0.0) -> float:
         """Return canonical fill price from verified/live order payload."""
         if not isinstance(order, dict):
-            return float(fallback)
+            return OrderExecutor._positive_number(fallback)
         for key in ("average", "verified_price", "price"):
-            try:
-                val = float(order.get(key, 0) or 0)
-            except Exception:
-                val = 0.0
+            val = OrderExecutor._positive_number(order.get(key, 0))
             if val > 0:
                 return val
-        return float(fallback)
+        return OrderExecutor._positive_number(fallback)
+
+    @staticmethod
+    def _finite_number(value, default: float = 0.0) -> float:
+        try:
+            number = float(value)
+        except (TypeError, ValueError, OverflowError):
+            return default
+        return number if math.isfinite(number) else default
+
+    @staticmethod
+    def _positive_number(value) -> float:
+        number = OrderExecutor._finite_number(value)
+        return number if number > 0 else 0.0
 
     def _next_dry_id(self) -> str:
         """Generate unique dry-run order ID."""
@@ -71,6 +93,140 @@ class OrderExecutor:
 
         self._dry_run_counter += 1
         return f"DRY_{int(_time.time())}_{self._dry_run_counter}"
+
+    @staticmethod
+    def _client_order_id(kind: str) -> str:
+        """Generate a Binance-safe id for one logical order attempt."""
+        return f"codex_{kind}_{uuid.uuid4().hex[:20]}"
+
+    @staticmethod
+    def _order_client_id(order: Optional[dict]) -> str:
+        if not isinstance(order, dict):
+            return ""
+        info = order.get("info") or {}
+        return str(order.get("clientOrderId") or info.get("clientOrderId") or "")
+
+    async def _find_order_by_client_id(self, client_id: str) -> Optional[dict]:
+        """Find an order accepted before a network/verification failure."""
+        if not client_id or self.config.dry_run or self.exchange is None:
+            return None
+        try:
+            open_orders = await self.exchange.fetch_open_orders(self.config.symbol)
+            for order in open_orders or []:
+                if self._order_client_id(order) == client_id:
+                    return order
+        except Exception as exc:
+            logger.warning("Client-order reconciliation failed: %s", exc)
+        # Some adapters expose closed orders through fetch_orders.  This is
+        # best-effort and deliberately does not create a replacement order.
+        try:
+            fetch_orders = getattr(self.exchange, "fetch_orders", None)
+            if callable(fetch_orders):
+                orders = await fetch_orders(self.config.symbol, limit=50)
+                for order in orders or []:
+                    if self._order_client_id(order) == client_id:
+                        return order
+        except Exception as exc:
+            logger.debug("Closed-order reconciliation unavailable: %s", exc)
+        return None
+
+    @staticmethod
+    def _filled_amount(order: Optional[dict]) -> Optional[float]:
+        if not isinstance(order, dict):
+            return None
+        info = order.get("info") or {}
+        for key in ("filled", "executedQty", "executed_qty"):
+            value = order.get(key, info.get(key))
+            if value is None:
+                continue
+            try:
+                amount = OrderExecutor._finite_number(value, default=-1.0)
+                if amount >= 0:
+                    return amount
+            except (TypeError, ValueError):
+                continue
+        return None
+
+    async def _reconcile_market_fill(self, order: dict, requested_size: float) -> dict:
+        """Wait briefly for a market fill and mark partial execution explicitly."""
+        requested_size = self._positive_number(requested_size)
+        if requested_size <= 0:
+            raise ValueError("market order size must be finite and positive")
+        filled = self._filled_amount(order)
+        if filled is not None and filled >= requested_size * 0.999:
+            return order
+        status = str(order.get("status", "")).lower()
+        if filled is None and status == "closed" and self._positive_number(order.get("average")):
+            # CCXT's normalized closed status is sufficient when an exchange
+            # omits the redundant filled field but supplies a valid average.
+            return order
+        order_id = order.get("id")
+        deadline = asyncio.get_running_loop().time() + float(
+            getattr(self.config, "live_partial_fill_wait_seconds", 5.0)
+        )
+        while order_id and asyncio.get_running_loop().time() < deadline:
+            try:
+                fetched = await self.exchange.fetch_order(order_id, self.config.symbol)
+                if isinstance(fetched, dict):
+                    order.update(fetched)
+                    filled = self._filled_amount(order)
+                    status = str(order.get("status", "")).lower()
+                    if filled is not None and (
+                        filled >= requested_size * 0.999
+                        or status in {"closed", "canceled", "cancelled"}
+                    ):
+                        break
+            except Exception as exc:
+                logger.warning("Partial-fill reconciliation failed for %s: %s", order_id, exc)
+            await asyncio.sleep(0.25)
+        filled = self._filled_amount(order)
+        status = str(order.get("status", "")).lower()
+        if filled is not None and filled <= 0:
+            order["unverified_fill_amount"] = True
+        if filled is None and status != "closed":
+            order["unverified_fill_amount"] = True
+        if filled is not None and 0 < filled < requested_size * 0.999:
+            order["partial_fill"] = True
+            order["filled_amount"] = filled
+            order["remaining_amount"] = max(requested_size - filled, 0.0)
+            # Never leave a market-order remainder live after the timeout.
+            # An eventual late fill without protection is an unbounded
+            # exposure, so cancellation failure is surfaced as a safety halt.
+            if order_id:
+                try:
+                    await self.exchange.cancel_order(order_id, self.config.symbol)
+                    await asyncio.sleep(0.1)
+                    open_orders = await self.exchange.fetch_open_orders(self.config.symbol)
+                    still_open = any(str(item.get("id")) == str(order_id) for item in (open_orders or []))
+                    fetch_order = getattr(self.exchange, "fetch_order", None)
+                    terminal = False
+                    if callable(fetch_order):
+                        final_order = await fetch_order(order_id, self.config.symbol)
+                        final_status = str((final_order or {}).get("status", "")).lower()
+                        terminal = final_status in {"canceled", "cancelled", "closed", "rejected", "expired"}
+                    if still_open or not terminal:
+                        raise RuntimeError(
+                            f"remainder cancellation unverified (still_open={still_open}, terminal={terminal})"
+                        )
+                    order["partial_fill_remainder_cancelled"] = True
+                except Exception as exc:
+                    order["partial_fill_unresolved"] = True
+                    logger.critical("Partial-fill remainder cancellation failed | order=%s: %s", order_id, exc)
+                    self._audit("partial_fill_safety_halt", {
+                        "order_id": order_id,
+                        "requested_size": requested_size,
+                        "filled_amount": filled,
+                        "remaining_amount": order["remaining_amount"],
+                        "error": str(exc),
+                    })
+                    raise RuntimeError("SAFETY_HALT: partial-fill remainder unresolved") from exc
+            logger.warning(
+                "Partial market fill | order=%s filled=%s requested=%s",
+                order_id,
+                filled,
+                requested_size,
+            )
+        return order
 
     @staticmethod
     def _is_retryable(error: Exception) -> bool:
@@ -98,13 +254,19 @@ class OrderExecutor:
         Returns:
             Order dict with 'id', 'average', 'status', and 'slippage_pct' keys.
         """
+        side = str(side).lower()
+        size = self._positive_number(size)
+        expected_price = self._positive_number(expected_price)
+        if side not in {"buy", "sell"} or size <= 0:
+            logger.critical("Refusing invalid market order | side=%r size=%r", side, size)
+            return None
         if self.config.dry_run:
             fake_id = self._next_dry_id()
             try:
                 ticker = await self.exchange.fetch_ticker(self.config.symbol)
-                last = float(ticker.get("last", 0) or 0)
-                bid = float(ticker.get("bid", 0) or 0)
-                ask = float(ticker.get("ask", 0) or 0)
+                last = self._positive_number(ticker.get("last", 0))
+                bid = self._positive_number(ticker.get("bid", 0))
+                ask = self._positive_number(ticker.get("ask", 0))
                 if side == "buy":
                     price = ask if ask > 0 else last
                 else:
@@ -128,51 +290,78 @@ class OrderExecutor:
                 "reduce_only": bool(reduce_only),
             }
 
-        last_error: Optional[Exception] = None
-        for attempt in range(self.MARKET_ORDER_RETRIES):
-            try:
-                logger.debug(
-                    f"Market {side.upper()} attempt {attempt + 1}/{self.MARKET_ORDER_RETRIES} "
-                    f"| Size: {size}"
-                )
-                kwargs = {
-                    "symbol": self.config.symbol,
-                    "side": side,
-                    "amount": size,
-                }
-                if reduce_only:
-                    kwargs["params"] = {"reduceOnly": True}
-                order = await self.exchange.create_market_order(**kwargs)
-
-                # Verify fill price
-                fill_price = await self._verify_fill(order, expected_price)
-                order["verified_price"] = fill_price
-                if fill_price > 0:
-                    order["average"] = fill_price
-                order["reduce_only"] = bool(reduce_only)
-
-                logger.info(f"Market order filled: {order['id']}")
-                return order
-
-            except Exception as e:
-                last_error = e
-                if not self._is_retryable(e):
-                    logger.error(f"Market order non-retryable error: {e}")
-                    break
-
-                if attempt < self.MARKET_ORDER_RETRIES - 1:
-                    wait = 0.5 * (2**attempt)  # 0.5s, 1s, 2s
-                    logger.warning(
-                        f"Market order attempt {attempt + 1} failed, "
-                        f"retrying in {wait}s: {e}"
-                    )
-                    await asyncio.sleep(wait)
-
-        logger.error(
-            f"Market order FAILED after {self.MARKET_ORDER_RETRIES} attempts: {last_error}"
-        )
-        logger.error(f"Side={side}, Size={size}, Symbol={self.config.symbol}")
-        return None
+        client_id = self._client_order_id("mkt")
+        self._audit("order_submit_attempt", {
+            "order_kind": "market",
+            "side": side,
+            "requested_amount": float(size),
+            "client_order_id": client_id,
+            "reduce_only": bool(reduce_only),
+        })
+        try:
+            logger.debug("Market %s | Size: %s | clientOrderId=%s", side.upper(), size, client_id)
+            params = {"newClientOrderId": client_id}
+            if reduce_only:
+                params["reduceOnly"] = True
+            order = await self.exchange.create_market_order(
+                symbol=self.config.symbol,
+                side=side,
+                amount=size,
+                params=params,
+            )
+            order = await self._reconcile_market_fill(order, size)
+            fill_price = await self._verify_fill(order, expected_price)
+            order["verified_price"] = fill_price
+            order["unverified_fill"] = bool(order.get("unverified_fill_amount")) or not bool(
+                self._positive_number(fill_price)
+            )
+            if fill_price > 0:
+                order["average"] = fill_price
+            order["reduce_only"] = bool(reduce_only)
+            if fill_price <= 0:
+                logger.critical("Market order %s accepted but fill price is unverified", order.get("id"))
+            else:
+                logger.info("Market order filled: %s", order.get("id"))
+            self._audit("order_result", {
+                "order_kind": "market",
+                "order_id": order.get("id"),
+                "client_order_id": client_id,
+                "status": order.get("status"),
+                "verified_price": fill_price,
+                "partial_fill": bool(order.get("partial_fill")),
+            })
+            return order
+        except Exception as exc:
+            if str(exc).startswith("AUDIT_WRITE_FAILED"):
+                raise
+            if str(exc).startswith("SAFETY_HALT:"):
+                # A partial entry with an unverified remainder cannot be
+                # treated as an ordinary ambiguous request or retried.
+                raise
+            # A timeout can happen after Binance accepted the order.  Never
+            # blindly replay a market order; reconcile the client id instead.
+            recovered = await self._find_order_by_client_id(client_id)
+            if recovered:
+                logger.warning("Recovered ambiguous market order via clientOrderId=%s", client_id)
+                recovered["reduce_only"] = bool(reduce_only)
+                recovered = await self._reconcile_market_fill(recovered, size)
+                recovered["verified_price"] = await self._verify_fill(recovered, expected_price)
+                recovered["unverified_fill"] = bool(
+                    recovered.get("unverified_fill_amount")
+                ) or not bool(self._positive_number(recovered.get("verified_price", 0)))
+                return recovered
+            logger.critical(
+                "Market order ambiguous and not found; refusing retry | side=%s size=%s error=%s",
+                side,
+                size,
+                exc,
+            )
+            self._audit("order_ambiguous", {
+                "order_kind": "market",
+                "client_order_id": client_id,
+                "error": str(exc),
+            })
+            return None
 
     async def close_position_market(
         self, side: str, size: float, expected_price: float = 0.0
@@ -227,14 +416,15 @@ class OrderExecutor:
         Returns verified fill price.
         """
         order_id = order.get("id")
-        fill_price = float(order.get("average", 0) or 0)
+        fill_price = self._positive_number(order.get("average", 0))
+        expected_price = self._positive_number(expected_price)
 
         # If average is not in the response, try to fetch the order
         if fill_price <= 0 and order_id:
             try:
                 await asyncio.sleep(self.FILL_CHECK_DELAY)
                 fetched = await self.exchange.fetch_order(order_id, self.config.symbol)
-                fill_price = float(fetched.get("average", 0) or 0)
+                fill_price = self._positive_number(fetched.get("average", 0))
 
                 if fetched.get("status") != "closed":
                     logger.warning(
@@ -269,6 +459,17 @@ class OrderExecutor:
         self, close_side: str, size: float, stop_price: float
     ) -> Optional[str]:
         """Place stop-loss order with retry + verification."""
+        close_side = str(close_side).lower()
+        size = self._positive_number(size)
+        stop_price = self._positive_number(stop_price)
+        if close_side not in {"buy", "sell"} or size <= 0 or stop_price <= 0:
+            logger.critical(
+                "Refusing invalid stop-loss order | side=%r size=%r stop=%r",
+                close_side,
+                size,
+                stop_price,
+            )
+            return None
         if self.config.dry_run:
             fake_id = self._next_dry_id()
             logger.info(
@@ -277,49 +478,68 @@ class OrderExecutor:
             )
             return fake_id
 
-        last_error: Optional[Exception] = None
-        for attempt in range(self.SL_TP_RETRIES):
-            try:
-                order = await self.exchange.create_order(
-                    symbol=self.config.symbol,
-                    type="STOP_MARKET",
-                    side=close_side,
-                    amount=size,
-                    params={"stopPrice": stop_price, "reduceOnly": True},
-                )
-                order_id = order["id"]
-
-                if await self._verify_open_order_exists(order_id):
-                    logger.debug(
-                        f"SL order placed + verified: {order_id} @ ${stop_price:.2f}"
-                    )
-                    return order_id
-
-                logger.warning(
-                    f"SL order {order_id} could not be verified in open orders"
-                )
-
-            except Exception as e:
-                last_error = e
-                if not self._is_retryable(e):
-                    logger.error(f"SL order non-retryable error: {e}")
-                    break
-
-                if attempt < self.SL_TP_RETRIES - 1:
-                    wait = 0.5 * (2**attempt)
-                    logger.warning(
-                        f"SL order attempt {attempt + 1} failed, "
-                        f"retrying in {wait}s: {e}"
-                    )
-                    await asyncio.sleep(wait)
-
-        logger.error(f"SL order FAILED after retries: {last_error}")
+        client_id = self._client_order_id("sl")
+        self._audit("order_submit_attempt", {
+            "order_kind": "stop_loss",
+            "side": close_side,
+            "requested_amount": float(size),
+            "stop_price": float(stop_price),
+            "client_order_id": client_id,
+        })
+        params = {"stopPrice": stop_price, "reduceOnly": True, "newClientOrderId": client_id}
+        try:
+            order = await self.exchange.create_order(
+                symbol=self.config.symbol,
+                type="STOP_MARKET",
+                side=close_side,
+                amount=size,
+                params=params,
+            )
+            order_id = order["id"]
+            if await self._verify_open_order_exists(order_id):
+                logger.debug("SL order placed + verified: %s @ $%.2f", order_id, stop_price)
+                self._audit("order_result", {"order_kind": "stop_loss", "order_id": order_id, "client_order_id": client_id, "status": "open"})
+                return order_id
+            # It may have triggered immediately; reconcile its final status by
+            # id before deciding that protection is absent.
+            fetched = await self.exchange.fetch_order(order_id, self.config.symbol)
+            status = str((fetched or {}).get("status", "")).lower()
+            if status in {"closed", "canceled", "cancelled", "rejected", "expired"}:
+                # A terminal/cancelled order is not protection.  Returning
+                # its id used to make EntryEngine record an unprotected
+                # position as safely guarded.
+                logger.error("SL order %s is not active (status=%s)", order_id, status or "unknown")
+                self._audit("order_result", {
+                    "order_kind": "stop_loss",
+                    "order_id": order_id,
+                    "client_order_id": client_id,
+                    "status": status or "unknown",
+                    "protection_confirmed": False,
+                })
+                return None
+        except Exception as exc:
+            recovered = await self._find_order_by_client_id(client_id)
+            if recovered and recovered.get("id") and str(recovered.get("status", "")).lower() in {"open", "new", "partially_filled"}:
+                logger.warning("Recovered ambiguous SL order via clientOrderId=%s", client_id)
+                return str(recovered["id"])
+            logger.critical("SL order ambiguous/not found; refusing duplicate retry: %s", exc)
         return None
 
     async def place_tp_order(
         self, close_side: str, size: float, stop_price: float
     ) -> Optional[str]:
         """Place take-profit order with retry (or simulate in dry-run)."""
+        close_side = str(close_side).lower()
+        size = self._positive_number(size)
+        stop_price = self._positive_number(stop_price)
+        if close_side not in {"buy", "sell"} or size <= 0 or stop_price <= 0:
+            logger.critical(
+                "Refusing invalid take-profit order | side=%r size=%r stop=%r",
+                close_side,
+                size,
+                stop_price,
+            )
+            return None
         if self.config.dry_run:
             fake_id = self._next_dry_id()
             logger.info(
@@ -328,43 +548,41 @@ class OrderExecutor:
             )
             return fake_id
 
-        last_error: Optional[Exception] = None
-        for attempt in range(self.SL_TP_RETRIES):
-            try:
-                order = await self.exchange.create_order(
-                    symbol=self.config.symbol,
-                    type="TAKE_PROFIT_MARKET",
-                    side=close_side,
-                    amount=size,
-                    params={"stopPrice": stop_price, "reduceOnly": True},
-                )
-                order_id = order["id"]
-
-                if await self._verify_open_order_exists(order_id):
-                    logger.debug(
-                        f"TP order placed + verified: {order_id} @ ${stop_price:.2f}"
-                    )
-                    return order_id
-
-                logger.warning(
-                    f"TP order {order_id} could not be verified in open orders"
-                )
-
-            except Exception as e:
-                last_error = e
-                if not self._is_retryable(e):
-                    logger.warning(f"TP order non-retryable error: {e}")
-                    break
-
-                if attempt < self.SL_TP_RETRIES - 1:
-                    wait = 0.5 * (2**attempt)
-                    logger.warning(
-                        f"TP order attempt {attempt + 1} failed, "
-                        f"retrying in {wait}s: {e}"
-                    )
-                    await asyncio.sleep(wait)
-
-        logger.warning(f"TP order failed after retries: {last_error}")
+        client_id = self._client_order_id("tp")
+        self._audit("order_submit_attempt", {
+            "order_kind": "take_profit",
+            "side": close_side,
+            "requested_amount": float(size),
+            "stop_price": float(stop_price),
+            "client_order_id": client_id,
+        })
+        params = {"stopPrice": stop_price, "reduceOnly": True, "newClientOrderId": client_id}
+        try:
+            order = await self.exchange.create_order(
+                symbol=self.config.symbol,
+                type="TAKE_PROFIT_MARKET",
+                side=close_side,
+                amount=size,
+                params=params,
+            )
+            order_id = order["id"]
+            if await self._verify_open_order_exists(order_id):
+                logger.debug("TP order placed + verified: %s @ $%.2f", order_id, stop_price)
+                self._audit("order_result", {"order_kind": "take_profit", "order_id": order_id, "client_order_id": client_id, "status": "open"})
+                return order_id
+            fetched = await self.exchange.fetch_order(order_id, self.config.symbol)
+            status = str((fetched or {}).get("status", "")).lower()
+            if status in {"closed", "canceled", "cancelled", "rejected", "expired"}:
+                # A terminal TP is not a live target.  Keep the position
+                # protected by its SL, but do not persist a dead order id.
+                logger.warning("TP order %s is not active (status=%s)", order_id, status or "unknown")
+                return None
+        except Exception as exc:
+            recovered = await self._find_order_by_client_id(client_id)
+            if recovered and recovered.get("id") and str(recovered.get("status", "")).lower() in {"open", "new", "partially_filled"}:
+                logger.warning("Recovered ambiguous TP order via clientOrderId=%s", client_id)
+                return str(recovered["id"])
+            logger.critical("TP order ambiguous/not found; refusing duplicate retry: %s", exc)
         return None
 
     async def _verify_open_order_exists(self, order_id: str) -> bool:
@@ -443,12 +661,16 @@ class OrderExecutor:
 
             cancelled = 0
             for order in open_orders:
+                order_symbol = str(order.get("symbol") or order.get("info", {}).get("symbol") or "")
+                if order_symbol and order_symbol != self.config.symbol:
+                    logger.warning("Skipping cleanup order from unexpected symbol: %s", order_symbol)
+                    continue
                 try:
-                    await self.exchange.cancel_order(order["id"], self.config.symbol)
-                    cancelled += 1
-                    logger.info(
-                        f"Cancelled stale order: {order['id']} ({order.get('type', '?')} {order.get('side', '?')})"
-                    )
+                    if await self.cancel_order(order["id"], retries=1):
+                        cancelled += 1
+                        logger.info(
+                            f"Cancelled stale order: {order['id']} ({order.get('type', '?')} {order.get('side', '?')})"
+                        )
                 except Exception as e:
                     if "Unknown order" in str(e) or "UNKNOWN_ORDER" in str(e):
                         cancelled += 1  # Already gone

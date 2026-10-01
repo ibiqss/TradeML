@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="dashboard-shell" data-live-dashboard>
+  <header class="dashboard-header">
+    <div>
+      <div class="eyebrow">PRIMARY RUNTIME · READ ONLY</div>
+      <h1>Live Runtime</h1>
+      <p class="subtitle">Birincil botun bağlantı, risk, pozisyon ve execution gate durumunu izle. Bu ekran hiçbir emri başlatmaz veya durdurmaz.</p>
+    </div>
+    <div class="header-actions">
+      <span class="mode-pill mode-pill-locked"><span class="live-dot"></span> OBSERVE ONLY</span>
+      <button class="btn btn-outline refresh-btn" data-live-refresh><i class="ph-bold ph-arrows-clockwise"></i><span>Yenile</span></button>
+      <span class="updated-label" data-live-updated>Yükleniyor…</span>
+    </div>
+  </header>
+
+  <div class="live-gate-banner" data-live-gate>
+    <i class="ph-fill ph-lock-key"></i>
+    <div><strong data-live-gate-title>Execution gate kontrol ediliyor.</strong><span data-live-gate-reasons></span></div>
+    <span class="safety-tag" data-live-gate-tag>LOCKED</span>
+  </div>
+
+  <section class="metric-grid live-metric-grid">
+    <article class="metric-card"><div class="metric-icon cyan"><i class="ph-bold ph-wallet"></i></div><div><div class="metric-label">Balance</div><div class="metric-value" data-live-balance>—</div><div class="metric-hint" data-live-balance-age>primary snapshot</div></div></article>
+    <article class="metric-card"><div class="metric-icon green"><i class="ph-bold ph-check-circle"></i></div><div><div class="metric-label">Signal checks</div><div class="metric-value" data-live-checks>—</div><div class="metric-hint"><span data-live-signals>—</span> signal · <span data-live-trades>—</span> trade</div></div></article>
+    <article class="metric-card"><div class="metric-icon purple"><i class="ph-bold ph-chart-line-up"></i></div><div><div class="metric-label">Total PnL</div><div class="metric-value" data-live-pnl>—</div><div class="metric-hint"><span data-live-wins>—</span>W / <span data-live-losses>—</span>L</div></div></article>
+    <article class="metric-card"><div class="metric-icon amber"><i class="ph-bold ph-shield-warning"></i></div><div><div class="metric-label">Risk status</div><div class="metric-value metric-value-small" data-live-risk>—</div><div class="metric-hint"><span data-live-loss-streak>—</span> consecutive loss · <span data-live-open>—</span> open</div></div></article>
+  </section>
+
+  <section class="live-overview-grid">
+    <article class="panel live-config-panel">
+      <div class="panel-heading"><div><div class="eyebrow">EXECUTION CONTRACT</div><h2>Çalışma profili</h2></div><i class="ph-bold ph-sliders-horizontal panel-icon"></i></div>
+      <div class="config-grid">
+        <div><span>Symbol</span><strong data-live-symbol>—</strong></div>
+        <div><span>Timeframe</span><strong data-live-timeframe>—</strong></div>
+        <div><span>Leverage</span><strong data-live-leverage>—</strong></div>
+        <div><span>Dry run</span><strong data-live-dry-run>—</strong></div>
+        <div><span>Primary</span><strong data-live-primary>—</strong></div>
+        <div><span>Shadow</span><strong data-live-shadow>—</strong></div>
+      </div>
+    </article>
+    <article class="panel live-position-panel">
+      <div class="panel-heading"><div><div class="eyebrow">POSITION STATE</div><h2>Açık pozisyon</h2></div><i class="ph-bold ph-crosshair panel-icon"></i></div>
+      <div data-live-position class="live-position-state"></div>
+    </article>
+  </section>
+
+  <section class="content-grid live-chart-grid">
+    <article class="panel chart-panel">
+      <div class="panel-heading"><div><div class="eyebrow">RUNTIME ACTIVITY</div><h2>Karar yoğunluğu</h2></div><span class="section-note">saatlik event bucket</span></div>
+      <div class="activity-chart" data-live-activity role="img" aria-label="Saatlik runtime event yoğunluğu"></div>
+    </article>
+    <article class="panel live-data-panel">
+      <div class="panel-heading"><div><div class="eyebrow">DATA PIPELINE</div><h2>Veri sağlığı</h2></div><span class="status-dot" data-live-data-dot></span></div>
+      <div data-live-data class="live-data-list"></div>
+    </article>
+  </section>
+
+  <section class="content-grid live-lower-grid">
+    <article class="panel risk-panel">
+      <div class="panel-heading"><div><div class="eyebrow">RISK ENGINE</div><h2>Limitler ve maruziyet</h2></div><i class="ph-bold ph-gauge panel-icon"></i></div>
+      <div data-live-risk-detail class="risk-detail-grid"></div>
+    </article>
+    <article class="panel events-panel">
+      <div class="panel-heading"><div><div class="eyebrow">PRIMARY AUDIT</div><h2>Son kararlar</h2></div><select data-live-event-filter class="event-filter"><option value="all">Tümü</option><option value="signal_decision">Karar</option><option value="block">Block</option></select></div>
+      <div data-live-events class="event-stream"></div>
+    </article>
+  </section>
+
+  <footer class="dashboard-footer"><span>Kaynak: logs/runtime/metrics.json · position_state.json · decision_ledger.jsonl</span><span data-live-api-status>API bekleniyor</span></footer>
+</section>
+{% endblock %}

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Causal multi-timeframe context features for 15m SOL research.
+"""Causal multi-timeframe context features for 1h SOL research.
 
 The higher-timeframe frame is context only. It is indexed by the time a closed
-HTF candle becomes available, then joined onto 15m rows by decision time.
+HTF candle becomes available, then joined onto 1h rows by decision time.
 """
 
 from __future__ import annotations
@@ -13,20 +13,20 @@ import numpy as np
 import pandas as pd
 
 
-MTF_TIMEFRAMES = {"1h": pd.Timedelta(hours=1), "4h": pd.Timedelta(hours=4)}
+MTF_TIMEFRAMES = {"1h": pd.Timedelta(hours=1), "4h": pd.Timedelta(hours=4), "1d": pd.Timedelta(days=1)}
 MTF_REQUIRED_COLUMNS = [
-    "mtf_1h_trend_bucket",
     "mtf_4h_trend_bucket",
-    "mtf_1h_volatility_bucket",
+    "mtf_1d_trend_bucket",
     "mtf_4h_volatility_bucket",
-    "mtf_1h_price_vs_ema200_pct",
+    "mtf_1d_volatility_bucket",
     "mtf_4h_price_vs_ema200_pct",
-    "mtf_1h_ema50_slope_pct",
+    "mtf_1d_price_vs_ema200_pct",
     "mtf_4h_ema50_slope_pct",
-    "mtf_1h_range_position_50",
+    "mtf_1d_ema50_slope_pct",
     "mtf_4h_range_position_50",
-    "mtf_1h_range_expansion_ratio",
+    "mtf_1d_range_position_50",
     "mtf_4h_range_expansion_ratio",
+    "mtf_1d_range_expansion_ratio",
     "mtf_trend_alignment",
     "mtf_no_trade",
 ]
@@ -58,12 +58,14 @@ def _rolling_rank(series: pd.Series, window: int, min_periods: int) -> pd.Series
 
 
 def resample_ohlcv(df: pd.DataFrame, timeframe: str) -> pd.DataFrame:
-    """Resample canonical 15m OHLCV into complete closed HTF candles."""
+    """Resample canonical 1h OHLCV into complete closed HTF candles."""
 
     base = _normalize_ohlcv(df)
     delta = _timeframe_delta(timeframe)
     freq = timeframe.lower()
-    expected = int(delta / pd.Timedelta(minutes=15))
+    if freq.endswith("d"):
+        freq = freq.upper()
+    expected = max(1, int(delta / _infer_base_delta(base.index)))
     aggregations: dict[str, str] = {
         "open": "first",
         "high": "max",
@@ -126,7 +128,7 @@ def _context_features(htf: pd.DataFrame, timeframe: str) -> pd.DataFrame:
     return out
 
 
-def build_mtf_context_frame(df: pd.DataFrame, timeframes: Iterable[str] = ("1h", "4h")) -> pd.DataFrame:
+def build_mtf_context_frame(df: pd.DataFrame, timeframes: Iterable[str] = ("4h", "1d")) -> pd.DataFrame:
     """Build a context frame indexed by HTF feature availability time."""
 
     frames: list[pd.DataFrame] = []
@@ -143,27 +145,27 @@ def build_mtf_context_frame(df: pd.DataFrame, timeframes: Iterable[str] = ("1h",
 
 def _infer_base_delta(index: pd.Index) -> pd.Timedelta:
     if len(index) < 2:
-        return pd.Timedelta(minutes=15)
+        return pd.Timedelta(hours=1)
     diffs = pd.Series(pd.to_datetime(index)).diff().dropna()
     if diffs.empty:
-        return pd.Timedelta(minutes=15)
+        return pd.Timedelta(hours=1)
     return pd.Timedelta(diffs.mode().iloc[0])
 
 
 def _alignment(row: pd.Series) -> str:
-    one = str(row.get("mtf_1h_trend_bucket", "neutral"))
     four = str(row.get("mtf_4h_trend_bucket", "neutral"))
-    if one == "bullish" and four == "bullish":
+    day = str(row.get("mtf_1d_trend_bucket", "neutral"))
+    if four == "bullish" and day == "bullish":
         return "bullish"
-    if one == "bearish" and four == "bearish":
+    if four == "bearish" and day == "bearish":
         return "bearish"
-    if "neutral" in {one, four}:
+    if "neutral" in {four, day}:
         return "neutral"
     return "mixed"
 
 
-def add_mtf_context(features: pd.DataFrame, base_df: pd.DataFrame, timeframes: Iterable[str] = ("1h", "4h")) -> pd.DataFrame:
-    """Append closed-candle HTF context features to a 15m feature frame."""
+def add_mtf_context(features: pd.DataFrame, base_df: pd.DataFrame, timeframes: Iterable[str] = ("4h", "1d")) -> pd.DataFrame:
+    """Append closed-candle HTF context features to a 1h feature frame."""
 
     out = features.copy()
     out.index = pd.to_datetime(out.index, errors="coerce")
@@ -180,13 +182,13 @@ def add_mtf_context(features: pd.DataFrame, base_df: pd.DataFrame, timeframes: I
     for column in joined.columns:
         out[column] = joined[column].reindex(out.index)
 
-    if {"mtf_1h_trend_bucket", "mtf_4h_trend_bucket"}.issubset(out.columns):
+    if {"mtf_4h_trend_bucket", "mtf_1d_trend_bucket"}.issubset(out.columns):
         out["mtf_trend_alignment"] = out.apply(_alignment, axis=1)
     else:
         out["mtf_trend_alignment"] = "neutral"
 
-    vol_cols = [col for col in ["mtf_1h_volatility_bucket", "mtf_4h_volatility_bucket"] if col in out.columns]
-    trend_cols = [col for col in ["mtf_1h_trend_bucket", "mtf_4h_trend_bucket"] if col in out.columns]
+    vol_cols = [col for col in ["mtf_4h_volatility_bucket", "mtf_1d_volatility_bucket"] if col in out.columns]
+    trend_cols = [col for col in ["mtf_4h_trend_bucket", "mtf_1d_trend_bucket"] if col in out.columns]
     extreme = pd.Series(False, index=out.index)
     for col in vol_cols:
         extreme |= out[col].fillna("normal").eq("extreme")
