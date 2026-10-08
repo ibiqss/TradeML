@@ -27,6 +27,20 @@ Data is grouped by role rather than by whichever lab fetched it:
 The research manifest must identify the exact input snapshot used by a run.
 Never infer data freshness from a directory name alone.
 
+Registrations pin these files by path + SHA-256, so refreshes must not rewrite
+them in place (several canonical files already carry up to four registered
+hashes, which makes older registrations unverifiable). Refresh into a new dated
+snapshot instead; it copies the canonical files first and extends only the
+copies, then writes `manifest.json` with hashes and coverage. It needs network
+access to Binance (blocked on some local networks — use a VPN or the server):
+
+```bash
+python scripts/refresh_market_data_snapshot.py --snapshot data/snapshots/refresh_20261008 --backfill-start 2023-09-01
+```
+
+New registrations pin the snapshot paths, including the new
+`futures_context/<SYMBOL>_mark_price_5m.parquet` required by the 5m stop model.
+
 Maintained broad context binding: `docs/MARKET_CONTEXT_V7.md`. The v7 rule
 adapter consumes explicitly registered peer/spot/mark/index/premium, OI/metrics,
 funding, flow and book-summary sources. Historical files without actual receipt

@@ -74,8 +74,13 @@ def validate_profile(profile):
         raise ValueError("unsupported exchange rules mode")
     if profile["stop_fill_model"] not in {"mark_cross_adverse_trade_range_v1", "observed_depth_mark_events_v1", SUBBAR_STOP_MODEL}:
         raise ValueError("unsupported stop fill model")
-    if profile["stop_fill_model"] == SUBBAR_STOP_MODEL and profile["schema_version"] != PROFILE_SCHEMA:
-        raise ValueError("CAPABILITY_REQUIRED: 5m delayed stop model is single-position diagnostic only")
+    # v2 shared wallet is admitted: this broker evaluates entries, wallet
+    # limits, drawdown halts and maintenance only at hour boundaries and has
+    # no intrahour liquidation, so a leg's 5m stop time changes only that
+    # leg's fill price and funding cut-off. Cross-leg intrahour order cannot
+    # change any shared state. Release/runtime profiles stay excluded.
+    if profile["stop_fill_model"] == SUBBAR_STOP_MODEL and profile["schema_version"] not in {PROFILE_SCHEMA, PORTFOLIO_PROFILE_SCHEMA}:
+        raise ValueError("CAPABILITY_REQUIRED: 5m delayed stop model is a v1/v2 diagnostic profile only, not a release profile")
     if observed:
         from research.execution.event_contract import validate_policy
         validate_policy(profile["event_execution"])

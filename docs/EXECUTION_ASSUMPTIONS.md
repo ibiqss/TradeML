@@ -11,7 +11,7 @@ rewritten. Every source/model change requires a NEW immutable registration.
 | Model | Trigger / executable price | Status |
 |---|---|---|
 | `mark_cross_adverse_trade_range_v1` | Hourly mark crosses; traded open on mark-open breach, otherwise the adverse traded hourly extreme | Preserved conservative diagnostic/stress scenario, NOT typical market execution or a mathematically guaranteed loss bound |
-| `mark_cross_first_5m_close_diagnostic_v1` | First paired 5m mark interval crossing; traded open for that interval's opening breach, traded close for an intrainterval breach | NEW single-position delayed diagnostic; explicitly permits up to 5m detection delay; NOT tick reconstruction or shadow admission |
+| `mark_cross_first_5m_close_diagnostic_v1` | First paired 5m mark interval crossing; traded open for that interval's opening breach, traded close for an intrainterval breach | NEW v1/v2 delayed diagnostic; explicitly permits up to 5m detection delay; NOT tick reconstruction or shadow admission |
 | `observed_depth_mark_events_v1` | Received mark event crosses; after registered latency, sweep available bid/ask depth, retain partial quantity and deadlines | Conditional observed-book replay; still NOT guaranteed exchange execution |
 
 The NEW 5m mode requires separately registered `ohlcv_5m` AND `mark_price_5m`
@@ -29,11 +29,15 @@ interpolation. Unknown intrainterval order is explicitly retained as an interval
 the model exits at its end, not an invented tick. It can under/overestimate a
 real stop-market fill. Realistic admission continues to require event facts.
 
-5m execution is NOT general 5m signal support. The new mode is restricted to
-v1 single-position diagnostic financial profiles (including the explicit v8
-single-wallet compatibility policy). Concurrent subbar wallet ordering,
-5m joint raw MC block transport and subbar-aware full scientific evidence are
-not admitted. In particular, an hourly MC cannot be used for this mode and
+5m execution is NOT general 5m signal support. The new mode is admitted for
+v1 single-position and v2 shared-wallet diagnostic financial profiles
+(including the explicit v8 single-wallet compatibility policy). In v2 each
+leg stops at its own first crossing interval; this is consistent because the
+economic broker evaluates entries, wallet limits, drawdown halts and
+maintenance only at hour boundaries and has no intrahour liquidation, so
+cross-leg intrahour order changes no shared state (2026-10-08). Release/runtime
+profiles, 5m joint raw MC block transport and subbar-aware full scientific
+evidence are not admitted. In particular, an hourly MC cannot be used for this mode and
 fails `CAPABILITY_REQUIRED`. Release/runtime v8 is still unsupported.
 
 ## Cost and cash clocks

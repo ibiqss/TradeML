@@ -117,6 +117,49 @@ def test_subbar_bytes_change_financial_hash_without_changing_hourly_bars():
     assert before["economic_input_hash"] != after["economic_input_hash"]
 
 
+def test_v2_shared_wallet_stops_each_leg_at_its_own_5m_interval():
+    from tests.test_rule_multi_position import basket
+    frames, marks, p, _ = basket()
+    p["stop_fill_model"] = MODEL
+    index = pd.date_range(frames["SOL"].index[0], periods=len(frames["SOL"]) * 12, freq="5min")
+    pairs = {s: {k: pd.DataFrame(dict(open=100., high=101., low=99., close=100.), index=index)
+                 for k in ("trade", "mark")} for s in frames}
+    entry = frames["SOL"].index[1]
+    for symbol, minutes, close in (("SOL", 5, 97.8), ("ETH", 40, 97.5)):
+        crossing = entry + pd.Timedelta(minutes=minutes)
+        pairs[symbol]["mark"].loc[crossing, "low"] = 97.
+        pairs[symbol]["trade"].loc[crossing, ["low", "close"]] = [97., close]
+    for symbol in frames:
+        aggregate({symbol: frames[symbol]}, {symbol: marks[symbol]}, {symbol: pairs[symbol]})
+    # Funding inside the stop hour: SOL is already flat, ETH and BTC still hold.
+    events = [dict(symbol=s, timestamp=entry + pd.Timedelta(minutes=20), funding_rate=.001, mark_price=100.)
+              for s in frames]
+    result = run_economic_engine(frames, marks, events, p, exchange_rules=dict(filters=None, stop_subbars=pairs),
+        side="LONG", delay=0, horizon=3, extensions=None, loss_pause=False,
+        legacy_reservations=False, exit_mode="next_open", cost_bps=20.)
+    rows = {row["symbol"]: row for row in result["trades"]}
+    assert rows["SOL"]["exit_price"] == pytest.approx(97.8)
+    assert rows["SOL"]["exit_time"] == (entry + pd.Timedelta(minutes=10)).isoformat()
+    assert rows["ETH"]["exit_price"] == pytest.approx(97.5)
+    assert rows["ETH"]["exit_time"] == (entry + pd.Timedelta(minutes=45)).isoformat()
+    assert rows["BTC"]["exit_reason"] == "MAX_TIME"
+    assert rows["SOL"]["funding_pnl_usdt"] == 0
+    assert rows["ETH"]["funding_pnl_usdt"] < 0 and rows["BTC"]["funding_pnl_usdt"] < 0
+    assert len(result["funding_cash_events"]) == 2
+    assert {row["entry_time"] for row in rows.values()} == {entry.isoformat()}
+    assert result["broker_cash_match"]
+    assert result["final_cash_usdt"] == pytest.approx(200 + sum(r["net_pnl_usdt"] for r in result["trades"]))
+
+
+def test_subbar_stop_model_stays_out_of_release_profiles():
+    from research.execution.rule_release import create_profile
+    from tests.test_rule_multi_position import basket
+    _, _, p, _ = basket()
+    p["stop_fill_model"] = MODEL
+    with pytest.raises(ValueError, match="release profile"):
+        create_profile(p, program(), "subbar_release_must_fail")
+
+
 @pytest.mark.parametrize("edge", [0., 10., 20., 40.])
 @pytest.mark.parametrize("side", ["LONG", "SHORT"])
 def test_known_raw_price_edge_through_full_rule_oracle_and_wallet(edge, side):
