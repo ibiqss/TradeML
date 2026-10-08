@@ -103,8 +103,15 @@ def run_metrics(snapshot, symbols, start):
     lasts = [first_last(directory / f"{s}USDT_metrics_5m.parquet")[1] for s in symbols
              if (directory / f"{s}USDT_metrics_5m.parquet").exists()]
     begin = (min(lasts) - timedelta(days=1)).strftime("%Y-%m-%d") if lasts else "2021-12-01"
+    # update_metrics.py always writes this report into analysis/reports/;
+    # keep that legacy area untouched and file the report with the snapshot.
+    report = ROOT / "analysis/reports/metrics_oi_full_history_report.json"
+    preexisting = report.exists()
     subprocess.run([sys.executable, str(ROOT / "data/update_metrics.py"), "--symbols", *symbols, "--start", begin,
                     "--output-dir", str(directory), "--merge-existing"], check=True)
+    if report.exists() and not preexisting:
+        (snapshot / "reports").mkdir(exist_ok=True)
+        shutil.move(str(report), snapshot / "reports" / f"metrics_update_{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}.json")
 
 
 def run_open_interest(snapshot, symbols, start):
@@ -128,7 +135,9 @@ def run_open_interest(snapshot, symbols, start):
             path = directory / f"{s}USDT_open_interest_{period}.parquet"
             history = vision if period == "5m" else vision[vision["timestamp"].dt.minute == 0]
             rest = [pd.read_parquet(path)] if path.exists() else []
-            rest.append(fetch(s, days=30, period=period))
+            # 29, not 30: a start exactly at Binance's 30-day edge is rejected
+            # with HTTP 400 when the local clock trails the exchange clock.
+            rest.append(fetch(s, days=29, period=period))
             rest = pd.concat(rest, ignore_index=True).reindex(columns=columns)
             overlap = history.merge(rest, on="timestamp", suffixes=("_v", "_r"))
             mismatched = int(((overlap.sum_open_interest_v - overlap.sum_open_interest_r).abs()
