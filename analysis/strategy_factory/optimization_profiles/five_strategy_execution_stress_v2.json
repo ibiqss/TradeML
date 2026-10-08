@@ -1,0 +1,58 @@
+{
+  "schema_version": "five_strategy_execution_stress_profile_v2",
+  "profile_id": "five_strategy_execution_stress_v2",
+  "research_only": true,
+  "live_promotion": false,
+  "economic_profile": "analysis/strategy_factory/optimization_profiles/five_strategy_economic_lab_v2.json",
+  "catalog": "analysis/reports/strategy_surface_20260903.json",
+  "fee_snapshot_ttl_hours": 24,
+  "fallback_fees_bps": {"maker": 2.0, "taker": 5.0},
+  "funding_min_coverage_pct": 99.0,
+  "wallets_usd": [20.0, 100.0, 250.0, 1000.0],
+  "primary_wallet_usd": 100.0,
+  "risk_grid_pct": [0.5, 1.0, 2.0, 3.0, 4.0, 5.0],
+  "leverage_grid": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  "global_risk_caps_pct": [5.0, 10.0, 15.0, 20.0],
+  "wallet_utilization_pct": 85.0,
+  "max_equity_at_risk_drawdown_pct": 20.0,
+  "symbol_risk_cap_pct": 10.0,
+  "same_direction_risk_cap_pct": 15.0,
+  "protective_stop_bps_by_candidate": {
+    "LONG_FROZEN_CORE_69K": 1000.0,
+    "LONG_SIDEWAYS_BARRIER_PATH_CLASSIFIER": 650.0,
+    "LONG_TRANSITION_BARRIER_PATH_CLASSIFIER": 650.0,
+    "SHORT_70K_SIDEWAYS_FEATURE_GUARD": 1000.0,
+    "SHORT_70K_TARGETED_CAUSAL_RANKER": 2000.0
+  },
+  "path_coverage_min_pct": 99.0,
+  "maintenance_margin_fraction": 0.005,
+  "scenarios": [
+    {"id": "S0_ZERO", "fee_mode": "zero", "slippage_mode": "zero", "funding": false, "latency_5m_bars": 0, "hard_gate": false},
+    {"id": "S1_ACCOUNT_REALISTIC", "fee_mode": "snapshot", "slippage_mode": "causal", "funding": true, "latency_5m_bars": 0, "hard_gate": true},
+    {"id": "S2_OPERATIONAL_P75", "fee_mode": "snapshot", "slippage_mode": "p75", "funding": true, "latency_5m_bars": 3, "hard_gate": true},
+    {"id": "S3_HOSTILE_100", "fee_mode": "snapshot", "slippage_mode": "causal", "funding": true, "latency_5m_bars": 1, "minimum_round_trip_cost_bps": 100.0, "funding_mode": "adverse_p95", "hard_gate": true},
+    {"id": "S4_TAIL_200", "fee_mode": "snapshot", "slippage_mode": "causal", "funding": true, "latency_5m_bars": 2, "minimum_round_trip_cost_bps": 200.0, "partial_fill_fraction": 0.5, "hard_gate": false}
+  ],
+  "maker_research": {
+    "offsets_bps": [0.0, 2.0, 5.0, 10.0],
+    "timeouts_5m_bars": [1, 3, 6, 12],
+    "unfilled_policies": ["cancel", "fallback_taker"],
+    "partial_fill_fractions": [0.25, 0.5, 0.75, 1.0],
+    "minimum_attempts": 200,
+    "minimum_days": 60,
+    "minimum_attempts_per_symbol": 50,
+    "status": "RESEARCH_ONLY"
+  },
+  "gates": {
+    "minimum_profit_factor": 1.2,
+    "minimum_positive_walk_forward_folds": 5,
+    "walk_forward_folds": 6,
+    "bootstrap_paths": 10000,
+    "bootstrap_block_days": 7,
+    "bootstrap_terminal_equity_p05_above_initial": true,
+    "bootstrap_drawdown_p95_max_pct": 20.0,
+    "profit_exit_top1_contribution_max_pct": 25.0,
+    "profit_exit_top3_contribution_max_pct": 50.0,
+    "profit_exit_saved_to_sacrificed_min": 1.5
+  }
+}

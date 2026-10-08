@@ -1,0 +1,610 @@
+{
+  "purpose": "PREREGISTRATION_BATCH_DESIGN_NOT_RESULT",
+  "round_id": "as7_20261006",
+  "status": "PLANNED_UNRUN",
+  "prior_claimed_trials_preserved": 188,
+  "original_historical_claims": 76,
+  "completed_source_round_claims": 112,
+  "raw_trial_budget": 12,
+  "mechanism_trials": 8,
+  "unique_comparator_trials": 4,
+  "source_families": 1,
+  "source_questions": 1,
+  "train_informed_within_family_revision": false,
+  "parent_summaries": [
+    {
+      "path": "analysis/research_protocol/rounds/as6_20261006/raw_screen_summary_v2.json",
+      "sha256": "a6ca284cd9953e356263603aad0c69f8bd18b30f8188416af84c85eab13ebc24"
+    }
+  ],
+  "selection_rationale": "Move to a previously unscreened ratio contrast without inspecting its signal counts/returns or OOS outcomes. Two reciprocal contrast levels and6/12h horizons are explicit additional positioning-family trials, not independent sources or guaranteed informed-trader flow.",
+  "shortlist": {
+    "minimum_closed_train_trades": 80,
+    "minimum_train_net_pf": 1.1,
+    "minimum_train_net_bps_exclusive": 0,
+    "require_train_net_bps_above_paired_price_ablation": true,
+    "max_distinct_families": 1,
+    "metric": "sum_net_bps",
+    "tie_breaker": "lexicographic_candidate_id",
+    "require_finished_lifecycle": true,
+    "allow_holdout_fallback": false
+  },
+  "financial_profile_artifact": {
+    "path": "analysis/strategy_factory/ideas/regime_round2_20261006/economic_profile.json",
+    "sha256": "19fc1ea182915ed783bb0eaef205b4cae790c2d08789e860260e41cc743f46ed"
+  },
+  "all_historical_periods_previously_seen": true,
+  "point_in_time_status": "NOT_VALIDATED",
+  "controls": {
+    "random_runs": 1000,
+    "monte_carlo_runs": 1000,
+    "execute_only_after_train_shortlist": true
+  },
+  "authorization": {
+    "source": "human_user_current_chat",
+    "research": "sinir yok alpha bulana kadar caliss",
+    "new_finite_batches_preserve_all_prior_trials": true,
+    "risk_limits_changed": false,
+    "server_activation_authorized": false
+  },
+  "source_review": "analysis/strategy_factory/ideas/alpha_source_review_20261006/README.md",
+  "measurement_review": {
+    "official_docs": "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data",
+    "archive_field_mapping": "Provisional count-toptrader account / sum-toptrader position mapping; not proof of same populations or sizing.",
+    "conservative_existing_metrics_policy": "create_time+300seconds,availability diagnostic. No clock/data/code modification.",
+    "provider_boundary_issue": "https://github.com/binance/binance-public-data/issues/491",
+    "provider_issue_is_official_confirmation": false,
+    "raw_archive_verification": "Downloads failed socket then proxy SSL; preserved diagnostics v1/v2. Exact label/content semantics not established.",
+    "boundary_audit": {
+      "path": "work/verification/metrics_label_boundary_audit_20261006_v2.json",
+      "sha256": "0a2083f8524306c3e9858defc4686962c0ac018372f924f6d7d57867400fa93c"
+    }
+  },
+  "definition_limitations": [
+    "Top-ratio contrast is conditional proxy, not informed trader/skill/leverage/average size proof.",
+    "All historical periods seen; unresolved archive semantics and receipts prevent admission, even if raw train positive.",
+    "No feature/provider/interpreter/gate/policy/data/risk-limit modifications. No parallel alpha engine."
+  ],
+  "roster": [
+    {
+      "tag": "Q14_TOP_CONTRAST_LONG_H06_C125_MECHANISM",
+      "candidate_id": "AS7_20261006_Q14_TOP_CONTRAST_LONG_H06_C125_MECHANISM",
+      "candidate_version": "top_ratio_contrast_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q14_TOP_CONTRAST",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "contrast_level": 1.25,
+      "paired_comparator_tag": "Q14_TOP_CONTRAST_LONG_H06_COMPARATOR",
+      "experiment_id": "as7_20261006_q14_top_contrast_long_h06_c125_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/programs/Q14_TOP_CONTRAST_LONG_H06_C125_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/blueprints/Q14_TOP_CONTRAST_LONG_H06_C125_MECHANISM.json",
+      "hypothesis": "The contrast between top-trader position and account long/short ratios may carry directional information beyond the same local price momentum/body rule. Relative ratio concentration is a proxy hypothesis, not measured trader skill, identity, leverage, average position size or liquidation.",
+      "prior_idea_links": [
+        "F04",
+        "AS1_Q04_CROWDING",
+        "M071_M080",
+        "METRICS_LONG_HISTORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q14_TOP_CONTRAST_LONG_H06_C150_MECHANISM",
+      "candidate_id": "AS7_20261006_Q14_TOP_CONTRAST_LONG_H06_C150_MECHANISM",
+      "candidate_version": "top_ratio_contrast_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q14_TOP_CONTRAST",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "contrast_level": 1.5,
+      "paired_comparator_tag": "Q14_TOP_CONTRAST_LONG_H06_COMPARATOR",
+      "experiment_id": "as7_20261006_q14_top_contrast_long_h06_c150_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/programs/Q14_TOP_CONTRAST_LONG_H06_C150_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/blueprints/Q14_TOP_CONTRAST_LONG_H06_C150_MECHANISM.json",
+      "hypothesis": "The contrast between top-trader position and account long/short ratios may carry directional information beyond the same local price momentum/body rule. Relative ratio concentration is a proxy hypothesis, not measured trader skill, identity, leverage, average position size or liquidation.",
+      "prior_idea_links": [
+        "F04",
+        "AS1_Q04_CROWDING",
+        "M071_M080",
+        "METRICS_LONG_HISTORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q14_TOP_CONTRAST_LONG_H06_COMPARATOR",
+      "candidate_id": "AS7_20261006_Q14_TOP_CONTRAST_LONG_H06_COMPARATOR",
+      "candidate_version": "top_ratio_contrast_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q14_TOP_CONTRAST",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "contrast_level": null,
+      "paired_comparator_tag": "Q14_TOP_CONTRAST_LONG_H06_COMPARATOR",
+      "experiment_id": "as7_20261006_q14_top_contrast_long_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/programs/Q14_TOP_CONTRAST_LONG_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/blueprints/Q14_TOP_CONTRAST_LONG_H06_COMPARATOR.json",
+      "hypothesis": "The contrast between top-trader position and account long/short ratios may carry directional information beyond the same local price momentum/body rule. Relative ratio concentration is a proxy hypothesis, not measured trader skill, identity, leverage, average position size or liquidation.",
+      "prior_idea_links": [
+        "F04",
+        "AS1_Q04_CROWDING",
+        "M071_M080",
+        "METRICS_LONG_HISTORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q14_TOP_CONTRAST_LONG_H12_C125_MECHANISM",
+      "candidate_id": "AS7_20261006_Q14_TOP_CONTRAST_LONG_H12_C125_MECHANISM",
+      "candidate_version": "top_ratio_contrast_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q14_TOP_CONTRAST",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "contrast_level": 1.25,
+      "paired_comparator_tag": "Q14_TOP_CONTRAST_LONG_H12_COMPARATOR",
+      "experiment_id": "as7_20261006_q14_top_contrast_long_h12_c125_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/programs/Q14_TOP_CONTRAST_LONG_H12_C125_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/blueprints/Q14_TOP_CONTRAST_LONG_H12_C125_MECHANISM.json",
+      "hypothesis": "The contrast between top-trader position and account long/short ratios may carry directional information beyond the same local price momentum/body rule. Relative ratio concentration is a proxy hypothesis, not measured trader skill, identity, leverage, average position size or liquidation.",
+      "prior_idea_links": [
+        "F04",
+        "AS1_Q04_CROWDING",
+        "M071_M080",
+        "METRICS_LONG_HISTORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q14_TOP_CONTRAST_LONG_H12_C150_MECHANISM",
+      "candidate_id": "AS7_20261006_Q14_TOP_CONTRAST_LONG_H12_C150_MECHANISM",
+      "candidate_version": "top_ratio_contrast_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q14_TOP_CONTRAST",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "contrast_level": 1.5,
+      "paired_comparator_tag": "Q14_TOP_CONTRAST_LONG_H12_COMPARATOR",
+      "experiment_id": "as7_20261006_q14_top_contrast_long_h12_c150_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/programs/Q14_TOP_CONTRAST_LONG_H12_C150_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/blueprints/Q14_TOP_CONTRAST_LONG_H12_C150_MECHANISM.json",
+      "hypothesis": "The contrast between top-trader position and account long/short ratios may carry directional information beyond the same local price momentum/body rule. Relative ratio concentration is a proxy hypothesis, not measured trader skill, identity, leverage, average position size or liquidation.",
+      "prior_idea_links": [
+        "F04",
+        "AS1_Q04_CROWDING",
+        "M071_M080",
+        "METRICS_LONG_HISTORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q14_TOP_CONTRAST_LONG_H12_COMPARATOR",
+      "candidate_id": "AS7_20261006_Q14_TOP_CONTRAST_LONG_H12_COMPARATOR",
+      "candidate_version": "top_ratio_contrast_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q14_TOP_CONTRAST",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "contrast_level": null,
+      "paired_comparator_tag": "Q14_TOP_CONTRAST_LONG_H12_COMPARATOR",
+      "experiment_id": "as7_20261006_q14_top_contrast_long_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/programs/Q14_TOP_CONTRAST_LONG_H12_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/blueprints/Q14_TOP_CONTRAST_LONG_H12_COMPARATOR.json",
+      "hypothesis": "The contrast between top-trader position and account long/short ratios may carry directional information beyond the same local price momentum/body rule. Relative ratio concentration is a proxy hypothesis, not measured trader skill, identity, leverage, average position size or liquidation.",
+      "prior_idea_links": [
+        "F04",
+        "AS1_Q04_CROWDING",
+        "M071_M080",
+        "METRICS_LONG_HISTORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q14_TOP_CONTRAST_SHORT_H06_C125_MECHANISM",
+      "candidate_id": "AS7_20261006_Q14_TOP_CONTRAST_SHORT_H06_C125_MECHANISM",
+      "candidate_version": "top_ratio_contrast_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q14_TOP_CONTRAST",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 6,
+      "contrast_level": 1.25,
+      "paired_comparator_tag": "Q14_TOP_CONTRAST_SHORT_H06_COMPARATOR",
+      "experiment_id": "as7_20261006_q14_top_contrast_short_h06_c125_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/programs/Q14_TOP_CONTRAST_SHORT_H06_C125_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/blueprints/Q14_TOP_CONTRAST_SHORT_H06_C125_MECHANISM.json",
+      "hypothesis": "The contrast between top-trader position and account long/short ratios may carry directional information beyond the same local price momentum/body rule. Relative ratio concentration is a proxy hypothesis, not measured trader skill, identity, leverage, average position size or liquidation.",
+      "prior_idea_links": [
+        "F04",
+        "AS1_Q04_CROWDING",
+        "M071_M080",
+        "METRICS_LONG_HISTORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q14_TOP_CONTRAST_SHORT_H06_C150_MECHANISM",
+      "candidate_id": "AS7_20261006_Q14_TOP_CONTRAST_SHORT_H06_C150_MECHANISM",
+      "candidate_version": "top_ratio_contrast_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q14_TOP_CONTRAST",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 6,
+      "contrast_level": 1.5,
+      "paired_comparator_tag": "Q14_TOP_CONTRAST_SHORT_H06_COMPARATOR",
+      "experiment_id": "as7_20261006_q14_top_contrast_short_h06_c150_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/programs/Q14_TOP_CONTRAST_SHORT_H06_C150_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/blueprints/Q14_TOP_CONTRAST_SHORT_H06_C150_MECHANISM.json",
+      "hypothesis": "The contrast between top-trader position and account long/short ratios may carry directional information beyond the same local price momentum/body rule. Relative ratio concentration is a proxy hypothesis, not measured trader skill, identity, leverage, average position size or liquidation.",
+      "prior_idea_links": [
+        "F04",
+        "AS1_Q04_CROWDING",
+        "M071_M080",
+        "METRICS_LONG_HISTORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q14_TOP_CONTRAST_SHORT_H06_COMPARATOR",
+      "candidate_id": "AS7_20261006_Q14_TOP_CONTRAST_SHORT_H06_COMPARATOR",
+      "candidate_version": "top_ratio_contrast_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q14_TOP_CONTRAST",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 6,
+      "contrast_level": null,
+      "paired_comparator_tag": "Q14_TOP_CONTRAST_SHORT_H06_COMPARATOR",
+      "experiment_id": "as7_20261006_q14_top_contrast_short_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/programs/Q14_TOP_CONTRAST_SHORT_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/blueprints/Q14_TOP_CONTRAST_SHORT_H06_COMPARATOR.json",
+      "hypothesis": "The contrast between top-trader position and account long/short ratios may carry directional information beyond the same local price momentum/body rule. Relative ratio concentration is a proxy hypothesis, not measured trader skill, identity, leverage, average position size or liquidation.",
+      "prior_idea_links": [
+        "F04",
+        "AS1_Q04_CROWDING",
+        "M071_M080",
+        "METRICS_LONG_HISTORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q14_TOP_CONTRAST_SHORT_H12_C125_MECHANISM",
+      "candidate_id": "AS7_20261006_Q14_TOP_CONTRAST_SHORT_H12_C125_MECHANISM",
+      "candidate_version": "top_ratio_contrast_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q14_TOP_CONTRAST",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 12,
+      "contrast_level": 1.25,
+      "paired_comparator_tag": "Q14_TOP_CONTRAST_SHORT_H12_COMPARATOR",
+      "experiment_id": "as7_20261006_q14_top_contrast_short_h12_c125_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/programs/Q14_TOP_CONTRAST_SHORT_H12_C125_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/blueprints/Q14_TOP_CONTRAST_SHORT_H12_C125_MECHANISM.json",
+      "hypothesis": "The contrast between top-trader position and account long/short ratios may carry directional information beyond the same local price momentum/body rule. Relative ratio concentration is a proxy hypothesis, not measured trader skill, identity, leverage, average position size or liquidation.",
+      "prior_idea_links": [
+        "F04",
+        "AS1_Q04_CROWDING",
+        "M071_M080",
+        "METRICS_LONG_HISTORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q14_TOP_CONTRAST_SHORT_H12_C150_MECHANISM",
+      "candidate_id": "AS7_20261006_Q14_TOP_CONTRAST_SHORT_H12_C150_MECHANISM",
+      "candidate_version": "top_ratio_contrast_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q14_TOP_CONTRAST",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 12,
+      "contrast_level": 1.5,
+      "paired_comparator_tag": "Q14_TOP_CONTRAST_SHORT_H12_COMPARATOR",
+      "experiment_id": "as7_20261006_q14_top_contrast_short_h12_c150_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/programs/Q14_TOP_CONTRAST_SHORT_H12_C150_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/blueprints/Q14_TOP_CONTRAST_SHORT_H12_C150_MECHANISM.json",
+      "hypothesis": "The contrast between top-trader position and account long/short ratios may carry directional information beyond the same local price momentum/body rule. Relative ratio concentration is a proxy hypothesis, not measured trader skill, identity, leverage, average position size or liquidation.",
+      "prior_idea_links": [
+        "F04",
+        "AS1_Q04_CROWDING",
+        "M071_M080",
+        "METRICS_LONG_HISTORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q14_TOP_CONTRAST_SHORT_H12_COMPARATOR",
+      "candidate_id": "AS7_20261006_Q14_TOP_CONTRAST_SHORT_H12_COMPARATOR",
+      "candidate_version": "top_ratio_contrast_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q14_TOP_CONTRAST",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 12,
+      "contrast_level": null,
+      "paired_comparator_tag": "Q14_TOP_CONTRAST_SHORT_H12_COMPARATOR",
+      "experiment_id": "as7_20261006_q14_top_contrast_short_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/programs/Q14_TOP_CONTRAST_SHORT_H12_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round7_20261006/blueprints/Q14_TOP_CONTRAST_SHORT_H12_COMPARATOR.json",
+      "hypothesis": "The contrast between top-trader position and account long/short ratios may carry directional information beyond the same local price momentum/body rule. Relative ratio concentration is a proxy hypothesis, not measured trader skill, identity, leverage, average position size or liquidation.",
+      "prior_idea_links": [
+        "F04",
+        "AS1_Q04_CROWDING",
+        "M071_M080",
+        "METRICS_LONG_HISTORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    }
+  ]
+}

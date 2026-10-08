@@ -1,0 +1,21 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_oi_flow_rotation",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "OI and flow backed range rotation",
+  "hypothesis": "A positive OI change during upper-range acceptance indicates fresh participation supporting a sideways long rotation.",
+  "expected_path": "OI and flow expand together while target-relative and short return remain positive.",
+  "falsification": "Reject if OI adds no stable expectancy or the candidate fails stress and six-fold recalibration.",
+  "setup": {"all": [
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": 0.5},
+    {"left": {"feature": "oi_change_24", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "volume_ratio_24", "lag": 0}, "op": "ge", "right": 1}
+  ]},
+  "trigger": {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "return_6", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "relative_return_24", "lag": 0}, "op": "ge", "right": 0}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 48
+}

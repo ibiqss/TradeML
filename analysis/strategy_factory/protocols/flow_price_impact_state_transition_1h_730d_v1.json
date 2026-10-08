@@ -1,0 +1,125 @@
+{
+  "schema_version": "edge_life_protocol_v1",
+  "protocol_id": "flow_price_impact_state_transition_1h_730d_v1",
+  "status": "FROZEN_RESEARCH_ONLY",
+  "council_verdict": {
+    "verdict": "CONTINUE_WITH_CONSTRAINTS",
+    "selected_direction": "A: flow-price impact state transition",
+    "reason": "This is a distinct observable mechanism: it measures whether aggressive flow is rejected or accepted by price, without using balance/regime permission gates.",
+    "promotion": "No blueprint promotion, approved/active registry write, shadow bundle, or live execution is allowed from the baseline run."
+  },
+  "research_question": "After a same-direction aggressive-flow shock is initially rejected by price, does a subsequent same-direction shock become accepted by price and create a short-lived continuation edge?",
+  "economic_mechanism": {
+    "counterparty": "Passive liquidity that first absorbs aggressive flow and later withdraws or reprices, causing the same flow to produce efficient directional price impact.",
+    "distinction_from_absorption": "The event is a transition in flow-to-price impact elasticity, not a lower/upper balance sweep or a static absorption reclaim.",
+    "directionality": "Symmetric: positive flow accepted means LONG; negative flow accepted means SHORT."
+  },
+  "universe": {
+    "symbols": ["BTC", "ETH", "SOL"],
+    "market": "perpetual",
+    "timeframe": "1h",
+    "window": {
+      "policy": "latest_common_window",
+      "lookback_days": 730,
+      "holdout": "last 30 percent of the common chronological window"
+    },
+    "causal_policy": "All rolling distributions use prior closed observations only; event is evaluated at the current closed 1h candle and entry is the next 1h open."
+  },
+  "frozen_features": {
+    "signed_flow_quote": "agg_delta_ratio * agg_trade_quote_volume",
+    "flow_intensity": "signed_flow_quote / causal rolling 90-day median agg_trade_quote_volume",
+    "flow_shock": "absolute robust z-score of flow_intensity against its causal rolling 90-day distribution >= 2.5",
+    "atr20": "20-bar causal true-range mean evaluated at the closed candle",
+    "impact": "sign(signed_flow_quote) * (close - open) / ATR20",
+    "impact_state": "robust z-score of impact against its causal rolling 90-day distribution",
+    "rejected_state": "impact_state <= 0.0",
+    "accepted_state": "impact_state >= 1.0"
+  },
+  "event_definition": {
+    "sequence": [
+      "At t-1, a flow shock occurs and its impact_state is rejected.",
+      "At t, a flow shock occurs in the same flow direction and its impact_state is accepted.",
+      "The event timestamp is t; entry is the t+1 1h open."
+    ],
+    "same_direction": "sign(signed_flow_quote[t]) == sign(signed_flow_quote[t-1]) and both are non-zero",
+    "side": "LONG when signed_flow_quote[t] > 0; SHORT when signed_flow_quote[t] < 0",
+    "episode_policy": "First event wins; no new event is accepted for 8 bars after an accepted event in the same symbol. Opposite-side overlap is reported and excluded from the independent ledger.",
+    "no_regime_gate": true,
+    "no_context_feature_in_baseline": true
+  },
+  "edge_life_and_barriers": {
+    "forward_horizons_bars": [1, 2, 4, 6, 8],
+    "mfe_mae_horizons_bars": [1, 2, 4, 6, 8],
+    "triple_barrier": {
+      "target_atr20": 1.25,
+      "stop_atr20": 1.0,
+      "time_barrier_bars": 8,
+      "same_bar_tie_policy": "AMBIGUOUS; do not assume favorable ordering",
+      "primary_surface_is_preregistered": true
+    },
+    "measure": [
+      "raw and independent event counts",
+      "edge decay by holding hour",
+      "MFE/MAE and time-to-target/stop",
+      "barrier hit order and ambiguous-bar rate",
+      "pooled, per-symbol, long/short, and leave-one-symbol-out results"
+    ],
+    "horizon_selection": "All horizons are descriptive. No horizon or barrier cell may be selected after outcomes for promotion."
+  },
+  "costs_and_controls": {
+    "round_trip_cost_bps": [20.0, 40.0],
+    "shift_controls_bars": [-2, -1, 1, 2],
+    "sign_shuffle": "Within each symbol and event count, randomize flow direction while preserving event timestamps and shock eligibility.",
+    "timestamp_shuffle": "Within each symbol and window, sample matched eligible timestamps without replacement while preserving event count.",
+    "null_seed": 20260825,
+    "control_gate": "Any shifted, sign-shuffled, or timestamp-shuffled control matching or beating the real cost-adjusted edge fails the baseline."
+  },
+  "reporting": {
+    "event_ledger": true,
+    "required_fields": [
+      "symbol",
+      "rejected_timestamp",
+      "accepted_timestamp",
+      "entry_timestamp",
+      "side",
+      "flow_intensity_rejected",
+      "flow_intensity_accepted",
+      "impact_state_rejected",
+      "impact_state_accepted",
+      "atr20_at_entry",
+      "entry_price",
+      "independent_episode",
+      "data_readiness"
+    ],
+    "coverage": [
+      "event counts by coin, side, month, and hour-of-day",
+      "flow/OHLCV coverage and missingness",
+      "pooled/per-coin/leave-one-out",
+      "last-120-day and last-30-percent holdout",
+      "0/20/40 bps stress",
+      "shifted/sign/timestamp nulls",
+      "5m parity only after 1h baseline"
+    ]
+  },
+  "kill_gates": {
+    "minimum_independent_events_pooled": 80,
+    "cost_adjusted_profit_factor_min": 1.2,
+    "holdout_positive": true,
+    "at_least_two_symbols_positive": true,
+    "no_single_symbol_or_side_dominance": true,
+    "all_controls_beaten": true,
+    "no_threshold_rescue": true
+  },
+  "prohibited_actions": [
+    "threshold sweep or threshold relaxation",
+    "adding OI, funding, basis, orderbook, macro, or 5m features before baseline result",
+    "regime filtering to rescue the baseline",
+    "selecting the best horizon/barrier after outcomes",
+    "blueprint promotion, registry write, shadow, or live execution"
+  ],
+  "source_policy": {
+    "primary": "analysis/strategy_factory/alpha_features.py and repository 1h OHLCV/microstructure snapshots",
+    "context": "OI/funding/basis may be audited for coverage only and cannot affect the baseline event",
+    "five_minute": "Downstream timing/parity only; cannot redefine the event"
+  }
+}

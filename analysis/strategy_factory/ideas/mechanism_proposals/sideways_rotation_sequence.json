@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_rotation_sequence",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Range rotation after flow reclaim",
+  "hypothesis": "In a low-volatility range, a long is more credible when the coin first spends time below the middle of its range, then flow turns positive and price reclaims the upper half with peer support.",
+  "expected_path": "A non-chasing pullback creates inventory, aggressive flow recovers, and the reclaim continues toward the upper range rather than failing at the first impulse.",
+  "falsification": "Reject if the ordered pullback-to-reclaim event does not improve evaluation expectancy over its matched baseline, or if later folds and S3 costs turn negative.",
+  "setup": {"all": [
+    {"within": 12, "rule": {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.65}}},
+    {"within": 8, "rule": {"left": {"feature": "return_3", "lag": 0}, "op": "le", "right": 0}},
+    {"left": {"feature": "shock_ratio", "lag": 0}, "op": "le", "right": 3}
+  ]},
+  "trigger": {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "relative_return_24", "lag": 0}, "op": "ge", "right": {"feature": "relative_return_24", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "oi_change_24", "lag": 0}, "op": "ge", "right": {"feature": "oi_change_24", "lag": 0, "quantile": 0.5}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 48
+}

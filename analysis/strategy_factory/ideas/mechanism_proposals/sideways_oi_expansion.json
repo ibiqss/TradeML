@@ -1,0 +1,21 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_oi_expansion",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "OI expansion after range acceptance",
+  "hypothesis": "A positive 24-hour OI expansion in the accepted range, combined with short-term price and flow strength, identifies fresh long participation.",
+  "expected_path": "Participation builds without a shock; the upper-range state extends over a multi-day horizon.",
+  "falsification": "Reject when OI expansion is not associated with stable expectancy or when timing controls are indistinguishable.",
+  "setup": {"all": [
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "oi_change_24", "lag": 0}, "op": "ge", "right": {"feature": "oi_change_24", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "return_12", "lag": 0}, "op": "ge", "right": {"feature": "return_12", "lag": 0, "quantile": 0.5}}
+  ]},
+  "trigger": {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.5}},
+  "confirmation": {"all": [
+    {"left": {"feature": "relative_return_24", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "volume_ratio_24", "lag": 0}, "op": "ge", "right": {"feature": "volume_ratio_24", "lag": 0, "quantile": 0.5}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 3},
+  "horizon_bars": 72
+}

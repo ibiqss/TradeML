@@ -1,0 +1,24 @@
+{
+  "id": "AS6_20261006_Q12_LOCAL_LONG_D20_P10_H06_MECHANISM",
+  "version": "train_density_followup_v1",
+  "status": "RESEARCH_ONLY",
+  "candidate_family": "F03_AGGRESSIVE_FLOW",
+  "market_mechanism": "A confirmed UP/normal native regime with a local price pullback and opposing signed taker flow, followed by upward acceptance, may identify temporary sell pressure beyond the matched price/regime rule; frequency and after-cost edge must be tested.",
+  "setup": "Exact program analysis/strategy_factory/ideas/alpha_sources_round6_20261006/programs/Q12_LOCAL_LONG_D20_P10_H06_MECHANISM.json. Native UP/normal, local3h return<=-0.2%, currentquote>=past24h mean and signed3h mean flow/quote<=-1%. Comparator removes only the flow clause. The native745-close regime definition and all eligibility guards are unchanged.",
+  "trigger": "Current closed directional body in LONG direction; next available hourly open under locked diagnostic receipt policy. Complete SIGNAL/NO_SIGNAL/BLOCKED/suppression trace.",
+  "confirmation": "Positive volume; exact declared source eligibility retained in paired comparator. No future price, actor identity or reconstructed receipt.",
+  "invalidation": "Missing/invalid/stale observations, source-clock gaps, insufficient native warmup or nonpositive quote/volume block; no fallback to older favorable values. Same2% protective mark stop; conditional adverse hourly range-fill, not observed fills.",
+  "exit_model": "Fixed6h next-open timed exit plus unchanged2%mark stop. Explicit short-lived pressure/transfer approximation, not dynamic exit or hedge. Original signal cutoff2026-09-19T14Z/runoff to2026-09-21T16Z.",
+  "risk_model": "Original10000USDT diagnostic wallet,10USDT margin x5=50notional,max3 shared-wallet positions/one per symbol; fee/slip5bps/side, actual cash funding and all DD/exposure/open-stop-risk limits unchanged. Not200USDT economic acceptance or20kUSD/year forecast.",
+  "validation_gates": "12cases:8mechanisms and4unique exact matched comparators. Train-only>=80closed trades,finite netPF>=1.10,netbps>0,complete/reconciled lifecycle and above paired comparator. Rank by trainnetbps then lexicographicID;max2 distinct families. No evaluation/holdout fallback.1000random/1000calendarMC locked;16gates mandatory.",
+  "prior_exposure_note": "All176prior raw claims/errors remain:76historical+100AS1-AS5. Explicit adaptive follow-up to small TRAIN-only leads; not independent economic sources, untouched periods, renamed failures or reset budgets. No confirmation metrics were used to select these definitions.",
+  "source_question": "Q12_LOCAL_LONG",
+  "prior_idea_links": [
+    "Q11_AS5_LONG_H06",
+    "Q01_AS1",
+    "Q01_AS3",
+    "C201",
+    "C205"
+  ],
+  "ablation": false
+}

@@ -1,0 +1,6 @@
+{
+  "schema_version": "research_screening_flat_cash_baseline_v1",
+  "initial_equity_usdt": 200,
+  "reference": "no position, no cashflows",
+  "purpose": "non-strategy capital baseline; no old candidate mappings"
+}

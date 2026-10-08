@@ -1,0 +1,23 @@
+{
+  "schema_version": "equity_identity_lineage_v1",
+  "researched_at": "2026-07-22",
+  "lineages": {
+    "XOM": {
+      "stable_security_id": "ISSUER_LINEAGE_XOM",
+      "reason": "Successor registrant after the 2026-07-01 redomiciliation merger.",
+      "official_evidence": "https://www.sec.gov/Archives/edgar/data/2115436/000119312526291990/d71068d8k12b.htm",
+      "sec_ciks": [
+        {
+          "cik": 34088,
+          "role": "predecessor",
+          "effective_to": "2026-07-01"
+        },
+        {
+          "cik": 2115436,
+          "role": "successor",
+          "effective_from": "2026-07-01"
+        }
+      ]
+    }
+  }
+}

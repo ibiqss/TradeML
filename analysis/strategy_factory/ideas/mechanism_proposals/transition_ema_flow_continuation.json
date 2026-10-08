@@ -1,0 +1,24 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_ema_flow_continuation",
+  "regime": "TRANSITION",
+  "title": "Trend transition with persistent flow",
+  "hypothesis": "During a transition, positive EMA structure and efficiency combined with persistent flow identify a directional long continuation.",
+  "expected_path": "The coin is above its short trend baseline, directional efficiency is elevated, flow confirms, and breadth keeps the move from being isolated.",
+  "falsification": "Reject if the result is not positive in later recalibration folds or is explained by one symbol or one cost scenario.",
+  "setup": {"all": [
+    {"left": {"feature": "ema_gap_24", "lag": 0}, "op": "ge", "right": {"feature": "ema_gap_24", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "ema_slope_12", "lag": 0}, "op": "ge", "right": {"feature": "ema_slope_12", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "efficiency_96", "lag": 0}, "op": "ge", "right": {"feature": "efficiency_96", "lag": 0, "quantile": 0.5}}
+  ]},
+  "trigger": {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.6}},
+  "confirmation": {"all": [
+    {"left": {"feature": "return_3", "lag": 0}, "op": "ge", "right": {"feature": "return_3", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "breadth_24", "lag": 0}, "op": "ge", "right": 0.5}
+  ]},
+  "invalidation": {"any": [
+    {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 3},
+    {"left": {"feature": "return_1", "lag": 0}, "op": "lt", "right": {"feature": "return_1", "lag": 0, "quantile": 0.05}}
+  ]},
+  "horizon_bars": 48
+}

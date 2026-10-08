@@ -1,0 +1,21 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_failed_breakdown_peer_reversal",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Failed breakdown with peer-relative reversal",
+  "hypothesis": "A sideways long is strongest when local weakness and underperformance are followed by a genuine relative reversal rather than an isolated absolute-price bounce.",
+  "expected_path": "The coin spends part of the recent window weak versus peers and closes poorly, then its relative return crosses upward through the middle of its distribution while flow confirms the reclaim.",
+  "falsification": "Reject if the relative reversal is not better than matched timing controls or if the result is concentrated in one symbol or one period.",
+  "setup": {"all": [
+    {"within": 12, "rule": {"left": {"feature": "close_location", "lag": 0}, "op": "le", "right": {"feature": "close_location", "lag": 0, "quantile": 0.35}}},
+    {"within": 12, "rule": {"left": {"feature": "relative_return_24", "lag": 0}, "op": "le", "right": {"feature": "relative_return_24", "lag": 0, "quantile": 0.35}}}
+  ]},
+  "trigger": {"left": {"feature": "range_position_48", "lag": 0}, "op": "cross_above", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.45}},
+  "confirmation": {"all": [
+    {"left": {"feature": "relative_return_24", "lag": 0}, "op": "cross_above", "right": 0},
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "peer_return_24", "lag": 0}, "op": "ge", "right": {"feature": "peer_return_24", "lag": 0, "quantile": 0.55}}
+  ]},
+  "invalidation": {"left": {"feature": "return_1", "lag": 0}, "op": "lt", "right": {"feature": "return_1", "lag": 0, "quantile": 0.1}},
+  "horizon_bars": 96
+}

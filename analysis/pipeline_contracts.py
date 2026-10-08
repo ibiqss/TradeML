@@ -18,7 +18,8 @@ import shutil
 import subprocess
 import uuid
 from collections.abc import Mapping, Sequence
-from dataclasses import asdict, dataclass, field
+from copy import deepcopy
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from types import MappingProxyType
@@ -362,6 +363,74 @@ class ExecutionProfile:
 
 
 @dataclass(frozen=True)
+class NativeDiagnosticExecutionProfile(ExecutionProfile):
+    """Explicit raw-engine diagnostic profile; never a runtime risk policy.
+
+    Kept in a separate encoding so the legacy ExecutionProfile bytes and
+    hashes do not change. The native timing is not relabeled as the generic
+    entry+horizon-1 contract.
+    """
+    native_execution_contract: dict[str, Any] = field(default_factory=dict)
+    exit_index_rule: str = "entry_index_plus_horizon"
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "native_execution_contract", _freeze_json_value(self.native_execution_contract))
+
+    @classmethod
+    def from_contract(cls, profile_id: str, contract: dict[str, Any]):
+        value = deepcopy(contract)
+        return cls(profile_id=profile_id, horizon_bars=value["horizon"],
+            entry_latency_bars=value["delay"],
+            fee_bps_per_side=value.get("fee_bps_per_side", 5.0),
+            slippage_bps_per_side=value.get("slippage_bps_per_side", 5.0),
+            native_execution_contract=value)
+
+    def validate(self) -> tuple[bool, list[str]]:
+        # Reuse common validation without changing the legacy timing contract.
+        common = ExecutionProfile(**{
+            name: getattr(self, name) for name in ExecutionProfile.__dataclass_fields__
+        })
+        _, errors = replace(common, exit_index_rule="entry_index_plus_horizon_minus_1").validate()
+        if self.exit_index_rule != "entry_index_plus_horizon":
+            errors.append("native_exit_index_rule_not_supported")
+        contract = self.native_execution_contract
+        if (not isinstance(contract, dict) or contract.get("side") not in {"LONG", "SHORT"}
+                or contract.get("horizon") != self.horizon_bars
+                or contract.get("delay") != self.entry_latency_bars
+                or contract.get("fee_bps_per_side", 5.0) != self.fee_bps_per_side
+                or contract.get("slippage_bps_per_side", 5.0) != self.slippage_bps_per_side
+                or contract.get("exit_mode") != "next_open"
+                or contract.get("funding_model") != "excluded_raw_diagnostic"):
+            errors.append("native_diagnostic_execution_contract_mismatch")
+        if self.leverage != 1.0 or self.sizing_mode != "fixed_notional":
+            errors.append("native_diagnostic_cannot_select_runtime_risk")
+        return not errors, errors
+
+    def expected_exit_index(self, signal_index: int) -> int:
+        return self.expected_entry_index(signal_index) + self.horizon_bars
+
+    def to_dict(self) -> dict[str, Any]:
+        # Frozen nested lists are tuples internally, but persisted JSON must
+        # round-trip as ordinary lists (e.g. protective exit conditions).
+        value = json.loads(json.dumps(asdict(self), allow_nan=False))
+        value["required_context"] = list(self.required_context)
+        value.update(schema_version="registered_native_diagnostic_profile_v1",
+                     risk_status="diagnostic_only", exit_index_rule="entry_index_plus_horizon")
+        value["profile_hash"] = canonical_hash(value)
+        return value
+
+
+def validate_native_diagnostic_profile(profile: dict[str, Any], parameters: dict[str, Any]) -> bool:
+    """Recognize the exact frozen diagnostic encoding, never runtime authority."""
+    try:
+        expected = NativeDiagnosticExecutionProfile.from_contract(
+            profile["profile_id"], parameters["execution_contract"])
+        return expected.validate()[0] and expected.to_dict() == profile
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+@dataclass(frozen=True)
 class ResearchRun:
     run_id: str
     candidate_id: str
@@ -506,8 +575,26 @@ class ShadowBundle:
             errors.append("symbols_missing")
         if not self.sleeve:
             errors.append("sleeve_missing")
+        if self.side not in {"LONG", "SHORT", "MIXED"}:
+            errors.append("side_invalid")
+        if self.side == "MIXED":
+            from research.execution.rule_release import validate_portfolio_binding
+            try:
+                if self.execution_profile.get("schema_version") != "registered_rule_execution_profile_v2":
+                    raise ValueError("mixed portfolio requires v2 financial profile")
+                validate_portfolio_binding(self.strategy_parameters.get("rule_portfolio"),
+                    [s.upper().removesuffix("USDT") for s in self.symbols])
+                if self.strategy_parameters.get("execution_contract",{}).get("side") != "MIXED":
+                    raise ValueError("mixed direction differs from registered execution")
+            except (ValueError,TypeError,KeyError,AttributeError) as exc:
+                errors.append("mixed_portfolio_invalid:"+str(exc))
         policy_check = strategy_policy_completeness(self.strategy_parameters)
-        if not policy_check["complete"]:
+        diagnostic = self.execution_profile.get("schema_version") == "registered_native_diagnostic_profile_v1"
+        if diagnostic and (self.status != "SHADOW_PAUSED"
+                or "full_strategy_risk_policy_missing" not in self.validation_caveats
+                or not validate_native_diagnostic_profile(self.execution_profile, self.strategy_parameters)):
+            errors.append("native_diagnostic_bundle_must_be_valid_and_paused")
+        if not diagnostic and not policy_check["complete"]:
             errors.extend(f"strategy_policy_{field}" for field in policy_check["missing_fields"])
         if self.status not in {"SHADOW_OBSERVATION_ALLOWED", "SHADOW_RUNNING", "SHADOW_PAUSED", "SHADOW_EXPIRED"}:
             errors.append("shadow_status_invalid")
@@ -526,7 +613,9 @@ class ShadowBundle:
 # These contracts are deliberately separate from PIPELINE_SCHEMA_VERSION.
 # Existing ResearchRun, ValidationSnapshot and ShadowBundle v1 payloads retain
 # their historical serialization while new evidence gets explicit schemas.
-STRATEGY_IDENTITY_SCHEMA_VERSION = "tradebotu_strategy_identity_v1"
+STRATEGY_IDENTITY_SCHEMA_VERSION = "tradebotu_strategy_identity_v2"
+LEGACY_STRATEGY_IDENTITY_SCHEMA_VERSION = "tradebotu_strategy_identity_v1"
+STRATEGY_DEFINITION_INPUT_KINDS = frozenset({"long_signal_source", "long_exit_gates", "short_signal_source", "strategy_program"})
 DECISION_RECORD_SCHEMA_VERSION = "tradebotu_decision_record_v1"
 TRIAL_RECEIPT_SCHEMA_VERSION = "tradebotu_trial_receipt_v1"
 
@@ -600,6 +689,7 @@ class StrategyIdentity:
     parameter_hash: str
     executable_sources: Mapping[str, str]
     schema_version: str = STRATEGY_IDENTITY_SCHEMA_VERSION
+    definition_inputs: Mapping[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         _contract_text(self.candidate_id, "candidate_id")
@@ -608,7 +698,7 @@ class StrategyIdentity:
         _contract_sha256(self.execution_profile_hash, "execution_profile_hash")
         _contract_sha256(self.parameter_hash, "parameter_hash")
         _contract_text(self.schema_version, "schema_version")
-        if self.schema_version != STRATEGY_IDENTITY_SCHEMA_VERSION:
+        if self.schema_version not in {STRATEGY_IDENTITY_SCHEMA_VERSION, LEGACY_STRATEGY_IDENTITY_SCHEMA_VERSION}:
             raise ValueError("strategy_identity_schema_version_unsupported")
         if not isinstance(self.executable_sources, Mapping):
             raise ValueError("executable_sources_must_be_role_to_hash_mapping")
@@ -627,9 +717,19 @@ class StrategyIdentity:
             for role in EXECUTABLE_SOURCE_ROLES
         }
         object.__setattr__(self, "executable_sources", MappingProxyType(frozen_sources))
+        if not isinstance(self.definition_inputs, Mapping):
+            raise ValueError("definition_inputs_must_be_kind_to_hash_mapping")
+        if any(kind not in STRATEGY_DEFINITION_INPUT_KINDS for kind in self.definition_inputs):
+            raise ValueError("definition_inputs_kind_unsupported")
+        if self.schema_version == LEGACY_STRATEGY_IDENTITY_SCHEMA_VERSION and self.definition_inputs:
+            raise ValueError("legacy_strategy_identity_cannot_bind_definition_inputs")
+        object.__setattr__(self, "definition_inputs", MappingProxyType({
+            kind: _contract_sha256(value, f"definition_inputs.{kind}")
+            for kind, value in sorted(self.definition_inputs.items())
+        }))
 
     def _hash_payload(self) -> dict[str, Any]:
-        return {
+        value = {
             "schema_version": self.schema_version,
             "candidate_id": self.candidate_id,
             "candidate_version": self.candidate_version,
@@ -640,6 +740,9 @@ class StrategyIdentity:
                 role: self.executable_sources[role] for role in EXECUTABLE_SOURCE_ROLES
             },
         }
+        if self.schema_version == STRATEGY_IDENTITY_SCHEMA_VERSION:
+            value["definition_inputs"] = dict(self.definition_inputs)
+        return value
 
     @property
     def identity_hash(self) -> str:
@@ -662,6 +765,8 @@ class StrategyIdentity:
             "executable_sources",
             "identity_hash",
         }
+        if isinstance(payload, Mapping) and payload.get("schema_version") == STRATEGY_IDENTITY_SCHEMA_VERSION:
+            expected.add("definition_inputs")
         value = _contract_payload_fields(payload, expected, "strategy_identity")
         identity = cls(
             candidate_id=value["candidate_id"],
@@ -671,10 +776,37 @@ class StrategyIdentity:
             parameter_hash=value["parameter_hash"],
             executable_sources=value["executable_sources"],
             schema_version=value["schema_version"],
+            definition_inputs=value.get("definition_inputs", {}),
         )
         if _contract_sha256(value["identity_hash"], "identity_hash") != identity.identity_hash:
             raise ValueError("strategy_identity_hash_mismatch")
         return identity
+
+
+def strategy_definition_inputs(references: Sequence[Mapping[str, Any]]) -> dict[str, str]:
+    """Collect consumed rule artifacts, not time-varying market snapshots."""
+    definitions = {}
+    for reference in references:
+        if not isinstance(reference, Mapping):
+            raise ValueError("strategy_definition_reference_must_be_object")
+        kind = reference.get("input_kind")
+        if not isinstance(kind, str) or kind not in STRATEGY_DEFINITION_INPUT_KINDS:
+            continue
+        if kind in definitions:
+            raise ValueError(f"duplicate_strategy_definition_input: {kind}")
+        definitions[kind] = _contract_sha256(reference.get("sha256"), f"definition_inputs.{kind}")
+    return dict(sorted(definitions.items()))
+
+
+def validate_strategy_definition_binding(plan: Mapping[str, Any], *, allow_legacy: bool = False) -> None:
+    identity = StrategyIdentity.from_dict(plan["strategy_identity"])
+    definitions = strategy_definition_inputs(plan.get("inputs", []))
+    if identity.schema_version == LEGACY_STRATEGY_IDENTITY_SCHEMA_VERSION:
+        if definitions and not allow_legacy:
+            raise ValueError("CAPABILITY_REQUIRED: legacy strategy identity is read-only; bind definition inputs in v2")
+        return
+    if dict(identity.definition_inputs) != definitions:
+        raise ValueError("strategy_identity_definition_inputs_mismatch")
 
 
 @dataclass(frozen=True)

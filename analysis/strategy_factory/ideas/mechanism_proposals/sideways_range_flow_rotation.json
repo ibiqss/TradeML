@@ -1,0 +1,21 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_range_flow_rotation",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Upper range flow rotation",
+  "hypothesis": "A range rotation can continue when upper-range location, close acceptance and flow are joined by positive OI participation.",
+  "expected_path": "The close remains accepted without a shock, OI expands and relative strength supports the next rotation leg.",
+  "falsification": "Reject if the apparent rotation is only a historical subset and fails the locked evaluation and stress checks.",
+  "setup": {"all": [
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "close_location", "lag": 0}, "op": "ge", "right": {"feature": "close_location", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "oi_change_24", "lag": 0}, "op": "ge", "right": {"feature": "oi_change_24", "lag": 0, "quantile": 0.6}}
+  ]},
+  "trigger": {"left": {"feature": "flow_delta", "lag": 0}, "op": "ge", "right": {"feature": "flow_delta", "lag": 0, "quantile": 0.6}},
+  "confirmation": {"all": [
+    {"left": {"feature": "relative_return_24", "lag": 0}, "op": "ge", "right": {"feature": "relative_return_24", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "return_6", "lag": 0}, "op": "ge", "right": {"feature": "return_6", "lag": 0, "quantile": 0.5}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 3},
+  "horizon_bars": 72
+}

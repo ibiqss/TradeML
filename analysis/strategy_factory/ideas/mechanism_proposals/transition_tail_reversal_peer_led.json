@@ -1,0 +1,21 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_tail_reversal_peer_led",
+  "regime": "TRANSITION",
+  "title": "Lower-tail reversal with peer-led confirmation",
+  "hypothesis": "During transition, a lower-tail rejection becomes more credible when the coin repairs relative weakness and peers are already supporting the directional turn.",
+  "expected_path": "A lower wick and weak medium-horizon return mark failed downside acceptance; relative return then crosses upward while EMA slope and flow confirm a broadening recovery.",
+  "falsification": "Reject if the recovery does not persist in later folds, if one coin carries the result, or if timing/cost controls erase it.",
+  "setup": {"all": [
+    {"within": 16, "rule": {"left": {"feature": "lower_wick", "lag": 0}, "op": "ge", "right": {"feature": "lower_wick", "lag": 0, "quantile": 0.65}}},
+    {"within": 16, "rule": {"left": {"feature": "return_12", "lag": 0}, "op": "le", "right": {"feature": "return_12", "lag": 0, "quantile": 0.35}}}
+  ]},
+  "trigger": {"left": {"feature": "relative_return_24", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "ema_slope_12", "lag": 0}, "op": "cross_above", "right": 0},
+    {"left": {"feature": "flow_delta", "lag": 0}, "op": "ge", "right": {"feature": "flow_delta", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "peer_return_24", "lag": 0}, "op": "ge", "right": {"feature": "peer_return_24", "lag": 0, "quantile": 0.6}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 72
+}

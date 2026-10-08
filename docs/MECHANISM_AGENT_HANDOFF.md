@@ -1,9 +1,16 @@
-# Mekanizma araştırması: kod yazmadan çalışma sözleşmesi
+# Tarihsel mechanism-v1 devir sözleşmesi
 
-Bu belge `RESEARCH_PROTOCOL.md` ile birlikte okunur. Mevcut referanslar korunur;
-eski beşli acceptance tekrar edilmiş sayılmaz. Yeni görev yalnız **SIDEWAYS_LOWVOL
-LONG ve TRANSITION LONG**, BTC/ETH/SOL, 730 gündür. Core ve SHORT mekanizmaları
-değiştirilemez. HIGH_VOL_TREND kapsam dışıdır.
+Durum (2026-10-04): aşağıdaki kapsam/dil/bütçe eski v1 kampanyasının tarihsel
+sözleşmesidir, yeni bir görev veya yeni arama izni değildir. Eski üçlü emekliye
+ayrılmıştır. Yeni ortak veya coin-özel hipotezler tam blueprint ve v2 kayıtla
+`RESEARCH_PROTOCOL.md` / `RULE_PIPELINE_RUNBOOK.md` akışını kullanır; eski
+730 gün, iki LONG boşluğu veya `MECH_LONG_` isim öneki yeni kapsamı belirlemez.
+
+Tarihsel v1 görevi yalnız SIDEWAYS_LOWVOL LONG ve TRANSITION LONG,
+BTC/ETH/SOL, 730 gündü; Core ve SHORT değiştirilemiyor, HIGH_VOL_TREND kapsam
+dışında kalıyordu. Bu tarihsel kimlik/sonuçlar korunur; eski beşli acceptance
+tekrar edilmiş sayılmaz. Yeni proposal agent'ları yine JSON-only çalışır;
+bakımcı desteklenen programı v2'ye bağlar, agent ad-hoc motor açmaz.
 
 Bu devir sözleşmesi legacy `mechanism_pipeline_v1` lane'ini anlatır. Güncel v1
 runner yeni öneriyi authoritative koşu olarak çalıştırmaz: `run` yeni öneride
@@ -122,5 +129,7 @@ kanıtı tamamlanmadan shadow/live ready ilan etme.
 Kod/feature veya execution contract genişlemesi yalnız bakımcı değişikliği ve
 regresyon testinden sonra yeni version/seal ile yapılır. Eski kampanya/code.zip,
 deneme kayıtları ve sonuçlar korunur. Bakımcı yeni onay olmadan strateji aramaz.
-Yeni `MECH_LONG_` paketleme yolu merkezi COMPLETE receipt ister; JSON'u elle
-yazmak veya eski lab'dan aynı ismi vermek yeterli değildir.
+Tarihsel v1 `MECH_LONG_` paketleme yolu merkezi COMPLETE receipt ister;
+güncel v2 paketleme ise governed rapor ve bütün zorunlu kapıları doğrular,
+isim öneki v1'e dispatch etmez. JSON'u elle yazmak veya eski lab'dan aynı ismi
+vermek hiçbir hatta kabul kanıtı değildir.

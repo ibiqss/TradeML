@@ -36,7 +36,7 @@ def utc(value):
 class ReferenceStrategy(bt.Strategy):
     params = dict(side="SHORT", delay=0, horizon=96, extensions=None,
                   loss_pause=False, legacy_reservations=False, cost_bps=20.0,
-                  exit_mode="close", notional=1000.0)
+                  exit_mode="close", notional=1000.0, signal_policies=None)
 
     def __init__(self):
         self.active = {}
@@ -75,6 +75,8 @@ class ReferenceStrategy(bt.Strategy):
         if order.info.get("kind") == "entry":
             self.real[symbol] = dict(signal_time=order.info.signal_time, entry_time=stamp.isoformat(),
                                      entry_price=float(order.executed.price), size=abs(float(order.executed.size)))
+            if self.p.signal_policies is not None:
+                self.real[symbol].update(order.info.rule_component)
         elif order.info.get("kind") == "exit":
             row = self.real.pop(symbol)
             direction = 1 if self.p.side == "LONG" else -1
@@ -99,6 +101,24 @@ class ReferenceStrategy(bt.Strategy):
         # open/close positions independently of later-starting feeds.
         self.next()
 
+    def _loss_pause_blocks(self, available):
+        return self.p.loss_pause and available < self.pause_until
+
+    def _extend_position(self, data, active, age, available):
+        """Legacy behavior; the funded v8 override owns its actual position."""
+        if age != self.p.horizon or not self.p.extensions or not bool(data.context_available[0]):
+            return
+        rule = self.p.extensions.get(data._name)
+        context = dict(oi6=float(data.oi6[0]), shock=float(data.shock[0]),
+                       close_ret_bps=(float(data.close[0])/active["entry_price"]-1)*10000)
+        passed = bool(rule)
+        for condition in (rule or {}).get("conditions", []):
+            val = context.get(condition["feature"], float("nan"))
+            passed &= math.isfinite(val) and (val >= condition["threshold"] if condition["operator"] == "ge" else val <= condition["threshold"])
+        if passed:
+            active["horizon"] = int(rule["horizon"])
+            self.log("extension", data._name, available, real=active["real"], context=context, horizon=active["horizon"])
+
     def next(self):
         # Broker notifications for fills are delivered before next. No
         # hypothetical exit price or future winner/loser is used by the pause.
@@ -120,18 +140,7 @@ class ReferenceStrategy(bt.Strategy):
             active = self.active.get(symbol)
             if active:
                 age = i-active["entry_i"]+1
-                context_available = bool(data.context_available[0])
-                if age == self.p.horizon and self.p.extensions and context_available:
-                    rule = self.p.extensions.get(symbol)
-                    context = dict(oi6=float(data.oi6[0]), shock=float(data.shock[0]),
-                                   close_ret_bps=(float(data.close[0])/active["entry_price"]-1)*10000)
-                    passed = bool(rule)
-                    for condition in (rule or {}).get("conditions", []):
-                        val = context.get(condition["feature"], float("nan"))
-                        passed &= math.isfinite(val) and (val >= condition["threshold"] if condition["operator"] == "ge" else val <= condition["threshold"])
-                    if passed:
-                        active["horizon"] = int(rule["horizon"])
-                        self.log("extension", symbol, available, real=active["real"], context=context, horizon=active["horizon"])
+                self._extend_position(data, active, age, available)
                 if age == active["horizon"]:
                     if active["real"]:
                         if symbol not in self.real:
@@ -164,12 +173,14 @@ class ReferenceStrategy(bt.Strategy):
                     decision, reason = "BLOCKED", "position_occupied"
                     self.log("position_block", symbol, available)
                 else:
-                    allowed = not (self.p.loss_pause and available < self.pause_until)
+                    allowed = not self._loss_pause_blocks(available)
                     decision = "SIGNAL" if allowed else "BLOCKED"
                     reason = "scheduled" if allowed else "loss_pause"
                     self.log("signal", symbol, available, allowed=allowed, signal_time=now.isoformat())
                     if allowed or self.p.legacy_reservations:
                         self.pending[symbol] = dict(entry_i=due, signal_time=now.isoformat(), real=allowed)
+                        if self.p.signal_policies is not None:
+                            self.pending[symbol]["rule_component"] = self.p.signal_policies[symbol][now.isoformat()]
                         if not self.p.legacy_reservations:
                             self.cooldown[symbol] = due+self.p.horizon-1
 
@@ -177,8 +188,10 @@ class ReferenceStrategy(bt.Strategy):
             if pending and pending["real"] and i == pending["entry_i"]-1:
                 # Unit quantity, not wallet compounding: engine PnL is later
                 # normalized by the actual entry notional for raw bps parity.
-                action = self.buy if self.p.side == "LONG" else self.sell
-                action(data=data, size=1.0, coc=False, kind="entry", signal_time=pending["signal_time"])
+                policy = pending.get("rule_component")
+                action = self.buy if (policy["side"] if policy else self.p.side) == "LONG" else self.sell
+                extra = {"rule_component": policy} if policy else {}
+                action(data=data, size=1.0, coc=False, kind="entry", signal_time=pending["signal_time"], **extra)
             self.decisions.append(dict(
                 symbol=symbol, bar_open=now.isoformat(), bar_close=available.isoformat(),
                 decision_at=available.isoformat(), decision=decision, reason=reason,
@@ -218,7 +231,7 @@ def _validate_engine_config(config):
     if unknown:
         raise ValueError(f"invalid execution configuration: unknown parameter(s) {unknown}")
     effective = dict(_ENGINE_CONFIG_DEFAULTS, **config)
-    if effective["side"] not in {"LONG", "SHORT"}:
+    if effective["side"] not in {"LONG", "SHORT", "MIXED"}:
         raise ValueError("invalid execution configuration: side")
     _require_engine_int(effective["delay"], "delay")
     horizon = _require_engine_int(effective["horizon"], "horizon", minimum=1)
@@ -328,13 +341,19 @@ def _update_input_hash(hasher, symbol, index, frame):
 
 
 def hash_engine_inputs(frames):
-    """Hash the exact normalized columns the engine consumes, not attrs/trades."""
+    """Hash consumed columns plus explicitly opt-in v8 lifecycle inputs."""
     if not isinstance(frames, Mapping) or not frames:
         raise ValueError("invalid execution input: non-empty frame mapping required")
     hasher = hashlib.sha256()
     for symbol, source in sorted(frames.items()):
         frame = _validated_engine_frame(symbol, source)
         _update_input_hash(hasher, symbol, source.index, frame)
+        if "rule_lifecycle_inputs" in source.attrs:
+            from research.execution.rule_lifecycle_inputs import engine_metadata, canonical_bytes
+            payload = canonical_bytes(engine_metadata(source))
+            hasher.update(b"rule_lifecycle_inputs_v1")
+            hasher.update(len(payload).to_bytes(8, "big"))
+            hasher.update(payload)
     return hasher.hexdigest()
 
 
@@ -343,6 +362,10 @@ def run_engine(frames, **config):
     if not isinstance(frames, Mapping) or not frames:
         raise ValueError("invalid execution input: non-empty frame mapping required")
     _validate_engine_config(config)
+    if any("rule_lifecycle_inputs" in frame.attrs for frame in frames.values()):
+        raise ValueError("registered rule lifecycle requires the funded economic engine")
+    if config.get("side") == "MIXED":
+        raise ValueError("mixed rule portfolios require the funded economic engine")
     cerebro = bt.Cerebro(stdstats=False)
     cerebro.broker.setcash(100_000_000)
     cerebro.broker.set_coc(True)

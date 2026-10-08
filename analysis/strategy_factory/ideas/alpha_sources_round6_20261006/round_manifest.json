@@ -1,0 +1,608 @@
+{
+  "purpose": "PREREGISTRATION_BATCH_DESIGN_NOT_RESULT",
+  "round_id": "as6_20261006",
+  "status": "PLANNED_UNRUN",
+  "prior_claimed_trials_preserved": 176,
+  "original_historical_claims": 76,
+  "completed_source_round_claims": 100,
+  "raw_trial_budget": 12,
+  "mechanism_trials": 8,
+  "unique_comparator_trials": 4,
+  "source_families": 2,
+  "source_questions": 2,
+  "train_informed_within_family_revision": true,
+  "parent_summaries": [
+    {
+      "path": "analysis/research_protocol/rounds/as2_20261006/raw_screen_summary_v1.json",
+      "sha256": "1284f4ca5b2cde273dd4b63b4295ab20ad7524079ca231f5afe3c516d9270d29"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as5_20261006/raw_screen_summary_v1.json",
+      "sha256": "faf44181d0425cbbf59c04992c3a95d2a78e043a0034b765a31cbacaae6e3539"
+    }
+  ],
+  "selection_rationale": "AS5LONG6train38trades/PF1.154/netpositive; AS2BTC_SHORT6/12train8trades/PF1.313/2.322/netpositive. Both failedcount. New definitions test density versus edge, not OOS rescue. LONG/SHORT alternatives chosen from training diagnostics only; no automatic side mirroring.",
+  "shortlist": {
+    "minimum_closed_train_trades": 80,
+    "minimum_train_net_pf": 1.1,
+    "minimum_train_net_bps_exclusive": 0,
+    "require_train_net_bps_above_paired_price_ablation": true,
+    "max_distinct_families": 2,
+    "metric": "sum_net_bps",
+    "tie_breaker": "lexicographic_candidate_id",
+    "require_finished_lifecycle": true,
+    "allow_holdout_fallback": false
+  },
+  "financial_profile_artifact": {
+    "path": "analysis/strategy_factory/ideas/regime_round2_20261006/economic_profile.json",
+    "sha256": "19fc1ea182915ed783bb0eaef205b4cae790c2d08789e860260e41cc743f46ed"
+  },
+  "all_historical_periods_previously_seen": true,
+  "point_in_time_status": "NOT_VALIDATED",
+  "controls": {
+    "random_runs": 1000,
+    "monte_carlo_runs": 1000,
+    "execute_only_after_train_shortlist": true
+  },
+  "authorization": {
+    "source": "human_user_current_chat",
+    "research": "sinir yok alpha bulana kadar caliss",
+    "new_finite_batches_preserve_all_prior_trials": true,
+    "risk_limits_changed": false,
+    "server_activation_authorized": false
+  },
+  "source_review": "analysis/strategy_factory/ideas/alpha_source_review_20261006/README.md",
+  "definition_limitations": [
+    "Train-adaptive threshold changes are additional tests, not independent alpha sources.",
+    "Unknown source receipts/PIT, funding schedule completeness and observed exchange execution still prevent admission.",
+    "No feature/provider/program-interpreter/gate/policy/data/risk-limit modifications."
+  ],
+  "roster": [
+    {
+      "tag": "Q12_LOCAL_LONG_D20_P10_H06_MECHANISM",
+      "candidate_id": "AS6_20261006_Q12_LOCAL_LONG_D20_P10_H06_MECHANISM",
+      "candidate_version": "train_density_followup_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q12_LOCAL_LONG",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q12_LOCAL_LONG_D20_H06_COMPARATOR",
+      "experiment_id": "as6_20261006_q12_local_long_d20_p10_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/programs/Q12_LOCAL_LONG_D20_P10_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/blueprints/Q12_LOCAL_LONG_D20_P10_H06_MECHANISM.json",
+      "hypothesis": "A confirmed UP/normal native regime with a local price pullback and opposing signed taker flow, followed by upward acceptance, may identify temporary sell pressure beyond the matched price/regime rule; frequency and after-cost edge must be tested.",
+      "prior_idea_links": [
+        "Q11_AS5_LONG_H06",
+        "Q01_AS1",
+        "Q01_AS3",
+        "C201",
+        "C205"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q12_LOCAL_LONG_D20_P30_H06_MECHANISM",
+      "candidate_id": "AS6_20261006_Q12_LOCAL_LONG_D20_P30_H06_MECHANISM",
+      "candidate_version": "train_density_followup_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q12_LOCAL_LONG",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q12_LOCAL_LONG_D20_H06_COMPARATOR",
+      "experiment_id": "as6_20261006_q12_local_long_d20_p30_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/programs/Q12_LOCAL_LONG_D20_P30_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/blueprints/Q12_LOCAL_LONG_D20_P30_H06_MECHANISM.json",
+      "hypothesis": "A confirmed UP/normal native regime with a local price pullback and opposing signed taker flow, followed by upward acceptance, may identify temporary sell pressure beyond the matched price/regime rule; frequency and after-cost edge must be tested.",
+      "prior_idea_links": [
+        "Q11_AS5_LONG_H06",
+        "Q01_AS1",
+        "Q01_AS3",
+        "C201",
+        "C205"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q12_LOCAL_LONG_D20_H06_COMPARATOR",
+      "candidate_id": "AS6_20261006_Q12_LOCAL_LONG_D20_H06_COMPARATOR",
+      "candidate_version": "train_density_followup_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q12_LOCAL_LONG",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q12_LOCAL_LONG_D20_H06_COMPARATOR",
+      "experiment_id": "as6_20261006_q12_local_long_d20_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/programs/Q12_LOCAL_LONG_D20_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/blueprints/Q12_LOCAL_LONG_D20_H06_COMPARATOR.json",
+      "hypothesis": "A confirmed UP/normal native regime with a local price pullback and opposing signed taker flow, followed by upward acceptance, may identify temporary sell pressure beyond the matched price/regime rule; frequency and after-cost edge must be tested.",
+      "prior_idea_links": [
+        "Q11_AS5_LONG_H06",
+        "Q01_AS1",
+        "Q01_AS3",
+        "C201",
+        "C205"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q12_LOCAL_LONG_D50_P10_H06_MECHANISM",
+      "candidate_id": "AS6_20261006_Q12_LOCAL_LONG_D50_P10_H06_MECHANISM",
+      "candidate_version": "train_density_followup_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q12_LOCAL_LONG",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q12_LOCAL_LONG_D50_H06_COMPARATOR",
+      "experiment_id": "as6_20261006_q12_local_long_d50_p10_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/programs/Q12_LOCAL_LONG_D50_P10_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/blueprints/Q12_LOCAL_LONG_D50_P10_H06_MECHANISM.json",
+      "hypothesis": "A confirmed UP/normal native regime with a local price pullback and opposing signed taker flow, followed by upward acceptance, may identify temporary sell pressure beyond the matched price/regime rule; frequency and after-cost edge must be tested.",
+      "prior_idea_links": [
+        "Q11_AS5_LONG_H06",
+        "Q01_AS1",
+        "Q01_AS3",
+        "C201",
+        "C205"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q12_LOCAL_LONG_D50_P30_H06_MECHANISM",
+      "candidate_id": "AS6_20261006_Q12_LOCAL_LONG_D50_P30_H06_MECHANISM",
+      "candidate_version": "train_density_followup_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q12_LOCAL_LONG",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q12_LOCAL_LONG_D50_H06_COMPARATOR",
+      "experiment_id": "as6_20261006_q12_local_long_d50_p30_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/programs/Q12_LOCAL_LONG_D50_P30_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/blueprints/Q12_LOCAL_LONG_D50_P30_H06_MECHANISM.json",
+      "hypothesis": "A confirmed UP/normal native regime with a local price pullback and opposing signed taker flow, followed by upward acceptance, may identify temporary sell pressure beyond the matched price/regime rule; frequency and after-cost edge must be tested.",
+      "prior_idea_links": [
+        "Q11_AS5_LONG_H06",
+        "Q01_AS1",
+        "Q01_AS3",
+        "C201",
+        "C205"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q12_LOCAL_LONG_D50_H06_COMPARATOR",
+      "candidate_id": "AS6_20261006_Q12_LOCAL_LONG_D50_H06_COMPARATOR",
+      "candidate_version": "train_density_followup_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q12_LOCAL_LONG",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q12_LOCAL_LONG_D50_H06_COMPARATOR",
+      "experiment_id": "as6_20261006_q12_local_long_d50_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/programs/Q12_LOCAL_LONG_D50_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/blueprints/Q12_LOCAL_LONG_D50_H06_COMPARATOR.json",
+      "hypothesis": "A confirmed UP/normal native regime with a local price pullback and opposing signed taker flow, followed by upward acceptance, may identify temporary sell pressure beyond the matched price/regime rule; frequency and after-cost edge must be tested.",
+      "prior_idea_links": [
+        "Q11_AS5_LONG_H06",
+        "Q01_AS1",
+        "Q01_AS3",
+        "C201",
+        "C205"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q13_BTC_SHORT_P30_H06_MECHANISM",
+      "candidate_id": "AS6_20261006_Q13_BTC_SHORT_P30_H06_MECHANISM",
+      "candidate_version": "train_density_followup_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q13_BTC_SHORT",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q13_BTC_SHORT_H06_COMPARATOR",
+      "experiment_id": "as6_20261006_q13_btc_short_p30_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/programs/Q13_BTC_SHORT_P30_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/blueprints/Q13_BTC_SHORT_P30_H06_MECHANISM.json",
+      "hypothesis": "Smaller BTC price declines with aligned aggressive selling may carry delayed directional information to locally lagging ETH/SOL, beyond the exact peer-price-only rule; hourly concurrence does not prove actual subhour leadership.",
+      "prior_idea_links": [
+        "Q06_BTC_AS2_SHORT_H06",
+        "Q06_BTC_AS2_SHORT_H12",
+        "C209",
+        "C211",
+        "M061",
+        "M062"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q13_BTC_SHORT_P60_H06_MECHANISM",
+      "candidate_id": "AS6_20261006_Q13_BTC_SHORT_P60_H06_MECHANISM",
+      "candidate_version": "train_density_followup_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q13_BTC_SHORT",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q13_BTC_SHORT_H06_COMPARATOR",
+      "experiment_id": "as6_20261006_q13_btc_short_p60_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/programs/Q13_BTC_SHORT_P60_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/blueprints/Q13_BTC_SHORT_P60_H06_MECHANISM.json",
+      "hypothesis": "Smaller BTC price declines with aligned aggressive selling may carry delayed directional information to locally lagging ETH/SOL, beyond the exact peer-price-only rule; hourly concurrence does not prove actual subhour leadership.",
+      "prior_idea_links": [
+        "Q06_BTC_AS2_SHORT_H06",
+        "Q06_BTC_AS2_SHORT_H12",
+        "C209",
+        "C211",
+        "M061",
+        "M062"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q13_BTC_SHORT_H06_COMPARATOR",
+      "candidate_id": "AS6_20261006_Q13_BTC_SHORT_H06_COMPARATOR",
+      "candidate_version": "train_density_followup_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q13_BTC_SHORT",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q13_BTC_SHORT_H06_COMPARATOR",
+      "experiment_id": "as6_20261006_q13_btc_short_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/programs/Q13_BTC_SHORT_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/blueprints/Q13_BTC_SHORT_H06_COMPARATOR.json",
+      "hypothesis": "Smaller BTC price declines with aligned aggressive selling may carry delayed directional information to locally lagging ETH/SOL, beyond the exact peer-price-only rule; hourly concurrence does not prove actual subhour leadership.",
+      "prior_idea_links": [
+        "Q06_BTC_AS2_SHORT_H06",
+        "Q06_BTC_AS2_SHORT_H12",
+        "C209",
+        "C211",
+        "M061",
+        "M062"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q13_BTC_SHORT_P30_H12_MECHANISM",
+      "candidate_id": "AS6_20261006_Q13_BTC_SHORT_P30_H12_MECHANISM",
+      "candidate_version": "train_density_followup_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q13_BTC_SHORT",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q13_BTC_SHORT_H12_COMPARATOR",
+      "experiment_id": "as6_20261006_q13_btc_short_p30_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/programs/Q13_BTC_SHORT_P30_H12_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/blueprints/Q13_BTC_SHORT_P30_H12_MECHANISM.json",
+      "hypothesis": "Smaller BTC price declines with aligned aggressive selling may carry delayed directional information to locally lagging ETH/SOL, beyond the exact peer-price-only rule; hourly concurrence does not prove actual subhour leadership.",
+      "prior_idea_links": [
+        "Q06_BTC_AS2_SHORT_H06",
+        "Q06_BTC_AS2_SHORT_H12",
+        "C209",
+        "C211",
+        "M061",
+        "M062"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q13_BTC_SHORT_P60_H12_MECHANISM",
+      "candidate_id": "AS6_20261006_Q13_BTC_SHORT_P60_H12_MECHANISM",
+      "candidate_version": "train_density_followup_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q13_BTC_SHORT",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q13_BTC_SHORT_H12_COMPARATOR",
+      "experiment_id": "as6_20261006_q13_btc_short_p60_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/programs/Q13_BTC_SHORT_P60_H12_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/blueprints/Q13_BTC_SHORT_P60_H12_MECHANISM.json",
+      "hypothesis": "Smaller BTC price declines with aligned aggressive selling may carry delayed directional information to locally lagging ETH/SOL, beyond the exact peer-price-only rule; hourly concurrence does not prove actual subhour leadership.",
+      "prior_idea_links": [
+        "Q06_BTC_AS2_SHORT_H06",
+        "Q06_BTC_AS2_SHORT_H12",
+        "C209",
+        "C211",
+        "M061",
+        "M062"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q13_BTC_SHORT_H12_COMPARATOR",
+      "candidate_id": "AS6_20261006_Q13_BTC_SHORT_H12_COMPARATOR",
+      "candidate_version": "train_density_followup_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q13_BTC_SHORT",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q13_BTC_SHORT_H12_COMPARATOR",
+      "experiment_id": "as6_20261006_q13_btc_short_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/programs/Q13_BTC_SHORT_H12_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round6_20261006/blueprints/Q13_BTC_SHORT_H12_COMPARATOR.json",
+      "hypothesis": "Smaller BTC price declines with aligned aggressive selling may carry delayed directional information to locally lagging ETH/SOL, beyond the exact peer-price-only rule; hourly concurrence does not prove actual subhour leadership.",
+      "prior_idea_links": [
+        "Q06_BTC_AS2_SHORT_H06",
+        "Q06_BTC_AS2_SHORT_H12",
+        "C209",
+        "C211",
+        "M061",
+        "M062"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    }
+  ]
+}

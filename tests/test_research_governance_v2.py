@@ -74,6 +74,7 @@ def _plan(tmp_path):
         "executable_sources": {
             role: source_artifacts[role]["sha256"] for role in source_paths
         },
+        "definition_inputs": {},
     }
     identity["identity_hash"] = gov.digest(identity)
     plan = {
@@ -904,6 +905,20 @@ def _install_code_input(plan, tmp_path, relative):
     return ref
 
 
+def _add_supported_long_rule_inputs(plan, root):
+    from analysis.pipeline_contracts import strategy_definition_inputs
+    from research.strategies.identities import IDS
+    recipe = json.loads((Path(__file__).resolve().parents[1] /
+        "analysis/reports/bt_strategy_refs_20260907_v3_long/frozen_recipes.json").read_text(encoding="utf-8"))[IDS[0]]
+    for name, kind, payload in (
+        ("control_long_source.json", "long_signal_source", {"scope": {"scope_start": plan["scope"]["start"]},
+            "results": [{"mechanism_research": {"choices": recipe["choices"]}}]}),
+        ("control_long_gates.json", "long_exit_gates", {"results": [{"gates": recipe["gates"]}]}),
+    ):
+        plan["inputs"].append(dict(_write(root / name, payload), role="context", input_kind=kind))
+    return strategy_definition_inputs(plan["inputs"])
+
+
 def _raw_control_report_fixture(tmp_path, monkeypatch):
     import numpy as np
     import pandas as pd
@@ -924,6 +939,9 @@ def _raw_control_report_fixture(tmp_path, monkeypatch):
     identity["candidate_id"] = plan["candidate_id"]
     identity["candidate_version"] = plan["candidate_version"]
     identity.pop("identity_hash")
+    # This fixture isolates raw-control semantics, but still supplies the
+    # complete supported rule definition required by a registered LONG plan.
+    identity["definition_inputs"] = _add_supported_long_rule_inputs(plan, tmp_path)
     identity["identity_hash"] = gov.digest(identity)
     plan["strategy_identity"] = identity
     plan["execution"]["timing_source_window_id"] = "full_scope"
@@ -1063,9 +1081,10 @@ def _raw_control_report_fixture(tmp_path, monkeypatch):
         tmp_path,
         plan,
         reg_path,
-        [("raw-control-trial", 1.0)],
+        [("raw-control-trial", 0.0)],
         statuses={"raw-control-trial": "RESEARCH_MORE"},
         completed_research_more={"raw-control-trial"},
+        observation_updates={"raw-control-trial": {"rows": []}},
         result_enrichers={"raw-control-trial": enrich},
     )
     selected_trial = report["trials"][0]
@@ -1246,7 +1265,7 @@ def test_selected_raw_control_successor_recomputes_replay_instead_of_trusting_me
         (evidence_directory / "successor_evidence.json").as_posix(),
         manifest,
     )
-    successor[gov._SELECTED_RAW_CONTROL_SUCCESSOR_FIELD] = forged_manifest_ref
+    successor["artifacts"]["selected_raw_control_successor"] = forged_manifest_ref
 
     with pytest.raises(ValueError, match="differs from deterministic frame replay"):
         gov.validate_report(successor, tmp_path)
@@ -1838,7 +1857,15 @@ def test_monte_carlo_successor_attaches_actual_status_through_cli(tmp_path, monk
         "reason": "Monte Carlo path derivation is incomplete.",
     }
     expected["checks"] = expected_checks
+    expected["artifacts"] = {**report["artifacts"], "human_report": successor["artifacts"]["human_report"]}
+    expected["gate_evidence_update"] = {
+        "schema_version": "single_gate_evidence_successor_v1",
+        "parent_report": report_ref,
+        "check_id": "monte_carlo",
+    }
     assert successor == expected
+    summary = (tmp_path / successor["artifacts"]["human_report"]["path"]).read_text(encoding="utf-8")
+    assert "monte_carlo | NOT_VALIDATED" in summary and evidence_ref["path"] in summary
     assert (tmp_path / report_ref["path"]).read_bytes() == source_bytes
     assert result["report_validation"]["research_status"] == "RESEARCH_MORE"
     assert "monte_carlo" in result["report_validation"]["unresolved"]
@@ -2414,9 +2441,11 @@ def test_registered_long_rejects_scored_terminal_status_without_execution_artifa
         "train_observations_artifact": observations,
     }
 
-    # The score and its observations satisfy the generic v2 result contract;
-    # this diagnostic-only candidate/version still cannot publish PASS or FAIL.
-    gov._validate_trial_spec_result(tmp_path, result, receipt, plan)
+    # Native identity chooses the engine-bound observation schema. A forged
+    # generic score cannot bypass that binding even at the inner validator.
+    with pytest.raises(ValueError, match="train observations require execution artifacts"):
+        gov._validate_trial_spec_result(tmp_path, result, receipt, plan)
+    # The public boundary also rejects native PASS/FAIL regardless of score.
     with pytest.raises(ValueError, match="cannot have PASS/FAIL status"):
         gov.validate_registered_trial_result(tmp_path, result, receipt, plan)
 

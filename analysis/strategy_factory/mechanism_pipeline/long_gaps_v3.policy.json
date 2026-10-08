@@ -1,0 +1,20 @@
+{
+  "schema_version": "mechanism_campaign_v1",
+  "campaign_id": "long_gaps_730d_v3",
+  "symbols": ["BTC", "ETH", "SOL"],
+  "side": "LONG",
+  "timeframe": "1h",
+  "start": "2024-08-22T09:00:00+00:00",
+  "end": "2026-08-22T09:00:00+00:00",
+  "holdout_previously_seen": true,
+  "baseline_ledger": "analysis/reports/bt_strategy_refs_20260907_v3_long/long_frozen_core_69k_trades.parquet",
+  "allowed_horizons": [24, 48, 72, 96, 120, 144],
+  "max_proposals": 12,
+  "bootstrap_runs": 10000,
+  "random_runs": 100,
+  "seed": 20260908,
+  "minimum_feature_coverage": 0.99,
+  "minimum_evaluation_trades": 80,
+  "minimum_pf": 1.2,
+  "cost_scenarios": {"S0": 0, "S1": 20, "S2": 50, "S3": 100, "S4": 200}
+}

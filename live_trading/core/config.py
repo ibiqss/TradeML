@@ -209,6 +209,8 @@ class BotConfig:
     # ML rollout controls
     ml_shadow_mode: bool = False  # ml_rules module removed — disabled
     ml_shadow_strategy: str = ""  # Set to active strategy name to enable shadow mode
+    declarative_shadow_bundle_path: str = ""  # Verified generic bundle only; no activation by default.
+    research_closed_receipt_root: str = "data/futures_context/runtime_receipts"
     ml_min_confidence: float = 0.55
 
     # Research-only leveraged rotation shadow/paper controls.
@@ -490,6 +492,10 @@ class BotConfig:
                 )
             if "ml_shadow_strategy" in strategy_cfg:
                 cfg.ml_shadow_strategy = str(strategy_cfg["ml_shadow_strategy"])
+            if "declarative_shadow_bundle_path" in strategy_cfg:
+                cfg.declarative_shadow_bundle_path = str(strategy_cfg["declarative_shadow_bundle_path"])
+            if "research_closed_receipt_root" in strategy_cfg:
+                cfg.research_closed_receipt_root = str(strategy_cfg["research_closed_receipt_root"])
             if "ml_min_confidence" in strategy_cfg:
                 cfg.ml_min_confidence = float(strategy_cfg["ml_min_confidence"])
             if "research_overlay_enabled" in strategy_cfg:

@@ -1,0 +1,27 @@
+{
+  "id": "AS14_20261006_Q21_POSITION_CARRY_LONG_H12_COMPARATOR",
+  "version": "position_flow_carry_v1",
+  "status": "RESEARCH_ONLY",
+  "candidate_family": "F04_POSITION_CROWDING",
+  "market_mechanism": "When total OI has increased24h and6h price/aggressor pressure align with the trade, the sign of the latest already-realized funding relative to direction may distinguish demand continuation from costly crowding. PAY and RECEIVE are last-known sign states, not forecasts of actual future payments, directional opening of OI, riskless carry or hedged basis arbitrage.",
+  "setup": "Exact program analysis/strategy_factory/ideas/alpha_sources_round14_20261006/programs/Q21_POSITION_CARRY_LONG_H12_COMPARATOR.json. OI24return>=0.01; signedclose6return>=0.003; signedquote-weighted6hpressure>=0.05. Comparator removes only side-sign x lastrealizedfunding sign condition.",
+  "trigger": "Current closed body in LONG direction; after declared availability, existing next-available1h open, not intrabar hindsight.",
+  "confirmation": "Positive current volume and directional close1return. Identical finite24bar history/features/source in allroles; abs(pressure6)<=1 and abs(lastrealizedfunding)>=0 preserve funding availability even for comparator. Rate0 excludes both PAY/RECEIVE but comparator can act; this is the declared setup partition, not an eligibility workaround.",
+  "invalidation": "Missing/nonfinite/stale/gapped latest source or history blocks. Nonpositive OI/current quote/quote6/volume invalidates. No forward/backward filling, clipped ratios, guessed funding schedule or fabricated historical receipt.",
+  "exit_model": "Fixed12h open-clock timed exit with unchanged2%mark stop. Actual timestamped funding cash during the held position; last known rate is not charged synthetically or assumedconstant.",
+  "risk_model": "Pinned10000USDT diagnostic commonwallet,10margin x5=50notional,max3positions/onepersymbol,5bpsfee+5bpsslip perside and all original risklimits. Not200USDT acceptance, riskfree carry or20kUSDforecast.",
+  "validation_gates": "12raw:8mechanisms(2trade sides x2carry signs x12/24h) and4exact funding-sign-ablated comparatorcases. Allterminal first;TRAIN>=80closedtrade,finite netPF>=1.10,netbps>0,complete/reconciled lifecycle,netbps above exactpair;max1candidate/family bynetbps thenlexID.1000random/1000MC prelocked but not computed. Seen confirmation/holdout,noOOSfallback;all16scientific/economic gates separatelyrequired.",
+  "prior_exposure_note": "270durableclaims in pinned17:32:16UTCsnapshot preserved:76historical+156wholecompletedraw+4AS9ERROR+16AS11+10AS12+8AS13. This is related F04position andF03flow followup, not independent discovery or budget reset. Prior TRAIN/cost diagnostics alreadyknown; no new Q21signalcount/return/OOS scan before registration.",
+  "source_question": "Q21_POSITION_CARRY",
+  "prior_idea_links": [
+    "F04_POSITION_CROWDING",
+    "AS1_Q04_CROWDING",
+    "F03_AGGRESSIVE_FLOW",
+    "AS11_Q18_FLOW_RESPONSE",
+    "BIS_CRYPTO_CARRY_BACKGROUND"
+  ],
+  "ablation": true,
+  "measurement_limitations": "OI is two-sided and cannot identify long/short opening. Lastrealizedfunding sign may change at the next settlement; PAY/RECEIVE labels refer only to past-known sign. Samehour flow/price correlations do not establish causal order. Unknowncollectorreceipts and dated funding completeness remain unproved. BIS futures basis is not perpetual funding or directional cash-and-carry replication.",
+  "scientific_background": "https://www.bis.org/publications/working-paper-1087-crypto-carry",
+  "provider_docs": "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data"
+}

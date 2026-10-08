@@ -1,0 +1,74 @@
+{
+  "id": "eth_relative_strength_failure_short_2026",
+  "family": "cross_asset_relative_strength_failure",
+  "market_mechanism": "During the 2026 bearish crypto regime, ETH occasionally outperforms the BTC/SOL basket sharply without sustaining strong candle acceptance or aggressive buyer dominance. Late relative-strength chasers can become trapped when that local leadership fails.",
+  "why_edge_should_exist": "Cross-asset chasers buy ETH after extreme relative outperformance. If the decision candle closes weak and taker buying is already below confirmation, the relative move lacks acceptance and can mean-revert while the broader basket remains weak.",
+  "trapped_actor": "Late ETH relative-strength chasers and short-cover buyers entering after extreme 16-hour outperformance.",
+  "pressure_source": "Extreme ETH return residual versus the equal BTC/SOL basket while closed-candle acceptance and taker buying deteriorate.",
+  "observable_pressure": "ETH relative_z96 is above 1.75 after 16-hour relative outperformance, close_location is at or below 0.45, and taker_buy_ratio is below 0.53.",
+  "observable_pressure_features": [
+    "relative_z96",
+    "relative_ret16",
+    "basket_ret16",
+    "close_location",
+    "taker_buy_ratio"
+  ],
+  "release_trigger": "After the closed failure event, wait two completed 1h bars and enter SHORT at the following executable open.",
+  "release_trigger_features": [
+    "relative_z96",
+    "close_location",
+    "taker_buy_ratio",
+    "delay_bars_2"
+  ],
+  "our_trade": "SHORT ETHUSDT after a two-bar delay, one position at a time, fixed 24-hour exit.",
+  "why_now": "The two-bar delay is frozen from prior research evidence and beats adjacent shifted controls in the updated non-overlap 2026 execution audit.",
+  "autopsy_plan": {
+    "primary_failure_questions": [
+      "Does Q2 remain positive after Q1 discovery?",
+      "Do shifted entries or random non-overlapping ETH timestamps beat the frozen entry?",
+      "Does the cross-asset residual stop mean-reverting when BTC/SOL breadth changes?"
+    ],
+    "allowed_breakdowns": [
+      "2026_quarter",
+      "session",
+      "basket_direction"
+    ],
+    "refinement_requires_new_review": true
+  },
+  "required_data": [
+    "BTC_1H_OHLCV",
+    "ETH_1H_OHLCV",
+    "SOL_1H_OHLCV",
+    "FEATURE_LAYER",
+    "MICROSTRUCTURE"
+  ],
+  "observable_event": "Extreme positive ETH residual versus BTC/SOL followed by weak close acceptance and weak taker-buy confirmation.",
+  "expected_forward_behavior": "ETH underperforms the BTC/SOL basket or declines outright over the following 24 hours.",
+  "eligible_regimes": [
+    "2026_bearish_to_sideways_crypto_regime",
+    "closed_1h_data",
+    "cross_asset_context_ready"
+  ],
+  "falsification_tests": [
+    "Q1 and Q2 stress return must both be positive.",
+    "Non-overlapping execution events must beat random p90.",
+    "No adjacent shifted entry may equal or beat the frozen entry.",
+    "Extra 20 bps per event must leave total return positive."
+  ],
+  "kill_criteria": [
+    "Q1 or Q2 stress return is non-positive",
+    "random p90 or any shifted control beats the frozen execution",
+    "non-overlapping sample falls below 15",
+    "max drawdown reaches 15 percent"
+  ],
+  "promotion_criteria": [
+    "recent_regime_alpha_2026_v1 gates pass",
+    "forward shadow incubation produces fresh non-overlapping events"
+  ],
+  "research_budget": {
+    "threshold_variants": 0,
+    "delay_variants": 0,
+    "exit_variants": 0,
+    "frozen_contract": "relative_z96_gt_1.75_close_location_le_0.45_taker_buy_lt_0.53_delay2_exit24"
+  }
+}

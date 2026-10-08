@@ -1,0 +1,15 @@
+{
+  "id": "R1_20261004_M010_LONG",
+  "status": "RESEARCH_ONLY",
+  "idea_id": "M010",
+  "version": "r1_fixed_v1",
+  "market_mechanism": "Hacmi azalan geri çekilme: belirtilen geçmiş koşuldan sonraki yönlü hareketin masraf sonrası yürütülebilir avantaj taşıdığı hipotezi.",
+  "setup": "Program JSON'undaki setup, yalnız mevcut kapanmış mum ve geçmiş OHLCV. Aynı sabit parametreler BTC/ETH/SOL'da; tüm rejimler. Eşik veya coin seçimi sonuca göre değişmez.",
+  "trigger": "Program JSON'undaki exact trigger; karar mum kapanışında. Program path: analysis/strategy_factory/ideas/round1_20261004/programs/M010_long.json. Yön: LONG.",
+  "confirmation": "Kapanış gövdesi işlem yönünde; volume>0. Tam program maskesi SIGNAL/NO_SIGNAL/BLOCKED kaydına girer.",
+  "invalidation": "Eksik/sırasız/bayat veya sayısal olarak geçersiz veri sinyali bloke eder. İşlem açıldıktan sonra giriş fiyatına göre %2 MARK_PRICE koruyucu stop. Saatlik adverse trade-range fill modeli; kesin stop fiyatı garantisi yok.",
+  "exit_model": "Next available hourly open entry; max declared receipt delay 60s; 24 saat sonra next-open zamanlı çıkış; %2 mark stop önce. TP/trailing yok. Ön-kayıtlı son sinyal cutoff'u 26 saat gerçek runoff bırakır; sentetik final kapatma yok.",
+  "risk_model": "200 USDT ortak cüzdan; sabit 10 USDT teminat, 5x = 50 USDT nominal. Üç coin aynı cüzdanda en fazla 3 pozisyon, coin başına 1. BTC/ETH/SOL önceliği sabit; aggregate stop risk<=%2.5, gross<=%80, margin<=%20. Toplam DD%10, günlük%3, haftalık%6. Fee5+slippage5 bps/side, gerçek zamanlı funding. Risk blokları ve erken halt açık raporlanır.",
+  "validation_gates": "Round1 kolektif 24 aday bütçesi; her aday 1 exact raw trial. İlk tur train-only: >=80 closed train trades, train PF>=1.10, train net_bps>0, tam terminal lifecycle. En fazla 2 farklı idea_id train_score=sum_net_bps ile shortlist; eşitlik candidate_id lexicographic. Önceden görülmüş evaluation/holdout tanısal olarak gösterilir, alternatif seçtirmez. Shortlist ayrı full gates aşamasına gider; 1000 random+1000 raw-calendar MC protokolü önceden kilitlenir ancak bu ilk turda yürütülmez. Shadow admission tüm16 kapı+runtime gerektirir.",
+  "research_role": "complete_fixed_rule_blueprint"
+}

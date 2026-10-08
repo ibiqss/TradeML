@@ -30,6 +30,7 @@ from analysis.pipeline_contracts import (
     environment_fingerprint,
     load_json_object,
     new_run_id,
+    sha256_file,
     utc_now,
     write_json_atomic,
 )
@@ -130,8 +131,10 @@ def _validate_registered_scope(requested: str | dict[str, Any], registered: dict
     if isinstance(requested, dict):
         if requested != registered:
             raise ValueError("requested scope differs from registered research scope")
-        label = requested.get("scope_id") or requested.get("scope_label") or requested.get("label")
-        if label not in {"full", "recent_270d", "recent_180d", "recent_120d", "holdout"}:
+        # Exact structured scope needs no invented duration/holdout label.
+        # "registered" means precisely these bounds, not a two-year claim.
+        label = requested.get("scope_id") or requested.get("scope_label") or requested.get("label") or "registered"
+        if label not in {"registered", "full", "recent_270d", "recent_180d", "recent_120d", "holdout"}:
             raise ValueError("exact registered scope requires a supported scope label")
         requested_label = str(label)
     else:
@@ -285,6 +288,9 @@ def _registered_decision_trace_gate(
     if not isinstance(plan, dict):
         return {**unresolved, "reason": "registered v2 plan is unavailable"}
     from analysis.strategy_factory import research_governance as gov
+    if plan.get("execution", {}).get("adapter") == "declarative_shared_engine_v1":
+        from research.execution.rule_execution import validate_trace_roster
+        return validate_trace_roster(root, report, registered)
     candidate_id = plan.get("candidate_id")
     candidate_version = plan.get("candidate_version")
     supported = gov._is_registered_long_execution_plan(plan) or gov._is_registered_short_execution_plan(plan)
@@ -516,15 +522,16 @@ def build_research_run(
         return item
 
     blueprint = _resolve_input(blueprint_path)
+    ledgers = [_resolve_input(path) for path in ledger_paths]
     sources = [
         blueprint,
         *(_resolve_input(path) for path in report_paths),
-        *(_resolve_input(path) for path in ledger_paths),
+        *ledgers,
     ]
     missing = [str(path) for path in sources if not path.exists()]
     if missing:
         raise FileNotFoundError("missing research artifacts: " + ", ".join(missing))
-    records = [describe_artifact(root_path, path, kind=_artifact_kind(path)) for path in sources]
+    records = [describe_artifact(root_path, path, kind="trade_ledger" if path in ledgers else _artifact_kind(path)) for path in sources]
     governance = {"status": "LEGACY_UNREGISTERED", "shadow_packaging_allowed": False}
     parameter_hash = canonical_hash(parameters)
     registered_scope_descriptor: dict[str, Any] | None = None
@@ -536,7 +543,9 @@ def build_research_run(
         protocol_path = _resolve_input(protocol_report_path)
         protocol_report = load_json_object(protocol_path)
         governance = validate_report(protocol_report, root_path)
-        if candidate_id.startswith("MECH_LONG_"):
+        if protocol_report.get("schema_version") != "research_report_v2" and (
+            candidate_id.startswith("MECH_LONG_") or protocol_report.get("mechanism_pipeline") is not None
+        ):
             from analysis.strategy_factory.mechanism_pipeline.runner import verify_authority
             verify_authority(protocol_report, root_path)
         for key, expected in (("candidate_id", candidate_id), ("candidate_version", candidate_version)):
@@ -786,7 +795,8 @@ def build_validation_snapshot(
     if not safety_ok:
         failed.append("safety_pass")
     validation_status = "FAILED" if failed else ("RESEARCH_MORE" if research_more else "PASS")
-    allowed = bool(contract_ok and safety_ok and not shadow_gate_blockers)
+    allowed = bool(contract_ok and safety_ok and not shadow_gate_blockers
+                   and validation_status == "PASS")
     return ValidationSnapshot(
         run_id=run.run_id,
         candidate_id=run.candidate_id,
@@ -1193,6 +1203,10 @@ def build_shadow_bundle(
     # artifact cannot even be interpreted and is rejected outright.
     if type(validation.shadow_observation_allowed) is not bool:
         raise ValueError("validation observation permission must be boolean")
+    from analysis.pipeline_contracts import NativeDiagnosticExecutionProfile
+    diagnostic_native = isinstance(execution_profile, NativeDiagnosticExecutionProfile)
+    if diagnostic_native and validation.shadow_observation_allowed:
+        raise ValueError("native diagnostic profile cannot authorize shadow observation")
     if isinstance(symbols, (str, bytes)):
         raise ValueError("symbols must be an iterable of symbol strings")
     if isinstance(required_context, (str, bytes)):
@@ -1223,8 +1237,15 @@ def build_shadow_bundle(
     ):
         raise ValueError("required_context must contain unique non-empty strings")
     normalized_side = str(side).upper().strip()
-    if normalized_side not in {"LONG", "SHORT"}:
-        raise ValueError("side must be LONG or SHORT")
+    if normalized_side not in {"LONG", "SHORT", "MIXED"}:
+        raise ValueError("side must be LONG, SHORT or a registered MIXED rule portfolio")
+    if normalized_side == "MIXED":
+        from research.execution.rule_release import validate_portfolio_binding
+        if execution_profile.to_dict().get("schema_version") != "registered_rule_execution_profile_v2":
+            raise ValueError("mixed portfolio requires the exact v2 rule release profile")
+        validate_portfolio_binding(strategy_parameters.get("rule_portfolio"),canonical_symbols)
+        if strategy_parameters.get("execution_contract", {}).get("side") != "MIXED":
+            raise ValueError("mixed portfolio differs from registered execution direction")
     normalized_timeframe = str(timeframe).lower().strip()
     if normalized_timeframe not in {"1h", "5m"}:
         raise ValueError("timeframe must be 1h or 5m")
@@ -1243,6 +1264,9 @@ def build_shadow_bundle(
                 "observation permission is not bound to research gates: "
                 + ",".join(unresolved_shadow_gates)
             )
+        if validation.validation_status != "PASS" or any(
+                _gate_status(value) != "PASS" for value in validation.gates.values()):
+            raise ValueError("observation permission requires a complete PASS snapshot")
         # A caller-supplied ValidationSnapshot cannot erase immutable run
         # caveats or claim v2/raw-trace authority that was never produced.
         required_run_gates = {"protocol_v2", "canonical_decision_trace"}
@@ -1282,7 +1306,14 @@ def build_shadow_bundle(
             f"component horizon {component_horizon} differs from execution profile horizon {execution_profile.horizon_bars}"
         )
     from live_trading.core.entry_schedule import validate_schedule
-    validate_schedule(execution_profile.to_dict(), strategy_parameters or {})
+    if diagnostic_native:
+        valid, errors = execution_profile.validate()
+        if not valid:
+            raise ValueError("invalid native diagnostic profile: " + ','.join(errors))
+        # A paused diagnostic artifact carries the native engine clock, not
+        # an invented operational entry/risk policy. It cannot be activated.
+    else:
+        validate_schedule(execution_profile.to_dict(), strategy_parameters or {})
     if not any(str(artifact.kind) == "trade_ledger" for artifact in run.artifacts):
         raise ValueError("trade ledger artifact is required for a shadow bundle")
     kinds = {str(artifact.kind) for artifact in run.artifacts}
@@ -1375,10 +1406,28 @@ def write_run_outputs(
     update_latest_pointer: bool = True,
 ) -> dict[str, str]:
     root_path = Path(root).resolve()
+    for artifact in run.artifacts:
+        source = (root_path / Path(artifact.path)).resolve()
+        if not source.is_relative_to(root_path):
+            raise ValueError(f"source artifact outside project root: {artifact.path}")
+        _assert_no_reparse_components(root_path / Path(artifact.path), root_path)
+        if not source.is_file():
+            raise ValueError(f"source artifact missing: {source}")
+        if sha256_file(source) != artifact.sha256:
+            raise ValueError(f"source artifact changed: {source}")
+    if bundle is None or validation is None:
+        raise ValueError("bundle and validation snapshot are required to write a research run")
+    bundle_ok, bundle_errors = bundle.validate()
+    if not bundle_ok:
+        raise ValueError("invalid shadow bundle: " + ','.join(bundle_errors))
+    diagnostic_native = bundle.execution_profile.get("schema_version") == "registered_native_diagnostic_profile_v1"
     observation_status = bundle is not None and bundle.status in {
         "SHADOW_OBSERVATION_ALLOWED",
         "SHADOW_RUNNING",
     }
+    if not observation_status:
+        # An audit artifact must not replace an admitted release pointer.
+        update_latest_pointer = False
     if observation_status:
         if not validation.shadow_observation_allowed:
             raise ValueError("observation bundle is not backed by an allowed validation snapshot")
@@ -1413,6 +1462,13 @@ def write_run_outputs(
         _assert_safe_json_write(output_path, root_path)
     immutable_artifacts: list[dict[str, Any]] = []
     copied_sources: dict[Path, Path] = {}
+    # A successor graph legitimately contains multiple research_report.json,
+    # registration.json and ledger.json files. Preserve their distinct paths
+    # through deterministic names rather than rejecting every composed run.
+    sources_by_name: dict[str, set[Path]] = {}
+    for artifact in run.artifacts:
+        source = (root_path / Path(artifact.path)).resolve()
+        sources_by_name.setdefault(source.name.casefold(), set()).add(source)
     for artifact in run.artifacts:
         source = (root_path / Path(artifact.path)).resolve()
         if not source.is_relative_to(root_path):
@@ -1421,7 +1477,10 @@ def write_run_outputs(
             raise ValueError(f"source artifact missing: {source}")
         if describe_artifact(root_path, source, kind=artifact.kind).sha256 != artifact.sha256:
             raise ValueError(f"source artifact changed: {source}")
-        target = immutable_dir / source.name
+        copied_name = source.name
+        if len(sources_by_name[source.name.casefold()]) > 1:
+            copied_name = canonical_hash(source.relative_to(root_path).as_posix())[:16] + "--" + source.name
+        target = immutable_dir / copied_name
         _assert_no_reparse_components(target, root_path)
         previous_source = copied_sources.get(target)
         if previous_source is not None and previous_source != source:
@@ -1480,12 +1539,18 @@ def write_run_outputs(
     # advanced to a bundle whose artifact hashes or bundle hash fail on disk.
     from live_trading.core.shadow_bundle import load_shadow_bundle
 
-    load_shadow_bundle(
-        bundle_path,
-        require_unfrozen=False,
-        verify_manifest=True,
-        root=root_path,
-    )
+    if diagnostic_native:
+        # The diagnostic artifact has no operational risk policy and must
+        # never reach the runtime loader or its latest activation pointer.
+        # Verify the same immutable hashes/identity/snapshot for audit only.
+        from live_trading.core.shadow_bundle import _verify_artifact_manifest, _verify_validation_snapshot, _verify_bundle_hash
+        serialized = load_json_object(bundle_path)
+        _verify_bundle_hash(serialized)
+        _verify_artifact_manifest(bundle_path, serialized, root=root_path)
+        _verify_validation_snapshot(bundle_path, serialized, root=root_path)
+        update_latest_pointer = False
+    else:
+        load_shadow_bundle(bundle_path, require_unfrozen=False, verify_manifest=True, root=root_path)
     pointer = root_path / "analysis" / "runs" / "latest_shadow_bundle.json"
     if update_latest_pointer:
         _assert_safe_json_write(pointer, root_path)
@@ -1497,6 +1562,22 @@ def write_run_outputs(
         "bundle": str(bundle_path),
         "latest_pointer": str(pointer),
     }
+
+
+def _cli_execution_profile(parameters, *, timeframe, horizon_bars, protocol_report_path):
+    """Never turn a funded rule release into the CLI's legacy default profile."""
+    if "economic_profile" in parameters:
+        from research.execution.rule_release import RuleExecutionProfile
+        value = parameters["economic_profile"]
+        if not isinstance(value, dict) or value.get("schema_version") not in {"registered_rule_execution_profile_v1", "registered_rule_execution_profile_v2"}:
+            raise ValueError("CAPABILITY_REQUIRED: diagnostic economic profiles cannot be packaged as an operational release")
+        if not protocol_report_path:
+            raise ValueError("registered rule profile requires --protocol-report")
+        profile = RuleExecutionProfile(value)
+        if profile.timeframe != timeframe or (horizon_bars is not None and profile.horizon_bars != horizon_bars):
+            raise ValueError("CLI timeframe/horizon differs from the exact registered rule profile")
+        return profile
+    return ExecutionProfile(timeframe=timeframe, horizon_bars=horizon_bars if horizon_bars is not None else 72)
 
 
 def main() -> int:
@@ -1513,7 +1594,8 @@ def main() -> int:
     parser.add_argument("--timeframe", required=True)
     parser.add_argument("--data-snapshot-id", required=True)
     parser.add_argument("--context-snapshot-id")
-    parser.add_argument("--horizon-bars", type=int, default=72)
+    parser.add_argument("--horizon-bars", type=int, default=None)
+    parser.add_argument("--scope", choices=("registered", "full", "recent_270d", "recent_180d", "recent_120d", "holdout"))
     parser.add_argument("--metrics-json")
     parser.add_argument("--gates-json")
     parser.add_argument("--validation-report", help="Existing validation report JSON; metrics/gates are extracted without running research")
@@ -1526,7 +1608,6 @@ def main() -> int:
     parser.add_argument("--allow-incomplete-blueprint", dest="strict_blueprint", action="store_false", help="Audit-only migration mode; never use for a shadow bundle")
     args = parser.parse_args()
     root = Path(args.root).resolve()
-    profile = ExecutionProfile(timeframe=args.timeframe, horizon_bars=args.horizon_bars)
     strategy_parameters = (
         json.loads(Path(args.parameters_json).read_text(encoding="utf-8"))
         if args.parameters_json
@@ -1539,6 +1620,11 @@ def main() -> int:
             "--parameters-json is required for a runnable shadow bundle; "
             "research metrics alone do not define entry/exit/risk policy"
         )
+    profile = _cli_execution_profile(strategy_parameters, timeframe=args.timeframe,
+        horizon_bars=args.horizon_bars, protocol_report_path=args.protocol_report)
+    generic = profile.to_dict().get("schema_version") in {"registered_rule_execution_profile_v1", "registered_rule_execution_profile_v2"}
+    if generic and args.native_report:
+        raise SystemExit("registered rule releases require their governed --protocol-report, not a legacy --native-report")
     run, manifest = build_research_run(
         root=root,
         candidate_id=args.candidate_id,
@@ -1552,6 +1638,7 @@ def main() -> int:
         parameters=strategy_parameters,
         strict_blueprint=args.strict_blueprint,
         protocol_report_path=args.protocol_report,
+        scope=args.scope or ("registered" if generic else "full"),
     )
     native_report_payload = None
     if args.native_report:
@@ -1567,6 +1654,15 @@ def main() -> int:
             execution_profile=profile,
             report_artifact_ref=describe_artifact(root, native_report_path, kind="research_report").to_dict(),
         )
+    elif generic:
+        if args.validation_report or args.metrics_json or args.gates_json:
+            raise SystemExit("generic release metrics/gates come only from the verified --protocol-report")
+        report = load_json_object(root / args.protocol_report)
+        from research.execution.rule_release import runtime_safety
+        safety = runtime_safety(strategy_parameters, profile.to_dict())
+        validation = build_validation_snapshot(run, report["metrics"], report["checks"],
+            contract_ok=manifest["research_governance"]["status"] == "REPORT_CONTRACT_PASS",
+            safety_ok=safety["status"] == "PASS", source_artifact_hashes=[item.sha256 for item in run.artifacts if item.sha256])
     else:
         if args.validation_report:
             report = load_json_object(args.validation_report)

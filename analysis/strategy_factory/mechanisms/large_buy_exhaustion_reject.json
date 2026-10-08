@@ -1,0 +1,65 @@
+{
+  "id": "large_buy_exhaustion_reject",
+  "family": "microstructure_exhaustion",
+  "market_mechanism": "Large buy-notional aggTrade flow can represent urgent chasing. If that pressure sweeps a local high but the closed 1h candle rejects back below the level, late buyers may be trapped and short-term downside reversion can follow.",
+  "why_edge_should_exist": "The event requires a closed-bar upper sweep, large-trade buy dominance, and rejection close. The hypothesized edge is failed upside progress despite observable large buy pressure.",
+  "trapped_actor": "Urgent buyers or late longs who bought into a local high sweep but failed to force acceptance above the level.",
+  "pressure_source": "AggTrade large-trade buy dominance on the rejection candle.",
+  "observable_pressure": "micro_large_flow_context_ready is true; micro_large_trade_share_10k is elevated; micro_large_delta_ratio_10k is buy-dominant; price sweeps the prior 20-bar high.",
+  "observable_pressure_features": [
+    "micro_large_flow_context_ready",
+    "micro_large_trade_share_10k",
+    "micro_large_delta_ratio_10k",
+    "micro_large_delta_ratio_50k",
+    "high",
+    "close"
+  ],
+  "release_trigger": "The same closed 1h candle closes back below the prior 20-bar high with close_location_pct <= 0.45 and non-extreme volatility.",
+  "release_trigger_features": [
+    "close_location_pct",
+    "rvol_20",
+    "atr_regime_bucket"
+  ],
+  "our_trade": "SHORT after the rejection decision candle; diagnostics only measure forward behavior from next-bar open.",
+  "why_now": "The event fires on the closed rejection candle, not on the first large buy print and not after an arbitrary later fade.",
+  "autopsy_plan": {
+    "primary_failure_questions": [
+      "Does large buy exhaustion fail by volatility regime?",
+      "Does the short side fail because upside continuation overwhelms rejection?",
+      "Does large-trade size concentration distinguish winners from losers?"
+    ],
+    "allowed_breakdowns": ["side", "market_type", "volatility_bucket"],
+    "timing_sensitive": true,
+    "refinement_requires_new_review": true
+  },
+  "required_data": ["SOL_1H_OHLCV", "FEATURE_LAYER", "MICROSTRUCTURE"],
+  "observable_event": {
+    "type": "large_buy_exhaustion_reject",
+    "description": "Upper sweep/reject plus buy-dominant large aggTrade pressure on a closed 1h decision candle."
+  },
+  "expected_forward_behavior": {
+    "horizons": [1, 2, 4, 8, 16, 32],
+    "direction": "Short-term downside reversion after failed upside acceptance."
+  },
+  "eligible_regimes": ["non_extreme_volatility", "micro_large_flow_context_ready", "upper_sweep_reject"],
+  "falsification_tests": [
+    "Forward behavior fails global, matched-null, and shifted controls.",
+    "Event count is too broad, implying threshold pattern mining.",
+    "Path quality shows MAE dominates MFE."
+  ],
+  "kill_criteria": {
+    "global": "sample >= 80 and event fails null/shifted controls",
+    "sample": "sample < 80 means DATA_WAIT or insufficient mechanism frequency; do not widen thresholds to rescue it",
+    "broad": "sample > 1000 means event definition is too broad for blueprint consideration",
+    "path": "MFE/MAE <= 1.0 or hit_rate below coinflip"
+  },
+  "promotion_criteria": {
+    "global": "sample between 80 and 1000, 16-bar forward bps > matched-null p90 and global-null p90, shifted controls not better, hit_rate >= 0.53, MFE/MAE >= 1.10"
+  },
+  "research_budget": {
+    "max_diagnostic_variants": 1,
+    "max_blueprint_variants_after_pass": 0,
+    "no_parameter_search_until": "BLUEPRINT_READY",
+    "if_failed_next_step": "Do not refine in-place; create a materially different MechanismSpec."
+  }
+}

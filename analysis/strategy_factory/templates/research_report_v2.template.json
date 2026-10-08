@@ -1,0 +1,78 @@
+{
+  "schema_version": "research_report_v2",
+  "experiment_id": "FILL_REGISTERED_ID",
+  "candidate_id": "FILL_EXACT_CATALOG_ID",
+  "candidate_version": "FILL_REGISTERED_VERSION",
+  "registration": {"path": "FILL_REGISTRATION_PATH", "sha256": "FILL_SHA256"},
+  "trial_execution_seal_hash": "FILL_SHA256",
+  "strategy_identity_hash": "FILL_SHA256",
+  "candidate_family": "FILL_CANDIDATE_FAMILY",
+  "evaluated_periods": [
+    {
+      "period_id": "evaluation_1",
+      "start": "FILL_UTC",
+      "end": "FILL_UTC",
+      "previously_seen": true
+    }
+  ],
+  "started_at": "FILL_UTC",
+  "finished_at": "FILL_UTC",
+  "training_pnl_included_in_headline": false,
+  "ledger_dimensions": {"scenario_id": "FILL_EXPLICIT_SCENARIO", "engine": "FILL_EXPLICIT_ENGINE"},
+  "selected_trial_id": "FILL_TRAIN_SCORE_WINNER",
+  "trials": [
+    {
+      "trial_id": "FILL_TRIAL_ID",
+      "receipt": {
+        "schema_version": "tradebotu_trial_receipt_v1",
+        "experiment_id": "FILL_REGISTERED_ID",
+        "registration_hash": "FILL_SHA256",
+        "trial_id": "FILL_TRIAL_ID",
+        "ordinal": 1,
+        "strategy_identity_hash": "FILL_SHA256",
+        "parameter_hash": "FILL_SHA256",
+        "candidate_family": "FILL_CANDIDATE_FAMILY",
+        "evaluated_periods": ["evaluation_1"],
+        "claimed_at": "FILL_UTC",
+        "receipt_hash": "FILL_SHA256"
+      },
+      "status": "PASS",
+      "started_at": "FILL_UTC",
+      "finished_at": "FILL_UTC",
+      "train_score": null,
+      "train_observations_artifact": {"path": "FILL_TRAIN_OBSERVATIONS_PATH", "sha256": "FILL_SHA256"},
+      "artifact": {"path": "FILL_TRIAL_RESULT_PATH", "sha256": "FILL_SHA256"}
+    }
+  ],
+  "artifacts": {
+    "ledger": {"path": "FILL_LEDGER_PATH", "sha256": "FILL_SHA256"},
+    "baseline_comparison": {"path": "FILL_BASELINE_COMPARISON_PATH", "sha256": "FILL_SHA256"},
+    "environment": {"path": "FILL_ENVIRONMENT_PATH", "sha256": "FILL_SHA256"},
+    "human_report": {"path": "FILL_MD_PATH", "sha256": "FILL_SHA256"}
+  },
+  "metrics": {
+    "train_diagnostic": {"return_basis": "unlevered_fixed_notional_bps", "trade_count": null, "net_bps": null, "gross_winner_bps": null, "gross_loser_bps": null, "max_dd_bps": null},
+    "evaluation": {"return_basis": "unlevered_fixed_notional_bps", "trade_count": null, "net_bps": null, "gross_winner_bps": null, "gross_loser_bps": null, "max_dd_bps": null},
+    "holdout": {"return_basis": "unlevered_fixed_notional_bps", "trade_count": null, "net_bps": null, "gross_winner_bps": null, "gross_loser_bps": null, "max_dd_bps": null},
+    "recent_120d": {"return_basis": "unlevered_fixed_notional_bps", "trade_count": null, "net_bps": null, "gross_winner_bps": null, "gross_loser_bps": null, "max_dd_bps": null}
+  },
+  "checks": {
+    "causality": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "data_coverage": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "ledger_arithmetic": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "minimum_closed_trades": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "full_pf": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "recent_positive": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "holdout_positive": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "stress_positive": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "max_drawdown": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "walk_forward": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "monte_carlo": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "timing_controls": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "cost_stress": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "independent_signal": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "portfolio_risk": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "random_p90_beaten": {"status": "NOT_VALIDATED", "reason": "FILL"}
+  },
+  "conclusion": "FILL: sonucu, eksikleri ve sonraki tek adımı açıkla; report contract geçerliliği başarı veya shadow kabulü değildir."
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": "execution_profile_v1",
+  "profile_id": "five_minute_execution_overlay_v1",
+  "signal_timeframe": "1h",
+  "execution_timeframe": "5m",
+  "signal_on_closed_candle": true,
+  "entry_rule": "parent_planned_time_then_closed_5m_decision_next_5m_open",
+  "window_bars": 12,
+  "timing_offsets": [0, 1, 3, 6, 12],
+  "quote_max_age_seconds": 2.0,
+  "entry_deadline_seconds": 60.0,
+  "exit_rule": "parent_horizon_reanchored_to_actual_fill",
+  "stop_policy": "none_in_overlay",
+  "profit_exit_enabled": false,
+  "leverage": 1.0,
+  "sizing_mode": "fixed_parent_reference_only",
+  "live_execution_enabled": false,
+  "return_basis": "unlevered_fixed_notional_bps",
+  "costs": {
+    "ohlc_attribution_round_trip_bps": 20.0,
+    "quote_mode": "quote_price_contains_spread; fee_snapshot_required"
+  }
+}

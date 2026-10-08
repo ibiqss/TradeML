@@ -1,0 +1,20 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_compression_expansion",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Compression to confirmed expansion",
+  "hypothesis": "A compressed low-volatility range with rising participation can transition into a directional long expansion when flow and short returns agree.",
+  "expected_path": "Compression persists before a closed-bar positive return impulse; volume and flow confirm that the expansion is not an isolated print.",
+  "falsification": "Reject if the positive result is concentrated in one symbol or disappears in cost, timing, or rolling tests.",
+  "setup": {"all": [
+    {"left": {"feature": "compression_24_96", "lag": 0}, "op": "le", "right": {"feature": "compression_24_96", "lag": 0, "quantile": 0.4}},
+    {"left": {"feature": "atr_rank_240", "lag": 0}, "op": "ge", "right": {"feature": "atr_rank_240", "lag": 0, "quantile": 0.3}}
+  ]},
+  "trigger": {"left": {"feature": "return_6", "lag": 0}, "op": "ge", "right": {"feature": "return_6", "lag": 0, "quantile": 0.7}},
+  "confirmation": {"all": [
+    {"left": {"feature": "flow_delta", "lag": 0}, "op": "ge", "right": {"feature": "flow_delta", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "volume_ratio_24", "lag": 0}, "op": "ge", "right": {"feature": "volume_ratio_24", "lag": 0, "quantile": 0.6}}
+  ]},
+  "invalidation": {"left": {"feature": "return_1", "lag": 0}, "op": "lt", "right": {"feature": "return_1", "lag": 0, "quantile": 0.05}},
+  "horizon_bars": 72
+}

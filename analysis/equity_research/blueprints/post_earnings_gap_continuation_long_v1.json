@@ -1,0 +1,178 @@
+{
+  "schema_version": "equity_strategy_blueprint_v1",
+  "id": "post_earnings_gap_continuation_long_v1",
+  "research_stage": "BLUEPRINT_READY",
+  "title": "Post-earnings gap continuation - long only",
+  "hypothesis": "Some liquid U.S. common stocks continue in the direction of a positive earnings-related repricing after the opening auction because institutional repositioning and information diffusion are not completed immediately.",
+  "market_mechanism": {
+    "claimed_edge": "conditional post-event underreaction",
+    "payer": "participants who fade or underweight a verified repricing and liquidity demand from slower portfolio rebalancing",
+    "falsifier": "matched non-event gaps and shifted-event controls perform similarly after costs"
+  },
+  "universe": {
+    "asset_class": "us_common_stock",
+    "direction": "long_only",
+    "selection_timing": "point_in_time_before_event",
+    "initial_size_target": 100,
+    "minimum_price_usd": 10.0,
+    "minimum_trailing_20d_median_dollar_volume_usd": 50000000,
+    "minimum_listing_days": 252,
+    "excluded": [
+      "otc",
+      "adr",
+      "preferred",
+      "warrant",
+      "unit",
+      "closed_end_fund",
+      "leveraged_or_inverse_etf",
+      "security_with_unresolved_identity_or_action"
+    ]
+  },
+  "event_definition": {
+    "event_type": "sec_8k",
+    "required_filing_item": "2.02",
+    "preferred_exhibit": "99.1",
+    "primary_source": "SEC_EDGAR",
+    "eligible_acceptance_window": "previous_XNYS_close_through_09:15_ET_on_decision_session",
+    "acceptance_cutoff_et": "09:15",
+    "late_or_regular_session_filings_excluded": true,
+    "allowed_timing_buckets": ["premarket", "postmarket"],
+    "source_must_be_timestamped": true,
+    "source_document_hash_required": true,
+    "llm_classification_used": false
+  },
+  "setup": {
+    "gap_vs_prior_regular_close_pct_min": 2.0,
+    "gap_vs_prior_regular_close_pct_max": 15.0,
+    "first_15m_relative_volume_min": 2.0,
+    "market_regime": "SPY regular-session open above prior close",
+    "notes": "Thresholds are pre-registered research hypotheses and require sensitivity analysis, not optimization to a single best value."
+  },
+  "trigger": {
+    "first_bar_et": "09:30-09:45",
+    "decision_time": "09:45 ET after first regular-session 15m bar close",
+    "condition": "first 15m bar closes above its midpoint and above the regular-session open",
+    "earliest_entry": "10:00 ET minute open",
+    "same_bar_fill_allowed": false
+  },
+  "confirmation": {
+    "required": [
+      "security remains tradable and not halted",
+      "first 15m relative volume threshold passes",
+      "spread and participation caps pass",
+      "portfolio and sector exposure caps pass"
+    ],
+    "optional_research_slices_not_entry_filters": [
+      "QQQ regime",
+      "sector ETF relative strength",
+      "gap bucket",
+      "market capitalization bucket"
+    ]
+  },
+  "invalidation": {
+    "pre_entry": [
+      "event timestamp or identity unresolved",
+      "corporate action unresolved",
+      "price outside gap range",
+      "halt or missing executable quote",
+      "spread or participation cap exceeded"
+    ],
+    "post_entry": "initial stop below the first regular-session 15m low with a volatility buffer frozen before holdout"
+  },
+  "exit_model": {
+    "protective_stop": "first_15m_low_minus_0_10_atr20_daily",
+    "profit_target": null,
+    "time_exit": "fifth_regular_session_close",
+    "stale_exit": "second_regular_session_close_if_never_positive_on_close",
+    "overnight_positions_allowed": true,
+    "same_bar_entry_exit_allowed": false
+  },
+  "risk_model": {
+    "risk_per_trade_equity_pct": 0.25,
+    "maximum_gross_exposure_pct": 50.0,
+    "maximum_position_notional_pct": 10.0,
+    "maximum_concurrent_positions": 8,
+    "maximum_sector_exposure_pct": 20.0,
+    "maximum_volume_participation_pct": 1.0,
+    "daily_new_risk_block_pct": 1.0,
+    "averaging_down_allowed": false
+  },
+  "execution_model": {
+    "session": "regular_only",
+    "order_assumption": "marketable_next_bar",
+    "entry_cost": "commission_plus_half_spread_plus_adverse_slippage",
+    "exit_cost": "commission_plus_half_spread_plus_adverse_slippage",
+    "gap_through_stop_policy": "next_executable_price",
+    "fractional_shares_assumed": false,
+    "rejected_signals_logged": true,
+    "quote_free_base_round_trip_cost_bps": 10,
+    "quote_free_stress_round_trip_cost_bps": 20,
+    "costless_results_reported": true
+  },
+  "data_requirements": {
+    "minimum_history_years": 5,
+    "free_feasibility_history_years": 2,
+    "free_feasibility_may_approve_paper": false,
+    "raw_bar_granularity": "1m",
+    "decision_bar_granularity": "15m",
+    "point_in_time_instrument_master": true,
+    "delisted_symbols_included": true,
+    "corporate_actions_required": true,
+    "event_publication_and_receipt_times_required": true,
+    "exchange_calendar_required": true,
+    "quotes_preferred_for_cost_model": true
+  },
+  "validation_gates": {
+    "gate_set": "equity_event_swing_v1",
+    "minimum_eligible_events": 500,
+    "minimum_closed_trades": 200,
+    "minimum_distinct_securities": 50,
+    "minimum_distinct_earnings_seasons": 12,
+    "minimum_full_sample_profit_factor": 1.2,
+    "holdout_net_pnl_positive": true,
+    "stress_2x_cost_net_pnl_positive": true,
+    "walk_forward_majority_positive": true,
+    "shifted_event_control_beaten": true,
+    "matched_non_event_control_beaten": true,
+    "maximum_drawdown_pct": 20.0,
+    "maximum_single_security_pnl_contribution_pct": 15.0,
+    "maximum_single_sector_pnl_contribution_pct": 35.0,
+    "top_five_trades_removed_net_pnl_positive": true,
+    "data_audit_pass": true,
+    "ledger_audit_pass": true
+  },
+  "free_mechanism_gate": {
+    "minimum_eligible_events": 200,
+    "minimum_distinct_securities": 50,
+    "minimum_distinct_earnings_seasons": 8,
+    "d1_net_excess_mean_positive": true,
+    "d3_net_excess_mean_positive": true,
+    "d3_bootstrap_95_lower_positive": true,
+    "matched_and_shifted_controls_beaten": true,
+    "top_five_events_removed_positive": true,
+    "maximum_single_security_contribution_pct": 15.0,
+    "maximum_single_sector_contribution_pct": 35.0,
+    "maximum_result": "PROMISING_NEEDS_MORE_DATA"
+  },
+  "llm_policy": {
+    "mode": "disabled",
+    "may_place_orders": false,
+    "may_size_positions": false,
+    "may_override_risk": false
+  },
+  "promotion": {
+    "auto_promotion_allowed": false,
+    "live_execution_allowed": false,
+    "maximum_result": "PROMISING_NEEDS_MORE_DATA",
+    "owner_approval_required_for_next_stage": true
+  },
+  "forbidden_shortcuts": [
+    "today_constituents_projected_backwards",
+    "revised_event_timestamp_used_as_original",
+    "same_bar_signal_and_fill",
+    "unadjusted_split_discontinuity_as_return",
+    "parameter_selection_on_final_holdout",
+    "silent_exclusion_of_delisted_symbols",
+    "ibkr_historical_api_as_only_research_dataset"
+  ]
+}

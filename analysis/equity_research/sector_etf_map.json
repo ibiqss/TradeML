@@ -1,0 +1,15 @@
+{
+  "schema_version": "equity_sector_etf_map_v1",
+  "symbols": {
+    "AAPL": "XLK",
+    "AMZN": "XLY",
+    "GOOGL": "XLC",
+    "JPM": "XLF",
+    "LLY": "XLV",
+    "META": "XLC",
+    "MSFT": "XLK",
+    "NVDA": "XLK",
+    "WMT": "XLP",
+    "XOM": "XLE"
+  }
+}

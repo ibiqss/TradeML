@@ -51,6 +51,36 @@ def test_failed_contract_cannot_retain_pass_label():
     assert not result.shadow_observation_allowed
 
 
+@pytest.mark.parametrize("status", ["FAIL", "FAILED", "BLOCKED", "NOT_VALIDATED", "NON_COMPARABLE", "UNKNOWN"])
+def test_additional_gate_cannot_make_non_pass_snapshot_authorize_shadow(status):
+    from analysis.strategy_factory.research_governance import CHECKS
+    gates = {key: {"status": "PASS"} for key in CHECKS}
+    positive = build_validation_snapshot(run_stub(), {}, gates, contract_ok=True, safety_ok=True)
+    assert positive.validation_status == "PASS" and positive.shadow_observation_allowed
+    gates["economic_policy_extension"] = {"status": status}
+    actual = build_validation_snapshot(run_stub(), {}, gates, contract_ok=True, safety_ok=True)
+    assert actual.validation_status != "PASS"
+    assert not actual.shadow_observation_allowed
+
+
+@pytest.mark.parametrize("mutation", ["failed_status", "unresolved_status", "hidden_failed_gate"])
+def test_bundle_builder_rejects_internally_contradictory_observation_snapshot(mutation):
+    from dataclasses import replace
+    from analysis.strategy_factory.research_orchestrator import build_shadow_bundle
+    from analysis.strategy_factory.research_governance import CHECKS
+    run = run_stub()
+    validation = build_validation_snapshot(run, {}, {key: {"status": "PASS"} for key in CHECKS},
+                                          contract_ok=True, safety_ok=True)
+    assert validation.validation_status == "PASS" and validation.shadow_observation_allowed
+    if mutation == "hidden_failed_gate":
+        validation = replace(validation, gates={**validation.gates, "economic_policy_extension": {"status": "FAIL"}})
+    else:
+        validation = replace(validation, validation_status="FAILED" if mutation == "failed_status" else "RESEARCH_MORE")
+    with pytest.raises(ValueError, match="complete PASS snapshot"):
+        build_shadow_bundle(run, validation, execution_profile=ExecutionProfile(),
+                            symbols=("BTC",), sleeve="test", side="LONG", timeframe="1h")
+
+
 @pytest.mark.parametrize("kwargs", [dict(fee_bps_per_side=float("nan")), dict(leverage=float("inf")), dict(horizon_bars=1.5), dict(entry_latency_bars=float("nan")), dict(signal_on_closed_candle=False), dict(same_bar_priority="target_before_stop"), dict(timezone="local")])
 def test_invalid_execution_profiles_rejected(kwargs):
     assert not ExecutionProfile(**kwargs).validate()[0]
@@ -99,21 +129,35 @@ def test_write_run_outputs_rejects_artifact_outside_project_root(tmp_path):
         write_run_outputs(tmp_path, run, {}, None, None, update_latest_pointer=False)
 
 
-def test_write_run_outputs_rejects_distinct_sources_with_same_basename(tmp_path):
+def test_write_run_outputs_preserves_distinct_sources_with_same_basename(tmp_path):
+    from dataclasses import replace
+    from pathlib import Path
+    from tests.test_research_run_v2_provenance import _fixture
+    from analysis.strategy_factory.research_orchestrator import build_shadow_bundle
+    _, profile, parameters, _, _, _, _, run, manifest = _fixture(tmp_path)
     first = tmp_path / "first" / "evidence.json"
     second = tmp_path / "second" / "evidence.json"
     first.parent.mkdir()
     second.parent.mkdir()
     first.write_text('{"same": true}', encoding="utf-8")
     second.write_text('{"same": true}', encoding="utf-8")
-    run = run_stub()
-    run.artifacts = (
+    run = replace(run, artifacts=run.artifacts + (
         describe_artifact(tmp_path, first, kind="evidence_a"),
         describe_artifact(tmp_path, second, kind="evidence_b"),
-    )
-
-    with pytest.raises(ValueError, match="basename collision"):
-        write_run_outputs(tmp_path, run, {}, None, None, update_latest_pointer=False)
+    ))
+    manifest = dict(manifest, run=run.to_dict())
+    from analysis.pipeline_contracts import canonical_hash
+    manifest["manifest_hash"] = canonical_hash({"run": manifest["run"], "execution_profile": manifest["execution_profile"]})
+    snapshot = build_validation_snapshot(run, {}, {}, contract_ok=True, safety_ok=False)
+    bundle = build_shadow_bundle(run, snapshot, execution_profile=profile, symbols=["SOL"],
+        sleeve="test", side="LONG", timeframe="1h", strategy_parameters=parameters)
+    outputs = write_run_outputs(tmp_path, run, manifest, snapshot, bundle, update_latest_pointer=False)
+    import json
+    artifacts = json.loads(Path(outputs["manifest"]).read_text(encoding="utf-8"))["immutable_artifacts"]
+    copied = [tmp_path / item["path"] for item in artifacts if item["kind"] in {"evidence_a", "evidence_b"}]
+    assert len(set(copied)) == 2
+    assert [path.read_bytes() for path in copied] == [first.read_bytes(), second.read_bytes()]
+    assert write_run_outputs(tmp_path, run, manifest, snapshot, bundle, update_latest_pointer=False) == outputs
 
 
 def test_default_costs_do_not_read_runtime_feedback(monkeypatch):

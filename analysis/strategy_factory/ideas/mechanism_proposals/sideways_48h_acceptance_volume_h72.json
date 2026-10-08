@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_48h_acceptance_volume_h72",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Medium-drift acceptance with 72-hour follow-through",
+  "hypothesis": "The previously observed medium-drift and non-shock participation path may need a longer maturation horizon than 48 hours; the mechanism remains unchanged while the expected continuation window is extended.",
+  "expected_path": "A positive 48-hour drift pauses in the middle range, then volume and flow expand without a shock candle and continuation persists over the following 72 hours.",
+  "falsification": "Reject if the longer horizon loses evaluation/holdout expectancy, timing robustness, or conservative-cost stability relative to the frozen 48-hour observation.",
+  "setup": {"all": [
+    {"left": {"feature": "return_48", "lag": 0}, "op": "ge", "right": {"feature": "return_48", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.35}},
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.8}}
+  ]},
+  "trigger": {"left": {"feature": "return_6", "lag": 0}, "op": "ge", "right": {"feature": "return_6", "lag": 0, "quantile": 0.65}},
+  "confirmation": {"all": [
+    {"left": {"feature": "volume_ratio_24", "lag": 0}, "op": "ge", "right": {"feature": "volume_ratio_24", "lag": 0, "quantile": 0.65}},
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "shock_ratio", "lag": 0}, "op": "le", "right": {"feature": "shock_ratio", "lag": 0, "quantile": 0.8}}
+  ]},
+  "invalidation": {"left": {"feature": "return_1", "lag": 0}, "op": "lt", "right": {"feature": "return_1", "lag": 0, "quantile": 0.1}},
+  "horizon_bars": 72
+}

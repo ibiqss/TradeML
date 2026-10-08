@@ -121,6 +121,8 @@ def _short_registered_plan(root: Path, candidate_id: str) -> dict:
         "executable_source_artifacts"
     ]
     identity = dict(execution_plan["strategy_identity"])
+    from analysis.pipeline_contracts import strategy_definition_inputs
+    identity["definition_inputs"] = strategy_definition_inputs(plan["inputs"])
     identity["blueprint_hash"] = gov.digest(
         gov._read_verified_json(root, plan["blueprint"])
     )

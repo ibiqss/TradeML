@@ -29,7 +29,18 @@ from analysis.strategy_factory.trial_receipts import (
 
 
 # A reporting correction must not rewrite an older immutable publication.
-REPORTING_REVISION = "evaluation_close_clock_v2"
+REPORTING_REVISION = "evaluation_close_clock_v3"
+
+
+def _monte_carlo_reason(diagnostic=None):
+    """A locked roster is not a computed path count; never imply execution."""
+    mc = diagnostic.get("hourly_calendar_monte_carlo") if isinstance(diagnostic, dict) else None
+    runs = mc.get("runs") if isinstance(mc, dict) else None
+    if type(runs) is int and runs > 0:
+        return (f"{runs} hourly wallet calendar-block diagnostic paths reported in the selected portfolio artifact; "
+                "subbar path and lifecycle at block edges are not established, so this is not gate acceptance.")
+    return ("Zero Monte Carlo paths evidenced by this terminal report. A preregistered control roster "
+            "is not execution; selected-trial raw calendar-block MC must be completed and validated separately.")
 
 
 def _publish_text(root: Path, relative: str, value: str) -> dict[str, str]:
@@ -50,12 +61,17 @@ def _window_metrics(rows: list[dict], plan: dict, ledger: dict) -> dict[str, dic
         "recent_120d": max(gov.instant(plan["split"]["evaluation_start"]), end - timedelta(days=120)),
     }
     # Metrics use closed-candle signal availability, not a candle's open label.
-    return {
+    metrics = {
         name: summarize([
             row for row in rows
             if start <= gov._registered_performance_time(row, plan, ledger, "report metric") < end
         ]) for name, start in starts.items()
     }
+    if runner._is_rule_plan(plan):
+        metrics["train_diagnostic"] = summarize([row for row in rows
+            if gov.instant(plan["scope"]["start"]) <= gov.instant(row["signal_available_at"])
+            <= gov.instant(row["outcome_available_at"]) <= gov.instant(plan["split"]["train_end"])])
+    return metrics
 
 
 def _basic_checks(root: Path, base: Path, rows: list[dict], plan: dict,
@@ -161,6 +177,17 @@ def publish_terminal_report(project_root: str | Path, registration_ref: dict[str
         "max_drawdown": "Realized bps drawdown is reported diagnostically; no accepted shared-wallet bar-level MTM risk threshold is established.",
     }
     checks = {name: {"status": "NOT_VALIDATED", "reason": reasons.get(name, "No selected executed ledger.")} for name in gov.CHECKS}
+    economic = plan.get("candidate_version") == "long_69k_risk_overlay_v3"
+    rule = runner._is_rule_plan(plan)
+    if economic or rule:
+        checks["ledger_arithmetic"]["reason"] = "Actual funding, fees and sized broker cash are replay-validated; no empty ledger can establish arithmetic PASS."
+        checks["portfolio_risk"]["reason"] = "Stop, sizing, cash funding and wallet limits were executed; dated exchange filters/tiers, depth capacity and isolated liquidation remain unproved."
+        diagnostic_ref = execution_refs.get("portfolio_diagnostic")
+        selected_diagnostic = gov._read_verified_json(root, diagnostic_ref) if diagnostic_ref else None
+        checks["monte_carlo"]["reason"] = _monte_carlo_reason(selected_diagnostic)
+        checks["max_drawdown"]["reason"] = "Funded hourly wallet DD computed; intrabar peak/trough sequence and liquidation are unproved."
+        checks["stress_positive"]["reason"] = "Base funding is applied; the separately registered funding/latency/partial-fill stress matrix has not been executed for this risk version."
+        checks["walk_forward"]["reason"] = "New stop/sizing/funding version has no completed registered forward lifecycle proof; old version's forward evidence is not transferred."
     if winner:
         common = {
             "candidate_id": plan["candidate_id"], "candidate_version": plan["candidate_version"],
@@ -170,6 +197,15 @@ def publish_terminal_report(project_root: str | Path, registration_ref: dict[str
             "selected_result_sha256": winner["artifact"]["sha256"],
         }
         checks.update(_basic_checks(root, base, rows, plan, common, ledger_ref, ledger))
+        if (economic or rule) and rows:
+            price_errors = [abs(row["gross_return_bps"] - (1 if row["side"] == "LONG" else -1) * (row["exit_price"] / row["entry_price"] - 1) * 10000) for row in rows]
+            cost_errors = [abs(row["gross_return_bps"] + row["funding_pnl_bps"] - row["net_return_bps"] - row["fee_bps"] - row["slippage_bps"]) for row in rows]
+            evidence = {**common, "check_id": "ledger_arithmetic", "method": gov.CHECKS["ledger_arithmetic"], "status": "PASS",
+                "ledger_artifact": ledger_ref, "rows": len(rows), "max_abs_price_error_bps": max(price_errors),
+                "max_abs_cost_error_bps": max(cost_errors)}
+            gov._validate_pass_evidence("ledger_arithmetic", evidence, root, context={"plan": plan, "registered_ledger_ref": ledger_ref})
+            evidence_ref = runner._publish_json_artifact(root, (base / "checks" / "ledger_arithmetic.json").as_posix(), evidence)
+            checks["ledger_arithmetic"] = {"status": "PASS", "evidence": evidence_ref}
     baseline_ref = runner._publish_json_artifact(root, (base / "baseline_comparison.json").as_posix(), {
         "status": "NON_COMPARABLE", "legacy_baseline_artifact": plan["baseline"],
         "current_ledger_artifact": ledger_ref,
@@ -189,17 +225,41 @@ def publish_terminal_report(project_root: str | Path, registration_ref: dict[str
     human = [f"# {plan['candidate_id']} — fresh raw trial", "",
              f"Experiment: `{plan['experiment_id']}`; version: `{plan['candidate_version']}`.", "",
              "Status: RESEARCH_MORE / SHADOW_PAUSED. This is not completed scientific acceptance.", "",
-             "Funding is NOT_MODELED; all returns are unlevered fixed-notional bps, not wallet ROI.", "",
-             "Basic economic gates exclude training. Native signal-open labels use nominal candle-close time, not observed source receipt time.", "",
+             ("Sizing, mark stop and actual timestamped funding are applied. Bps are entry-notional returns; USDT wallet equity is separate. Continuous quantities are diagnostic, not verified Binance orders."
+              if economic or rule else "Funding is NOT_MODELED; all returns are unlevered fixed-notional bps, not wallet ROI."), "",
+             ("Basic economic gates exclude training and use actual source availability; unknown receipts are explicitly NOT_VALIDATED."
+              if rule else "Basic economic gates exclude training. Native signal-open labels use nominal candle-close time, not observed source receipt time."), "",
              "## Current windows", "", "| Window | Closed trades | Net bps | Realized DD bps |",
              "|---|---:|---:|---:|"]
     human += [f"| {name} | {value['trade_count']} | {value['net_bps']:.2f} | {value['max_dd_bps']:.2f} |" for name, value in metrics.items()]
+    if economic and winner:
+        diagnostic = gov._read_verified_json(root, execution_refs["portfolio_diagnostic"])
+        mc = diagnostic["hourly_calendar_monte_carlo"]
+        execution = gov._read_verified_json(root, execution_refs["execution"])
+        engine = execution["economic_engine_result"]
+        human += ["", "## Actual conditional wallet execution", "",
+            f"Initial equity: 200 USDT; final MTM equity: {diagnostic['final_equity_usdt']:.6f} USDT.",
+            f"Hourly peak drawdown: {diagnostic['max_drawdown_pct']:.6f}%; actual funding cash: {diagnostic['funding_pnl_usdt']:.6f} USDT across {diagnostic['funding_cash_events']} settlements.",
+            f"Protective stop exits: {sum(row['exit_reason'] == 'PROTECTIVE_MARK_STOP' for row in rows)}; cash reconciled while flat: {diagnostic['broker_cash_match']}.",
+            f"Open/pending lifecycles at scope end: {json.dumps(engine['unfinished'], ensure_ascii=True)}.",
+            f"MC computed paths: {mc['runs']}; 168h blocks; p95 DD: {mc['max_drawdown_p95_initial_equity_bps']:.6f} initial-equity bps; numerical limit result: {mc['numerical_threshold_status']}; p05 cash PnL: {mc['p05_final_pnl_usdt']:.6f} USDT.",
+            "MC is a conditional diagnostic, NOT a scientific gate PASS. Its block edges do not reexecute risk/position lifecycle and subbar paths are not observed.",
+            f"Wallet risk breaches: {json.dumps(diagnostic['risk_breaches'], ensure_ascii=True)}.",
+            "Single frozen risk setting; no train-time risk optimization or model refit was performed. The historical windows were previously seen.", ""]
+    if rule and winner:
+        diagnostic = gov._read_verified_json(root, execution_refs["portfolio_diagnostic"])
+        human += ["", "## Registered rule wallet", "",
+            f"Equity: {diagnostic['applied_profile']['initial_equity_usdt']} → {diagnostic['final_equity_usdt']:.6f} USDT.",
+            f"DD: {diagnostic['max_drawdown_pct']:.6f}%; funding cash: {diagnostic['funding_pnl_usdt']:.6f} USDT.",
+            f"Missing market facts: {', '.join(diagnostic['missing_market_facts'])}.",
+            "The full source decision mask, scheduling collisions, and wallet execution remain hash-bound. Admission remains separate."]
     human += ["", "## Gates", "", "| Gate | Status | Reason |", "|---|---|---|"]
     human += [f"| {name} | {check['status']} | {check.get('reason', 'Current persisted measurement validated.')} |" for name, check in checks.items()]
     human += ["", "## Every claimed trial", ""]
     human += [f"- `{trial['trial_id']}`: {trial['status']}; [{trial['artifact']['path']}]({(root / trial['artifact']['path']).as_posix()}). {trial.get('reason') or ''}" for trial in trials]
     human += ["", f"Ledger: [{ledger_ref['path']}]({(root / ledger_ref['path']).as_posix()}).", "",
-              "Next: finalize selected-trial validation evidence; define/register a separate risk profile before portfolio/MC acceptance. No server or live activation.", ""]
+              ("Unresolved scientific/market-fact checks continue to block shadow/live. Risk execution is not exchange liquidation/depth validation."
+               if economic or rule else "Next: finalize selected-trial validation evidence; define/register a separate risk profile before portfolio/MC acceptance. No server or live activation."), ""]
     human_ref = _publish_text(root, (base / "research_report.md").as_posix(), "\n".join(human))
     report = {
         "schema_version": "research_report_v2", **{key: plan[key] for key in ("experiment_id", "candidate_id", "candidate_version", "candidate_family", "evaluated_periods")},
@@ -213,6 +273,10 @@ def publish_terminal_report(project_root: str | Path, registration_ref: dict[str
         "metrics": metrics, "checks": checks,
         "conclusion": "Fresh raw execution snapshot only. Unresolved historical/portfolio gates block shadow and live; legacy profit and gate tables are not reused.",
     }
+    if economic or rule:
+        report["ledger_dimensions"] = dict(scenario_id=plan["execution"]["profile_id"], engine="backtrader_economic_reference_v1")
+        if winner:
+            report["artifacts"]["portfolio_diagnostic"] = execution_refs["portfolio_diagnostic"]
     validation = gov.validate_report(report, root)
     report_ref = runner._publish_json_artifact(root, (base / "research_report.json").as_posix(), report)
     validation_ref = runner._publish_json_artifact(root, (base / "report_validation.json").as_posix(), validation)
@@ -233,8 +297,6 @@ def publish_forward_successor(project_root: str | Path, source_report_ref: dict[
     plan = registration["plan"]
     if plan.get("execution", {}).get("walk_forward_lifecycle") != "continuous_shared_engine_v1":
         raise ValueError("forward successor requires a newly registered continuous lifecycle plan")
-    if "forward_evidence_parent_report" in source:
-        raise ValueError("forward successor requires a base report, not another forward successor")
     if validated.get("report_hash") != gov.digest(source):
         raise ValueError("forward successor source report was not attested")
     winner = next((trial for trial in source["trials"] if trial["trial_id"] == validated["selected_trial_id"]), None)
@@ -272,7 +334,6 @@ def publish_forward_successor(project_root: str | Path, source_report_ref: dict[
     }
     evidence_ref = runner._publish_json_artifact(root, (base / "walk_forward_evidence.json").as_posix(), evidence)
     successor = json.loads(json.dumps(source, allow_nan=False))
-    successor["forward_evidence_parent_report"] = dict(source_report_ref)
     successor["checks"]["walk_forward"] = {"status": status, "evidence": evidence_ref}
     if status != "PASS":
         successor["checks"]["walk_forward"]["reason"] = (
@@ -286,6 +347,8 @@ def publish_forward_successor(project_root: str | Path, source_report_ref: dict[
     ])
     human_ref = _publish_text(root, (base / "research_report.md").as_posix(), human)
     successor["artifacts"]["human_report"] = human_ref
+    from research.validation.report_successor import attach_gate_update
+    successor = attach_gate_update(source, source_report_ref, "walk_forward", successor["checks"]["walk_forward"], human_ref)
     validation = gov.validate_report(successor, root)
     report_ref = runner._publish_json_artifact(root, (base / "research_report.json").as_posix(), successor)
     validation_ref = runner._publish_json_artifact(root, (base / "report_validation.json").as_posix(), validation)
@@ -296,11 +359,34 @@ def publish_forward_successor(project_root: str | Path, source_report_ref: dict[
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("request", help="Existing execute-request JSON; does not execute another trial.")
-    parser.add_argument("--forward", action="store_true", help="Request must contain a hash-pinned source_report; publish its continuous forward successor.")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--forward", action="store_true", help="Request must contain a hash-pinned source_report; publish its continuous forward successor.")
+    modes.add_argument("--independent", action="store_true", help="Request must contain a hash-pinned source_report; publish the raw LONG independent-signal successor.")
+    modes.add_argument("--causality", action="store_true", help="Recompute every native raw prefix; unknown availability stays NOT_VALIDATED.")
+    modes.add_argument("--portfolio", action="store_true", help="Rerun native portfolio prerequisites; publish exact unresolved economic evidence.")
+    modes.add_argument("--monte-carlo", action="store_true", help="Check registered MTM/sizing prerequisites; never fabricate Monte Carlo source paths.")
     args = parser.parse_args()
     request = gov.read(Path(args.request))
-    result = (publish_forward_successor(gov.ROOT, request["source_report"]) if args.forward
-              else publish_terminal_report(gov.ROOT, request["registration"]))
+    if args.portfolio or args.monte_carlo:
+        from research.validation.economic_reporting import publish_native_economic_attempt
+        result = publish_native_economic_attempt(gov.ROOT, request["source_report"],
+            gate="portfolio_risk" if args.portfolio else "monte_carlo",
+            requested_profile_ref=request.get("requested_profile"))
+    elif args.causality:
+        from research.validation.causality import publish_causality_successor
+        result = publish_causality_successor(gov.ROOT, request["source_report"])
+    elif args.independent:
+        source = gov._read_verified_json(gov.ROOT, request["source_report"])
+        registration = runner._canonical_registration(gov.ROOT, source["registration"])
+        if runner._is_rule_plan(registration["plan"]):
+            from research.validation.rule_evidence import publish
+            result = publish(gov.ROOT, request["source_report"])
+        else:
+            from research.validation.independent_reporting import publish_independent_successor
+            result = publish_independent_successor(gov.ROOT, request["source_report"])
+    else:
+        result = (publish_forward_successor(gov.ROOT, request["source_report"]) if args.forward
+                  else publish_terminal_report(gov.ROOT, request["registration"]))
     print(json.dumps(result, ensure_ascii=True, indent=2, allow_nan=False))
     return 0
 

@@ -1,0 +1,1399 @@
+{
+  "purpose": "PREREGISTRATION_BATCH_DESIGN_NOT_RESULT",
+  "round_id": "as2_20261006",
+  "status": "PLANNED_UNRUN",
+  "prior_claimed_trials_preserved": 76,
+  "preceding_registered_raw_trials": 32,
+  "preceding_round": "as1_20261006",
+  "preceding_round_state_at_authorship": "RUNNING_NOT_SELECTED",
+  "raw_trial_budget": 32,
+  "mechanism_trials": 16,
+  "paired_ablation_trials": 16,
+  "source_families": 2,
+  "source_questions": 3,
+  "peer_variants_are_not_new_economic_families": true,
+  "shortlist": {
+    "minimum_closed_train_trades": 80,
+    "minimum_train_net_pf": 1.1,
+    "minimum_train_net_bps_exclusive": 0,
+    "require_train_net_bps_above_paired_price_ablation": true,
+    "max_distinct_families": 2,
+    "metric": "sum_net_bps",
+    "tie_breaker": "lexicographic_candidate_id",
+    "require_finished_lifecycle": true,
+    "allow_holdout_fallback": false
+  },
+  "financial_profile_artifact": {
+    "path": "analysis/strategy_factory/ideas/regime_round2_20261006/economic_profile.json",
+    "sha256": "19fc1ea182915ed783bb0eaef205b4cae790c2d08789e860260e41cc743f46ed"
+  },
+  "all_historical_periods_previously_seen": true,
+  "point_in_time_status": "NOT_VALIDATED",
+  "controls": {
+    "random_runs": 1000,
+    "monte_carlo_runs": 1000,
+    "execute_only_after_train_shortlist": true
+  },
+  "authorization": {
+    "source": "human_user_current_chat",
+    "research": "sinir yok alpha bulana kadar caliss",
+    "new_finite_batches_preserve_all_prior_trials": true,
+    "risk_limits_changed": false,
+    "server_activation_authorized": false
+  },
+  "source_review": "analysis/strategy_factory/ideas/alpha_source_review_20261006/README.md",
+  "roster": [
+    {
+      "tag": "Q05_long_h06_mechanism",
+      "candidate_id": "AS2_20261006_Q05_LONG_H06_MECHANISM",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F06_SPOT_DERIVATIVE_PRICE_DISCOVERY",
+      "question_id": "Q05",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "experiment_id": "as2_20261006_q05_long_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q05_long_h06_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q05_long_h06_mechanism.json",
+      "hypothesis": "A directional repair after previous-bar extreme premium and underperformance versus the index adds net information beyond a local price-shock reversal; not a two-leg carry strategy.",
+      "prior_idea_links": [
+        "M081",
+        "M083"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q05_long_h06_comparator",
+      "candidate_id": "AS2_20261006_Q05_LONG_H06_COMPARATOR",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F06_SPOT_DERIVATIVE_PRICE_DISCOVERY",
+      "question_id": "Q05",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "experiment_id": "as2_20261006_q05_long_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q05_long_h06_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q05_long_h06_comparator.json",
+      "hypothesis": "A directional repair after previous-bar extreme premium and underperformance versus the index adds net information beyond a local price-shock reversal; not a two-leg carry strategy.",
+      "prior_idea_links": [
+        "M081",
+        "M083"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q05_long_h12_mechanism",
+      "candidate_id": "AS2_20261006_Q05_LONG_H12_MECHANISM",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F06_SPOT_DERIVATIVE_PRICE_DISCOVERY",
+      "question_id": "Q05",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "experiment_id": "as2_20261006_q05_long_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q05_long_h12_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q05_long_h12_mechanism.json",
+      "hypothesis": "A directional repair after previous-bar extreme premium and underperformance versus the index adds net information beyond a local price-shock reversal; not a two-leg carry strategy.",
+      "prior_idea_links": [
+        "M081",
+        "M083"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q05_long_h12_comparator",
+      "candidate_id": "AS2_20261006_Q05_LONG_H12_COMPARATOR",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F06_SPOT_DERIVATIVE_PRICE_DISCOVERY",
+      "question_id": "Q05",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "experiment_id": "as2_20261006_q05_long_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q05_long_h12_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q05_long_h12_comparator.json",
+      "hypothesis": "A directional repair after previous-bar extreme premium and underperformance versus the index adds net information beyond a local price-shock reversal; not a two-leg carry strategy.",
+      "prior_idea_links": [
+        "M081",
+        "M083"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q05_short_h06_mechanism",
+      "candidate_id": "AS2_20261006_Q05_SHORT_H06_MECHANISM",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F06_SPOT_DERIVATIVE_PRICE_DISCOVERY",
+      "question_id": "Q05",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 6,
+      "experiment_id": "as2_20261006_q05_short_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q05_short_h06_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q05_short_h06_mechanism.json",
+      "hypothesis": "A directional repair after previous-bar extreme premium and underperformance versus the index adds net information beyond a local price-shock reversal; not a two-leg carry strategy.",
+      "prior_idea_links": [
+        "M081",
+        "M083"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q05_short_h06_comparator",
+      "candidate_id": "AS2_20261006_Q05_SHORT_H06_COMPARATOR",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F06_SPOT_DERIVATIVE_PRICE_DISCOVERY",
+      "question_id": "Q05",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 6,
+      "experiment_id": "as2_20261006_q05_short_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q05_short_h06_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q05_short_h06_comparator.json",
+      "hypothesis": "A directional repair after previous-bar extreme premium and underperformance versus the index adds net information beyond a local price-shock reversal; not a two-leg carry strategy.",
+      "prior_idea_links": [
+        "M081",
+        "M083"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q05_short_h12_mechanism",
+      "candidate_id": "AS2_20261006_Q05_SHORT_H12_MECHANISM",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F06_SPOT_DERIVATIVE_PRICE_DISCOVERY",
+      "question_id": "Q05",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 12,
+      "experiment_id": "as2_20261006_q05_short_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q05_short_h12_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q05_short_h12_mechanism.json",
+      "hypothesis": "A directional repair after previous-bar extreme premium and underperformance versus the index adds net information beyond a local price-shock reversal; not a two-leg carry strategy.",
+      "prior_idea_links": [
+        "M081",
+        "M083"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q05_short_h12_comparator",
+      "candidate_id": "AS2_20261006_Q05_SHORT_H12_COMPARATOR",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F06_SPOT_DERIVATIVE_PRICE_DISCOVERY",
+      "question_id": "Q05",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 12,
+      "experiment_id": "as2_20261006_q05_short_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q05_short_h12_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q05_short_h12_comparator.json",
+      "hypothesis": "A directional repair after previous-bar extreme premium and underperformance versus the index adds net information beyond a local price-shock reversal; not a two-leg carry strategy.",
+      "prior_idea_links": [
+        "M081",
+        "M083"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q06_BTC_long_h06_mechanism",
+      "candidate_id": "AS2_20261006_Q06_BTC_LONG_H06_MECHANISM",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q06_BTC",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "experiment_id": "as2_20261006_q06_btc_long_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q06_BTC_long_h06_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q06_BTC_long_h06_mechanism.json",
+      "hypothesis": "Closed BTC price/real taker-flow agreement predicts delayed local catch-up beyond peer-price-only; laggard criterion algebraically prevents the leader trading itself.",
+      "prior_idea_links": [
+        "M061",
+        "M062",
+        "M068",
+        "C209",
+        "C211"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q06_BTC_long_h06_comparator",
+      "candidate_id": "AS2_20261006_Q06_BTC_LONG_H06_COMPARATOR",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q06_BTC",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "experiment_id": "as2_20261006_q06_btc_long_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q06_BTC_long_h06_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q06_BTC_long_h06_comparator.json",
+      "hypothesis": "Closed BTC price/real taker-flow agreement predicts delayed local catch-up beyond peer-price-only; laggard criterion algebraically prevents the leader trading itself.",
+      "prior_idea_links": [
+        "M061",
+        "M062",
+        "M068",
+        "C209",
+        "C211"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q06_BTC_long_h12_mechanism",
+      "candidate_id": "AS2_20261006_Q06_BTC_LONG_H12_MECHANISM",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q06_BTC",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "experiment_id": "as2_20261006_q06_btc_long_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q06_BTC_long_h12_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q06_BTC_long_h12_mechanism.json",
+      "hypothesis": "Closed BTC price/real taker-flow agreement predicts delayed local catch-up beyond peer-price-only; laggard criterion algebraically prevents the leader trading itself.",
+      "prior_idea_links": [
+        "M061",
+        "M062",
+        "M068",
+        "C209",
+        "C211"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q06_BTC_long_h12_comparator",
+      "candidate_id": "AS2_20261006_Q06_BTC_LONG_H12_COMPARATOR",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q06_BTC",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "experiment_id": "as2_20261006_q06_btc_long_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q06_BTC_long_h12_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q06_BTC_long_h12_comparator.json",
+      "hypothesis": "Closed BTC price/real taker-flow agreement predicts delayed local catch-up beyond peer-price-only; laggard criterion algebraically prevents the leader trading itself.",
+      "prior_idea_links": [
+        "M061",
+        "M062",
+        "M068",
+        "C209",
+        "C211"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q06_BTC_short_h06_mechanism",
+      "candidate_id": "AS2_20261006_Q06_BTC_SHORT_H06_MECHANISM",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q06_BTC",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 6,
+      "experiment_id": "as2_20261006_q06_btc_short_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q06_BTC_short_h06_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q06_BTC_short_h06_mechanism.json",
+      "hypothesis": "Closed BTC price/real taker-flow agreement predicts delayed local catch-up beyond peer-price-only; laggard criterion algebraically prevents the leader trading itself.",
+      "prior_idea_links": [
+        "M061",
+        "M062",
+        "M068",
+        "C209",
+        "C211"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q06_BTC_short_h06_comparator",
+      "candidate_id": "AS2_20261006_Q06_BTC_SHORT_H06_COMPARATOR",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q06_BTC",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 6,
+      "experiment_id": "as2_20261006_q06_btc_short_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q06_BTC_short_h06_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q06_BTC_short_h06_comparator.json",
+      "hypothesis": "Closed BTC price/real taker-flow agreement predicts delayed local catch-up beyond peer-price-only; laggard criterion algebraically prevents the leader trading itself.",
+      "prior_idea_links": [
+        "M061",
+        "M062",
+        "M068",
+        "C209",
+        "C211"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q06_BTC_short_h12_mechanism",
+      "candidate_id": "AS2_20261006_Q06_BTC_SHORT_H12_MECHANISM",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q06_BTC",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 12,
+      "experiment_id": "as2_20261006_q06_btc_short_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q06_BTC_short_h12_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q06_BTC_short_h12_mechanism.json",
+      "hypothesis": "Closed BTC price/real taker-flow agreement predicts delayed local catch-up beyond peer-price-only; laggard criterion algebraically prevents the leader trading itself.",
+      "prior_idea_links": [
+        "M061",
+        "M062",
+        "M068",
+        "C209",
+        "C211"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q06_BTC_short_h12_comparator",
+      "candidate_id": "AS2_20261006_Q06_BTC_SHORT_H12_COMPARATOR",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q06_BTC",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 12,
+      "experiment_id": "as2_20261006_q06_btc_short_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q06_BTC_short_h12_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q06_BTC_short_h12_comparator.json",
+      "hypothesis": "Closed BTC price/real taker-flow agreement predicts delayed local catch-up beyond peer-price-only; laggard criterion algebraically prevents the leader trading itself.",
+      "prior_idea_links": [
+        "M061",
+        "M062",
+        "M068",
+        "C209",
+        "C211"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q06_ETH_long_h06_mechanism",
+      "candidate_id": "AS2_20261006_Q06_ETH_LONG_H06_MECHANISM",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q06_ETH",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "experiment_id": "as2_20261006_q06_eth_long_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q06_ETH_long_h06_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q06_ETH_long_h06_mechanism.json",
+      "hypothesis": "Closed ETH price/real taker-flow agreement predicts delayed local catch-up beyond peer-price-only; laggard criterion algebraically prevents the leader trading itself.",
+      "prior_idea_links": [
+        "M061",
+        "M062",
+        "M068",
+        "C209",
+        "C211"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q06_ETH_long_h06_comparator",
+      "candidate_id": "AS2_20261006_Q06_ETH_LONG_H06_COMPARATOR",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q06_ETH",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "experiment_id": "as2_20261006_q06_eth_long_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q06_ETH_long_h06_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q06_ETH_long_h06_comparator.json",
+      "hypothesis": "Closed ETH price/real taker-flow agreement predicts delayed local catch-up beyond peer-price-only; laggard criterion algebraically prevents the leader trading itself.",
+      "prior_idea_links": [
+        "M061",
+        "M062",
+        "M068",
+        "C209",
+        "C211"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q06_ETH_long_h12_mechanism",
+      "candidate_id": "AS2_20261006_Q06_ETH_LONG_H12_MECHANISM",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q06_ETH",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "experiment_id": "as2_20261006_q06_eth_long_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q06_ETH_long_h12_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q06_ETH_long_h12_mechanism.json",
+      "hypothesis": "Closed ETH price/real taker-flow agreement predicts delayed local catch-up beyond peer-price-only; laggard criterion algebraically prevents the leader trading itself.",
+      "prior_idea_links": [
+        "M061",
+        "M062",
+        "M068",
+        "C209",
+        "C211"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q06_ETH_long_h12_comparator",
+      "candidate_id": "AS2_20261006_Q06_ETH_LONG_H12_COMPARATOR",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q06_ETH",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "experiment_id": "as2_20261006_q06_eth_long_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q06_ETH_long_h12_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q06_ETH_long_h12_comparator.json",
+      "hypothesis": "Closed ETH price/real taker-flow agreement predicts delayed local catch-up beyond peer-price-only; laggard criterion algebraically prevents the leader trading itself.",
+      "prior_idea_links": [
+        "M061",
+        "M062",
+        "M068",
+        "C209",
+        "C211"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q06_ETH_short_h06_mechanism",
+      "candidate_id": "AS2_20261006_Q06_ETH_SHORT_H06_MECHANISM",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q06_ETH",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 6,
+      "experiment_id": "as2_20261006_q06_eth_short_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q06_ETH_short_h06_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q06_ETH_short_h06_mechanism.json",
+      "hypothesis": "Closed ETH price/real taker-flow agreement predicts delayed local catch-up beyond peer-price-only; laggard criterion algebraically prevents the leader trading itself.",
+      "prior_idea_links": [
+        "M061",
+        "M062",
+        "M068",
+        "C209",
+        "C211"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q06_ETH_short_h06_comparator",
+      "candidate_id": "AS2_20261006_Q06_ETH_SHORT_H06_COMPARATOR",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q06_ETH",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 6,
+      "experiment_id": "as2_20261006_q06_eth_short_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q06_ETH_short_h06_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q06_ETH_short_h06_comparator.json",
+      "hypothesis": "Closed ETH price/real taker-flow agreement predicts delayed local catch-up beyond peer-price-only; laggard criterion algebraically prevents the leader trading itself.",
+      "prior_idea_links": [
+        "M061",
+        "M062",
+        "M068",
+        "C209",
+        "C211"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q06_ETH_short_h12_mechanism",
+      "candidate_id": "AS2_20261006_Q06_ETH_SHORT_H12_MECHANISM",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q06_ETH",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 12,
+      "experiment_id": "as2_20261006_q06_eth_short_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q06_ETH_short_h12_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q06_ETH_short_h12_mechanism.json",
+      "hypothesis": "Closed ETH price/real taker-flow agreement predicts delayed local catch-up beyond peer-price-only; laggard criterion algebraically prevents the leader trading itself.",
+      "prior_idea_links": [
+        "M061",
+        "M062",
+        "M068",
+        "C209",
+        "C211"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q06_ETH_short_h12_comparator",
+      "candidate_id": "AS2_20261006_Q06_ETH_SHORT_H12_COMPARATOR",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q06_ETH",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 12,
+      "experiment_id": "as2_20261006_q06_eth_short_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q06_ETH_short_h12_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q06_ETH_short_h12_comparator.json",
+      "hypothesis": "Closed ETH price/real taker-flow agreement predicts delayed local catch-up beyond peer-price-only; laggard criterion algebraically prevents the leader trading itself.",
+      "prior_idea_links": [
+        "M061",
+        "M062",
+        "M068",
+        "C209",
+        "C211"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q07_long_h06_mechanism",
+      "candidate_id": "AS2_20261006_Q07_LONG_H06_MECHANISM",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F06_SPOT_DERIVATIVE_PRICE_DISCOVERY",
+      "question_id": "Q07",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "experiment_id": "as2_20261006_q07_long_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q07_long_h06_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q07_long_h06_mechanism.json",
+      "hypothesis": "Spot-flow conditioned concurrence adds net directional information beyond identically eligible perp-flow concurrence, on the actual 267-day spot-flow intersection; no observed lead/lag claim.",
+      "prior_idea_links": [
+        "M082"
+      ],
+      "scope": {
+        "end": "2026-08-21T00:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2025-11-28T00:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2026-03-28T00:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-02T00:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2026-03-26T00:00:00Z"
+      },
+      "signal_end": "2026-08-18T22:00:00Z"
+    },
+    {
+      "tag": "Q07_long_h06_comparator",
+      "candidate_id": "AS2_20261006_Q07_LONG_H06_COMPARATOR",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F06_SPOT_DERIVATIVE_PRICE_DISCOVERY",
+      "question_id": "Q07",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "experiment_id": "as2_20261006_q07_long_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q07_long_h06_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q07_long_h06_comparator.json",
+      "hypothesis": "Spot-flow conditioned concurrence adds net directional information beyond identically eligible perp-flow concurrence, on the actual 267-day spot-flow intersection; no observed lead/lag claim.",
+      "prior_idea_links": [
+        "M082"
+      ],
+      "scope": {
+        "end": "2026-08-21T00:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2025-11-28T00:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2026-03-28T00:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-02T00:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2026-03-26T00:00:00Z"
+      },
+      "signal_end": "2026-08-18T22:00:00Z"
+    },
+    {
+      "tag": "Q07_long_h12_mechanism",
+      "candidate_id": "AS2_20261006_Q07_LONG_H12_MECHANISM",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F06_SPOT_DERIVATIVE_PRICE_DISCOVERY",
+      "question_id": "Q07",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "experiment_id": "as2_20261006_q07_long_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q07_long_h12_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q07_long_h12_mechanism.json",
+      "hypothesis": "Spot-flow conditioned concurrence adds net directional information beyond identically eligible perp-flow concurrence, on the actual 267-day spot-flow intersection; no observed lead/lag claim.",
+      "prior_idea_links": [
+        "M082"
+      ],
+      "scope": {
+        "end": "2026-08-21T00:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2025-11-28T00:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2026-03-28T00:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-02T00:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2026-03-26T00:00:00Z"
+      },
+      "signal_end": "2026-08-18T22:00:00Z"
+    },
+    {
+      "tag": "Q07_long_h12_comparator",
+      "candidate_id": "AS2_20261006_Q07_LONG_H12_COMPARATOR",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F06_SPOT_DERIVATIVE_PRICE_DISCOVERY",
+      "question_id": "Q07",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "experiment_id": "as2_20261006_q07_long_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q07_long_h12_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q07_long_h12_comparator.json",
+      "hypothesis": "Spot-flow conditioned concurrence adds net directional information beyond identically eligible perp-flow concurrence, on the actual 267-day spot-flow intersection; no observed lead/lag claim.",
+      "prior_idea_links": [
+        "M082"
+      ],
+      "scope": {
+        "end": "2026-08-21T00:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2025-11-28T00:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2026-03-28T00:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-02T00:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2026-03-26T00:00:00Z"
+      },
+      "signal_end": "2026-08-18T22:00:00Z"
+    },
+    {
+      "tag": "Q07_short_h06_mechanism",
+      "candidate_id": "AS2_20261006_Q07_SHORT_H06_MECHANISM",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F06_SPOT_DERIVATIVE_PRICE_DISCOVERY",
+      "question_id": "Q07",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 6,
+      "experiment_id": "as2_20261006_q07_short_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q07_short_h06_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q07_short_h06_mechanism.json",
+      "hypothesis": "Spot-flow conditioned concurrence adds net directional information beyond identically eligible perp-flow concurrence, on the actual 267-day spot-flow intersection; no observed lead/lag claim.",
+      "prior_idea_links": [
+        "M082"
+      ],
+      "scope": {
+        "end": "2026-08-21T00:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2025-11-28T00:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2026-03-28T00:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-02T00:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2026-03-26T00:00:00Z"
+      },
+      "signal_end": "2026-08-18T22:00:00Z"
+    },
+    {
+      "tag": "Q07_short_h06_comparator",
+      "candidate_id": "AS2_20261006_Q07_SHORT_H06_COMPARATOR",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F06_SPOT_DERIVATIVE_PRICE_DISCOVERY",
+      "question_id": "Q07",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 6,
+      "experiment_id": "as2_20261006_q07_short_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q07_short_h06_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q07_short_h06_comparator.json",
+      "hypothesis": "Spot-flow conditioned concurrence adds net directional information beyond identically eligible perp-flow concurrence, on the actual 267-day spot-flow intersection; no observed lead/lag claim.",
+      "prior_idea_links": [
+        "M082"
+      ],
+      "scope": {
+        "end": "2026-08-21T00:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2025-11-28T00:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2026-03-28T00:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-02T00:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2026-03-26T00:00:00Z"
+      },
+      "signal_end": "2026-08-18T22:00:00Z"
+    },
+    {
+      "tag": "Q07_short_h12_mechanism",
+      "candidate_id": "AS2_20261006_Q07_SHORT_H12_MECHANISM",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F06_SPOT_DERIVATIVE_PRICE_DISCOVERY",
+      "question_id": "Q07",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 12,
+      "experiment_id": "as2_20261006_q07_short_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q07_short_h12_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q07_short_h12_mechanism.json",
+      "hypothesis": "Spot-flow conditioned concurrence adds net directional information beyond identically eligible perp-flow concurrence, on the actual 267-day spot-flow intersection; no observed lead/lag claim.",
+      "prior_idea_links": [
+        "M082"
+      ],
+      "scope": {
+        "end": "2026-08-21T00:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2025-11-28T00:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2026-03-28T00:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-02T00:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2026-03-26T00:00:00Z"
+      },
+      "signal_end": "2026-08-18T22:00:00Z"
+    },
+    {
+      "tag": "Q07_short_h12_comparator",
+      "candidate_id": "AS2_20261006_Q07_SHORT_H12_COMPARATOR",
+      "candidate_version": "source_first_v1",
+      "candidate_family": "F06_SPOT_DERIVATIVE_PRICE_DISCOVERY",
+      "question_id": "Q07",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 12,
+      "experiment_id": "as2_20261006_q07_short_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q07_short_h12_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/blueprints/Q07_short_h12_comparator.json",
+      "hypothesis": "Spot-flow conditioned concurrence adds net directional information beyond identically eligible perp-flow concurrence, on the actual 267-day spot-flow intersection; no observed lead/lag claim.",
+      "prior_idea_links": [
+        "M082"
+      ],
+      "scope": {
+        "end": "2026-08-21T00:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2025-11-28T00:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2026-03-28T00:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-02T00:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2026-03-26T00:00:00Z"
+      },
+      "signal_end": "2026-08-18T22:00:00Z"
+    }
+  ]
+}

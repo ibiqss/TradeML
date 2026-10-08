@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_slow_drift_pullback",
+  "regime": "TRANSITION",
+  "title": "Transition drift repaired after pullback",
+  "hypothesis": "A transition can contain a positive medium drift that temporarily pulls back; a short-return reclaim with peer and flow confirmation may capture the repaired leg.",
+  "expected_path": "Positive 48-hour drift is followed by a shallow 12-hour pullback, then return recovers through zero while peers and flow support the continuation.",
+  "falsification": "Reject if the repaired drift is not positive in evaluation/holdout or fails rolling, timing, and cost controls.",
+  "setup": {"all": [
+    {"left": {"feature": "return_48", "lag": 0}, "op": "ge", "right": {"feature": "return_48", "lag": 0, "quantile": 0.55}},
+    {"within": 12, "rule": {"left": {"feature": "return_12", "lag": 0}, "op": "le", "right": {"feature": "return_12", "lag": 0, "quantile": 0.45}}},
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.75}}
+  ]},
+  "trigger": {"left": {"feature": "return_12", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "peer_return_24", "lag": 0}, "op": "ge", "right": {"feature": "peer_return_24", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "close_location", "lag": 0}, "op": "ge", "right": {"feature": "close_location", "lag": 0, "quantile": 0.55}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 96
+}

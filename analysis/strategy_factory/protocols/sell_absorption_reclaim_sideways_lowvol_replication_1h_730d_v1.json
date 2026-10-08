@@ -1,0 +1,36 @@
+{
+  "schema_version": "frozen_edge_life_replication_protocol_v1",
+  "protocol_id": "sell_absorption_reclaim_sideways_lowvol_replication_1h_730d_v1",
+  "replication_only": true,
+  "research_only": true,
+  "live_promotion": false,
+  "strategy_candidate_generation": false,
+  "symbols": ["BTC", "ETH", "SOL"],
+  "timeframe": "1h",
+  "scope_policy": "latest_common_730d",
+  "family": "sell_absorption_reclaim_long",
+  "regime": "SIDEWAYS_LOWVOL",
+  "lineage_status": "REPLICATION_OF_PRIOR_ABSORPTION_LINEAGE_NOT_NEW_ALPHA",
+  "event_definition": {
+    "signal_candle": "closed 1h candle",
+    "session": "not Asia",
+    "large_sell_quote_10k": "greater than prior rolling 240h p90",
+    "large_delta_ratio_10k": "< -0.03",
+    "liquidity_reclaim": "low below and close above prior low20, low50, or prior-day low",
+    "close_location": ">= 0.55",
+    "entry": "next 1h candle open",
+    "side": "LONG"
+  },
+  "independence": {"policy": "first-event-wins", "minimum_spacing_bars": 48, "overlap_horizon_bars": 48},
+  "edge_life": {"fixed_horizons_bars": [1, 2, 4, 8, 12, 16, 24, 32, 48], "mfe_mae": true, "cost_bands_bps": [0, 20, 30]},
+  "triple_barrier": {
+    "upper_atr_multipliers": [0.5, 1.0, 1.5, 2.0],
+    "lower_atr_multipliers": [0.5, 1.0, 1.5, 2.0],
+    "time_bars": [8, 16, 24, 32, 48],
+    "primary": {"upper_atr": 1.0, "lower_atr": 1.0, "time_bars": 16},
+    "same_bar_priority": "STOP_BEFORE_TARGET"
+  },
+  "controls": {"shift_bars": [-4, -2, -1, 1, 2, 4], "random_runs": 300, "random_seed": 20260825, "primary_cost_bps": 20, "stress_cost_bps": 30},
+  "post_result_policy": "This is the last exact audit of the existing absorption lineage. Do not change threshold, regime, delay, exit or symbol scope after observing results.",
+  "promotion_gate": "NO_PROMOTION; replication cannot write active registry, approved strategy, shadow bundle or live configuration."
+}

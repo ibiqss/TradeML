@@ -1,0 +1,14 @@
+{
+  "id": "short_transition_targeted_causal_ranker_v2",
+  "candidate_id": "SHORT_70K_TARGETED_CAUSAL_RANKER",
+  "version": "2.0.0",
+  "research_only": true,
+  "market_mechanism": "TRANSITION rejiminde sembol bazli train-only q70 short ranker ile zayiflama ve mean-reversion devamini secmek.",
+  "setup": {"regime": "TRANSITION", "rank_quantile": 0.70, "symbol_specific": true},
+  "trigger": {"symbol_latency_bars": {"BTC": 2, "ETH": 4, "SOL": 4}, "entry": "sembol gecikmesi sonrasindaki executable 1h open"},
+  "confirmation": {"type": "targeted causal ranker", "training": "yalniz gecmis veriler"},
+  "invalidation": {"protective_stop_bps": 2000, "fail_closed": ["missing_context", "candle_gap"]},
+  "exit_model": {"type": "protective stop plus fixed horizon", "horizon_bars": 96, "same_bar_priority": "stop_before_target"},
+  "risk_model": {"source": "five_strategy_execution_stress_v3", "portfolio_caps_required": true},
+  "validation_gates": {"raw_replay_reproducible": "REQUIRED", "economic_S3": "REQUIRED", "prospective_shadow_parity": "REQUIRED"}
+}

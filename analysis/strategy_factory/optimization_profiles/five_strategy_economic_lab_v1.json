@@ -1,0 +1,146 @@
+{
+  "schema_version": "economic_optimization_profile_v1",
+  "profile_id": "five_strategy_economic_lab_v1",
+  "research_only": true,
+  "live_promotion": false,
+  "catalog": "analysis/reports/strategy_surface_20260903.json",
+  "initial_wallets_usd": [20.0, 100.0, 250.0, 1000.0],
+  "leverage_grid": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  "risk_budget_grid_pct": [0.005, 0.01, 0.02, 0.03, 0.04, 0.05],
+  "stop_distance_grid_pct": [0.005, 0.01, 0.02, 0.03, 0.05, 0.065],
+  "wallet_utilization": 0.85,
+  "selection_policy": {
+    "risk_and_leverage_are_search_axes": true,
+    "preselected_risk_budget_pct": null,
+    "preselected_leverage": null,
+    "maximum_allowed_risk_budget_pct": 0.05,
+    "maximum_allowed_leverage": 10,
+    "objective": "pareto_net_wallet_growth_vs_drawdown_vs_ruin_vs_cost_drag",
+    "full_sample_maximum_cannot_select": true,
+    "holdout_and_walk_forward_required": true
+  },
+  "maker_entry_research": {
+    "timeframe": "5m",
+    "limit_offsets_bps": [0.0, 2.0, 5.0, 10.0],
+    "timeouts_bars": [1, 3, 6, 12],
+    "unfilled_policies": ["cancel", "fallback_taker"],
+    "required_metrics": [
+      "fill_rate_pct",
+      "average_fill_latency_minutes",
+      "entry_price_improvement_bps",
+      "missed_winner_bps",
+      "avoided_loser_bps",
+      "fallback_rate_pct",
+      "net_after_order_type_cost_bps",
+      "holdout_net_bps"
+    ],
+    "decision_rule": "fee_only_counterfactual_is_never_eligible_without_causal_fill_and_adverse_selection_replay"
+  },
+  "cost_scenarios": [
+    {
+      "id": "zero_cost_diagnostic",
+      "fee_bps_per_side": 0.0,
+      "slippage_bps_per_side": 0.0,
+      "extra_stress_bps_round_trip": 0.0,
+      "include_historical_funding": false,
+      "decision_eligible": false
+    },
+    {
+      "id": "configured_taker",
+      "fee_bps_per_side": 5.0,
+      "slippage_bps_per_side": 5.0,
+      "extra_stress_bps_round_trip": 0.0,
+      "include_historical_funding": false,
+      "decision_eligible": true
+    },
+    {
+      "id": "configured_plus_funding",
+      "fee_bps_per_side": 5.0,
+      "slippage_bps_per_side": 5.0,
+      "extra_stress_bps_round_trip": 0.0,
+      "include_historical_funding": true,
+      "decision_eligible": true
+    },
+    {
+      "id": "maker_entry_taker_exit_fee_only_diagnostic",
+      "fee_bps_per_side": 0.0,
+      "slippage_bps_per_side": 0.0,
+      "entry_fee_bps": 2.0,
+      "exit_fee_bps": 5.0,
+      "entry_slippage_bps": 0.0,
+      "exit_slippage_bps": 5.0,
+      "extra_stress_bps_round_trip": 0.0,
+      "include_historical_funding": true,
+      "order_profile": "MAKER_ENTRY_TAKER_EXIT",
+      "fill_model_required": true,
+      "decision_eligible": false
+    },
+    {
+      "id": "execution_stress",
+      "fee_bps_per_side": 5.0,
+      "slippage_bps_per_side": 10.0,
+      "extra_stress_bps_round_trip": 20.0,
+      "include_historical_funding": true,
+      "decision_eligible": true
+    }
+  ],
+  "candidate_ledgers": {
+    "LONG_FROZEN_CORE_69K": {
+      "path": "archive/strategy_surface_overflow_20260903/long_69k_parent_execution_readiness_ledger_20260831.csv",
+      "format": "csv",
+      "side": "LONG",
+      "selector": {"column": "scenario", "value": "raw_reference"},
+      "source_cost_bps_round_trip": 20.0
+    },
+    "LONG_SIDEWAYS_BARRIER_PATH_CLASSIFIER": {
+      "path": "analysis/reports/sideways_long_barrier_classifier_u500_d300_q70_h48_c6_p36_730d_20260903.json",
+      "format": "json",
+      "trades_path": "trades"
+    },
+    "LONG_TRANSITION_BARRIER_PATH_CLASSIFIER": {
+      "path": "analysis/reports/transition_long_barrier_classifier_u500_d300_q70_h48_c0_p36_730d_20260903.json",
+      "format": "json",
+      "trades_path": "trades"
+    },
+    "SHORT_70K_SIDEWAYS_FEATURE_GUARD": {
+      "path": "archive/strategy_surface_overflow_20260903/short_70k_sideways_peer_rpge40_atrge20_h72_latency254_mc10000_20260902.json",
+      "format": "json",
+      "trades_path": "result.trades"
+    },
+    "SHORT_70K_TARGETED_CAUSAL_RANKER": {
+      "path": "archive/strategy_surface_overflow_20260903/short_70k_targeted_transition_h96_q70_symbol_latency_2_4_4_mc10000_1h_730d_20260902.json",
+      "format": "json",
+      "trades_path": "result.trades"
+    }
+  },
+  "research_contract": {
+    "frozen": ["signal", "entry_rule", "candidate_universe", "regime_scope"],
+    "candidate_specific": ["protective_stop", "invalidation", "profit_taking", "max_horizon", "position_sizing"],
+    "exit_families": [
+      "max_time_control",
+      "catastrophic_guard",
+      "closed_bar_structural_invalidation",
+      "mechanism_failure_exit",
+      "partial_profit_then_structure_trail",
+      "time_thesis_invalidation"
+    ],
+    "selection_order": [
+      "train_hypothesis",
+      "walk_forward_calibration",
+      "holdout_lockbox",
+      "cost_and_funding_stress",
+      "risk_leverage_replay",
+      "portfolio_overlap_replay",
+      "shadow_observation"
+    ],
+    "required_attribution": [
+      "loser_bps_saved",
+      "winner_bps_sacrificed",
+      "net_exit_alpha_bps",
+      "top1_contribution_pct",
+      "top3_contribution_pct",
+      "trigger_count",
+      "exit_reason_counts"
+    ]
+  }
+}

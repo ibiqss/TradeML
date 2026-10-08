@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_trend_pullback_repair",
+  "regime": "TRANSITION",
+  "title": "Deep medium-trend pullback repair",
+  "hypothesis": "A transition long is credible when a prior 48-hour decline reaches the lower range, then short-horizon return and EMA slope repair together with peer support.",
+  "expected_path": "The coin experiences broad weakness and a lower-range excursion; a recovery cross occurs before it becomes overextended, with flow and peer returns confirming the repair.",
+  "falsification": "Reject if the repair is not positive in evaluation/holdout or fails rolling, timing, and cost controls.",
+  "setup": {"all": [
+    {"left": {"feature": "return_48", "lag": 0}, "op": "le", "right": {"feature": "return_48", "lag": 0, "quantile": 0.4}},
+    {"within": 16, "rule": {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.45}}},
+    {"within": 12, "rule": {"left": {"feature": "lower_wick", "lag": 0}, "op": "ge", "right": {"feature": "lower_wick", "lag": 0, "quantile": 0.6}}}
+  ]},
+  "trigger": {"left": {"feature": "return_12", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "ema_slope_12", "lag": 0}, "op": "cross_above", "right": 0},
+    {"left": {"feature": "peer_return_24", "lag": 0}, "op": "ge", "right": {"feature": "peer_return_24", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.55}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 120
+}

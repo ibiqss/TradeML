@@ -1,0 +1,861 @@
+{
+  "purpose": "PREREGISTRATION_BATCH_DESIGN_NOT_RESULT",
+  "round_id": "as13_20261006",
+  "status": "PLANNED_UNRUN",
+  "prior_claimed_trials_preserved": 246,
+  "prior_claim_snapshot_at": "2026-10-06T16:57:37.829843+00:00",
+  "original_historical_claims": 76,
+  "completed_source_round_claims": 144,
+  "in_progress_prior_claims": {
+    "AS7": 12,
+    "AS11": 8,
+    "AS12": 2
+  },
+  "preserved_as9_execution_error_claims": 4,
+  "raw_trial_budget": 16,
+  "mechanism_trials": 8,
+  "unique_comparator_trials": 8,
+  "source_families": 1,
+  "source_questions": 1,
+  "train_informed_within_family_revision": true,
+  "parent_summaries": [
+    {
+      "path": "analysis/research_protocol/rounds/as1_20261006/raw_screen_summary_v1.json",
+      "sha256": "f34f2f1ee2d60c7e7c9bc6251286ea8ebd0c6e76825bc3f7842b81d9d024372c"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as6_20261006/raw_screen_summary_v2.json",
+      "sha256": "a6ca284cd9953e356263603aad0c69f8bd18b30f8188416af84c85eab13ebc24"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as10_20261006/raw_screen_summary_v1.json",
+      "sha256": "96cc052c7daf12538281d2e45f9fc1c8172da2f28b9b835fad994ac3920860d1"
+    }
+  ],
+  "prior_train_cost_diagnostic": {
+    "path": "work/verification/alpha_completed_train_cost_diagnostic_20261006_v1.json",
+    "sha256": "f2464cb84b8ac8574a2bbbb66b684ed40a3ec82c535ef4b575b0a462676b9705"
+  },
+  "selection_rationale": "Human requests broad flow/context alpha research. Earlier costs show flow direction by itself is not sufficient; separate temporal pressure persistence/withdrawal from past price/flow event with exact matched comparator. LMF papers motivate a hypothesis but order-flow predictability is not price alpha. Constants0.10/0.02,past3hours,and6/12h holds declared without inspecting new memory signal counts/returns or OOS. This remains F03-related, not independent alpha.",
+  "family_aliases": {
+    "F03_TAKER_FLOW": "F03_AGGRESSIVE_FLOW",
+    "budget_reset_allowed": false
+  },
+  "shortlist": {
+    "minimum_closed_train_trades": 80,
+    "minimum_train_net_pf": 1.1,
+    "minimum_train_net_bps_exclusive": 0,
+    "require_train_net_bps_above_paired_price_ablation": true,
+    "max_distinct_families": 1,
+    "max_selected_candidates": 1,
+    "metric": "sum_net_bps",
+    "tie_breaker": "lexicographic_candidate_id",
+    "require_finished_lifecycle": true,
+    "allow_holdout_fallback": false
+  },
+  "financial_profile_artifact": {
+    "path": "analysis/strategy_factory/ideas/regime_round2_20261006/economic_profile.json",
+    "sha256": "19fc1ea182915ed783bb0eaef205b4cae790c2d08789e860260e41cc743f46ed"
+  },
+  "all_historical_periods_previously_seen": true,
+  "point_in_time_status": "NOT_VALIDATED",
+  "controls": {
+    "random_runs": 1000,
+    "monte_carlo_runs": 1000,
+    "execute_only_after_train_shortlist": true
+  },
+  "authorization": {
+    "source": "human_user_current_chat",
+    "research": "sinir yok alpha bulana kadar caliss; broader flow/context; no archived comparison",
+    "new_finite_batches_preserve_all_prior_trials": true,
+    "risk_limits_changed": false,
+    "source_code_changes_authorized": false,
+    "server_activation_authorized": false
+  },
+  "source_review": "analysis/strategy_factory/ideas/flow_research_20261006/README.md",
+  "measurement_review": {
+    "source_definition": "past3 quote-weighted delta/quote at t-3:t-1; current1 at t; prior24 mean ends t-4. No overlapped-window or actor/metaorder reconstruction.",
+    "history_bars": 27,
+    "scientific_background": [
+      "https://arxiv.org/abs/cond-mat/0311053",
+      "https://arxiv.org/abs/cond-mat/0412708"
+    ],
+    "background_read": "Primary abstracts read; no model replication or crypto1h profitability inference.",
+    "raw_signal_or_outcome_scan_before_registration": false
+  },
+  "definition_limitations": [
+    "Event-time order-sign persistence is not the same as hourly volume-weighted pressure.",
+    "Predictable flow can be liquidity-compensated; subsequent after-cost price returns are the falsifiable target.",
+    "WITHDRAW means directional pressure<=0.02, includes neutral/opposite flow; not actual cessation, liquidation or observed passive replenishment.",
+    "Earlier TRAIN diagnostics inform this related research; all variants/errors and seen periods preserved.",
+    "No source/model/feature/provider/engine/gate/policy/risk/campaign/data/server/live change."
+  ],
+  "roster": [
+    {
+      "tag": "Q20_FLOW_MEMORY_BUY_PERSIST_H06_MECHANISM",
+      "candidate_id": "AS13_20261006_Q20_FLOW_MEMORY_BUY_PERSIST_H06_MECHANISM",
+      "candidate_version": "nonoverlap_flow_memory_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q20_FLOW_MEMORY",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "event_direction": "BUY",
+      "flow_state": "PERSIST",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q20_FLOW_MEMORY_BUY_PERSIST_H06_COMPARATOR",
+      "experiment_id": "as13_20261006_q20_flow_memory_buy_persist_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/programs/Q20_FLOW_MEMORY_BUY_PERSIST_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/blueprints/Q20_FLOW_MEMORY_BUY_PERSIST_H06_MECHANISM.json",
+      "hypothesis": "After three preceding closed hours of directional price and aggressor pressure with increased participation, the next completed hour's continuation or withdrawal of pressure may condition subsequent net returns. Use nonoverlapping past3h and current1h windows; WITHDRAW allows neutral/opposite pressure and requires counter-directional closed-price confirmation. No identified metaorder, informed actor, causal impact or exact flow termination.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "AS12_Q19_FLOW_COMPOSITION",
+        "LMF_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q20_FLOW_MEMORY_BUY_PERSIST_H06_COMPARATOR",
+      "candidate_id": "AS13_20261006_Q20_FLOW_MEMORY_BUY_PERSIST_H06_COMPARATOR",
+      "candidate_version": "nonoverlap_flow_memory_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q20_FLOW_MEMORY",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "event_direction": "BUY",
+      "flow_state": "PERSIST",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q20_FLOW_MEMORY_BUY_PERSIST_H06_COMPARATOR",
+      "experiment_id": "as13_20261006_q20_flow_memory_buy_persist_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/programs/Q20_FLOW_MEMORY_BUY_PERSIST_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/blueprints/Q20_FLOW_MEMORY_BUY_PERSIST_H06_COMPARATOR.json",
+      "hypothesis": "After three preceding closed hours of directional price and aggressor pressure with increased participation, the next completed hour's continuation or withdrawal of pressure may condition subsequent net returns. Use nonoverlapping past3h and current1h windows; WITHDRAW allows neutral/opposite pressure and requires counter-directional closed-price confirmation. No identified metaorder, informed actor, causal impact or exact flow termination.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "AS12_Q19_FLOW_COMPOSITION",
+        "LMF_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q20_FLOW_MEMORY_BUY_PERSIST_H12_MECHANISM",
+      "candidate_id": "AS13_20261006_Q20_FLOW_MEMORY_BUY_PERSIST_H12_MECHANISM",
+      "candidate_version": "nonoverlap_flow_memory_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q20_FLOW_MEMORY",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "event_direction": "BUY",
+      "flow_state": "PERSIST",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q20_FLOW_MEMORY_BUY_PERSIST_H12_COMPARATOR",
+      "experiment_id": "as13_20261006_q20_flow_memory_buy_persist_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/programs/Q20_FLOW_MEMORY_BUY_PERSIST_H12_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/blueprints/Q20_FLOW_MEMORY_BUY_PERSIST_H12_MECHANISM.json",
+      "hypothesis": "After three preceding closed hours of directional price and aggressor pressure with increased participation, the next completed hour's continuation or withdrawal of pressure may condition subsequent net returns. Use nonoverlapping past3h and current1h windows; WITHDRAW allows neutral/opposite pressure and requires counter-directional closed-price confirmation. No identified metaorder, informed actor, causal impact or exact flow termination.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "AS12_Q19_FLOW_COMPOSITION",
+        "LMF_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q20_FLOW_MEMORY_BUY_PERSIST_H12_COMPARATOR",
+      "candidate_id": "AS13_20261006_Q20_FLOW_MEMORY_BUY_PERSIST_H12_COMPARATOR",
+      "candidate_version": "nonoverlap_flow_memory_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q20_FLOW_MEMORY",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "event_direction": "BUY",
+      "flow_state": "PERSIST",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q20_FLOW_MEMORY_BUY_PERSIST_H12_COMPARATOR",
+      "experiment_id": "as13_20261006_q20_flow_memory_buy_persist_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/programs/Q20_FLOW_MEMORY_BUY_PERSIST_H12_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/blueprints/Q20_FLOW_MEMORY_BUY_PERSIST_H12_COMPARATOR.json",
+      "hypothesis": "After three preceding closed hours of directional price and aggressor pressure with increased participation, the next completed hour's continuation or withdrawal of pressure may condition subsequent net returns. Use nonoverlapping past3h and current1h windows; WITHDRAW allows neutral/opposite pressure and requires counter-directional closed-price confirmation. No identified metaorder, informed actor, causal impact or exact flow termination.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "AS12_Q19_FLOW_COMPOSITION",
+        "LMF_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q20_FLOW_MEMORY_BUY_WITHDRAW_H06_MECHANISM",
+      "candidate_id": "AS13_20261006_Q20_FLOW_MEMORY_BUY_WITHDRAW_H06_MECHANISM",
+      "candidate_version": "nonoverlap_flow_memory_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q20_FLOW_MEMORY",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "event_direction": "BUY",
+      "flow_state": "WITHDRAW",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q20_FLOW_MEMORY_BUY_WITHDRAW_H06_COMPARATOR",
+      "experiment_id": "as13_20261006_q20_flow_memory_buy_withdraw_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/programs/Q20_FLOW_MEMORY_BUY_WITHDRAW_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/blueprints/Q20_FLOW_MEMORY_BUY_WITHDRAW_H06_MECHANISM.json",
+      "hypothesis": "After three preceding closed hours of directional price and aggressor pressure with increased participation, the next completed hour's continuation or withdrawal of pressure may condition subsequent net returns. Use nonoverlapping past3h and current1h windows; WITHDRAW allows neutral/opposite pressure and requires counter-directional closed-price confirmation. No identified metaorder, informed actor, causal impact or exact flow termination.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "AS12_Q19_FLOW_COMPOSITION",
+        "LMF_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q20_FLOW_MEMORY_BUY_WITHDRAW_H06_COMPARATOR",
+      "candidate_id": "AS13_20261006_Q20_FLOW_MEMORY_BUY_WITHDRAW_H06_COMPARATOR",
+      "candidate_version": "nonoverlap_flow_memory_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q20_FLOW_MEMORY",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "event_direction": "BUY",
+      "flow_state": "WITHDRAW",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q20_FLOW_MEMORY_BUY_WITHDRAW_H06_COMPARATOR",
+      "experiment_id": "as13_20261006_q20_flow_memory_buy_withdraw_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/programs/Q20_FLOW_MEMORY_BUY_WITHDRAW_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/blueprints/Q20_FLOW_MEMORY_BUY_WITHDRAW_H06_COMPARATOR.json",
+      "hypothesis": "After three preceding closed hours of directional price and aggressor pressure with increased participation, the next completed hour's continuation or withdrawal of pressure may condition subsequent net returns. Use nonoverlapping past3h and current1h windows; WITHDRAW allows neutral/opposite pressure and requires counter-directional closed-price confirmation. No identified metaorder, informed actor, causal impact or exact flow termination.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "AS12_Q19_FLOW_COMPOSITION",
+        "LMF_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q20_FLOW_MEMORY_BUY_WITHDRAW_H12_MECHANISM",
+      "candidate_id": "AS13_20261006_Q20_FLOW_MEMORY_BUY_WITHDRAW_H12_MECHANISM",
+      "candidate_version": "nonoverlap_flow_memory_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q20_FLOW_MEMORY",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "event_direction": "BUY",
+      "flow_state": "WITHDRAW",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q20_FLOW_MEMORY_BUY_WITHDRAW_H12_COMPARATOR",
+      "experiment_id": "as13_20261006_q20_flow_memory_buy_withdraw_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/programs/Q20_FLOW_MEMORY_BUY_WITHDRAW_H12_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/blueprints/Q20_FLOW_MEMORY_BUY_WITHDRAW_H12_MECHANISM.json",
+      "hypothesis": "After three preceding closed hours of directional price and aggressor pressure with increased participation, the next completed hour's continuation or withdrawal of pressure may condition subsequent net returns. Use nonoverlapping past3h and current1h windows; WITHDRAW allows neutral/opposite pressure and requires counter-directional closed-price confirmation. No identified metaorder, informed actor, causal impact or exact flow termination.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "AS12_Q19_FLOW_COMPOSITION",
+        "LMF_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q20_FLOW_MEMORY_BUY_WITHDRAW_H12_COMPARATOR",
+      "candidate_id": "AS13_20261006_Q20_FLOW_MEMORY_BUY_WITHDRAW_H12_COMPARATOR",
+      "candidate_version": "nonoverlap_flow_memory_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q20_FLOW_MEMORY",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "event_direction": "BUY",
+      "flow_state": "WITHDRAW",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q20_FLOW_MEMORY_BUY_WITHDRAW_H12_COMPARATOR",
+      "experiment_id": "as13_20261006_q20_flow_memory_buy_withdraw_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/programs/Q20_FLOW_MEMORY_BUY_WITHDRAW_H12_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/blueprints/Q20_FLOW_MEMORY_BUY_WITHDRAW_H12_COMPARATOR.json",
+      "hypothesis": "After three preceding closed hours of directional price and aggressor pressure with increased participation, the next completed hour's continuation or withdrawal of pressure may condition subsequent net returns. Use nonoverlapping past3h and current1h windows; WITHDRAW allows neutral/opposite pressure and requires counter-directional closed-price confirmation. No identified metaorder, informed actor, causal impact or exact flow termination.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "AS12_Q19_FLOW_COMPOSITION",
+        "LMF_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q20_FLOW_MEMORY_SELL_PERSIST_H06_MECHANISM",
+      "candidate_id": "AS13_20261006_Q20_FLOW_MEMORY_SELL_PERSIST_H06_MECHANISM",
+      "candidate_version": "nonoverlap_flow_memory_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q20_FLOW_MEMORY",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "event_direction": "SELL",
+      "flow_state": "PERSIST",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q20_FLOW_MEMORY_SELL_PERSIST_H06_COMPARATOR",
+      "experiment_id": "as13_20261006_q20_flow_memory_sell_persist_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/programs/Q20_FLOW_MEMORY_SELL_PERSIST_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/blueprints/Q20_FLOW_MEMORY_SELL_PERSIST_H06_MECHANISM.json",
+      "hypothesis": "After three preceding closed hours of directional price and aggressor pressure with increased participation, the next completed hour's continuation or withdrawal of pressure may condition subsequent net returns. Use nonoverlapping past3h and current1h windows; WITHDRAW allows neutral/opposite pressure and requires counter-directional closed-price confirmation. No identified metaorder, informed actor, causal impact or exact flow termination.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "AS12_Q19_FLOW_COMPOSITION",
+        "LMF_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q20_FLOW_MEMORY_SELL_PERSIST_H06_COMPARATOR",
+      "candidate_id": "AS13_20261006_Q20_FLOW_MEMORY_SELL_PERSIST_H06_COMPARATOR",
+      "candidate_version": "nonoverlap_flow_memory_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q20_FLOW_MEMORY",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "event_direction": "SELL",
+      "flow_state": "PERSIST",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q20_FLOW_MEMORY_SELL_PERSIST_H06_COMPARATOR",
+      "experiment_id": "as13_20261006_q20_flow_memory_sell_persist_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/programs/Q20_FLOW_MEMORY_SELL_PERSIST_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/blueprints/Q20_FLOW_MEMORY_SELL_PERSIST_H06_COMPARATOR.json",
+      "hypothesis": "After three preceding closed hours of directional price and aggressor pressure with increased participation, the next completed hour's continuation or withdrawal of pressure may condition subsequent net returns. Use nonoverlapping past3h and current1h windows; WITHDRAW allows neutral/opposite pressure and requires counter-directional closed-price confirmation. No identified metaorder, informed actor, causal impact or exact flow termination.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "AS12_Q19_FLOW_COMPOSITION",
+        "LMF_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q20_FLOW_MEMORY_SELL_PERSIST_H12_MECHANISM",
+      "candidate_id": "AS13_20261006_Q20_FLOW_MEMORY_SELL_PERSIST_H12_MECHANISM",
+      "candidate_version": "nonoverlap_flow_memory_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q20_FLOW_MEMORY",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "event_direction": "SELL",
+      "flow_state": "PERSIST",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q20_FLOW_MEMORY_SELL_PERSIST_H12_COMPARATOR",
+      "experiment_id": "as13_20261006_q20_flow_memory_sell_persist_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/programs/Q20_FLOW_MEMORY_SELL_PERSIST_H12_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/blueprints/Q20_FLOW_MEMORY_SELL_PERSIST_H12_MECHANISM.json",
+      "hypothesis": "After three preceding closed hours of directional price and aggressor pressure with increased participation, the next completed hour's continuation or withdrawal of pressure may condition subsequent net returns. Use nonoverlapping past3h and current1h windows; WITHDRAW allows neutral/opposite pressure and requires counter-directional closed-price confirmation. No identified metaorder, informed actor, causal impact or exact flow termination.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "AS12_Q19_FLOW_COMPOSITION",
+        "LMF_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q20_FLOW_MEMORY_SELL_PERSIST_H12_COMPARATOR",
+      "candidate_id": "AS13_20261006_Q20_FLOW_MEMORY_SELL_PERSIST_H12_COMPARATOR",
+      "candidate_version": "nonoverlap_flow_memory_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q20_FLOW_MEMORY",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "event_direction": "SELL",
+      "flow_state": "PERSIST",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q20_FLOW_MEMORY_SELL_PERSIST_H12_COMPARATOR",
+      "experiment_id": "as13_20261006_q20_flow_memory_sell_persist_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/programs/Q20_FLOW_MEMORY_SELL_PERSIST_H12_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/blueprints/Q20_FLOW_MEMORY_SELL_PERSIST_H12_COMPARATOR.json",
+      "hypothesis": "After three preceding closed hours of directional price and aggressor pressure with increased participation, the next completed hour's continuation or withdrawal of pressure may condition subsequent net returns. Use nonoverlapping past3h and current1h windows; WITHDRAW allows neutral/opposite pressure and requires counter-directional closed-price confirmation. No identified metaorder, informed actor, causal impact or exact flow termination.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "AS12_Q19_FLOW_COMPOSITION",
+        "LMF_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q20_FLOW_MEMORY_SELL_WITHDRAW_H06_MECHANISM",
+      "candidate_id": "AS13_20261006_Q20_FLOW_MEMORY_SELL_WITHDRAW_H06_MECHANISM",
+      "candidate_version": "nonoverlap_flow_memory_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q20_FLOW_MEMORY",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "event_direction": "SELL",
+      "flow_state": "WITHDRAW",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q20_FLOW_MEMORY_SELL_WITHDRAW_H06_COMPARATOR",
+      "experiment_id": "as13_20261006_q20_flow_memory_sell_withdraw_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/programs/Q20_FLOW_MEMORY_SELL_WITHDRAW_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/blueprints/Q20_FLOW_MEMORY_SELL_WITHDRAW_H06_MECHANISM.json",
+      "hypothesis": "After three preceding closed hours of directional price and aggressor pressure with increased participation, the next completed hour's continuation or withdrawal of pressure may condition subsequent net returns. Use nonoverlapping past3h and current1h windows; WITHDRAW allows neutral/opposite pressure and requires counter-directional closed-price confirmation. No identified metaorder, informed actor, causal impact or exact flow termination.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "AS12_Q19_FLOW_COMPOSITION",
+        "LMF_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q20_FLOW_MEMORY_SELL_WITHDRAW_H06_COMPARATOR",
+      "candidate_id": "AS13_20261006_Q20_FLOW_MEMORY_SELL_WITHDRAW_H06_COMPARATOR",
+      "candidate_version": "nonoverlap_flow_memory_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q20_FLOW_MEMORY",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "event_direction": "SELL",
+      "flow_state": "WITHDRAW",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q20_FLOW_MEMORY_SELL_WITHDRAW_H06_COMPARATOR",
+      "experiment_id": "as13_20261006_q20_flow_memory_sell_withdraw_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/programs/Q20_FLOW_MEMORY_SELL_WITHDRAW_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/blueprints/Q20_FLOW_MEMORY_SELL_WITHDRAW_H06_COMPARATOR.json",
+      "hypothesis": "After three preceding closed hours of directional price and aggressor pressure with increased participation, the next completed hour's continuation or withdrawal of pressure may condition subsequent net returns. Use nonoverlapping past3h and current1h windows; WITHDRAW allows neutral/opposite pressure and requires counter-directional closed-price confirmation. No identified metaorder, informed actor, causal impact or exact flow termination.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "AS12_Q19_FLOW_COMPOSITION",
+        "LMF_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q20_FLOW_MEMORY_SELL_WITHDRAW_H12_MECHANISM",
+      "candidate_id": "AS13_20261006_Q20_FLOW_MEMORY_SELL_WITHDRAW_H12_MECHANISM",
+      "candidate_version": "nonoverlap_flow_memory_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q20_FLOW_MEMORY",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "event_direction": "SELL",
+      "flow_state": "WITHDRAW",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q20_FLOW_MEMORY_SELL_WITHDRAW_H12_COMPARATOR",
+      "experiment_id": "as13_20261006_q20_flow_memory_sell_withdraw_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/programs/Q20_FLOW_MEMORY_SELL_WITHDRAW_H12_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/blueprints/Q20_FLOW_MEMORY_SELL_WITHDRAW_H12_MECHANISM.json",
+      "hypothesis": "After three preceding closed hours of directional price and aggressor pressure with increased participation, the next completed hour's continuation or withdrawal of pressure may condition subsequent net returns. Use nonoverlapping past3h and current1h windows; WITHDRAW allows neutral/opposite pressure and requires counter-directional closed-price confirmation. No identified metaorder, informed actor, causal impact or exact flow termination.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "AS12_Q19_FLOW_COMPOSITION",
+        "LMF_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q20_FLOW_MEMORY_SELL_WITHDRAW_H12_COMPARATOR",
+      "candidate_id": "AS13_20261006_Q20_FLOW_MEMORY_SELL_WITHDRAW_H12_COMPARATOR",
+      "candidate_version": "nonoverlap_flow_memory_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q20_FLOW_MEMORY",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "event_direction": "SELL",
+      "flow_state": "WITHDRAW",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q20_FLOW_MEMORY_SELL_WITHDRAW_H12_COMPARATOR",
+      "experiment_id": "as13_20261006_q20_flow_memory_sell_withdraw_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/programs/Q20_FLOW_MEMORY_SELL_WITHDRAW_H12_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round13_20261006/blueprints/Q20_FLOW_MEMORY_SELL_WITHDRAW_H12_COMPARATOR.json",
+      "hypothesis": "After three preceding closed hours of directional price and aggressor pressure with increased participation, the next completed hour's continuation or withdrawal of pressure may condition subsequent net returns. Use nonoverlapping past3h and current1h windows; WITHDRAW allows neutral/opposite pressure and requires counter-directional closed-price confirmation. No identified metaorder, informed actor, causal impact or exact flow termination.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "AS12_Q19_FLOW_COMPOSITION",
+        "LMF_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    }
+  ],
+  "related_in_progress_rosters": [
+    {
+      "path": "analysis/research_protocol/plans/alpha_sources_round11_20261006/registered_roster.json",
+      "sha256": "ef244e09e27080aba91e83a0904fd02ef8ed9ca66b8c0cec685009691ea1882c"
+    },
+    {
+      "path": "analysis/research_protocol/plans/alpha_sources_round12_20261006/registered_roster.json",
+      "sha256": "bf14c074cccd28189a979a7a5f4b09c1bfe96f83cf37fbf12430c83ddb89081e"
+    }
+  ],
+  "prior_claim_snapshot_artifact": {
+    "path": "work/verification/as12_registered_launch_snapshot_20261006_v1.json",
+    "sha256": "fbfc007d8321092b363cd18d91f6370e607d38a7a9aca1a2f2adbaf21772681e"
+  }
+}

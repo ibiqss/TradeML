@@ -1,0 +1,66 @@
+{
+  "id": "large_flow_breakout_acceptance",
+  "family": "microstructure_continuation",
+  "market_mechanism": "A local breakout is more likely to continue when large aggTrade notional agrees with the breakout direction and the candle closes accepted near the breakout side. This tests participation quality, not generic breakout patterning.",
+  "why_edge_should_exist": "Breakouts fail when they are thin or retail/noise driven. If large-trade share is elevated and large-trade delta agrees with the break on the closed decision candle, new larger participation may create short-term continuation.",
+  "trapped_actor": "Opposite-side participants caught after a local 20-bar level breaks with large-trade acceptance.",
+  "pressure_source": "AggTrade large-trade delta and elevated large-trade share in the breakout direction.",
+  "observable_pressure": "micro_large_flow_context_ready is true; micro_large_trade_share_10k is elevated; micro_large_delta_ratio_10k agrees with breakout_up_20 or breakout_down_20.",
+  "observable_pressure_features": [
+    "micro_large_flow_context_ready",
+    "micro_large_trade_share_10k",
+    "micro_large_delta_ratio_10k",
+    "micro_max_trade_quote_z_96",
+    "breakout_up_20",
+    "breakout_down_20"
+  ],
+  "release_trigger": "The closed breakout candle has accepted close location, sufficient breakout participation, non-extreme volatility, and not an extreme range blowoff.",
+  "release_trigger_features": [
+    "close_location_pct",
+    "breakout_participation_score",
+    "range_expansion_ratio",
+    "atr_regime_bucket"
+  ],
+  "our_trade": "LONG after accepted upside breakout with large buy flow; SHORT after accepted downside breakout with large sell flow.",
+  "why_now": "The event fires on the accepted closed breakout candle and uses next-bar open for diagnostics.",
+  "autopsy_plan": {
+    "primary_failure_questions": [
+      "Does large-flow breakout acceptance fail by side?",
+      "Does continuation only survive in trend regimes?",
+      "Does range expansion distinguish acceptance from blowoff?"
+    ],
+    "allowed_breakdowns": ["side", "market_type", "volatility_bucket"],
+    "timing_sensitive": true,
+    "refinement_requires_new_review": true
+  },
+  "required_data": ["SOL_1H_OHLCV", "FEATURE_LAYER", "MICROSTRUCTURE"],
+  "observable_event": {
+    "type": "large_flow_breakout_acceptance",
+    "description": "20-bar breakout plus same-direction large aggTrade flow and accepted close on a closed 1h decision candle."
+  },
+  "expected_forward_behavior": {
+    "horizons": [1, 2, 4, 8, 16, 32],
+    "direction": "Short-term continuation in the breakout direction."
+  },
+  "eligible_regimes": ["non_extreme_volatility", "micro_large_flow_context_ready", "local_breakout_acceptance"],
+  "falsification_tests": [
+    "Forward behavior fails global, matched-null, and shifted controls.",
+    "Event count is too broad, implying generic breakout pattern mining.",
+    "Shifted controls beat the decision candle timing."
+  ],
+  "kill_criteria": {
+    "global": "sample >= 80 and event fails null/shifted controls",
+    "sample": "sample < 80 means DATA_WAIT or insufficient mechanism frequency; do not widen thresholds to rescue it",
+    "broad": "sample > 1000 means event definition is too broad for blueprint consideration",
+    "path": "MFE/MAE <= 1.0 or hit_rate below coinflip"
+  },
+  "promotion_criteria": {
+    "global": "sample between 80 and 1000, 16-bar forward bps > matched-null p90 and global-null p90, shifted controls not better, hit_rate >= 0.53, MFE/MAE >= 1.10"
+  },
+  "research_budget": {
+    "max_diagnostic_variants": 1,
+    "max_blueprint_variants_after_pass": 0,
+    "no_parameter_search_until": "BLUEPRINT_READY",
+    "if_failed_next_step": "Do not refine in-place; create a materially different MechanismSpec."
+  }
+}

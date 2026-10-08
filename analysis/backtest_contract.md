@@ -1,194 +1,166 @@
-# Backtest Contract
+# Registered rule backtest contract
 
-This contract defines the execution assumptions used by research backtests.
-Strategy labs may change signals, filters, and parameters, but they must not
-silently change these rules.
+Current operating contract: 2026-10-04, `rule_program_economic_v6` /
+`rule_program_release_v6`. Process authority is
+[RESEARCH_PROTOCOL](../docs/RESEARCH_PROTOCOL.md); supported syntax and profile
+schemas are in [DECLARATIVE_PIPELINE](../docs/DECLARATIVE_PIPELINE.md).
+The [runbook](../docs/RULE_PIPELINE_RUNBOOK.md) defines the operator sequence.
+This document is not a second approval system or a strategy acceptance report.
 
-## Scope
+## Scope and immutable registration
 
-- Timeframe: 1h closed candles.
-- Primary use: research, hypothesis tests, indicator selection, and walk-forward validation.
-- Non-goal: exact exchange replay with order-book queue position.
-- No live promotion is implied by a passing backtest.
+The generic capability executes a complete fixed-rule strategy from closed 1h
+raw OHLCV through decisions, orders, fills, positions and the funded ledger.
+A prepared trade list is accounting diagnosis, not executable strategy proof.
+Register the final program, financial profile, source hashes, data snapshots,
+scope, trial roster, selection rule and control protocol before execution.
+Every authoritative trial claims a durable receipt before computation;
+errors, interruptions and retries remain visible in the locked trial budget.
+Changes to those inputs require a new registration, never an old receipt rewrite.
 
-## Data Contract
+One simple program declares one LONG or SHORT side and may operate on several
+synchronized symbols. A registered `tradebotu_rule_portfolio_v1` composes
+different raw programs and directions under common clock/exit/financial
+policies. Components carry exact candidate/version/program hashes; every raw
+mask is retained and conflicts follow locked priority with one net position
+per symbol. The basket needs its own identity/registration and all gates,
+not copied individual approvals. Same-symbol hedging, different component
+clocks/exits, context/model joins, TP/dynamic exits and other bar cadences
+are not generic v6 capabilities. Unsupported definitions stop at
+`CAPABILITY_REQUIRED`; they do not select another lab or bypass governance.
+Shared mechanisms and coin-specific hypotheses may both be researched, but
+separate backtests do not establish joint-wallet portfolio acceptance.
 
-- Input data must be canonical OHLCV with a timestamp index or timestamp column.
-- Historical source of truth is `data/historical/{SYMBOL}USDT_1h.parquet`.
-- Required market columns: `open`, `high`, `low`, `close`, `volume`.
-- Preferred context columns: `quote_volume`, `num_trades`, `taker_buy_volume`, `taker_buy_quote_volume`.
-- Data must pass timestamp continuity, OHLC invariants, non-negative volume, and taker volume checks.
-- Runtime features must not mutate raw OHLCV columns.
+## Data and decision time
 
-## Signal Timing
+- Registered immutable snapshots, not a mutable filename alone, bind a run.
+  `data/historical/` remains a source location; it is not evidence of availability.
+- Validate UTC identity, OHLC/volume invariants, symbol identity and continuity.
+  UTC-naive historical files require the explicit compatibility adapter.
+- Candle open/close, `available_at` and `decision_at` are distinct. Do not invent
+  observed receipt times for historical candles or context data.
+- Missing, stale, out-of-order or gapped required data blocks usable decisions.
+  Corrected consumed data invalidates the affected operational evidence; it
+  cannot silently rewrite an earlier decision under its existing snapshot hash.
+- Features cannot mutate raw input columns or consult future outcomes.
+  Causality and independent verification cover the complete eligible decision
+  mask, including NO_SIGNAL/BLOCKED and position suppression, not just trades.
+- Operational event execution additionally needs observed books/marks, dated
+  exchange filters and maintenance tiers. Funding coverage requires the pinned
+  calendar and separate typed provider cash-record evidence. Unknown facts
+  remain NOT_VALIDATED/NON_COMPARABLE rather than synthetic PASS.
 
-- A signal is evaluated only from fully closed candle `N`; it cannot enter on
-  `N`. With zero additional latency, it fills at the open of `N+1`.
-- `entry_latency_bars` adds bars of delay beyond the `N+1` open (`0` means
-  `N+1`; `1` means `N+2`).
-- Once the entry fills at a bar's open, that bar's intrabar SL/TP path,
-  including the entry candle, is processed exactly once. An SL or TP may
-  therefore close the position on the entry candle.
-- While a position is open, fresh entries are ignored.
-- After a position closes, the engine does not open a new position on the same bar.
+## Signal, receipt and order clock
 
-### Look-ahead audit
+A signal uses only an available, fully closed candle. The operational entry
+rule is `observed_receipt_next_open`: the eligible open follows actual receipt
+availability and the registered extra latency. Receipt arriving after an open
+does not receive that missed price retroactively. Event fills also respect the
+registered event latency, book availability, liquidity and timeout policy.
 
-- The canonical ledger records both `signal_bar_index` and `entry_bar_index`.
-- A valid trade must satisfy `signal_bar_index < entry_bar_index` and
-  `signal_time < entry_time`; missing or inverted metadata fails the ledger
-  audit.
-- Custom signal builders should be checked with
-  `analysis/lookahead_audit.py::audit_signal_causality`: changing only rows
-  after a cutoff must not change signals on or before that cutoff.
+Every eligible candidate/symbol/candle has a decision and a reason. An occupied
+symbol is suppressed; it does not hide a missing or extra raw signal from the
+independent decision comparison. Pending entries occupy slots too. Same-time
+competition follows immutable `symbol_priority`, not input dictionary order.
+The existing lifecycle's close/reentry ordering is reused; concurrency does not
+create an alternate same-bar execution shortcut.
 
-## Entry Model
+## Financial profile and concurrency
 
-- Entry fills at the scheduled bar open.
-- Market entry pays taker fee.
-- Market entry receives adverse slippage.
-- Position size is based on stop distance and `risk_per_trade`.
-- The provisional upper-bound research/shadow scenario is
-  `analysis/strategy_factory/risk_profiles/shadow_10x_risk5.json`: leverage
-  cap `10x`, wallet-risk budget `5%` per trade, `85%` wallet-utilization cap,
-  and a `0.4%` cost buffer. Leverage is a notional cap, not a blind PnL
-  multiplier. Wallet PnL is the price return multiplied by the stop-sized
-  notional.
-- `5%` and `10x` are not selected parameters. After candidate-specific stop
-  and exit validation, `economic_optimization_lab.py` searches risk `0.5%-5%`
-  and leverage `1x-10x`; selection must survive holdout, walk-forward, cost,
-  funding, drawdown, and margin/ruin checks.
-- Risk sizing is `min(leverage_cap * wallet_utilization,
-  risk_budget_pct / (stop_distance_pct + cost_buffer_pct))`. A missing,
-  inverted, or over-wide protective stop blocks the fill; it is never replaced
-  with a fabricated backtest result.
-- The five frozen catalogue surfaces remain 1x fixed-notional evidence until
-  their causal stop/exit fields are replayed under this profile. The readiness
-  report is `analysis/reports/execution_profiles_10x_risk5_20260903.md`.
-- Minimum notional and size step constraints are applied before opening.
+Current operational profiles use `registered_rule_execution_profile_v2`.
+Diagnostic v2 uses `fixed_margin_mark_stop_cash_funding_v2`. In addition to
+fixed USDT margin, leverage, capital, costs, mark stop and risk limits, v2 pins:
 
-## Motif Research Backtest
+- `max_positions`: integer 1 through registered symbol count;
+- `max_positions_per_symbol`: exactly 1;
+- `max_open_stop_risk_pct`: finite positive aggregate planned-stop-risk bound.
 
-Mechanism-first motif research may use the simpler canonical motif engine in
-`analysis/strategy_factory/motif_backtest.py` before a blueprint reaches the
-full strategy harness.
+This replaces the hardcoded single common-wallet position restriction, not
+all risk constraints. Runtime admission retains the existing 20x leverage and
+5% aggregate planned-stop-risk ceiling; example values are not approved risk
+settings. Historical economic/release v1 stays single-position with its original
+fields, bytes and hashes. New fields cannot be smuggled into a v1 profile.
 
-This engine is intended for forced-flow and event-zone studies. Its signal and
-entry timing follows the canonical Signal Timing contract above.
+One wallet accounts for all legs. Pending entry remainders reserve slots,
+margin, entry/closing costs, exposure and planned stop risk before the next
+leg is admitted. Partial fills must not spend that cash twice or duplicate a
+position's closing reserve. Gross exposure, margin utilization, drawdown,
+funding debit and maintenance are aggregate limits, not independent accounts.
+Planned stop risk includes mark-to-stop distance and declared closing costs;
+it is not a guaranteed loss ceiling under gaps or missing liquidity.
 
-- Positions are non-overlapping.
-- Exit is fixed-time by default.
-- Optional hard ATR stop/TP may be enabled explicitly.
-- Trailing stops, partial closes, stale exits, and optimizer-style behavior are
-  disabled.
-- The output is a trade ledger plus MFE/MAE/path metrics.
-- Passing this motif backtest does not create a strategy candidate or live
-  promotion.
+## Protective exits, funding and liquidation
 
-Motif backtest is an intermediate bridge:
+The supported generic exit is a fixed protective MARK_PRICE stop plus the
+registered timed exit (`timed_next_open` or `timed_close`). It does not supply
+TP, ATR/thesis/trailing rules just because an old research engine had them.
+The actual protection of a filled quantity remains per symbol; stopping one
+leg cannot cancel another leg's protection. Partial fills/exits and the timed
+exit keep their complete lifecycle and quantity ownership.
 
-```text
-event study -> motif backtest -> blueprint validation harness
-```
+Hourly `mark_cross_adverse_trade_range_v1` is an explicitly adverse diagnostic
+approximation, not recovered intrabar quote order. Operational
+`observed_depth_mark_events_v1` consumes timestamped observed books/marks and
+dated rules, models latency, partial liquidity and adverse costs, and keeps
+execution-quality limits visible. Neither mode claims actual exchange queue
+position or guaranteed fills. Missing/stale execution data cannot invent a
+favorable fill or permit a new entry with unvalued open legs.
 
-It does not replace the full strategy harness for approved blueprint
-validation.
+Funding applies at its actual cash timestamp, signed direction and held
+quantity, not as an average per-trade fee. Same-time funding precedes quote
+execution under the registered event ordering. Cross-wallet liquidation tests
+shared equity against summed dated maintenance plus liquidation costs; a
+trigger remains latched and flattens every leg as its quotes permit. Funding
+or portfolio risk breaches block new entries and invoke the registered exits.
 
-## Exit Ordering
+## Accounting and metrics
 
-Exit checks run before new signal checks on each bar.
+The registered initial equity starts one lifecycle; fees, partial quantities,
+cash funding, realized PnL and open-position mark-to-market reconcile to its
+wallet path. Capital is not reset to manufacture profitable fold/block joins.
+Controls preserve state and lifecycle through their prescribed boundaries.
+Evaluation cutoff/runoff must be preregistered; missing end-of-data exits are
+not fabricated market closes. Unfinished or non-comparable paths remain visible.
 
-1. Intrabar hard exits: SL, trailing stop, TP.
-2. Close-based exits: max time, retrace, stale, volume dry-up, momentum fade.
-3. Position management updates for future bars: partial close and trailing stop update.
+Report trade counts, net PF and net returns on the declared evaluation basis,
+separately from train-only selection diagnostics. Sized wallet USDT returns,
+entry-notional bps and leverage-free historical diagnostics are different
+bases and cannot be substituted. Drawdown includes synchronized marks of open
+legs, not only post-close equity. Partial-fill events are not extra completed
+trades. Any Sharpe/Sortino statistic needs an explicit sampling basis; its sign
+is not a substitute for a reconciled wallet path or a gate result.
 
-If SL and TP are both touched in the same candle, the default policy is conservative:
-SL wins. Other policies are research-only and must be explicit.
+Fee, slippage and reserve assumptions are frozen with the profile. Shadow
+feedback cannot silently change them, the signals or allocation; an altered
+strategy/profile needs a new version and evidence. Historical absence of
+funding, filter, tier or order-book facts is never cured by matching a hash.
 
-### Structural + Time Thesis Stop
+## Scientific gates and shadow boundary
 
-Leveraged LONG/SHORT bundles may declare `stop_policy=structural_plus_time`.
-The initial stop is derived from a closed signal-candle reference level (for
-example `low20_prev` for LONG or `high20_prev` for SHORT) plus an ATR buffer.
-A configured catastrophic guard is
-always checked intrabar and clamps an excessively wide structural stop toward
-entry. A structural trigger may be `intrabar`, `close1`, or `close2`; close
-confirmation is decided only after the candle closes and fills at the next
-open. After `time_arm_bars`, a thesis-failure predicate (adverse return plus
-flow, optionally EMA) must persist for `time_persistence_bars`; the checkpoint
-or rolling confirmation then fills at the next open. Structural and time exits
-are recorded with separate reasons and never silently fall back to MAX_TIME.
+All 16 required checks in `research_governance.CHECKS` plus computed runtime
+safety are required for shadow admission. Their typed calculation artifacts
+must match the candidate, version, profile, scope, source closure and registered
+execution trace. Metadata, a copied PASS flag or an existing file/hash alone
+is not calculation evidence. Missing/failed checks produce SHADOW_PAUSED;
+REPORT_CONTRACT_PASS does not imply scientific PASS or observation permission.
 
-## Cost Model
+Fixed-rule forward evaluation is not model refit. Model-dependent candidates
+need a supported preregistered purged rolling refit, not one model back-applied
+to its training history. Random/timing controls reexecute raw decisions and
+lifecycle. Monte Carlo uses joint calendar blocks and the shared funded
+wallet; iid trade-sequence bootstrap or a sum of separate-account profits is
+diagnostic only. Stress reruns actual execution, not a constant return penalty.
 
-- Default live-parity TP execution is market/taker.
-- Market exits receive adverse slippage and taker fee.
-- Optional TP limit/maker behavior exists only when explicitly configured.
-- Maker entry is not modeled as a fee discount alone. The 5m maker execution
-  lab records causal limit touch, timeout, cancellation/taker fallback, missed
-  winners, avoided losers, and entry adverse selection. Queue position and
-  partial-fill uncertainty still require shadow fill telemetry.
-- Pipeline defaults include fee, slippage, spread, and funding assumptions from `analysis/scoring.py`.
-- Live slippage feedback may adjust defaults only within hard caps.
-- Event-study reports expose fee, spread, RVOL, range-expansion, large-trade,
-  and large-delta cost components separately. The exit-side estimate is read
-  from the scheduled exit candle only for realized PnL accounting; it cannot
-  influence signal generation.
+Software regression tests establish bounded implementation behavior, not a
+profitable candidate or complete historical market facts. Forward evidence is
+collected in a preregistered shadow window and returned as a new immutable
+governance report; it never automatically authorizes live orders.
 
-## Research Performance
+## Historical diagnostic engines
 
-- Event-study random controls and trade-sequence Monte Carlo use bounded NumPy
-  batches for sampling and drawdown paths. This changes execution of the
-  diagnostic calculations, not the signal or fill contract.
-- A vectorized backend is an optional benchmark path, not a required runtime
-  dependency. Stateful SL/TP, trailing, funding, and ledger transitions remain
-  in the canonical engine so parity is not traded for raw speed.
-
-## Accounting
-
-- Capital starts from `initial_capital` at the beginning of each `run()`.
-- A reused backtest instance must reset capital, position, trades, equity curve, and pause state.
-- Entry fee is deducted at entry.
-- Exit fee is deducted from realized PnL.
-- Funding is applied on schedule while a position is open.
-- Closed trades append post-close equity to the equity curve.
-- Final EOD closes are included in PnL and drawdown.
-- Capital can go to zero but is not floored to a fake positive value.
-
-## Metrics
-
-- `total_pnl_pct` is based on ending capital versus initial capital.
-- `max_drawdown` is calculated from the equity curve including closed-trade equity changes.
-- Profit factor is gross profit divided by absolute gross loss.
-- Sharpe and Sortino are daily-equity metrics and cannot remain positive when total PnL is negative.
-- Partial close rows are trade events; summary metrics that need full-trade counts should use core trades where appropriate.
-
-## Research Gates
-
-A strategy or hypothesis result is not trusted unless:
-
-- historical data audit passes,
-- backtest engine audit passes,
-- canonical trade ledger audit passes,
-- walk-forward trade matrix is reported,
-- Monte Carlo trade-sequence path risk is reported,
-- hostile execution scenario matrix is reported,
-- cost model audit passes,
-- live/backtest parity audit passes,
-- relevant unit tests pass,
-- walk-forward or window consistency is acceptable,
-- no strategy is promoted directly from a single in-sample result.
-
-## Discipline Pack
-
-Validation reports must carry the backtest discipline pack:
-
-- `backtest_ledger_audit_pass`
-- `stress_backtest_ledger_audit_pass`
-- `walk_forward_pass`
-- `monte_carlo_pass`
-- `scenario_stress_pass`
-
-If any of these fields are missing or false, the standard 1h workbench gate
-must fail the blueprint. These fields do not prove edge; they only prove that
-the reported edge survived the minimum execution and path-risk discipline.
+Legacy optimized/motif/event-study/5m maker and structural-exit labs may remain
+for reading old evidence. Their clocks, sizing, TP/trailing/thesis features,
+trade-bootstrap summaries and boolean "discipline packs" do not define this
+generic execution contract or admit a new shadow bundle. Retired catalog and
+three-reference reports keep their identities and hashes. Reproducing an old
+profit table is comparison diagnosis, not migration or current acceptance.

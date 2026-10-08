@@ -1,0 +1,22 @@
+{
+  "schema_version": "research_diagnostic_baseline_v1",
+  "baseline_id": "ALPHA_SOURCE_R12_FLAT_CASH",
+  "position_policy": "no_positions",
+  "historical_trials_preserved": 240,
+  "starting_equity_usdt": 10000,
+  "paired_ablation_policy": "Same total flow pressure/local price/participation, fields, features, finite bucket/history eligibility, clock, exit and pinned risk. Only large/residual composition setup removed.4separately executed common comparator ledgers; no counterfactual PnL subtraction.",
+  "prior_summaries": [
+    {
+      "path": "analysis/research_protocol/rounds/as1_20261006/raw_screen_summary_v1.json",
+      "sha256": "f34f2f1ee2d60c7e7c9bc6251286ea8ebd0c6e76825bc3f7842b81d9d024372c"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as6_20261006/raw_screen_summary_v2.json",
+      "sha256": "a6ca284cd9953e356263603aad0c69f8bd18b30f8188416af84c85eab13ebc24"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as10_20261006/raw_screen_summary_v1.json",
+      "sha256": "96cc052c7daf12538281d2e45f9fc1c8172da2f28b9b835fad994ac3920860d1"
+    }
+  ]
+}

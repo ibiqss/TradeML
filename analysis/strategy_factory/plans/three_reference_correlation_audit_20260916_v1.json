@@ -1,0 +1,143 @@
+{
+  "schema_version": "research_plan_v1",
+  "experiment_id": "three_reference_correlation_audit_20260916_v4",
+  "candidate_id": "LONG_FROZEN_CORE_69K",
+  "candidate_version": "three_reference_runtime_prepare_v1",
+  "question": "With updated BTC/ETH/SOL market data, what synchronized mark-to-market correlation and interval overlap is present among the three unchanged frozen references?",
+  "hypothesis": "The three frozen reference ledgers can be aligned on an updated hourly grid to quantify asset correlation, strategy PnL-flow correlation, event-time correlation, and active-interval overlap without changing signals or selecting a portfolio policy.",
+  "falsification": "Any missing or non-continuous updated source, identity drift, non-deterministic mark alignment, or inability to state sample coverage invalidates the diagnostic; correlation is reported, never optimized or promoted.",
+  "change_scope": [
+    "validation",
+    "data"
+  ],
+  "baseline": {
+    "path": "analysis/runs/three_reference_shadow_20260913_v5_0/artifacts/trades.parquet",
+    "sha256": "fd3e9d219afecded91ed6ac075932b987a0bdfb476eef1e9ca2dc1846a967b51"
+  },
+  "blueprint": {
+    "path": "analysis/runs/three_reference_shadow_20260913_v5_0/artifacts/blueprint.json",
+    "sha256": "5be597ad7db08714891d33ac5bb9b612c7f09dc8a10782bc6d144a76bcdc9475"
+  },
+  "inputs": [
+    {
+      "path": "analysis/strategy_factory/three_reference_correlation_audit.py",
+      "sha256": "c4a43ab5a86db036b6f8b2d6f7f37434abe931f637c46a0d496fb9d294bc5eb7",
+      "role": "code"
+    },
+    {
+      "path": "analysis/strategy_factory/three_reference_strategy_backtrader.py",
+      "sha256": "08a088977bf3556c693549103162e8b3d9c38db7cf017e6950247cd6c8753864",
+      "role": "code"
+    },
+    {
+      "path": "live_trading/strategies/three_reference.py",
+      "sha256": "02ea03f2f7a5cfb550c329368b7f6f373f42ba8a197f4376d3bdaf279bb1a061",
+      "role": "code"
+    },
+    {
+      "path": "data/historical/BTCUSDT_1h.parquet",
+      "sha256": "6661b28909d184ada4f72108e4da019de04ad77b45b9a669e1aa4750a6c385fe",
+      "role": "data"
+    },
+    {
+      "path": "data/historical/ETHUSDT_1h.parquet",
+      "sha256": "0c131933478a35aff0d6b6d4fdd702f288557588614b818f6317c083394b71d4",
+      "role": "data"
+    },
+    {
+      "path": "data/historical/SOLUSDT_1h.parquet",
+      "sha256": "c9a3af51fe85bdb12d01c989442d053df674cdfe067fc6a5935a27f0ce8228c3",
+      "role": "data"
+    },
+    {
+      "path": "data/historical/BTCUSDT_5m.parquet",
+      "sha256": "f41d4c824758fe85169735f280c336e8da39c7aa334847554b622fca5ed9a641",
+      "role": "context"
+    },
+    {
+      "path": "data/historical/ETHUSDT_5m.parquet",
+      "sha256": "dd2327ae69f98e8a002709b069307482c0acef94d71b6143ca0764d49833831f",
+      "role": "context"
+    },
+    {
+      "path": "data/historical/SOLUSDT_5m.parquet",
+      "sha256": "cffeae04e51924b54c96c68362f1e153df3e3990e1d6d4cd235de8e151a172e2",
+      "role": "context"
+    },
+    {
+      "path": "data/futures_context/BTCUSDT_funding.parquet",
+      "sha256": "e1528b6ab764084271db88594f1b5eae9c700fc89d9f6fb82135f86ca8157bb3",
+      "role": "context"
+    },
+    {
+      "path": "data/futures_context/ETHUSDT_funding.parquet",
+      "sha256": "620cb51982d89482db7dac25df746fc72b150401695874ce93d78e8924fc2949",
+      "role": "context"
+    },
+    {
+      "path": "data/futures_context/SOLUSDT_funding.parquet",
+      "sha256": "c102078e97e0331637646df369ac81dd81c4767a326628baed4f8b2f8b0204fe",
+      "role": "context"
+    },
+    {
+      "path": "analysis/runs/three_reference_shadow_20260913_v5_1/artifacts/trades.parquet",
+      "sha256": "1e06db04a03acadfee65bfda1d99e29a100ec5acf35edfe33ac0a761fdf07fcf",
+      "role": "context"
+    },
+    {
+      "path": "analysis/runs/three_reference_shadow_20260913_v5_2/artifacts/trades.parquet",
+      "sha256": "c0c2f91cdbc46d1aec41f88a7483c7146a89c6a9f66e6aeb982739324ed238af",
+      "role": "context"
+    },
+    {
+      "path": "analysis/runs/three_reference_shadow_20260913_v5_0/artifacts/recipe.json",
+      "sha256": "cdfbbcbe5a02408eff40627442babcfcc88383d4be99eb99e225433b8f8b91d4",
+      "role": "execution"
+    },
+    {
+      "path": "analysis/reports/strategy_surface_20260903.json",
+      "sha256": "aead6ff255c25baa1fe144dbe45a1843a4f167782481130fbe850dca1dcb5b06",
+      "role": "catalog"
+    }
+  ],
+  "scope": {
+    "symbols": [
+      "BTC",
+      "ETH",
+      "SOL"
+    ],
+    "regimes": [
+      "SIDEWAYS_LOWVOL",
+      "TRANSITION",
+      "SIDEWAYS_SHOCK"
+    ],
+    "timeframe": "1h",
+    "start": "2024-08-22T09:00:00+00:00",
+    "end": "2026-09-16T16:00:00+00:00"
+  },
+  "split": {
+    "train_end": "2026-01-15T09:00:00+00:00",
+    "evaluation_start": "2026-01-15T09:00:00+00:00",
+    "holdout_start": "2026-01-15T09:00:00+00:00",
+    "purge_bars": 101,
+    "embargo_bars": 1,
+    "holdout_previously_seen": true
+  },
+  "execution": {
+    "profile_id": "three_reference_correlation_audit_v1",
+    "profile_hash": "0ab43ae5e05d3b23d479cfb1b1bbd299598176e84c0e15a59af733a6f7791a62",
+    "max_label_horizon_bars": 96,
+    "entry_latency_bars": 4,
+    "fee_model": "source_ledger_net_costs",
+    "slippage_model": "source_ledger_fixed_reference_cost",
+    "funding_model": "source_ledger_funding_or_excluded",
+    "return_basis": "unlevered_fixed_notional_bps"
+  },
+  "selection": {
+    "objective": "Descriptive correlation and overlap only; no candidate, threshold, exit or portfolio policy selection",
+    "threshold_source": "train_only",
+    "max_trials": 1,
+    "parameter_hash": "f11c1c51f9fc301b012fcec3ea5b125786cb29b52b720908171ed97306237385"
+  },
+  "seed": 20260916
+}

@@ -1,0 +1,345 @@
+{
+  "schema_version": "negative_evidence_v1",
+  "negative_evidence": [
+    {
+      "mechanism_id": "funding_extreme_mean_reversion",
+      "tested_event": "extreme positive/negative SOL funding with failed continuation proxy",
+      "sample_size": 6097,
+      "regimes": [
+        "downtrend",
+        "range",
+        "uptrend"
+      ],
+      "forward_metrics": {
+        "mean_forward_bps": -18.54659730954794,
+        "median_forward_bps": -15.919126500303907,
+        "hit_rate": 0.44945309910507125,
+        "mfe_mae_ratio": 0.9614915007319883
+      },
+      "control_comparison": {
+        "null_runs": 300,
+        "mean_forward_bps_p90": -6.4070167726340985,
+        "hit_rate_p90": 0.4769638713954259
+      },
+      "fail_reason": "MECHANISM_RANDOM_LIKE",
+      "next_forbidden_retry_condition": "Do not retest generic funding-extreme mean reversion unless funding is combined with a materially different forced-flow or OI/liquidation context."
+    },
+    {
+      "mechanism_id": "btc_sol_lag_reaction",
+      "tested_event": "BTC 4-bar impulse while SOL underreacts in the same direction",
+      "sample_size": 926,
+      "regimes": [
+        "downtrend",
+        "range",
+        "uptrend"
+      ],
+      "forward_metrics": {
+        "mean_forward_bps": -19.90545144524931,
+        "median_forward_bps": -15.618293220159277,
+        "hit_rate": 0.46652267818574517,
+        "mfe_mae_ratio": 0.9927926494079784
+      },
+      "control_comparison": {
+        "null_runs": 300,
+        "mean_forward_bps_p90": -1.698304088498148,
+        "hit_rate_p90": 0.4871490280777538
+      },
+      "fail_reason": "MECHANISM_RANDOM_LIKE",
+      "next_forbidden_retry_condition": "Do not retest generic BTC/SOL lag unless a materially different forced-flow context is added."
+    },
+    {
+      "mechanism_id": "session_range_reversion_limit",
+      "tested_event": "dynamic range edge sweep/reclaim with VWAP/range-mid snap exit",
+      "sample_size": 75,
+      "regimes": [
+        "range",
+        "pseudo_range"
+      ],
+      "forward_metrics": {
+        "closed_trades": 75,
+        "profit_factor": 0.41963360015357387,
+        "total_pnl_pct": -55.42659317889023,
+        "holdout_pnl_pct": -12.466867866368402,
+        "stress_pnl_pct": -69.34246022277078
+      },
+      "control_comparison": {
+        "shifted_random_control_lift": false
+      },
+      "fail_reason": "FAILED_STANDARD_1H_RESEARCH_GATES",
+      "next_forbidden_retry_condition": "Do not retest range reversion until a separate mechanism diagnostic shows forward edge before exits."
+    },
+    {
+      "mechanism_id": "volatility_compression_expansion",
+      "tested_event": "1h volatility compression box release with volume/range expansion",
+      "sample_size": 247,
+      "regimes": [
+        "low_volatility",
+        "post_compression"
+      ],
+      "forward_metrics": {
+        "closed_trades": 247,
+        "profit_factor": 0.48459029782452573,
+        "total_pnl_pct": -89.3158267606422,
+        "holdout_pnl_pct": -3.5949755711730336,
+        "stress_pnl_pct": -89.15235830638528
+      },
+      "control_comparison": {
+        "shifted_random_control_lift": false
+      },
+      "fail_reason": "FAILED_STANDARD_1H_RESEARCH_GATES",
+      "next_forbidden_retry_condition": "Do not retest compression breakout as a blueprint until pre-strategy diagnostics beat random controls."
+    },
+    {
+      "mechanism_id": "large_sell_absorption_reclaim",
+      "tested_event": "lower 20-bar sweep/reclaim with sell-dominant large aggTrade pressure",
+      "sample_size": 542,
+      "regimes": [
+        "downtrend",
+        "range",
+        "uptrend"
+      ],
+      "forward_metrics": {
+        "mean_forward_bps": -3.819657752763379,
+        "median_forward_bps": -12.093040930747359,
+        "hit_rate": 0.477859778597786,
+        "mfe_mae_ratio": 0.9113565360680294
+      },
+      "control_comparison": {
+        "null_runs": 300,
+        "mean_forward_bps_p90": 4.467386570713204,
+        "matched_null_mean_forward_bps_p90": -3.200175530794293,
+        "shifted_control_max_mean_forward_bps": -4.0876130600034
+      },
+      "fail_reason": "MECHANISM_RANDOM_LIKE",
+      "next_forbidden_retry_condition": "Do not retest generic large-sell absorption reclaim unless event definition adds a materially different forced-flow context such as liquidation, venue imbalance, or pre-specified session/regime pressure."
+    },
+    {
+      "mechanism_id": "large_buy_exhaustion_reject",
+      "tested_event": "upper 20-bar sweep/reject with buy-dominant large aggTrade pressure",
+      "sample_size": 309,
+      "regimes": [
+        "downtrend",
+        "range",
+        "uptrend"
+      ],
+      "forward_metrics": {
+        "mean_forward_bps": -12.220094022171237,
+        "median_forward_bps": -12.897207092362741,
+        "hit_rate": 0.44660194174757284,
+        "mfe_mae_ratio": 1.0774903447718245
+      },
+      "control_comparison": {
+        "null_runs": 300,
+        "mean_forward_bps_p90": 1.1019916644090058,
+        "matched_null_mean_forward_bps_p90": -0.8382777619843675,
+        "shifted_control_max_mean_forward_bps": -15.937421293990777
+      },
+      "fail_reason": "MECHANISM_RANDOM_LIKE",
+      "next_forbidden_retry_condition": "Do not retest generic large-buy exhaustion reject unless event definition adds a materially different forced-flow context such as liquidation, venue imbalance, or pre-specified session/regime pressure."
+    },
+    {
+      "mechanism_id": "large_flow_breakout_acceptance",
+      "tested_event": "20-bar breakout acceptance with same-direction large aggTrade flow",
+      "sample_size": 92,
+      "regimes": [
+        "downtrend",
+        "range",
+        "uptrend"
+      ],
+      "forward_metrics": {
+        "mean_forward_bps": -30.23061370711188,
+        "median_forward_bps": -30.713365333387415,
+        "hit_rate": 0.34782608695652173,
+        "mfe_mae_ratio": 0.9411342630076244
+      },
+      "control_comparison": {
+        "null_runs": 300,
+        "mean_forward_bps_p90": 12.561213766285913,
+        "matched_null_mean_forward_bps_p90": 12.821446041822114,
+        "shifted_control_max_mean_forward_bps": 112.13167417594654
+      },
+      "fail_reason": "MECHANISM_RANDOM_LIKE",
+      "next_forbidden_retry_condition": "Do not retest generic large-flow breakout acceptance; shifted timing beat the decision candle strongly, so any continuation retry must be a new timing mechanism with a fresh review."
+    },
+    {
+      "mechanism_id": "liquidation_labelled_depth_recovery_long",
+      "tested_event": "downside flow/depth shock followed by bid-depth replenishment, spot support, and a closed 1h midpoint reclaim",
+      "sample_size": {
+        "historical_teacher_events": 1016,
+        "post_teacher_depth_reclaim_trades": 91,
+        "recent_spot_depth_reclaim_trades": 14,
+        "recent_primary_rising_regime_trades": 2
+      },
+      "regimes": [
+        "all_regimes",
+        "rising_ema200_regime"
+      ],
+      "forward_metrics": {
+        "teacher_depth_signature": {
+          "SOL": "PRESENT",
+          "BTC": "NOT_FOUND",
+          "ETH": "PRESENT"
+        },
+        "recent_depth_reclaim_return_pct": {
+          "SOL": -23.17,
+          "BTC": -21.08,
+          "ETH": -33.46
+        },
+        "recent_spot_depth_reclaim_return_pct": {
+          "SOL": -2.52,
+          "BTC": -7.24,
+          "ETH": -21.6
+        }
+      },
+      "control_comparison": {
+        "incremental_depth_test": "INSUFFICIENT_SAMPLE_ON_ALL_SYMBOLS",
+        "observed_directional_result": "DEPTH_FILTER_DID_NOT_IMPROVE_RECLAIM_BASELINE"
+      },
+      "fail_reason": "DEPTH_REPLENISHMENT_IS_A_REAL_POST_LIQUIDATION_STATE_CHANGE_BUT_NOT_DIRECTIONAL_LONG_ALPHA",
+      "next_forbidden_retry_condition": "Do not loosen the same downside-shock/reclaim/depth thresholds. Revisit only with a materially different mechanism, such as pre-breakout ask withdrawal or sell-impact failure followed by buyer-control transfer."
+    },
+    {
+      "mechanism_id": "spot_led_accumulation_breakout_long",
+      "tested_event": "pre-breakout spot-over-perp signed-flow divergence plus displayed ask-depth withdrawal followed by two closed 1h candles above a frozen prior-48h high",
+      "sample_size": {
+        "common_window_days": 216,
+        "price_only_events": {
+          "SOL": 75,
+          "BTC": 86,
+          "ETH": 76
+        },
+        "no_depth_events": {
+          "SOL": 4,
+          "BTC": 4,
+          "ETH": 3
+        },
+        "full_events": {
+          "SOL": 0,
+          "BTC": 0,
+          "ETH": 0
+        }
+      },
+      "regimes": [
+        "2025-11-27_to_2026-06-30_recent_regime"
+      ],
+      "forward_metrics": {
+        "price_only_mean_48h_bps": {
+          "SOL": -149.96,
+          "BTC": -118.71,
+          "ETH": -160.04
+        },
+        "price_only_mfe_mae_ratio": {
+          "SOL": 0.84,
+          "BTC": 0.64,
+          "ETH": 0.77
+        }
+      },
+      "control_comparison": {
+        "full_vs_price_only": "NOT_TESTABLE_ZERO_FULL_EVENTS",
+        "full_vs_no_depth": "NOT_TESTABLE_ZERO_FULL_EVENTS",
+        "matched_random": "NOT_TESTABLE_ZERO_FULL_EVENTS"
+      },
+      "fail_reason": "EVENT_CONTRACT_HAS_ZERO_SUPPORT_AND_THE_ACCEPTED_BREAKOUT_BASELINE_IS_NEGATIVE_IN_THE_TARGET_REGIME",
+      "next_forbidden_retry_condition": "Do not loosen spot-flow, ask-depth, or breakout thresholds on the same 216-day sample. Revisit LONG continuation only with materially new information such as broad cross-sectional risk-on breadth or longer independent spot history."
+    },
+    {
+      "mechanism_id": "cross_sectional_breadth_thrust_long",
+      "tested_event": "frozen target-excluded fixed-cohort breadth transition from defensive to synchronized risk-on participation",
+      "sample_size": {
+        "pooled_macro_event_clusters": 90,
+        "per_target": {
+          "SOL": 88,
+          "BTC": 83,
+          "ETH": 79
+        }
+      },
+      "regimes": [
+        "900_day_common_1h_history"
+      ],
+      "forward_metrics": {
+        "SOL": {
+          "events": 88,
+          "mean_bps": -8.039754072699754,
+          "profit_factor": 0.9520597354240505,
+          "fixed_48h_mean_bps": 61.16647844871793,
+          "fixed_48h_mfe_mae_ratio": 1.158816012701604,
+          "holdout_pct": -26.736125949305286,
+          "last_120d_pct": -9.064238367620346,
+          "decision": "MECHANISM_RANDOM_LIKE_OR_BETA_ONLY"
+        },
+        "BTC": {
+          "events": 83,
+          "mean_bps": -25.879252458958774,
+          "profit_factor": 0.7346280092267004,
+          "fixed_48h_mean_bps": 13.7417022362607,
+          "fixed_48h_mfe_mae_ratio": 1.038152857395081,
+          "holdout_pct": -24.305832132295063,
+          "last_120d_pct": -4.88880430714812,
+          "decision": "MECHANISM_RANDOM_LIKE_OR_BETA_ONLY"
+        },
+        "ETH": {
+          "events": 79,
+          "mean_bps": 3.1305478058439076,
+          "profit_factor": 1.022301083481118,
+          "fixed_48h_mean_bps": 50.15666305360669,
+          "fixed_48h_mfe_mae_ratio": 1.065789152420619,
+          "holdout_pct": -20.80516544352871,
+          "last_120d_pct": -0.9054698852592015,
+          "decision": "INSUFFICIENT_SAMPLE_NO_BLUEPRINT"
+        }
+      },
+      "control_comparison": {
+        "SOL": {
+          "sample_80": true,
+          "profit_factor_1_20": false,
+          "positive_primary_mean": false,
+          "mfe_mae_1_20": false,
+          "holdout_positive": false,
+          "last_120d_positive": false,
+          "stress_positive": false,
+          "positive_shared_beta_residual": false,
+          "beats_target_momentum": false,
+          "beats_single_factor_control": true,
+          "beats_all_shifted_controls": false,
+          "beats_matched_random_p90": true,
+          "leave_one_peer_out_stable": false,
+          "pooled_macro_clusters_80": true
+        },
+        "BTC": {
+          "sample_80": true,
+          "profit_factor_1_20": false,
+          "positive_primary_mean": false,
+          "mfe_mae_1_20": false,
+          "holdout_positive": false,
+          "last_120d_positive": false,
+          "stress_positive": false,
+          "positive_shared_beta_residual": false,
+          "beats_target_momentum": false,
+          "beats_single_factor_control": true,
+          "beats_all_shifted_controls": false,
+          "beats_matched_random_p90": false,
+          "leave_one_peer_out_stable": false,
+          "pooled_macro_clusters_80": true
+        },
+        "ETH": {
+          "sample_80": false,
+          "profit_factor_1_20": false,
+          "positive_primary_mean": true,
+          "mfe_mae_1_20": false,
+          "holdout_positive": false,
+          "last_120d_positive": false,
+          "stress_positive": false,
+          "positive_shared_beta_residual": true,
+          "beats_target_momentum": true,
+          "beats_single_factor_control": true,
+          "beats_all_shifted_controls": false,
+          "beats_matched_random_p90": true,
+          "leave_one_peer_out_stable": false,
+          "pooled_macro_clusters_80": true
+        }
+      },
+      "fail_reason": "MECHANISM_RANDOM_LIKE_OR_BETA_ONLY",
+      "next_forbidden_retry_condition": "Do not tune breadth thresholds, holding horizon, or cohort membership on the same sample. Revisit only with a point-in-time universe or a materially different capital-flow mechanism."
+    }
+  ]
+}

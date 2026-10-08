@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from analysis.pipeline_contracts import STRATEGY_IDENTITY_SCHEMA_VERSION, canonical_hash
+from analysis.pipeline_contracts import STRATEGY_IDENTITY_SCHEMA_VERSION, canonical_hash, strategy_definition_inputs
 from analysis.strategy_factory import research_governance as gov
 from analysis.strategy_factory.registered_long_execution import (
     LONG_REGISTERED_EXECUTION_VERSION,
@@ -63,7 +63,7 @@ def _add_raw_control_replay(tmp_path: Path, plan: dict, refs: list[dict]):
     return verify_registered_inputs(tmp_path, refs)
 
 
-def _identity_payload(candidate_version: str, source_hashes: dict[str, str]) -> dict:
+def _identity_payload(candidate_version: str, source_hashes: dict[str, str], refs) -> dict:
     value = {
         "schema_version": STRATEGY_IDENTITY_SCHEMA_VERSION,
         "candidate_id": IDS[0],
@@ -72,6 +72,7 @@ def _identity_payload(candidate_version: str, source_hashes: dict[str, str]) -> 
         "execution_profile_hash": "b" * 64,
         "parameter_hash": "c" * 64,
         "executable_sources": dict(source_hashes),
+        "definition_inputs": strategy_definition_inputs(refs),
     }
     value["identity_hash"] = canonical_hash(value)
     return value
@@ -106,7 +107,7 @@ def _execution_fixture(
         role: source_hash_by_path[relative]
         for role, relative in _IDENTITY_SOURCE_PATHS.items()
     }
-    identity = _identity_payload(LONG_REGISTERED_EXECUTION_VERSION, source_hashes)
+    identity = _identity_payload(LONG_REGISTERED_EXECUTION_VERSION, source_hashes, refs)
     plan["strategy_identity"] = identity
     plan["executable_source_artifacts"] = {
         role: {"path": relative, "sha256": source_hashes[role]}
@@ -354,7 +355,7 @@ def test_registered_long_extension_cannot_pass_on_missing_context_sentinel(tmp_p
 
 def test_registered_long_execution_rejects_source_drift(tmp_path):
     plan, refs, trial_spec, receipt = _execution_fixture(tmp_path)
-    drift_path = "analysis/strategy_factory/research_experiment.py"
+    drift_path = "research/features/regimes.py"
     reference = next(item for item in refs if item["path"] == drift_path)
     source_path = tmp_path / drift_path
     source_path.write_bytes(source_path.read_bytes() + b"\\n# drift\\n")

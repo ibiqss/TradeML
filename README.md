@@ -1,5 +1,11 @@
 # TradeBOTU
 
+Current candidate state (2026-10-04): **zero active candidates**. The previous
+LONG and two SHORT candidates have been [retired into archive](archive/strategy_retirement_20261002/README.md).
+Local new-shadow signals and live orders are disabled. Historical trials,
+data, shared execution/validation code and tests are preserved; no server
+change or new mechanism search was performed by this archival operation.
+
 ## Research governance — current entry point
 
 **Current authoritative historical execution:** use a preregistered v2 plan
@@ -34,12 +40,29 @@ python -m analysis.strategy_factory.research_governance validate path/to/report.
 guess or a previous candidate's report. Terminal reporting seals a complete
 terminal roster and validates the immutable report; it does not rerun trials
 or turn unfinished research checks into PASS. Scientific gates and shadow
-permission are separate. See [the current raw-trio snapshot](analysis/reports/three_reference_raw_migration_20261001_diag13.md)
+permission are separate. See [the retired raw-trio evidence pointer](analysis/reports/three_reference_raw_migration_20261001_diag13.md)
 and [the workflow contract](docs/research/README.md).
 
-Binance Futures regime-research and shadow-observation workspace for
-SOL/ETH/BTC. The active execution contract is closed-candle, next-open and is
-currently limited to the registry's `1h` and `5m` bundles.
+Binance Futures research and shadow-observation workspace for SOL/ETH/BTC.
+The maintained candidate-independent rule capability uses **1h raw OHLCV** and
+[registered broad market context](docs/MARKET_CONTEXT_V7.md) (program v2 / adapter v7),
+observed receipt clocks and the shared funded execution engine. New v2
+financial profiles support a preregistered concurrent-position cap across
+symbols, with one net position per symbol and one common wallet. Historical
+5m/legacy bundles are not proof of generic 5m admission.
+
+Start with [the current rule runbook](docs/RULE_PIPELINE_RUNBOOK.md) and
+[the exact capability contract](docs/DECLARATIVE_PIPELINE.md). Common or
+coin-specific mechanisms are allowed; every coin need not have both a LONG
+and SHORT strategy. Coin, direction, regime and parameter selection count as
+research choices. A registered `tradebotu_rule_portfolio_v1` can compose
+different raw programs and directions with common entry/exit and financial
+policies. Same-symbol conflicts use locked component priority, one net
+position, and retain every component decision. This is a new joint candidate;
+old individual PASS labels are not joint approval. Same-symbol hedging and
+different component clocks/exits remain unsupported.
+No strategy search, risk allocation, server activation or live order was
+performed by this capability extension.
 
 The old GA/combo and 15M workbench paths are archived. Active strategy research
 starts with a complete blueprint: market mechanism, setup, trigger,

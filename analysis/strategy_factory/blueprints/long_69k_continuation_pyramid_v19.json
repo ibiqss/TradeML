@@ -1,0 +1,171 @@
+{
+  "id": "long_69k_continuation_pyramid_v19",
+  "name": "LONG 69k — Continuation Pyramid with Descending Adds",
+  "timeframe": "1h",
+  "symbols": ["BTC", "ETH", "SOL"],
+  "side": "LONG",
+  "research_only": true,
+  "live_promotion": false,
+  "strategy_candidate_generation": false,
+  "shadow_observation_allowed": false,
+  "status": "RESEARCH_MORE",
+  "mechanism_id": "long_69k_frozen_expansion_continuation",
+  "mechanism_sha256": "pending_after_contract_acceptance",
+  "market_mechanism": "The frozen 69k LONG setup captures directional expansion. Exposure is increased only after the parent is demonstrably positive on a closed candle and price is still producing continuation evidence. The parent is the largest base position; later add legs are smaller and independently managed.",
+  "setup": {
+    "reference_core": "250-trade frozen LONG 69,255.74988684748 bps reference",
+    "signal": "Use the exact frozen core signal and recorded next-open entry; no new alpha mask is selected here.",
+    "context": [
+      "parent mark-to-market return on the latest closed candle",
+      "fresh running high and bars since high",
+      "3/6-bar momentum",
+      "flow delta and flow z-score",
+      "OI six-bar change",
+      "BTC-relative strength and six-bar price-path efficiency"
+    ]
+  },
+  "trigger": {
+    "decision_candle": "closed 1h candle only",
+    "fill": "next 1h open",
+    "parent_gate": "parent close return must be strictly positive; a losing or flat parent cannot receive an add",
+    "continuation_gate": "fresh high OR positive 3/6-bar momentum",
+    "allocation_score": {
+      "features": ["new_high", "bars_since_high<=2", "momentum_ok", "flow_ok", "oi_ok", "relative_strength_24>=0", "price_path_efficiency6>=0.35"],
+      "minimum_score": 4,
+      "mapping": {"0-2": 0.25, "3": 0.5, "4": 0.75, "5": 1.0, "6-7": 1.25},
+      "note": "The selected risk-balanced execution uses score>=4 for the first 0.75x add and score>=5 for the second 0.25x add. The score controls eligibility/strength; it never reads final PnL or future MFE."
+    },
+    "first_add_window_bars": 12,
+    "second_add_minimum_bars_after_first": 3,
+    "second_add_window": "through parent vertical barrier",
+    "max_adds": 2,
+    "descending_add_rule": "first add <= parent size; second add <= first add size"
+  },
+  "confirmation": {
+    "closed_bar_only": true,
+    "continuation": [
+      "parent mark-to-market is strictly positive",
+      "fresh running high or positive 3/6-bar momentum",
+      "score contains price-path, flow, OI and relative-strength evidence"
+    ],
+    "allocation": "score>=4 enables first add; score>=5 is required for the smaller second add; score is only a causal strength measure and does not inspect final outcome"
+  },
+  "invalidation": {
+    "no_add": [
+      "parent mark is flat or negative",
+      "both fresh-high and momentum continuation are absent",
+      "required candle is missing or incomplete",
+      "parent already exited or its runtime lifecycle is unresolved"
+    ],
+    "risk": "parent base risk and add overlay risk are separate declared budgets; parent+overlay is capped per trade and global open risk is capped",
+    "safety": "duplicate trigger, stale context, state-commit or exchange-sync failure fails closed"
+  },
+  "exit_model": {
+    "parent": {
+      "vertical_barrier_bars": 48,
+      "catastrophe_stop_pct": 6.0,
+      "catastrophe_stop_role": "tail safety only; not tuned to average loser",
+      "profit_transfer": "researched but rejected in v19 because 0/50 bps parent locks destroyed continuation return"
+    },
+    "add": {
+      "vertical_barrier_bars": 48,
+      "hard_stop_pct": 10.0,
+      "independent_lifecycle": true,
+      "parent_stop_closes_add": true,
+      "stale_derisk": "separate overlay; not silently enabled"
+    },
+    "execution_safety": ["stop-before-target on same candle", "next-open fill after closed-bar decision", "no duplicate add for the same trigger candle"]
+  },
+  "risk_model": {
+    "leverage_cap": 10.0,
+    "wallet_risk_budget_pct": 5.0,
+    "parent_risk_budget_pct": 5.0,
+    "add_overlay_budget_pct": 2.5,
+    "declared_max_trade_risk_pct": 7.5,
+    "global_open_risk_cap_pct": 20.0,
+    "wallet_utilization_cap": 85.0,
+    "cost_buffer_pct": 0.4,
+    "combined_risk_sizing": "parent_notional = wallet * parent_risk_budget / (parent_stop+cost); add risk is allocated from a separate overlay pool by descending weights and converted to notional through the add stop distance; add notional is capped at 0.75x/0.25x parent",
+    "portfolio_controls": ["per-symbol cap", "per-sleeve cap", "global open-risk cap 20%", "global loss-window pause", "fail-closed safety halt"],
+    "margin_mode": "isolated",
+    "live_execution": false
+  },
+  "validation_gates": {
+    "parent_unchanged": true,
+    "future_mfe_free": true,
+    "full_sample_pf_min": 1.2,
+    "recent_120d_positive": true,
+    "holdout_positive": true,
+    "fee_slippage_stress_positive": true,
+    "walk_forward_required": true,
+    "monte_carlo_required": true,
+    "canonical_vectorbt_backtrader_parity_required": true,
+    "risk_budget_breach_zero": true,
+    "unresolved_lifecycle_zero": true
+  },
+  "evidence": {
+    "causal_add_screen": "analysis/reports/long_69k_conditional_continuation_add_v16_730d_20260830.json",
+    "fractional_allocation": "analysis/reports/long_69k_fractional_add_allocation_v17_730d_20260830.json",
+    "risk_sized_wallet_replay": "analysis/reports/long_69k_risk_sized_compound_v18_100usd_10x_20260830.json",
+    "descending_pyramid_transfer": "analysis/reports/long_69k_pyramid_transfer_v19_730d_20260830.json",
+    "asymmetric_a_plus_add": "analysis/reports/long_69k_asymmetric_pyramid_v20_730d_20260830.json",
+    "asymmetric_risk_replay": "analysis/reports/long_69k_asymmetric_risk_replay_v20_100usd_10x_20260830.json",
+    "separate_overlay_budget_replay": "analysis/reports/long_69k_overlay_budget_replay_v21_100usd_10x_20260831.json",
+    "frozen_core": "analysis/strategy_factory/long_69k_pyramiding_research.py"
+  },
+  "known_results": {
+    "best_descending_variant": "first4_second5_add075_025",
+    "full_net_bps": 111786.92122363485,
+    "lockbox_net_bps": 16051.461217931279,
+    "stress_net_bps": 104286.92122363485,
+    "max_drawdown_bps": 3031.952188192892,
+    "first_add_count": 229,
+    "second_add_count": 164,
+    "first_add_fraction": 0.75,
+    "second_add_fraction": 0.25,
+    "second_score_threshold": 5,
+    "parent_profit_transfer_selected": false,
+    "risk_replay_selected_variant": "asymmetric_add_combined_cap",
+    "risk_replay_10x_5pct_final_usd": 2105.953038749583,
+    "risk_replay_10x_5pct_return_pct": 2005.953038749583,
+    "risk_replay_10x_5pct_max_dd_pct": 11.4256652912806,
+    "risk_replay_combined_risk_breach_count": 0,
+    "wallet_replay_10x_5pct_v18_reference": {
+      "core_parent_only_final_usd": 6129.394932281364,
+      "conditional_fractional_add_final_usd": 1582.639387939085,
+      "conditional_fractional_add_max_closed_dd_pct": 12.757358511537944,
+      "risk_budget_breach_count": 0,
+      "unresolved_leg_count": 0
+    },
+    "wallet_replay_10x_5pct_v20_asymmetric": {
+      "starting_usd": 100.0,
+      "combined_cap_final_usd": 1398.8434518527356,
+      "combined_cap_return_pct": 1298.8434518527356,
+      "combined_cap_max_closed_dd_pct": 13.409393683865506,
+      "combined_cap_risk_budget_breach_count": 0,
+      "parent_base_preserved_descriptive_final_usd": 54427.5470952331,
+      "parent_base_preserved_descriptive_max_closed_dd_pct": 22.853633456610364,
+      "parent_base_preserved_descriptive_combined_risk_pct": 13.125,
+      "parent_base_preserved_descriptive_risk_budget_breach_count": 622
+    },
+    "wallet_replay_10x_parent5_add_overlay25": {
+      "starting_usd": 100.0,
+      "base_final_usd": 11213.577165963994,
+      "base_return_pct": 11113.577165963994,
+      "stress_final_usd": 9960.670456361937,
+      "stress_return_pct": 9860.670456361937,
+      "max_closed_dd_pct": 18.244760740147868,
+      "max_trade_risk_pct": 7.5,
+      "max_open_risk_pct": 20.0,
+      "global_risk_cap_skips": 50,
+      "risk_budget_breach_count": 0,
+      "unresolved_leg_count": 0
+    }
+  },
+  "research_next": [
+    "Run rolling walk-forward selection on the fixed score mapping and descending sizes.",
+    "Run independent engine parity with the exact parent/add event ledger.",
+    "Calibrate catastrophe stop only on train folds and preserve the untouched lockbox.",
+    "Add runtime replay snapshots and per-leg reconciliation before any shadow package."
+  ]
+}

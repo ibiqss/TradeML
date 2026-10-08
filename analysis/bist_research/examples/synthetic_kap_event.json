@@ -1,0 +1,13 @@
+{
+  "attachment_count": 0,
+  "content": "Synthetic fixture; not a real disclosure.",
+  "disclosure_type": "ÖDA",
+  "document_id": "SYNTHETIC-1",
+  "event_type": "contract_tender",
+  "published_at": "2026-08-03T07:07:00+00:00",
+  "security_id": "BIST:SYNTHETIC",
+  "subject": "Synthetic contract announcement",
+  "summary": "Test fixture only.",
+  "symbol": "TEST"
+}
+

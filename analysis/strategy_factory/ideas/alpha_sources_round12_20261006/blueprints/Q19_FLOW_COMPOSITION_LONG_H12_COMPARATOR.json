@@ -1,0 +1,26 @@
+{
+  "id": "AS12_20261006_Q19_FLOW_COMPOSITION_LONG_H12_COMPARATOR",
+  "version": "aggregate_record_composition_v1",
+  "status": "RESEARCH_ONLY",
+  "candidate_family": "F03_AGGRESSIVE_FLOW",
+  "market_mechanism": "Given the same directional price/total-aggressor-pressure and participation rule, the direction of above10k aggregate records relative to the residual below10k records may distinguish subsequent after-cost price persistence. AGREE/OPPOSE and6/12h are explicit hypotheses, not trader identity, informedness or identified market impact.",
+  "setup": "Exact program analysis/strategy_factory/ideas/alpha_sources_round12_20261006/programs/Q19_FLOW_COMPOSITION_LONG_H12_COMPARATOR.json. Signed3h return>=0.003; quote3>=3x previous24h hourly quote mean lag3; signedtotaldelta3/quote3>=0.05. Remove only composition setup; all source/feature/history eligibility retained.",
+  "trigger": "Current closed body inLONGdirection, existing next-available hourly open and registered diagnostic availability. No intrahour sequencing inferred.",
+  "confirmation": "Positive volume, positive large/residual three-hour quote; both signed bucket ratios finite and within[-1,1]. Identical restrictions in comparator. No favorable substitution for invalid newest data.",
+  "invalidation": "Missing/nonfinite/stale/gapped source or warmup blocks. Nonpositive total, large or residual quote invalidates. Invalid bucket ratios cannot be clipped/fill-forwarded. Existing source schema and past operators only.",
+  "exit_model": "Fixed12h open-clock timed exit and unchanged2%protective mark stop. Persistence over these specific postdecision horizons is tested, not assumed; no dynamic/model exit.",
+  "risk_model": "Original pinned10000USDT diagnostic cash,10USDT margin x5=50USDT notional, max3 shared-wallet positions, one net per symbol; fee/slip5bps each per side, actual cash funding and original reserve/DD/exposure/aggregate-stop-risk limits. Not200USDT acceptance or20kUSD forecast.",
+  "validation_gates": "12raw cases=8mechanisms2sides x2composition states x2horizons and4unique comparator cases. All terminal then TRAIN>=80closed,finite netPF>=1.10,positive netbps,finished/reconciled lifecycle and netbps above exact comparator;max1family/candidate by TRAIN netbps thenlexID. No OOS fallback.1000random/1000calendarMC locked, not computed by declaration; all16mandatory admission gates separate.",
+  "prior_exposure_note": "Same existingF03_AGGRESSIVE_FLOW lineage asAS1. AS11descriptiveF03_TAKER_FLOW is explicitly an alias of this broader source family, not a new independent source or budget reset. Allseen periods and240durable claims at16:35UTC remain known. Definitions fixed before composition signal/return inspection. Existing posttrial train cost diagnostic informs need for net headroom, not cohort selection or fee/stop reduction.",
+  "source_question": "Q19_FLOW_COMPOSITION",
+  "prior_idea_links": [
+    "F03_AGGRESSIVE_FLOW",
+    "AS1_Q01_CONTINUATION",
+    "AS11_Q18_FLOW_RESPONSE",
+    "FLOW_AGG_RECORD_10K"
+  ],
+  "ablation": true,
+  "measurement_limitations": "Source10k bucket uses quote_qty>=10000 per compressed aggTrade record; not a complete actor order, institution, metaorder or trader skill. Residual=total-large bucket,not necessarily individual retail fills. Quote thresholds differ in relative scale bycoin;10k fixed from maintained source definition, not optimized or combined with nested50k bucket. No source receipt proof; diagnostic only.",
+  "provider_docs": "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data",
+  "scientific_background": "https://arxiv.org/abs/1412.4503"
+}

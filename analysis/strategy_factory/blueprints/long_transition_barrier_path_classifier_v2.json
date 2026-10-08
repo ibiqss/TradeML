@@ -1,0 +1,14 @@
+{
+  "id": "long_transition_barrier_path_classifier_v2",
+  "candidate_id": "LONG_TRANSITION_BARRIER_PATH_CLASSIFIER",
+  "version": "2.0.0",
+  "research_only": true,
+  "market_mechanism": "TRANSITION rejiminde asagi bariyerden once yukari bariyere ulasan, train-only q70 kalite skorunu ve peer destegini gecen long setup'larin devam etmesi.",
+  "setup": {"regime": "TRANSITION", "barriers_bps": {"up": 500, "down": 300}, "rank_quantile": 0.70, "peer_confirmation": "nonnegative"},
+  "trigger": {"confirmation_delay_bars": 0, "entry": "tamamlanmis 1h sinyalinden sonraki executable open"},
+  "confirmation": {"type": "causal barrier-path classifier plus peer state", "training": "yalniz gecmis veriler"},
+  "invalidation": {"protective_stop_bps": 650, "loss_pause_hours": 36, "fail_closed": ["missing_context", "candle_gap"]},
+  "exit_model": {"type": "protective stop plus fixed horizon", "horizon_bars": 48, "same_bar_priority": "stop_before_target"},
+  "risk_model": {"source": "five_strategy_execution_stress_v3", "portfolio_caps_required": true},
+  "validation_gates": {"raw_replay_reproducible": "REQUIRED", "economic_S3": "REQUIRED", "prospective_shadow_parity": "REQUIRED"}
+}

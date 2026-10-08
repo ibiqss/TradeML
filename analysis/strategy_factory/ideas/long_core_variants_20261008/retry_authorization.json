@@ -1,0 +1,32 @@
+{
+  "schema_version": "bounded_variant_retry_authorization_v1",
+  "parent_round": "core_v8_variants_20261008_r1",
+  "human_authorization_date_local": "2026-10-08",
+  "human_reply": "Evet, iki koşuyu birer kez yeniden çalıştır",
+  "reason": "Execution tool host closed stdout; both original processes disappeared without terminal execution artifacts. Existing recovery published ERROR outcomes; this is not a trading-rule failure.",
+  "interruption_artifact": {
+    "path": "analysis/reports/core_v8_variants_20261008_r1/interruption_recovery.json",
+    "sha256": "d0608d4714ee8bfbae9f4db6241e771732a181664a2b228d6ea4af5430fa2b85"
+  },
+  "additional_claim_budget": 2,
+  "original_claims_preserved": true,
+  "original_roster_not_rewritten": true,
+  "new_alpha_variants": 0,
+  "further_retries_authorized": false,
+  "sequential_execution": true,
+  "retries": [
+    {
+      "variant_id": "baseline",
+      "source_experiment_id": "core_v8_variants_20261008_r1_baseline_v1",
+      "experiment_id": "core_v8_variants_20261008_r1_baseline_retry_v2",
+      "strategy_identity_policy": "identical source/program/profile/blueprint/version/seed/scope/split; new experiment and claim only"
+    },
+    {
+      "variant_id": "latency1",
+      "source_experiment_id": "core_v8_variants_20261008_r1_latency1_v1",
+      "experiment_id": "core_v8_variants_20261008_r1_latency1_retry_v2",
+      "strategy_identity_policy": "identical source/program/profile/blueprint/version/seed/scope/split; new experiment and claim only"
+    }
+  ],
+  "boundary": "The original five claims plus these two separately authorized retries remain visible. No campaign reset, new profitable setting, pristine holdout, scientific PASS or promotion is inferred."
+}

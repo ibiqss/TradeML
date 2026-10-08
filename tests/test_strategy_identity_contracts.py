@@ -118,6 +118,20 @@ def test_strategy_identity_detects_tampering_and_hashes_canonical_payload():
         StrategyIdentity.from_dict(changed)
 
 
+def test_strategy_definition_inputs_are_immutable_and_required_in_v2_payload():
+    definitions = {"long_signal_source": "e" * 64, "long_exit_gates": "f" * 64}
+    identity = _identity(definition_inputs=definitions)
+    definitions["long_signal_source"] = "a" * 64
+    assert identity.definition_inputs["long_signal_source"] == "e" * 64
+    with pytest.raises(TypeError):
+        identity.definition_inputs["long_signal_source"] = "b" * 64
+    payload = identity.to_dict()
+    assert StrategyIdentity.from_dict(payload).to_dict() == payload
+    payload.pop("definition_inputs")
+    with pytest.raises(ValueError, match="fields_invalid"):
+        StrategyIdentity.from_dict(payload)
+
+
 @pytest.mark.parametrize("decision", ["SIGNAL", "NO_SIGNAL", "BLOCKED"])
 def test_decision_record_serializes_outcome_and_normalizes_utc_times(decision):
     record = _decision(

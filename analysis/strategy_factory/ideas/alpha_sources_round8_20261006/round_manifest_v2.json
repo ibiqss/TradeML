@@ -1,0 +1,814 @@
+{
+  "purpose": "PREREGISTRATION_BATCH_DESIGN_NOT_RESULT",
+  "round_id": "as8_20261006",
+  "status": "PREREGISTRATION_V2_PURGE_CORRECTION",
+  "prior_claimed_trials_preserved": 190,
+  "prior_claim_count_at_design": {
+    "original_historical": 76,
+    "completed_AS1_AS6": 112,
+    "running_AS7": 2,
+    "verified_at_utc": "2026-10-06T14:31:13Z"
+  },
+  "other_preserved_raw_registrations": {
+    "round_id": "as7_20261006",
+    "count": 12,
+    "registered_roster": {
+      "path": "analysis/research_protocol/plans/alpha_sources_round7_20261006/registered_roster.json",
+      "sha256": "666ea5b7c5dadc7680b7e361822ce02d7dadda14f67dd867e764931b24774d55"
+    }
+  },
+  "original_historical_claims": 76,
+  "completed_source_round_claims": 112,
+  "raw_trial_budget": 16,
+  "mechanism_trials": 8,
+  "unique_comparator_trials": 8,
+  "source_families": 1,
+  "source_questions": 1,
+  "train_informed_within_family_revision": false,
+  "parent_summaries": [
+    {
+      "path": "analysis/research_protocol/rounds/as6_20261006/raw_screen_summary_v2.json",
+      "sha256": "a6ca284cd9953e356263603aad0c69f8bd18b30f8188416af84c85eab13ebc24"
+    }
+  ],
+  "selection_rationale": "Test slower price-relative leadership rather than keep loosening failed short-horizon flow thresholds. No new recipe outcomes or signal counts inspected before registration. ExistingF07/relative ideas and all competing trials explicitly recorded; no independent source or exposure-matched hedge claim.",
+  "shortlist": {
+    "minimum_closed_train_trades": 80,
+    "minimum_train_net_pf": 1.1,
+    "minimum_train_net_bps_exclusive": 0,
+    "require_train_net_bps_above_paired_price_ablation": true,
+    "max_distinct_families": 1,
+    "metric": "sum_net_bps",
+    "tie_breaker": "lexicographic_candidate_id",
+    "require_finished_lifecycle": true,
+    "allow_holdout_fallback": false
+  },
+  "financial_profile_artifact": {
+    "path": "analysis/strategy_factory/ideas/regime_round2_20261006/economic_profile.json",
+    "sha256": "19fc1ea182915ed783bb0eaef205b4cae790c2d08789e860260e41cc743f46ed"
+  },
+  "all_historical_periods_previously_seen": true,
+  "point_in_time_status": "NOT_VALIDATED",
+  "controls": {
+    "random_runs": 1000,
+    "monte_carlo_runs": 1000,
+    "execute_only_after_train_shortlist": true
+  },
+  "authorization": {
+    "source": "human_user_current_chat",
+    "research": "sinir yok alpha bulana kadar caliss",
+    "new_finite_batches_preserve_all_prior_trials": true,
+    "risk_limits_changed": false,
+    "server_activation_authorized": false
+  },
+  "source_review": "analysis/strategy_factory/ideas/alpha_source_review_20261006/README.md",
+  "definition_limitations": [
+    "Relative3coin momentum is unhedged,not beta-neutral arbitrage or proved alpha.",
+    "24/48hholds and48/168hlookbacks are additional explicitly budgeted trials. No OOS fallback or risk limit loosening.",
+    "Ties can admit multiple signals, deterministically executed under existing BTC/ETH/SOLpriority. No impossible strict SELF comparison.",
+    "All source/PIT/funding/intrabar/exchange data caveats and mandatory gates remain."
+  ],
+  "roster": [
+    {
+      "tag": "Q15_RELATIVE_RANK_LONG_L48_H24_MECHANISM",
+      "candidate_id": "AS8_20261006_Q15_RELATIVE_RANK_LONG_L48_H24_MECHANISM",
+      "candidate_version": "relative_rank_days_v2_p72",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q15_RELATIVE_RANK",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 24,
+      "lookback_bars": 48,
+      "paired_comparator_tag": "Q15_RELATIVE_RANK_LONG_L48_H24_COMPARATOR",
+      "experiment_id": "as8_20261006_q15_relative_rank_long_l48_h24_mechanism_p72",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/programs/Q15_RELATIVE_RANK_LONG_L48_H24_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/blueprints_p72/Q15_RELATIVE_RANK_LONG_L48_H24_MECHANISM.json",
+      "hypothesis": "Relative price leadership or weakness across the fixed BTC/ETH/SOL universe may persist over the next1-2days beyond local directional price selection. Unhedged relative momentum is a conditional directional hypothesis, not market-neutral arbitrage, beta-neutral alpha or proof of delayed information.",
+      "prior_idea_links": [
+        "F07",
+        "M061_M062_M066",
+        "RG2_C206",
+        "AS2_Q06_BTC_ETH",
+        "AS6_Q13_BTC_SHORT"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-25T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 72,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q15_RELATIVE_RANK_LONG_L48_H24_COMPARATOR",
+      "candidate_id": "AS8_20261006_Q15_RELATIVE_RANK_LONG_L48_H24_COMPARATOR",
+      "candidate_version": "relative_rank_days_v2_p72",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q15_RELATIVE_RANK",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 24,
+      "lookback_bars": 48,
+      "paired_comparator_tag": "Q15_RELATIVE_RANK_LONG_L48_H24_COMPARATOR",
+      "experiment_id": "as8_20261006_q15_relative_rank_long_l48_h24_comparator_p72",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/programs/Q15_RELATIVE_RANK_LONG_L48_H24_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/blueprints_p72/Q15_RELATIVE_RANK_LONG_L48_H24_COMPARATOR.json",
+      "hypothesis": "Relative price leadership or weakness across the fixed BTC/ETH/SOL universe may persist over the next1-2days beyond local directional price selection. Unhedged relative momentum is a conditional directional hypothesis, not market-neutral arbitrage, beta-neutral alpha or proof of delayed information.",
+      "prior_idea_links": [
+        "F07",
+        "M061_M062_M066",
+        "RG2_C206",
+        "AS2_Q06_BTC_ETH",
+        "AS6_Q13_BTC_SHORT"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-25T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 72,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q15_RELATIVE_RANK_LONG_L48_H48_MECHANISM",
+      "candidate_id": "AS8_20261006_Q15_RELATIVE_RANK_LONG_L48_H48_MECHANISM",
+      "candidate_version": "relative_rank_days_v2_p72",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q15_RELATIVE_RANK",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 48,
+      "lookback_bars": 48,
+      "paired_comparator_tag": "Q15_RELATIVE_RANK_LONG_L48_H48_COMPARATOR",
+      "experiment_id": "as8_20261006_q15_relative_rank_long_l48_h48_mechanism_p72",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/programs/Q15_RELATIVE_RANK_LONG_L48_H48_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/blueprints_p72/Q15_RELATIVE_RANK_LONG_L48_H48_MECHANISM.json",
+      "hypothesis": "Relative price leadership or weakness across the fixed BTC/ETH/SOL universe may persist over the next1-2days beyond local directional price selection. Unhedged relative momentum is a conditional directional hypothesis, not market-neutral arbitrage, beta-neutral alpha or proof of delayed information.",
+      "prior_idea_links": [
+        "F07",
+        "M061_M062_M066",
+        "RG2_C206",
+        "AS2_Q06_BTC_ETH",
+        "AS6_Q13_BTC_SHORT"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-25T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 72,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q15_RELATIVE_RANK_LONG_L48_H48_COMPARATOR",
+      "candidate_id": "AS8_20261006_Q15_RELATIVE_RANK_LONG_L48_H48_COMPARATOR",
+      "candidate_version": "relative_rank_days_v2_p72",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q15_RELATIVE_RANK",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 48,
+      "lookback_bars": 48,
+      "paired_comparator_tag": "Q15_RELATIVE_RANK_LONG_L48_H48_COMPARATOR",
+      "experiment_id": "as8_20261006_q15_relative_rank_long_l48_h48_comparator_p72",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/programs/Q15_RELATIVE_RANK_LONG_L48_H48_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/blueprints_p72/Q15_RELATIVE_RANK_LONG_L48_H48_COMPARATOR.json",
+      "hypothesis": "Relative price leadership or weakness across the fixed BTC/ETH/SOL universe may persist over the next1-2days beyond local directional price selection. Unhedged relative momentum is a conditional directional hypothesis, not market-neutral arbitrage, beta-neutral alpha or proof of delayed information.",
+      "prior_idea_links": [
+        "F07",
+        "M061_M062_M066",
+        "RG2_C206",
+        "AS2_Q06_BTC_ETH",
+        "AS6_Q13_BTC_SHORT"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-25T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 72,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q15_RELATIVE_RANK_LONG_L168_H24_MECHANISM",
+      "candidate_id": "AS8_20261006_Q15_RELATIVE_RANK_LONG_L168_H24_MECHANISM",
+      "candidate_version": "relative_rank_days_v2_p72",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q15_RELATIVE_RANK",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 24,
+      "lookback_bars": 168,
+      "paired_comparator_tag": "Q15_RELATIVE_RANK_LONG_L168_H24_COMPARATOR",
+      "experiment_id": "as8_20261006_q15_relative_rank_long_l168_h24_mechanism_p72",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/programs/Q15_RELATIVE_RANK_LONG_L168_H24_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/blueprints_p72/Q15_RELATIVE_RANK_LONG_L168_H24_MECHANISM.json",
+      "hypothesis": "Relative price leadership or weakness across the fixed BTC/ETH/SOL universe may persist over the next1-2days beyond local directional price selection. Unhedged relative momentum is a conditional directional hypothesis, not market-neutral arbitrage, beta-neutral alpha or proof of delayed information.",
+      "prior_idea_links": [
+        "F07",
+        "M061_M062_M066",
+        "RG2_C206",
+        "AS2_Q06_BTC_ETH",
+        "AS6_Q13_BTC_SHORT"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-25T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 72,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q15_RELATIVE_RANK_LONG_L168_H24_COMPARATOR",
+      "candidate_id": "AS8_20261006_Q15_RELATIVE_RANK_LONG_L168_H24_COMPARATOR",
+      "candidate_version": "relative_rank_days_v2_p72",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q15_RELATIVE_RANK",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 24,
+      "lookback_bars": 168,
+      "paired_comparator_tag": "Q15_RELATIVE_RANK_LONG_L168_H24_COMPARATOR",
+      "experiment_id": "as8_20261006_q15_relative_rank_long_l168_h24_comparator_p72",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/programs/Q15_RELATIVE_RANK_LONG_L168_H24_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/blueprints_p72/Q15_RELATIVE_RANK_LONG_L168_H24_COMPARATOR.json",
+      "hypothesis": "Relative price leadership or weakness across the fixed BTC/ETH/SOL universe may persist over the next1-2days beyond local directional price selection. Unhedged relative momentum is a conditional directional hypothesis, not market-neutral arbitrage, beta-neutral alpha or proof of delayed information.",
+      "prior_idea_links": [
+        "F07",
+        "M061_M062_M066",
+        "RG2_C206",
+        "AS2_Q06_BTC_ETH",
+        "AS6_Q13_BTC_SHORT"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-25T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 72,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q15_RELATIVE_RANK_LONG_L168_H48_MECHANISM",
+      "candidate_id": "AS8_20261006_Q15_RELATIVE_RANK_LONG_L168_H48_MECHANISM",
+      "candidate_version": "relative_rank_days_v2_p72",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q15_RELATIVE_RANK",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 48,
+      "lookback_bars": 168,
+      "paired_comparator_tag": "Q15_RELATIVE_RANK_LONG_L168_H48_COMPARATOR",
+      "experiment_id": "as8_20261006_q15_relative_rank_long_l168_h48_mechanism_p72",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/programs/Q15_RELATIVE_RANK_LONG_L168_H48_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/blueprints_p72/Q15_RELATIVE_RANK_LONG_L168_H48_MECHANISM.json",
+      "hypothesis": "Relative price leadership or weakness across the fixed BTC/ETH/SOL universe may persist over the next1-2days beyond local directional price selection. Unhedged relative momentum is a conditional directional hypothesis, not market-neutral arbitrage, beta-neutral alpha or proof of delayed information.",
+      "prior_idea_links": [
+        "F07",
+        "M061_M062_M066",
+        "RG2_C206",
+        "AS2_Q06_BTC_ETH",
+        "AS6_Q13_BTC_SHORT"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-25T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 72,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q15_RELATIVE_RANK_LONG_L168_H48_COMPARATOR",
+      "candidate_id": "AS8_20261006_Q15_RELATIVE_RANK_LONG_L168_H48_COMPARATOR",
+      "candidate_version": "relative_rank_days_v2_p72",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q15_RELATIVE_RANK",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 48,
+      "lookback_bars": 168,
+      "paired_comparator_tag": "Q15_RELATIVE_RANK_LONG_L168_H48_COMPARATOR",
+      "experiment_id": "as8_20261006_q15_relative_rank_long_l168_h48_comparator_p72",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/programs/Q15_RELATIVE_RANK_LONG_L168_H48_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/blueprints_p72/Q15_RELATIVE_RANK_LONG_L168_H48_COMPARATOR.json",
+      "hypothesis": "Relative price leadership or weakness across the fixed BTC/ETH/SOL universe may persist over the next1-2days beyond local directional price selection. Unhedged relative momentum is a conditional directional hypothesis, not market-neutral arbitrage, beta-neutral alpha or proof of delayed information.",
+      "prior_idea_links": [
+        "F07",
+        "M061_M062_M066",
+        "RG2_C206",
+        "AS2_Q06_BTC_ETH",
+        "AS6_Q13_BTC_SHORT"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-25T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 72,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q15_RELATIVE_RANK_SHORT_L48_H24_MECHANISM",
+      "candidate_id": "AS8_20261006_Q15_RELATIVE_RANK_SHORT_L48_H24_MECHANISM",
+      "candidate_version": "relative_rank_days_v2_p72",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q15_RELATIVE_RANK",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 24,
+      "lookback_bars": 48,
+      "paired_comparator_tag": "Q15_RELATIVE_RANK_SHORT_L48_H24_COMPARATOR",
+      "experiment_id": "as8_20261006_q15_relative_rank_short_l48_h24_mechanism_p72",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/programs/Q15_RELATIVE_RANK_SHORT_L48_H24_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/blueprints_p72/Q15_RELATIVE_RANK_SHORT_L48_H24_MECHANISM.json",
+      "hypothesis": "Relative price leadership or weakness across the fixed BTC/ETH/SOL universe may persist over the next1-2days beyond local directional price selection. Unhedged relative momentum is a conditional directional hypothesis, not market-neutral arbitrage, beta-neutral alpha or proof of delayed information.",
+      "prior_idea_links": [
+        "F07",
+        "M061_M062_M066",
+        "RG2_C206",
+        "AS2_Q06_BTC_ETH",
+        "AS6_Q13_BTC_SHORT"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-25T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 72,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q15_RELATIVE_RANK_SHORT_L48_H24_COMPARATOR",
+      "candidate_id": "AS8_20261006_Q15_RELATIVE_RANK_SHORT_L48_H24_COMPARATOR",
+      "candidate_version": "relative_rank_days_v2_p72",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q15_RELATIVE_RANK",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 24,
+      "lookback_bars": 48,
+      "paired_comparator_tag": "Q15_RELATIVE_RANK_SHORT_L48_H24_COMPARATOR",
+      "experiment_id": "as8_20261006_q15_relative_rank_short_l48_h24_comparator_p72",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/programs/Q15_RELATIVE_RANK_SHORT_L48_H24_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/blueprints_p72/Q15_RELATIVE_RANK_SHORT_L48_H24_COMPARATOR.json",
+      "hypothesis": "Relative price leadership or weakness across the fixed BTC/ETH/SOL universe may persist over the next1-2days beyond local directional price selection. Unhedged relative momentum is a conditional directional hypothesis, not market-neutral arbitrage, beta-neutral alpha or proof of delayed information.",
+      "prior_idea_links": [
+        "F07",
+        "M061_M062_M066",
+        "RG2_C206",
+        "AS2_Q06_BTC_ETH",
+        "AS6_Q13_BTC_SHORT"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-25T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 72,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q15_RELATIVE_RANK_SHORT_L48_H48_MECHANISM",
+      "candidate_id": "AS8_20261006_Q15_RELATIVE_RANK_SHORT_L48_H48_MECHANISM",
+      "candidate_version": "relative_rank_days_v2_p72",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q15_RELATIVE_RANK",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 48,
+      "lookback_bars": 48,
+      "paired_comparator_tag": "Q15_RELATIVE_RANK_SHORT_L48_H48_COMPARATOR",
+      "experiment_id": "as8_20261006_q15_relative_rank_short_l48_h48_mechanism_p72",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/programs/Q15_RELATIVE_RANK_SHORT_L48_H48_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/blueprints_p72/Q15_RELATIVE_RANK_SHORT_L48_H48_MECHANISM.json",
+      "hypothesis": "Relative price leadership or weakness across the fixed BTC/ETH/SOL universe may persist over the next1-2days beyond local directional price selection. Unhedged relative momentum is a conditional directional hypothesis, not market-neutral arbitrage, beta-neutral alpha or proof of delayed information.",
+      "prior_idea_links": [
+        "F07",
+        "M061_M062_M066",
+        "RG2_C206",
+        "AS2_Q06_BTC_ETH",
+        "AS6_Q13_BTC_SHORT"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-25T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 72,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q15_RELATIVE_RANK_SHORT_L48_H48_COMPARATOR",
+      "candidate_id": "AS8_20261006_Q15_RELATIVE_RANK_SHORT_L48_H48_COMPARATOR",
+      "candidate_version": "relative_rank_days_v2_p72",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q15_RELATIVE_RANK",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 48,
+      "lookback_bars": 48,
+      "paired_comparator_tag": "Q15_RELATIVE_RANK_SHORT_L48_H48_COMPARATOR",
+      "experiment_id": "as8_20261006_q15_relative_rank_short_l48_h48_comparator_p72",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/programs/Q15_RELATIVE_RANK_SHORT_L48_H48_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/blueprints_p72/Q15_RELATIVE_RANK_SHORT_L48_H48_COMPARATOR.json",
+      "hypothesis": "Relative price leadership or weakness across the fixed BTC/ETH/SOL universe may persist over the next1-2days beyond local directional price selection. Unhedged relative momentum is a conditional directional hypothesis, not market-neutral arbitrage, beta-neutral alpha or proof of delayed information.",
+      "prior_idea_links": [
+        "F07",
+        "M061_M062_M066",
+        "RG2_C206",
+        "AS2_Q06_BTC_ETH",
+        "AS6_Q13_BTC_SHORT"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-25T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 72,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q15_RELATIVE_RANK_SHORT_L168_H24_MECHANISM",
+      "candidate_id": "AS8_20261006_Q15_RELATIVE_RANK_SHORT_L168_H24_MECHANISM",
+      "candidate_version": "relative_rank_days_v2_p72",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q15_RELATIVE_RANK",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 24,
+      "lookback_bars": 168,
+      "paired_comparator_tag": "Q15_RELATIVE_RANK_SHORT_L168_H24_COMPARATOR",
+      "experiment_id": "as8_20261006_q15_relative_rank_short_l168_h24_mechanism_p72",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/programs/Q15_RELATIVE_RANK_SHORT_L168_H24_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/blueprints_p72/Q15_RELATIVE_RANK_SHORT_L168_H24_MECHANISM.json",
+      "hypothesis": "Relative price leadership or weakness across the fixed BTC/ETH/SOL universe may persist over the next1-2days beyond local directional price selection. Unhedged relative momentum is a conditional directional hypothesis, not market-neutral arbitrage, beta-neutral alpha or proof of delayed information.",
+      "prior_idea_links": [
+        "F07",
+        "M061_M062_M066",
+        "RG2_C206",
+        "AS2_Q06_BTC_ETH",
+        "AS6_Q13_BTC_SHORT"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-25T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 72,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q15_RELATIVE_RANK_SHORT_L168_H24_COMPARATOR",
+      "candidate_id": "AS8_20261006_Q15_RELATIVE_RANK_SHORT_L168_H24_COMPARATOR",
+      "candidate_version": "relative_rank_days_v2_p72",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q15_RELATIVE_RANK",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 24,
+      "lookback_bars": 168,
+      "paired_comparator_tag": "Q15_RELATIVE_RANK_SHORT_L168_H24_COMPARATOR",
+      "experiment_id": "as8_20261006_q15_relative_rank_short_l168_h24_comparator_p72",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/programs/Q15_RELATIVE_RANK_SHORT_L168_H24_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/blueprints_p72/Q15_RELATIVE_RANK_SHORT_L168_H24_COMPARATOR.json",
+      "hypothesis": "Relative price leadership or weakness across the fixed BTC/ETH/SOL universe may persist over the next1-2days beyond local directional price selection. Unhedged relative momentum is a conditional directional hypothesis, not market-neutral arbitrage, beta-neutral alpha or proof of delayed information.",
+      "prior_idea_links": [
+        "F07",
+        "M061_M062_M066",
+        "RG2_C206",
+        "AS2_Q06_BTC_ETH",
+        "AS6_Q13_BTC_SHORT"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-25T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 72,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q15_RELATIVE_RANK_SHORT_L168_H48_MECHANISM",
+      "candidate_id": "AS8_20261006_Q15_RELATIVE_RANK_SHORT_L168_H48_MECHANISM",
+      "candidate_version": "relative_rank_days_v2_p72",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q15_RELATIVE_RANK",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 48,
+      "lookback_bars": 168,
+      "paired_comparator_tag": "Q15_RELATIVE_RANK_SHORT_L168_H48_COMPARATOR",
+      "experiment_id": "as8_20261006_q15_relative_rank_short_l168_h48_mechanism_p72",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/programs/Q15_RELATIVE_RANK_SHORT_L168_H48_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/blueprints_p72/Q15_RELATIVE_RANK_SHORT_L168_H48_MECHANISM.json",
+      "hypothesis": "Relative price leadership or weakness across the fixed BTC/ETH/SOL universe may persist over the next1-2days beyond local directional price selection. Unhedged relative momentum is a conditional directional hypothesis, not market-neutral arbitrage, beta-neutral alpha or proof of delayed information.",
+      "prior_idea_links": [
+        "F07",
+        "M061_M062_M066",
+        "RG2_C206",
+        "AS2_Q06_BTC_ETH",
+        "AS6_Q13_BTC_SHORT"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-25T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 72,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q15_RELATIVE_RANK_SHORT_L168_H48_COMPARATOR",
+      "candidate_id": "AS8_20261006_Q15_RELATIVE_RANK_SHORT_L168_H48_COMPARATOR",
+      "candidate_version": "relative_rank_days_v2_p72",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q15_RELATIVE_RANK",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 48,
+      "lookback_bars": 168,
+      "paired_comparator_tag": "Q15_RELATIVE_RANK_SHORT_L168_H48_COMPARATOR",
+      "experiment_id": "as8_20261006_q15_relative_rank_short_l168_h48_comparator_p72",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/programs/Q15_RELATIVE_RANK_SHORT_L168_H48_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/blueprints_p72/Q15_RELATIVE_RANK_SHORT_L168_H48_COMPARATOR.json",
+      "hypothesis": "Relative price leadership or weakness across the fixed BTC/ETH/SOL universe may persist over the next1-2days beyond local directional price selection. Unhedged relative momentum is a conditional directional hypothesis, not market-neutral arbitrage, beta-neutral alpha or proof of delayed information.",
+      "prior_idea_links": [
+        "F07",
+        "M061_M062_M066",
+        "RG2_C206",
+        "AS2_Q06_BTC_ETH",
+        "AS6_Q13_BTC_SHORT"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-25T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 72,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    }
+  ],
+  "design_revision": 2,
+  "supersedes_unregistered_draft": {
+    "path": "analysis/strategy_factory/ideas/alpha_sources_round8_20261006/round_manifest.json",
+    "reason": "Static maintainer binding rejected48hholding+next-open information horizon49because draftpurge48. No raw data execution/claim/registration happened. Two24hpreparedplans remain immutable and unregistered. Correct full batch to72purge/24embargo before any market execution."
+  }
+}

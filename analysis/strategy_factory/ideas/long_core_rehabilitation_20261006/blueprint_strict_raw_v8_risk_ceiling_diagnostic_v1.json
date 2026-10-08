@@ -1,0 +1,16 @@
+{
+  "id": "LONG_CORE_REHABILITATION_RAW_V8",
+  "version": "strict_raw_v8_200_risk_ceiling_diagnostic_v1",
+  "candidate_version": "strict_raw_v8_200_risk_ceiling_diagnostic_v1",
+  "status": "RESEARCH_ONLY",
+  "candidate_family": "LONG_FROZEN_CORE_69K",
+  "market_mechanism": "Frozen per-symbol structure/trend/flow/volatility LONG continuation recipe. No signal, exit, stop or parameter tuning in this user-requested risk-ceiling ablation.",
+  "setup": "Unchanged portfolio_raw_program_v3.json and BTC/ETH/SOL component identities, feature equations and exclusions. Raw market inputs; no trade list as signal input.",
+  "trigger": "Unchanged closed 1h signal, latency4 and maintained next-open execution clock. No retroactive fills.",
+  "confirmation": "Unchanged peer median, volume, ATR-rank/TR-shock, flow with same-row canonical delta fallback and completed OI metrics.",
+  "invalidation": "Unknown/stale/gapped required operands block. Historical receipt time remains diagnostic, not proven point-in-time availability.",
+  "exit_model": "Unchanged 2% mark protective stop, H48/H96 checkpoint policy, timestamped funding and two cash-net closed losses within48h causing pause48h. Stops retain hourly adverse-range diagnostic fills.",
+  "risk_model": "User requested removing risk-profile interruptions. Existing maintained profile has no literal risk-off mode: all seven percentage risk ceilings are explicitly100%, its supported maximum. Initial200USDT,margin10USDT,leverage5,notional50USDT,costreserve1USDT,one shared-wallet position and symbol priority unchanged. Solvency, finite cash and structural position checks remain. If any ceiling still blocks, disclose it; never claim an exact unchecked strategy simulation.",
+  "validation_gates": "Diagnostic risk ablation only. No relaxation of scientific/shadow admission thresholds. One preregistered fixed trial; all history seen; lock existing1000random/1000calendarMC and standard timing/stress/fixed-rule-forward protocol without claiming these controls ran.",
+  "prior_exposure_note": "Human explicitly requested risk profile disabled after core_v8_strict_200_single_20261007_restart_v4 stopped at totalDD10.11513549% on2024-03-14, with19TRAIN trades. This is a disclosed return-informed diagnostic intervention, not an independently discovered improvement, untouched holdout, new alpha mechanism or selection campaign reset. Prior v1/v2/v3/v4 registrations and failures remain intact. No shadow/live/runtime activation."
+}

@@ -1,0 +1,151 @@
+{
+  "schema_version": "research_plan_v2",
+  "experiment_id": "fill_before_registration",
+  "candidate_id": "FILL_EXACT_CATALOG_ID",
+  "candidate_version": "FILL_VERSION",
+  "question": "Tek deneyde cevaplanacak soru",
+  "hypothesis": "Piyasa mekanizmasına dayanan hipotez",
+  "falsification": "Hangi sonuç hipotezi reddettirecek?",
+  "research_feasibility": {
+    "method": "train_only_power_cost_planning_v1",
+    "calibration_artifact": {"path": "FILL_REGISTERED_TRAIN_OBSERVATIONS", "sha256": "FILL_SHA256"},
+    "expected_trades": null,
+    "effective_sample_fraction": null,
+    "hypothesized_gross_edge_bps": null,
+    "expected_funding_debit_bps": null,
+    "alpha": 0.05,
+    "power": 0.80,
+    "max_hypotheses": null
+  },
+  "change_scope": ["validation"],
+  "baseline": {"path": "FILL", "sha256": "FILL_SHA256"},
+  "blueprint": {"path": "FILL", "sha256": "FILL_SHA256"},
+  "inputs": [
+    {"role": "data", "path": "FILL", "sha256": "FILL_SHA256"},
+    {"role": "context", "path": "FILL", "sha256": "FILL_SHA256"},
+    {"role": "context", "path": "FILL_REGISTERED_TRAIN_OBSERVATIONS", "sha256": "FILL_SHA256"},
+    {"role": "code", "path": "FILL", "sha256": "FILL_SHA256"},
+    {"role": "code", "path": "analysis/strategy_factory/registered_control_replay.py", "sha256": "FILL_SHA256"},
+    {"role": "code", "path": "analysis/strategy_factory/registered_control_frames.py", "sha256": "FILL_SHA256"},
+    {"role": "execution", "path": "FILL", "sha256": "FILL_SHA256"},
+    {"role": "catalog", "path": "FILL", "sha256": "FILL_SHA256"}
+  ],
+  "scope": {
+    "symbols": ["BTC", "ETH", "SOL"],
+    "regimes": ["FILL"],
+    "timeframe": "1h",
+    "start": "FILL_UTC",
+    "end": "FILL_UTC"
+  },
+  "split": {
+    "train_end": "FILL_UTC",
+    "evaluation_start": "FILL_UTC",
+    "holdout_start": "FILL_UTC",
+    "purge_bars": null,
+    "embargo_bars": null,
+    "holdout_previously_seen": true
+  },
+  "walk_forward_schedule": {
+    "schema_version": "registered_walk_forward_schedule_v1",
+    "method": "purged_rolling_raw_execution_v1",
+    "timeframe": "1h",
+    "purge_bars": null,
+    "embargo_bars": null,
+    "label_horizon_bars": null,
+    "folds": [
+      {
+        "fold_id": "fold_001",
+        "symbol": "SOL",
+        "train_start": "FILL_UTC",
+        "train_end_exclusive": "FILL_UTC",
+        "test_start": "FILL_UTC",
+        "test_end_exclusive": "FILL_UTC"
+      }
+    ],
+    "schedule_sha256": "FILL_SHA256"
+  },
+  "execution": {
+    "profile_id": "FILL",
+    "profile_hash": "FILL_SHA256",
+    "max_label_horizon_bars": null,
+    "entry_latency_bars": null,
+    "fee_model": "FILL",
+    "slippage_model": "FILL",
+    "funding_model": "FILL",
+    "return_basis": "unlevered_fixed_notional_bps",
+    "stress_additional_cost_bps": null,
+    "walk_forward_min_net_bps": 0.0,
+    "monte_carlo_runs": null,
+    "monte_carlo_block_length_bars": null,
+    "monte_carlo_path_length_bars": null,
+    "portfolio_initial_equity_usd": null,
+    "portfolio_risk_limits": null,
+    "monte_carlo_max_drawdown_p95_bps": null,
+    "monte_carlo_source_window_id": "full_scope",
+    "timing_source_window_id": "full_scope"
+  },
+  "raw_control_replay": {
+    "schema_version": "registered_raw_control_replay_plan_v1",
+    "extra_latency_bars": 1,
+    "random_runs": 1000,
+    "seed": 17,
+    "sampling_algorithm": "sha256_ranked_raw_bar_clock_without_replacement_v1",
+    "source_window_id": "full_scope",
+    "implementation_artifact": {"path": "analysis/strategy_factory/registered_control_replay.py", "sha256": "FILL_SHA256"},
+    "frames_serializer_artifact": {"path": "analysis/strategy_factory/registered_control_frames.py", "sha256": "FILL_SHA256"}
+  },
+  "selection": {
+    "objective": "maximize_train_score",
+    "threshold_source": "train_only",
+    "max_trials": null,
+    "parameter_hash": "FILL_SHA256",
+    "metric": "train_score",
+    "score_formula": "sum_net_bps",
+    "direction": "max",
+    "tie_breaker": "lexicographic_trial_id"
+  },
+  "seed": null,
+  "trial_specs": [
+    {
+      "trial_id": "FILL_UNIQUE_TRIAL_ID",
+      "parameters": {"FILL_REGISTERED_PARAMETERS": null},
+      "seed": null,
+      "trial_config_hash": "FILL_SHA256_OF_PARAMETERS_AND_SEED"
+    }
+  ],
+  "strategy_identity": {
+    "schema_version": "tradebotu_strategy_identity_v2",
+    "definition_inputs": {},
+    "candidate_id": "FILL_EXACT_CATALOG_ID",
+    "candidate_version": "FILL_VERSION",
+    "blueprint_hash": "FILL_SHA256",
+    "execution_profile_hash": "FILL_SHA256",
+    "parameter_hash": "FILL_SHA256",
+    "executable_sources": {
+      "signal": "FILL_SHA256",
+      "entry": "FILL_SHA256",
+      "suppression": "FILL_SHA256",
+      "exit": "FILL_SHA256",
+      "sizing": "FILL_SHA256",
+      "risk": "FILL_SHA256"
+    },
+    "identity_hash": "FILL_SHA256"
+  },
+  "executable_source_artifacts": {
+    "signal": {"path": "FILL", "sha256": "FILL_SHA256"},
+    "entry": {"path": "FILL", "sha256": "FILL_SHA256"},
+    "suppression": {"path": "FILL", "sha256": "FILL_SHA256"},
+    "exit": {"path": "FILL", "sha256": "FILL_SHA256"},
+    "sizing": {"path": "FILL", "sha256": "FILL_SHA256"},
+    "risk": {"path": "FILL", "sha256": "FILL_SHA256"}
+  },
+  "candidate_family": "FILL_CANDIDATE_FAMILY",
+  "evaluated_periods": [
+    {
+      "period_id": "evaluation_1",
+      "start": "FILL_UTC",
+      "end": "FILL_UTC",
+      "previously_seen": true
+    }
+  ]
+}

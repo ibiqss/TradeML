@@ -1,0 +1,51 @@
+{
+  "id": "premium_dislocation_snapback",
+  "family": "perp_dislocation",
+  "market_mechanism": "When SOL perpetual premium becomes extreme while price fails to continue in the premium direction, late perp demand can be exhausted and perp/spot dislocation may mean-revert.",
+  "why_edge_should_exist": "An extreme premium with a rejected close suggests aggressive perp traders paid up without securing further price acceptance. If forced demand is spent, the next short-horizon move should lean back toward convergence.",
+  "trapped_actor": "Late perp traders who paid extreme premium but did not get price continuation.",
+  "pressure_source": "Carry and mark-to-market pressure rises when the premium extreme stops producing acceptance.",
+  "observable_pressure": "Extreme premium bucket, failed continuation close, and non-extreme volatility regime.",
+  "observable_pressure_features": ["premium_pressure_bucket", "premium_basis_z_96", "atr_regime_bucket"],
+  "release_trigger": "Rejection/reclaim candle showing price failed to accept the premium direction.",
+  "release_trigger_features": ["close_location_pct", "delta_ratio", "premium_basis_z_96"],
+  "our_trade": "Fade the premium extreme only after failed acceptance, not merely because premium is high or low.",
+  "why_now": "The edge hypothesis starts at the failed-acceptance candle where late perp demand may be exhausted.",
+  "autopsy_plan": {
+    "primary_failure_questions": [
+      "Does snapback fail by positive versus negative premium side?",
+      "Does trend/range context explain failed snapback?",
+      "Is failed-acceptance timing early or late?"
+    ],
+    "allowed_breakdowns": ["side", "market_type", "session"],
+    "timing_sensitive": true,
+    "refinement_requires_new_review": true
+  },
+  "required_data": ["SOL_1H_OHLCV", "FEATURE_LAYER", "PREMIUM_INDEX"],
+  "observable_event": {
+    "type": "extreme_premium_with_failed_price_acceptance",
+    "description": "Premium basis is extreme and the candle closes away from continuation in the same direction."
+  },
+  "expected_forward_behavior": {
+    "horizons": [1, 2, 4, 8, 16, 32],
+    "direction": "Fade the premium extreme if price does not accept continuation."
+  },
+  "eligible_regimes": ["non_extreme_volatility", "premium_extreme", "failed_acceptance"],
+  "falsification_tests": [
+    "Forward returns fail shifted and regime-matched null controls.",
+    "Effect exists only after hand-picked micro-bins.",
+    "No asymmetry between positive and negative dislocations."
+  ],
+  "kill_criteria": {
+    "global": "sample >= 80 and forward behavior does not beat matched-null p90",
+    "path": "MFE/MAE <= 1.0 or favorable move is not directionally asymmetric"
+  },
+  "promotion_criteria": {
+    "global": "sample >= 80, 16-bar forward bps > matched-null p90 and global-null p90, hit_rate >= 0.53, MFE/MAE >= 1.10"
+  },
+  "research_budget": {
+    "max_diagnostic_variants": 1,
+    "max_blueprint_variants_after_pass": 1,
+    "no_parameter_search_until": "BLUEPRINT_READY or REGIME_CONDITIONAL"
+  }
+}

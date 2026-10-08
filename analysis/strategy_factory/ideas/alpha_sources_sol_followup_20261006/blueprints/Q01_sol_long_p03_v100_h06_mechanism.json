@@ -1,0 +1,26 @@
+{
+  "id": "AS3_20261006_Q01_SOL_LONG_P03_V100_H06_MECHANISM",
+  "version": "sol_train_followup_v1",
+  "status": "RESEARCH_ONLY",
+  "market_mechanism": "Train-adaptive SOL-only follow-up of Q01: weaker but still persistent signed taker pressure with fixed past participation tests net usefulness beyond price momentum, without counting a coin subset or threshold choice as a new independent alpha source.",
+  "setup": "Exact fixed program analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/programs/Q01_sol_long_p03_v100_h06_mechanism.json: pressure3 >=0.03, participation 1x prior24h quote mean, signed local ret3>0. All thresholds chosen before these claims; adaptive origin is disclosed.",
+  "trigger": "Positive SOL closed-bar body; every SIGNAL/NO_SIGNAL/BLOCKED mask retained.",
+  "confirmation": "Positive raw volume, complete past feature/context history; no MFE/MAE or future outcome.",
+  "invalidation": "Newest missing/invalid/stale context and warmup block. Original2% mark stop and adverse hourly gap-fill model; planned stop risk does not cap realized gap loss.",
+  "exit_model": "Fixed 6h next-open timed exit plus2% protective mark stop, same original signal cutoff 2026-09-19T14:00:00Z and runoff end 2026-09-21T16:00:00Z. No dynamic flow exit.",
+  "risk_model": "Unchanged10000 USDT diagnostic wallet, fixed10 USDT margin x5=50 notional,2% mark stop, fees/slippage/cash funding/all DD/exposure limits. Scope contains SOL only; symbol priority SOL and max_positions1 enforce that stricter scope. No200 USDT acceptance or annual-profit forecast.",
+  "validation_gates": "12 new raw cases:8 mechanisms and4 shared exact price comparators. Train-only>=80 closed trades, finitePF>=1.10, netbps>0, finished lifecycle and netbps above paired comparator. Max1 F03 finalist by descending train netbps then candidateID; no OOS fallback. 1000 random/1000 MC locked;16 gates/PIT/financial acceptance still mandatory.",
+  "candidate_family": "F03_AGGRESSIVE_FLOW",
+  "prior_exposure_note": "AS1 full-basket Q01 fails train; SOL-only subcohort has25/23 positive train trades, too few to select. This train-adaptive follow-up is not a new untouched period or independent discovery. All original76 claims and AS1/AS2 64 registrations remain; they are not reset/relabelled.",
+  "source_question": "Q01_SOL_TRAIN_FOLLOWUP",
+  "prior_idea_links": [
+    "Q01_LONG_H06_AS1",
+    "Q01_LONG_H12_AS1",
+    "M048",
+    "M054",
+    "M087",
+    "M089",
+    "C208"
+  ],
+  "ablation": false
+}

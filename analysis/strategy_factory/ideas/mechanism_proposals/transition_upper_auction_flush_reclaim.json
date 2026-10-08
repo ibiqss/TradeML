@@ -1,0 +1,39 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_upper_auction_flush_reclaim",
+  "regime": "TRANSITION",
+  "title": "Upper-auction flush followed by flow reclaim",
+  "hypothesis": "During a transition, an upper-range auction accompanied by a large upper wick, elevated funding and short-horizon open-interest expansion can represent crowded long inventory rather than durable demand. If that inventory flushes and fresh positive flow reclaims a non-extended range, the forced-selling event may resolve into a long recovery.",
+  "expected_path": "Within the preceding twelve closed bars the coin visits the upper range while upper-wick, funding and open-interest expansion are elevated. On the signal bar, open interest crosses below zero while fresh positive flow crosses above zero; the close remains in the non-extended part of the range, and the next 72-hour path is tested without adding a stop or trailing rule.",
+  "falsification": "Reject if upper-auction flushes behave as trend continuation or disorderly liquidation, if the signal is sparse or symbol-concentrated, if timing and shifted controls are not beaten, or if conservative cost stress and rolling evaluation are negative.",
+  "setup": {
+    "within": 12,
+    "rule": {
+      "all": [
+        {"left": {"feature": "range_position_48", "lag": 1}, "op": "ge", "right": {"feature": "range_position_48", "lag": 1, "quantile": 0.70}},
+        {"left": {"feature": "upper_wick", "lag": 1}, "op": "ge", "right": {"feature": "upper_wick", "lag": 1, "quantile": 0.65}},
+        {"left": {"feature": "upper_wick", "lag": 1}, "op": "gt", "right": 0},
+        {"left": {"feature": "funding_rate", "lag": 1}, "op": "ge", "right": {"feature": "funding_rate", "lag": 1, "quantile": 0.60}},
+        {"left": {"feature": "funding_rate", "lag": 1}, "op": "ge", "right": 0},
+        {"left": {"feature": "oi_change_6", "lag": 1}, "op": "ge", "right": {"feature": "oi_change_6", "lag": 1, "quantile": 0.60}},
+        {"left": {"feature": "oi_change_6", "lag": 1}, "op": "gt", "right": 0}
+      ]
+    }
+  },
+  "trigger": {"left": {"feature": "oi_change_6", "lag": 0}, "op": "cross_below", "right": 0},
+  "confirmation": {
+    "all": [
+      {"left": {"feature": "flow_delta", "lag": 0}, "op": "cross_above", "right": 0},
+      {"left": {"feature": "return_3", "lag": 0}, "op": "ge", "right": 0},
+      {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": 0.65},
+      {"left": {"feature": "close_location", "lag": 0}, "op": "ge", "right": 0.55}
+    ]
+  },
+  "invalidation": {
+    "any": [
+      {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 5},
+      {"left": {"feature": "return_1", "lag": 0}, "op": "lt", "right": {"feature": "return_1", "lag": 0, "quantile": 0.10}}
+    ]
+  },
+  "horizon_bars": 72
+}

@@ -1,0 +1,109 @@
+{
+  "id": "spot_led_accumulation_breakout_long",
+  "family": "cross_venue_inventory_transfer",
+  "market_mechanism": "Persistent aggressive spot buying can remove real coin inventory while perpetual traders remain neutral or sell. If displayed ask notional within 0.2 percent contracts before price accepts above a 48-hour range, perp shorts and under-positioned momentum traders may have to buy the breakout.",
+  "why_edge_should_exist": "Spot purchases require inventory transfer, while perp selling does not create spot supply. A persistent spot-over-perp flow divergence combined with lower displayed ask notional creates a measurable imbalance. Two closed hourly candles above the prior range are required so the study tests accepted expansion rather than anticipation.",
+  "trapped_actor": "Perpetual shorts and under-positioned traders who remain defensive while spot buyers remove inventory before an accepted upside range break.",
+  "pressure_source": "Twelve-hour spot signed quote flow is unusually positive while twelve-hour perpetual signed quote flow is non-positive and displayed ask notional within 0.2 percent is materially below its prior 24-hour median.",
+  "observable_pressure": "On closed 1h data before the first breakout close: spot_flow_12_z >= 1.0, spot_perp_flow_spread_12_z >= 1.0, perp_flow_12 <= 0, and ask_depth_0_2_ratio_3h_vs_prior24h <= 0.80.",
+  "observable_pressure_features": [
+    "spot_agg_delta_quote_volume",
+    "spot_agg_trade_quote_volume",
+    "perp_agg_delta_quote_volume",
+    "perp_agg_trade_quote_volume",
+    "spot_flow_12_z",
+    "perp_flow_12",
+    "spot_perp_flow_spread_12_z",
+    "book_ask_notional_0_2_mean",
+    "ask_depth_0_2_ratio_3h_vs_prior24h"
+  ],
+  "release_trigger": "The first closed 1h candle closes above the prior 48-hour high, and the next closed 1h candle remains above that same frozen breakout level. Diagnostics enter from the following bar open.",
+  "release_trigger_features": [
+    "prior_48h_high",
+    "first_breakout_close",
+    "accepted_second_close",
+    "closed_1h_timestamp"
+  ],
+  "our_trade": "LONG only, evaluated independently for SOL, BTC, and ETH. No leverage and no signal inversion from the existing SHORT system.",
+  "why_now": "The setup is observed before the initial breakout. The second close is a causal acceptance delay, and entry occurs only at the next hourly open.",
+  "autopsy_plan": {
+    "primary_failure_questions": [
+      "Does the full event beat a price-only accepted-breakout baseline?",
+      "Does displayed ask withdrawal add value beyond spot-perp flow divergence?",
+      "Does spot leadership add value beyond perp flow and ordinary momentum?"
+    ],
+    "allowed_breakdowns": [
+      "symbol",
+      "chronological_holdout",
+      "volatility_regime"
+    ],
+    "timing_sensitive": true,
+    "refinement_requires_new_review": true
+  },
+  "required_data": [
+    "SOL_1H_OHLCV",
+    "BTC_1H_OHLCV",
+    "ETH_1H_OHLCV",
+    "FEATURE_LAYER",
+    "PERP_AGGTRADES",
+    "SPOT_AGGTRADES",
+    "BOOKDEPTH"
+  ],
+  "observable_event": {
+    "type": "spot_led_accumulation_breakout_long",
+    "common_data_start": "2025-11-27T00:00:00",
+    "common_data_end": "2026-06-30T23:00:00",
+    "scope": "216-day exploratory only",
+    "description": "Pre-breakout spot-over-perp accumulation plus displayed ask withdrawal followed by two closed hourly candles accepting above a frozen prior-48h high."
+  },
+  "expected_forward_behavior": {
+    "horizons": [
+      8,
+      16,
+      24,
+      48,
+      72
+    ],
+    "direction": "Positive next-open forward returns and superior MFE/MAE after accepted upside expansion."
+  },
+  "eligible_regimes": [
+    "matched_216_day_spot_depth_window",
+    "closed_1h_candles_only",
+    "displayed_depth_context_ready"
+  ],
+  "falsification_tests": [
+    "Full event must beat a price-only accepted-breakout baseline.",
+    "Full event must beat no-depth and no-divergence ablations.",
+    "Full event must beat perp-substitution, 24-hour shifted, and prevalence-matched random controls.",
+    "Final chronological 30 percent holdout must be positive after costs.",
+    "Results must be reported independently for SOL, BTC, and ETH.",
+    "No result may be described as 900-day validated."
+  ],
+  "kill_criteria": {
+    "holdout": "Kill per coin if the chronological final 30 percent holdout is non-positive.",
+    "incremental": "Kill if full event does not beat price-only and no-divergence ablations after costs.",
+    "controls": "Kill if shifted or matched-random controls are equal or better.",
+    "sample": "Below 80 independent events is underpowered and cannot become BLUEPRINT_READY.",
+    "scope": "Do not loosen thresholds or synthesize spot history to rescue the mechanism."
+  },
+  "promotion_criteria": {
+    "diagnostics": "At least 80 events per coin, forward mean above matched-null p90, MFE/MAE >= 1.20, positive final 30 percent holdout, and all ablations beaten.",
+    "blueprint": "Only a coin passing diagnostics may receive an immutable strategy blueprint and outcome-bearing backtest."
+  },
+  "research_budget": {
+    "max_diagnostic_variants": 1,
+    "max_blueprint_variants_after_pass": 1,
+    "no_parameter_search_until": "BLUEPRINT_READY",
+    "allowed_next_work": [
+      "frozen_forward_diagnostics",
+      "mandatory_ablation_matrix",
+      "matched_random_and_shift_controls"
+    ],
+    "forbidden_next_work": [
+      "threshold_optimization",
+      "synthetic_spot_history",
+      "live_promotion",
+      "strategy_candidate_generation"
+    ]
+  }
+}

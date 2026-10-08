@@ -1,0 +1,14 @@
+{
+  "id": "short_sideways_feature_guard_v2",
+  "candidate_id": "SHORT_70K_SIDEWAYS_FEATURE_GUARD",
+  "version": "2.0.0",
+  "research_only": true,
+  "market_mechanism": "SIDEWAYS_LOWVOL ust bolgesindeki zayiflayan hareketi, train-only short ranker ve peer/range/ATR guard ile fade etmek.",
+  "setup": {"regime": "SIDEWAYS_LOWVOL", "rank_quantile": 0.80, "guards": {"peer_basket_return_24": "ge_q20", "range_position48": "ge_q40", "atr_rank_240": "ge_q20"}},
+  "trigger": {"symbol_latency_bars": {"BTC": 2, "ETH": 5, "SOL": 4}, "entry": "sembol gecikmesi sonrasindaki executable 1h open"},
+  "confirmation": {"type": "causal feature guard", "training": "yalniz gecmis veriler"},
+  "invalidation": {"protective_stop_bps": 1000, "fail_closed": ["missing_context", "candle_gap"]},
+  "exit_model": {"type": "protective stop plus fixed horizon", "horizon_bars": 72, "same_bar_priority": "stop_before_target"},
+  "risk_model": {"source": "five_strategy_execution_stress_v3", "portfolio_caps_required": true},
+  "validation_gates": {"raw_replay_reproducible": "REQUIRED", "economic_S3": "REQUIRED", "prospective_shadow_parity": "REQUIRED"}
+}

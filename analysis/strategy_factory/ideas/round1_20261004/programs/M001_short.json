@@ -1,0 +1,65 @@
+{
+  "schema_version": "tradebotu_rule_program_v1",
+  "side": "SHORT",
+  "timeframe": "1h",
+  "fields": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "features": {
+    "ret24": {
+      "op": "pct_change",
+      "arg": {
+        "field": "close"
+      },
+      "bars": 24
+    }
+  },
+  "setup": {
+    "left": {
+      "field": "volume"
+    },
+    "op": "gt",
+    "right": {
+      "value": 0
+    }
+  },
+  "trigger": {
+    "left": {
+      "feature": "ret24"
+    },
+    "op": "cross_below",
+    "right": {
+      "value": -0.005
+    }
+  },
+  "confirmation": {
+    "left": {
+      "field": "close"
+    },
+    "op": "lt",
+    "right": {
+      "field": "open"
+    }
+  },
+  "invalidation": {
+    "left": {
+      "field": "volume"
+    },
+    "op": "le",
+    "right": {
+      "value": 0
+    }
+  },
+  "entry": {
+    "latency_bars": 0,
+    "max_receipt_delay_seconds": 60
+  },
+  "exit": {
+    "horizon_bars": 24,
+    "mode": "open"
+  }
+}

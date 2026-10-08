@@ -1,0 +1,15 @@
+{
+  "schema_version": "research_diagnostic_baseline_v1",
+  "baseline_id": "ALPHA_SOURCE_R8_FLAT_CASH_P72",
+  "position_policy": "no_positions",
+  "historical_trials_preserved": 190,
+  "starting_equity_usdt": 10000,
+  "paired_ablation_policy": "Exactpeer/source/warmup/clock/purge72/embargo24/finance matched directional rule;removeonlyrelative-rank setup. No automatic exposure equality inference.",
+  "prior_summaries": [
+    {
+      "path": "analysis/research_protocol/rounds/as6_20261006/raw_screen_summary_v2.json",
+      "sha256": "a6ca284cd9953e356263603aad0c69f8bd18b30f8188416af84c85eab13ebc24"
+    }
+  ],
+  "administrative_note": "Static maintainer binding rejected48hholding+next-open information horizon49because draftpurge48. No raw data execution/claim/registration happened. Two24hpreparedplans remain immutable and unregistered. Correct full batch to72purge/24embargo before any market execution."
+}

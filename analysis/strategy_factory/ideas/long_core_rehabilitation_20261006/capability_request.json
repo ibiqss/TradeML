@@ -1,0 +1,57 @@
+{
+  "schema_version": "maintainer_capability_request_v1",
+  "request_id": "LONG_CORE_V7_FAITHFUL_REHABILITATION_20261006",
+  "status": "HUMAN_AUTHORIZED_SCOPED_MAINTENANCE",
+  "authorization": {
+    "received_date": "2026-10-06",
+    "user_message": "evet izin veriyorum adam edip gerçekten iyi bir şeye dönüştürelim",
+    "scope": "Maintain the central capability for faithful CORE rehabilitation; preserve risk, gates, old evidence and server/live boundaries"
+  },
+  "not_an_executable_plan": true,
+  "parent_candidate_id": "LONG_FROZEN_CORE_69K",
+  "parent_candidate_version": "long_69k_risk_overlay_v3",
+  "parent_strategy_identity_hash": "15a98a359f85f5f8736d30c0ce64df0cf5bc61f548d84041acc144e16fede91b",
+  "proposed_candidate_id": "LONG_CORE_REHABILITATION_V7",
+  "proposed_version": "faithful_raw_core_v1",
+  "candidate_family": "LONG_FROZEN_CORE_69K",
+  "feasibility_artifact": {
+    "path": "work/verification/long_core_v7_capability_feasibility_20261006_v1.json",
+    "sha256": "3ce0629598ff9d958611a30b12c35579b880b981a7775710eecb31512acb7d14"
+  },
+  "requested_scope": [
+    "Generic explicitly versioned conditional fixed-checkpoint extension through the existing funded execution engine",
+    "Generic explicitly versioned closed-trade-result loss-window suppression; no access to future/unclosed outcomes",
+    "Faithful bounded past-only rolling percentile/rank and exact legacy feature/warmup semantics, preserving a clear strict-v7 versus legacy diagnostic clock boundary",
+    "Required scalar oracle, causal prefixes, runtime/observer, raw control/MC and governance proof bindings for those semantics",
+    "Repair pre-existing portfolio NO_SIGNAL/no-selected-component strict serialization defect before coin-specific component migration"
+  ],
+  "preserve": [
+    "Old candidate identities, registered plans, receipts, reports and hashes",
+    "Existing financial risk ceilings, no unilateral leverage/stop/DD relaxation",
+    "Central durable claim before any market computation; budgeted failures/errors and train-only selection",
+    "All required scientific/economic gates; no independent or PIT acceptance from metadata",
+    "No live orders, server activation, active registry restoration, campaign reset or shadow approval"
+  ],
+  "acceptance_requirements": [
+    "Preserved executable recipe extracted from exact pinned source/gates/contract without importing historical search/lab modules",
+    "Per-symbol SIGNAL/NO_SIGNAL/BLOCKED and suppression/extension decisions on every eligible bar",
+    "Explicit new source/strategy identity and preregistration; no evidence transfer",
+    "Equivalent legacy diagnostic clock/financial fixture comparisons separated from strict receipt-aware v7 behavior",
+    "All scalar-versus-production full masks and actual engine/order/fill/stop/funding/wallet lifecycle independently compared",
+    "Restart and no-selection serialization, checkpoint boundary, late-data, loss availability, simultaneous-position and cross-wallet tests",
+    "TRAIN-only new selection, all prior inspected windows still seen; no retroactive pristine OOS claim",
+    "Actual candidate controls measured after raw finalist, not interpreted from software tests"
+  ],
+  "known_scientific_limits": [
+    "Historical validation participated in old recipe source ranking; old profits do not establish untouched holdout",
+    "Genuine historical receipt, settlement schedule and dated exchange-event facts remain missing",
+    "The fixed historical+66USDT result is not a forward income prediction or v7 approval"
+  ],
+  "new_market_trials": 3,
+  "new_profit_calculations": 2,
+  "maintainer_code_changes_performed": true,
+  "implementation_state": "V1_AND_V2_RAW_REPORTS_TERMINAL_WITH_RETAINED_RISK_BINDING_DEFECTS; EXPLICIT_ORIGINAL_V1_SINGLE_WALLET_COMPATIBILITY_AND_PROVIDER_COPY_FIX_TESTED; V3_CLAIM_IN_FLIGHT; EVENT_RUNTIME_AND_SCIENTIFIC_ACCEPTANCE_PENDING",
+  "market_trial_count_scope": "New CORE rehabilitation only; already-registered AS14 work is separate",
+  "shadow_permission": false,
+  "live_permission": false
+}

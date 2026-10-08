@@ -11,6 +11,8 @@ contract.
 from __future__ import annotations
 
 import json
+import itertools
+import math
 import os
 import re
 import tempfile
@@ -25,6 +27,7 @@ from analysis.strategy_factory.research_contracts import canonical_payload_sha25
 
 
 DISCOVERY_SCHEMA_VERSION = "discovery_contract_v1"
+PROPOSAL_SIGNATURE_VERSION = "topology_canonical_v2"
 DISCOVERY_TIMEFRAME = "1h"
 DISCOVERY_SYMBOLS = frozenset({"BTCUSDT", "ETHUSDT", "SOLUSDT"})
 LIVE_INELIGIBLE = "LIVE_INELIGIBLE"
@@ -73,6 +76,7 @@ _DISCOVERY_MANIFEST_FIELDS = frozenset(
         "campaign_id",
         "proposal_hash",
         "proposal_signature",
+        "proposal_signature_version",
         "source_hashes",
         "lineage",
         "research_only",
@@ -353,7 +357,7 @@ def _validate_feature_specs(specs: Any) -> list[str]:
     return errors
 
 
-def proposal_signature(proposal: Mapping[str, Any]) -> str:
+def proposal_signature(proposal: Mapping[str, Any], *, legacy: bool = False) -> str:
     """Return a topology-aware signature for duplicate/rename detection.
 
     Free-form prose and numeric thresholds are intentionally excluded.  A
@@ -416,32 +420,39 @@ def proposal_signature(proposal: Mapping[str, Any]) -> str:
             (descriptor for _, descriptor in node_descriptors),
             key=lambda item: json.dumps(item, sort_keys=True, default=str),
         )
-        canonical_node_ids: dict[str, str] = {}
-        for index, (raw_id, descriptor) in enumerate(
-            sorted(node_descriptors, key=lambda item: json.dumps(item[1], sort_keys=True, default=str))
-        ):
-            canonical_node_ids[raw_id] = f"node_{index}"
+        ordered_pairs = sorted(node_descriptors, key=lambda item: json.dumps(item[1], sort_keys=True, default=str))
         canonical_nodes = [
             {"id": f"node_{index}", **descriptor}
             for index, descriptor in enumerate(ordered_nodes)
         ]
-        canonical_edges = []
-        for edge in edges:
-            if not isinstance(edge, Mapping):
-                continue
-            canonical_edges.append(
-                {
-                    key: canonical_node_ids.get(_string(value), _string(value)) if key in {"from", "to"} else value
-                    for key, value in edge.items()
-                    if key in {"from", "to", "relation", "kind", "condition", "state"}
-                }
+        def mapped_edges(order):
+            ids = {raw_id: f"node_{index}" for index, (raw_id, _) in enumerate(order)}
+            return sorted([
+                {key: ids.get(_string(value), _string(value)) if key in {"from", "to"} else value
+                 for key, value in edge.items()
+                 if key in {"from", "to", "relation", "kind", "condition", "state"}}
+                for edge in edges if isinstance(edge, Mapping)
+            ], key=lambda item: json.dumps(item, sort_keys=True, default=str))
+
+        canonical_edges = mapped_edges(ordered_pairs)
+        if not legacy:
+            # Identical descriptors cannot acquire identity from list order.
+            # Enumerate only the tied color classes; take the exact least
+            # adjacency representation, preserving direction/edge attributes.
+            groups = [list(items) for _, items in itertools.groupby(
+                ordered_pairs, key=lambda item: json.dumps(item[1], sort_keys=True, default=str))]
+            combinations = math.prod(math.factorial(len(group)) for group in groups)
+            if combinations > 40320:
+                raise ValueError("CAPABILITY_REQUIRED: ambiguous mechanism graph exceeds canonicalization budget")
+            canonical_edges = min(
+                (mapped_edges(list(itertools.chain.from_iterable(order)))
+                 for order in itertools.product(*(itertools.permutations(group) for group in groups))),
+                key=lambda value: json.dumps(value, sort_keys=True, default=str),
+                default=[],
             )
         graph = {
             "nodes": canonical_nodes,
-            "edges": sorted(
-                canonical_edges,
-                key=lambda item: json.dumps(item, sort_keys=True, default=str),
-            ),
+            "edges": canonical_edges,
             "side": _string(graph.get("side")),
         }
     else:
@@ -519,7 +530,23 @@ def _validate_novelty(proposal: Mapping[str, Any], existing_signatures: Iterable
     graph = proposal.get("mechanism_graph")
     if not isinstance(graph, Mapping) or not isinstance(graph.get("nodes"), list) or len(graph["nodes"]) < 2:
         errors.append("mechanism_graph_requires_two_nodes")
-    signature = proposal_signature(proposal)
+    elif any(not isinstance(node, Mapping) or not _is_safe_id(node.get("id")) for node in graph["nodes"]):
+        errors.append("mechanism_graph_node_ids_invalid")
+    else:
+        node_ids = [node["id"] for node in graph["nodes"]]
+        if len(set(node_ids)) != len(node_ids):
+            errors.append("mechanism_graph_node_ids_not_unique")
+        edges = graph.get("edges")
+        if not isinstance(edges, list) or any(
+            not isinstance(edge, Mapping) or edge.get("from") not in node_ids or edge.get("to") not in node_ids
+            for edge in edges
+        ):
+            errors.append("mechanism_graph_edge_endpoints_invalid")
+    try:
+        signature = proposal_signature(proposal)
+    except ValueError as exc:
+        errors.append(str(exc))
+        return errors
     if signature in set(existing_signatures or ()):
         errors.append("duplicate_mechanism_signature")
     return errors
@@ -847,6 +874,7 @@ def build_discovery_manifest(
         "campaign_id": _string(proposal.get("campaign_id")),
         "proposal_hash": canonical_payload_sha256(proposal),
         "proposal_signature": proposal_signature(proposal),
+        "proposal_signature_version": PROPOSAL_SIGNATURE_VERSION,
         "source_hashes": {str(key): str(value) for key, value in sorted(source_hashes.items())},
         "lineage": {
             "evaluator_contract_hash": str(evaluator_contract_hash),
@@ -916,6 +944,8 @@ def write_discovery_manifest(
     for field in ("proposal_hash", "proposal_signature"):
         if not isinstance(manifest.get(field), str) or not _SHA256_PATTERN.fullmatch(manifest[field]):
             raise ValueError(f"manifest_{field}_invalid")
+    if manifest.get("proposal_signature_version") not in {None, PROPOSAL_SIGNATURE_VERSION}:
+        raise ValueError("manifest_proposal_signature_version_invalid")
     source_hashes = manifest.get("source_hashes")
     if (
         not isinstance(source_hashes, Mapping)

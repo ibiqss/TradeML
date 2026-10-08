@@ -1,0 +1,51 @@
+{
+  "id": "premium_breakout_acceptance",
+  "family": "perp_dislocation",
+  "market_mechanism": "When SOL breaks directionally and premium expands in the same direction, fresh perp demand may be accepting the move rather than merely chasing noise.",
+  "why_edge_should_exist": "A directional break with aligned premium expansion can indicate leveraged participants are willing to pay for continuation. If the move is genuinely accepted, short-horizon continuation should beat random timing.",
+  "trapped_actor": "Breakout counterparty and late hedgers forced to cover if leveraged perp demand accepts the new level.",
+  "pressure_source": "Perp buyers or sellers continue paying premium in the breakout direction, making failed fades costly.",
+  "observable_pressure": "Structure break plus premium basis expansion in the same direction on closed 1h data.",
+  "observable_pressure_features": ["breakout_up_20", "breakout_down_20", "premium_basis_bps"],
+  "release_trigger": "Continuation pressure is considered active only on the acceptance candle and immediate follow-through window.",
+  "release_trigger_features": ["premium_basis_bps", "close_location_pct", "range_expansion_ratio"],
+  "our_trade": "Join the breakout direction after premium confirms acceptance, with no claim of forced liquidation flow.",
+  "why_now": "The trade only exists when price breaks and premium expands together; a naked breakout is ignored.",
+  "autopsy_plan": {
+    "primary_failure_questions": [
+      "Does the failure come from one side only?",
+      "Does trend/range context explain failed continuation?",
+      "Is the acceptance candle timing early or late?"
+    ],
+    "allowed_breakdowns": ["side", "market_type", "session"],
+    "timing_sensitive": true,
+    "refinement_requires_new_review": true
+  },
+  "required_data": ["SOL_1H_OHLCV", "FEATURE_LAYER", "PREMIUM_INDEX"],
+  "observable_event": {
+    "type": "breakout_with_aligned_premium_expansion",
+    "description": "Price breaks recent structure while premium basis expands in the same direction."
+  },
+  "expected_forward_behavior": {
+    "horizons": [1, 2, 4, 8, 16, 32],
+    "direction": "Continue in breakout direction when premium confirms acceptance."
+  },
+  "eligible_regimes": ["non_extreme_volatility", "directional_breakout", "premium_expansion"],
+  "falsification_tests": [
+    "Continuation returns fail matched random controls.",
+    "Aligned premium does not improve path quality versus shifted timing.",
+    "Effect vanishes outside one tiny regime bucket."
+  ],
+  "kill_criteria": {
+    "global": "sample >= 80 and continuation fails null controls",
+    "path": "MFE/MAE <= 1.0"
+  },
+  "promotion_criteria": {
+    "global": "sample >= 80, 16-bar forward bps > matched-null p90 and global-null p90, hit_rate >= 0.53, MFE/MAE >= 1.10"
+  },
+  "research_budget": {
+    "max_diagnostic_variants": 1,
+    "max_blueprint_variants_after_pass": 1,
+    "no_parameter_search_until": "BLUEPRINT_READY or REGIME_CONDITIONAL"
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "id": "large_sell_absorption_reclaim",
+  "family": "microstructure_absorption",
+  "market_mechanism": "Large sell-notional aggTrade flow can represent forced or urgent selling. If that pressure sweeps a local low but the closed 1h candle reclaims the level, the sellers may have been absorbed and short-term mean reversion can follow.",
+  "why_edge_should_exist": "The event requires a closed-bar lower sweep, large-trade sell dominance, and a reclaim close. The hypothesized edge is not sell volume by itself; it is failed downside progress despite observable large sell pressure.",
+  "trapped_actor": "Urgent sellers or late shorts who sold into a local low sweep but failed to force acceptance below the level.",
+  "pressure_source": "AggTrade large-trade sell dominance on the reclaim candle.",
+  "observable_pressure": "micro_large_flow_context_ready is true; micro_large_trade_share_10k is elevated; micro_large_delta_ratio_10k is sell-dominant; price sweeps the prior 20-bar low.",
+  "observable_pressure_features": [
+    "micro_large_flow_context_ready",
+    "micro_large_trade_share_10k",
+    "micro_large_delta_ratio_10k",
+    "micro_large_delta_ratio_50k",
+    "low",
+    "close"
+  ],
+  "release_trigger": "The same closed 1h candle closes back above the prior 20-bar low with close_location_pct >= 0.55 and non-extreme volatility.",
+  "release_trigger_features": [
+    "close_location_pct",
+    "rvol_20",
+    "atr_regime_bucket"
+  ],
+  "our_trade": "LONG after the reclaim decision candle; diagnostics only measure forward behavior from next-bar open.",
+  "why_now": "The event fires on the closed reclaim candle, not on the first large sell print and not after an arbitrary later bounce.",
+  "autopsy_plan": {
+    "primary_failure_questions": [
+      "Does large sell absorption fail by volatility regime?",
+      "Does the long side fail because MFE appears too late?",
+      "Does large-trade size concentration distinguish winners from losers?"
+    ],
+    "allowed_breakdowns": ["side", "market_type", "volatility_bucket"],
+    "timing_sensitive": true,
+    "refinement_requires_new_review": true
+  },
+  "required_data": ["SOL_1H_OHLCV", "FEATURE_LAYER", "MICROSTRUCTURE"],
+  "observable_event": {
+    "type": "large_sell_absorption_reclaim",
+    "description": "Lower sweep/reclaim plus sell-dominant large aggTrade pressure on a closed 1h decision candle."
+  },
+  "expected_forward_behavior": {
+    "horizons": [1, 2, 4, 8, 16, 32],
+    "direction": "Short-term upside reversion after failed downside acceptance."
+  },
+  "eligible_regimes": ["non_extreme_volatility", "micro_large_flow_context_ready", "lower_sweep_reclaim"],
+  "falsification_tests": [
+    "Forward behavior fails global, matched-null, and shifted controls.",
+    "Event count is too broad, implying threshold pattern mining.",
+    "Path quality shows MAE dominates MFE."
+  ],
+  "kill_criteria": {
+    "global": "sample >= 80 and event fails null/shifted controls",
+    "sample": "sample < 80 means DATA_WAIT or insufficient mechanism frequency; do not widen thresholds to rescue it",
+    "broad": "sample > 1000 means event definition is too broad for blueprint consideration",
+    "path": "MFE/MAE <= 1.0 or hit_rate below coinflip"
+  },
+  "promotion_criteria": {
+    "global": "sample between 80 and 1000, 16-bar forward bps > matched-null p90 and global-null p90, shifted controls not better, hit_rate >= 0.53, MFE/MAE >= 1.10"
+  },
+  "research_budget": {
+    "max_diagnostic_variants": 1,
+    "max_blueprint_variants_after_pass": 0,
+    "no_parameter_search_until": "BLUEPRINT_READY",
+    "if_failed_next_step": "Do not refine in-place; create a materially different MechanismSpec."
+  }
+}

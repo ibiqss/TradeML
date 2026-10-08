@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_upper_acceptance",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Upper-range acceptance with OI-backed flow",
+  "hypothesis": "In a low-volatility range, upper-range acceptance is continuation rather than exhaustion when relative strength, flow and 24-hour OI remain positive.",
+  "expected_path": "The coin is already accepted in the upper half, then positive short return and flow arrive with volume and OI participation.",
+  "falsification": "Reject if the upper acceptance does not remain positive across symbols, later folds and S3 cost.",
+  "setup": {"all": [
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "return_6", "lag": 0}, "op": "ge", "right": {"feature": "return_6", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "vwap_gap_24", "lag": 0}, "op": "ge", "right": {"feature": "vwap_gap_24", "lag": 0, "quantile": 0.5}}
+  ]},
+  "trigger": {"left": {"feature": "flow_delta", "lag": 0}, "op": "ge", "right": {"feature": "flow_delta", "lag": 0, "quantile": 0.5}},
+  "confirmation": {"all": [
+    {"left": {"feature": "oi_change_24", "lag": 0}, "op": "ge", "right": {"feature": "oi_change_24", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "relative_return_24", "lag": 0}, "op": "ge", "right": {"feature": "relative_return_24", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "volume_ratio_24", "lag": 0}, "op": "ge", "right": {"feature": "volume_ratio_24", "lag": 0, "quantile": 0.5}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 3},
+  "horizon_bars": 48
+}

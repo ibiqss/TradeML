@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tradebotu://schemas/bist_event_record_v1",
+  "title": "TradeBOTU Canonical BIST Event Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_version",
+    "event_type",
+    "security_id",
+    "symbol_as_of_event",
+    "published_at_utc",
+    "received_at_utc",
+    "ingested_at_utc",
+    "effective_session_date",
+    "decision_at_utc",
+    "earliest_fill_at_utc",
+    "source",
+    "payload"
+  ],
+  "properties": {
+    "schema_version": {"const": "bist_event_record_v1"},
+    "event_id": {"type": "string", "minLength": 1},
+    "event_version": {"type": "integer", "minimum": 1},
+    "event_type": {
+      "enum": [
+        "financial_results",
+        "guidance",
+        "contract_tender",
+        "investment_capacity",
+        "buyback",
+        "dividend",
+        "capital_action",
+        "insider_share_transaction",
+        "financing_rating",
+        "regulatory_legal",
+        "trading_status",
+        "spk_bulletin",
+        "other_material_event"
+      ]
+    },
+    "security_id": {"type": "string", "minLength": 1},
+    "symbol_as_of_event": {"type": "string", "pattern": "^[A-Z0-9]{2,12}$"},
+    "published_at_utc": {"type": "string", "format": "date-time"},
+    "received_at_utc": {"type": "string", "format": "date-time"},
+    "ingested_at_utc": {"type": "string", "format": "date-time"},
+    "effective_session_date": {"type": "string", "format": "date"},
+    "decision_at_utc": {"type": "string", "format": "date-time"},
+    "earliest_fill_at_utc": {"type": "string", "format": "date-time"},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "document_id", "source_url", "content_sha256"],
+      "properties": {
+        "provider": {"const": "KAP"},
+        "document_id": {"type": "string", "minLength": 1},
+        "source_url": {"type": "string", "pattern": "^https://(www\\.)?kap\\.org\\.tr/"},
+        "content_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "disclosure_type",
+        "subject",
+        "summary",
+        "timing_bucket",
+        "is_update",
+        "is_correction",
+        "previous_document_id",
+        "original_language",
+        "attachment_count",
+        "timing_mapping_rule"
+      ],
+      "properties": {
+        "disclosure_type": {"type": "string", "minLength": 1},
+        "subject": {"type": "string", "minLength": 1},
+        "summary": {"type": ["string", "null"]},
+        "timing_bucket": {
+          "enum": [
+            "pre_session",
+            "opening_auction",
+            "continuous_session",
+            "late_session_deferred",
+            "post_session",
+            "non_session"
+          ]
+        },
+        "is_update": {"type": "boolean"},
+        "is_correction": {"type": "boolean"},
+        "previous_document_id": {"type": ["string", "null"]},
+        "original_language": {"enum": ["tr", "en", "mixed", "unknown"]},
+        "attachment_count": {"type": "integer", "minimum": 0},
+        "timing_mapping_rule": {"const": "FIRST_CLOSED_BAR_STRICTLY_AFTER_PUBLICATION_V1"}
+      }
+    }
+  }
+}
+

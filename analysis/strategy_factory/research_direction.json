@@ -1,0 +1,46 @@
+{
+  "schema_version": "research_direction_v2",
+  "updated_at": "2026-10-02T19:35:09+00:00",
+  "active_direction": "NEW_MECHANISM_PREREGISTRATION_REQUIRED",
+  "status": "PREVIOUS_TRIO_RETIRED_NO_ACTIVE_CANDIDATES",
+  "research_only": true,
+  "live_promotion": false,
+  "strategy_search_frozen": true,
+  "active_candidates": [],
+  "active_blueprints": [],
+  "retired_candidate_ids": [
+    "LONG_FROZEN_CORE_69K",
+    "SHORT_CAUSAL_RANKER_SIDEWAYS_H96",
+    "SHORT_CAUSAL_RANKER_TRANSITION_H96"
+  ],
+  "fresh_research_scope": {
+    "symbols": ["BTC", "ETH", "SOL"],
+    "primary_window_days": 730,
+    "holdout_days": 180,
+    "recent_window_days": 120,
+    "per_coin_variants_allowed": true,
+    "pooled_candidate_required": false,
+    "minimum_blueprint_requirements": [
+      "market_mechanism", "setup", "trigger", "confirmation",
+      "invalidation", "exit_model", "risk_model", "validation_gates"
+    ],
+    "previously_inspected_periods_are_not_untouched": true,
+    "new_registered_plan_required": true
+  },
+  "secondary_carry_lane": {
+    "status": "PRESERVED_AS_NON_DIRECTIONAL_RESEARCH",
+    "blueprint": "analysis/strategy_factory/blueprints/fixed_maturity_basis_lock_btc.json",
+    "live_promotion": false,
+    "does_not_define_directional_regimes": true
+  },
+  "archive": {
+    "path": "archive/strategy_retirement_20261002",
+    "manifest": "archive/strategy_retirement_20261002/MANIFEST.json"
+  },
+  "history_policy": "Preserve historical identities, source paths, trial claims and budgets. No campaign reset, reseal or fresh-holdout claim.",
+  "next_steps": [
+    "Preregister new falsifiable market mechanisms and complete executable blueprints before an authoritative run.",
+    "Unsupported mechanisms require a maintainer capability change, not an ad-hoc engine.",
+    "All mandatory research and economic/portfolio gates must pass before separately authorized shadow admission."
+  ]
+}

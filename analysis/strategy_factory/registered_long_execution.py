@@ -54,7 +54,7 @@ _SUPPORTED_FUNDING_MODEL = "excluded_raw_diagnostic"
 _RAW_CONTROL_FRAMES_SERIALIZER_PATH = "analysis/strategy_factory/registered_control_frames.py"
 _REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 _IDENTITY_SOURCE_PATHS = {
-    "signal": "analysis/strategy_factory/three_reference_strategy_backtrader.py",
+    "signal": "research/strategies/long_core.py",
     "entry": "analysis/strategy_factory/backtrader_reference_strategy.py",
     "suppression": "analysis/strategy_factory/backtrader_reference_strategy.py",
     "exit": "analysis/strategy_factory/backtrader_reference_strategy.py",
@@ -65,6 +65,32 @@ _IDENTITY_SOURCE_PATHS = {
 # execution path. They are registered as code inputs so a trial cannot bind a
 # candidate identity while silently executing a different local implementation.
 _REQUIRED_RUNTIME_SOURCE_PATHS = frozenset({
+    "research/__init__.py",
+    "research/execution/__init__.py",
+    "research/execution/registered_inputs.py",
+    "research/execution/long_inputs.py",
+    "research/execution/decision_trace.py",
+    "research/features/__init__.py",
+    "research/features/hourly.py",
+    "research/features/context.py",
+    "research/features/regimes.py",
+    "research/strategies/__init__.py",
+    "research/strategies/identities.py",
+    "research/strategies/long_core.py",
+    "research/validation/__init__.py",
+    "research/validation/independent_signal.py",
+    "research/validation/raw_reference.py",
+    "research/validation/report_successor.py",
+    "research/validation/correctness.py",
+    "research/validation/walk_forward.py",
+    "research/validation/monte_carlo.py",
+    "research/validation/controls.py",
+    "research/validation/portfolio.py",
+    "research/validation/costs.py",
+    "research/validation/economics.py",
+    "research/validation/long_reference.py",
+    "research/validation/long_independent_signal.py",
+    "analysis/strategy_factory/registered_short_raw_reference.py",
     "analysis/__init__.py",
     "analysis/strategy_factory/__init__.py",
     "data/__init__.py",
@@ -79,26 +105,9 @@ _REQUIRED_RUNTIME_SOURCE_PATHS = frozenset({
     "analysis/strategy_factory/trial_receipts.py",
     "analysis/strategy_factory/registered_long_execution.py",
     "analysis/strategy_factory/registered_long_input_adapter.py",
-    "analysis/strategy_factory/three_reference_strategy_backtrader.py",
     "analysis/strategy_factory/backtrader_reference_strategy.py",
     "analysis/strategy_factory/decision_trace.py",
-    "analysis/strategy_factory/contextual_regime_research.py",
-    "analysis/strategy_factory/regime_mechanism_search.py",
-    "analysis/strategy_factory/research_experiment.py",
-    "analysis/strategy_factory/event_study_core.py",
     "analysis/strategy_factory/regime_contract.py",
-    "analysis/strategy_factory/recent_regime_edge_search.py",
-    "analysis/strategy_factory/cross_asset_sniper_validation.py",
-    "analysis/strategy_factory/forced_flow_edge_discovery.py",
-    "analysis/strategy_factory/long_50k_trade_autopsy.py",
-    "analysis/strategy_factory/long_50k_loss_gate_combo_search.py",
-    "analysis/strategy_factory/long_50k_multiscope_extension_search.py",
-    "analysis/strategy_factory/long_alpha_mechanism_grid_research.py",
-    "analysis/strategy_factory/long_per_symbol_temporal_search.py",
-    "analysis/strategy_factory/long_50k_loss_separator_deep_search.py",
-    "analysis/strategy_factory/long_50k_dynamic_horizon_search.py",
-    "analysis/strategy_factory/long_broad_temporal_search.py",
-    "analysis/strategy_factory/long_temporal_context_research.py",
 })
 
 
@@ -330,6 +339,8 @@ def _verify_executable_source_bindings(
 ) -> None:
     """Bind candidate roles and the executed first-party code closure to hashes."""
 
+    from analysis.pipeline_contracts import validate_strategy_definition_binding
+    validate_strategy_definition_binding(plan)
     identity = StrategyIdentity.from_dict(plan["strategy_identity"])
     source_artifacts = plan.get("executable_source_artifacts")
     refs = plan.get("inputs")

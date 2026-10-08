@@ -1,0 +1,58 @@
+{
+  "schema_version": "mechanism_idea_notes_v1",
+  "status": "PROPOSALS_ONLY_NOT_REGISTERED_OR_RUN",
+  "separate_from_round": "core_v8_variants_20261008_r1",
+  "purpose": "Beyond exit/latency/ablation variants: hypotheses using additional price-driving context. None is a demonstrated edge, historical actor identity or permission to add trials.",
+  "ideas": [
+    {
+      "id": "spot_perp_flow_divergence",
+      "hypothesis": "A LONG continuation setup supported by spot buying and not solely leveraged perp buying may behave differently from perp-only flow.",
+      "observable": "Matched closed-hour spot and perp quote-volume taker deltas, normalized on separate trailing history; never mix base/quote units.",
+      "maintained_capability": "Registered spot_aggtrades_1h and aggtrades_1h context bindings and bounded historical expressions; exact fields/coverage/receipt validation required.",
+      "limitation": "Spot history is not automatically equal to the baseline scope. Unknown historical availability remains diagnostic; transaction aggregates do not identify trapped actors."
+    },
+    {
+      "id": "oi_price_participation",
+      "hypothesis": "Price continuation with increasing OI differs from price rising while OI contracts; interaction can distinguish candidate participation regimes without claiming trader identity.",
+      "observable": "Closed-price return crossed with completed metrics_5m OI changes; fixed train-derived normalization and explicit stale limits.",
+      "maintained_capability": "Existing metrics_5m context and v3 expression graph; exact preregistered sign/normalization and separate oracle required.",
+      "limitation": "OI delta alone cannot prove new longs, liquidation or forced buying. Historical receipt provenance and coverage must be established."
+    },
+    {
+      "id": "funding_premium_crowding",
+      "hypothesis": "The same setup may fail when realized funding and premium indicate expensive crowded LONG exposure; test avoidance or interaction, not assume causation.",
+      "observable": "Only last received realized funding plus closed premium/index/mark context, with train-only frozen thresholds; never next settlement or future funding.",
+      "maintained_capability": "Registered funding and premium_index_1h/index_price_1h context bindings.",
+      "limitation": "Funding cash accounting is already in the engine; using funding as a signal is a separate experiment. Current premium/receipt coverage may shorten the comparison window."
+    },
+    {
+      "id": "relative_strength_context",
+      "hypothesis": "A coin holding relative strength during a weak BTC/ETH context may differ from a setup carried only by a broad market rally.",
+      "observable": "Past-only coin minus peer returns and explicitly frozen rolling beta/residual rule only if supported; synchronized source receipt clocks.",
+      "maintained_capability": "Past-only return differences and peer-price context are supported; fitted rolling-beta/model additions are not implied by those bindings.",
+      "limitation": "Hourly relative strength is not a claim of second/minute lead-lag. Trained/fitted mechanisms require maintained train-only capability before any run."
+    },
+    {
+      "id": "structure_retest_confirmation",
+      "hypothesis": "A setup followed by a closed-bar reclaim/retest or improving close location may select a different continuation path than unconditional delayed entry.",
+      "observable": "Past rolling extrema, lagged OHLC comparisons, close location, true-range and relative volume; exact setup/trigger/confirmation timing.",
+      "maintained_capability": "Fixed bounded past-only expressions and closed-bar trigger/confirmation in program v3.",
+      "limitation": "A future retest cannot be backdated to the initial setup. Stateful multi-stage/variable-delay behavior must be representable in the maintained rule language or return CAPABILITY_REQUIRED."
+    },
+    {
+      "id": "flow_absorption_proxy",
+      "hypothesis": "Persistent signed taker flow with unusually small contemporaneous price response may mark a different subsequent path; test a proxy instead of naming trapped sellers.",
+      "observable": "Matched quote delta/quote volume, trailing price response and closed-candle structure; finite denominators and train-only bounds.",
+      "maintained_capability": "AggTrade/candle context plus existing bounded arithmetic/rolling primitives if the exact expression passes validation.",
+      "limitation": "Absorption/actor causality is not proven by aggregates. A low response can simply reflect noise; matched controls and minimum detectable effect are required."
+    }
+  ],
+  "not_implied": [
+    "dynamic/trailing/partial exits or same-symbol hedge support",
+    "a two-leg spot-perp carry execution engine",
+    "historical PIT PASS from fabricated available_at",
+    "an expanded coin universe or new alpha trial authorization",
+    "automatic choice from already seen evaluation outcomes",
+    "guaranteed return or safe leveraged profile"
+  ]
+}

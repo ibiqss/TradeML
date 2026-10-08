@@ -1,0 +1,28 @@
+{
+  "id": "AS5_20261006_Q11_REGIME_FLOW_LONG_H12_COMPARATOR",
+  "version": "counterflow_regime_v1",
+  "status": "RESEARCH_ONLY",
+  "candidate_family": "F03_AGGRESSIVE_FLOW",
+  "market_mechanism": "In a confirmed UP regime with normal volatility, aggressive selling during a local pullback followed by upward closed-price acceptance may indicate temporary sell pressure rather than a trend break.",
+  "setup": "Exact program analysis/strategy_factory/ideas/alpha_sources_round5_20261006/programs/Q11_REGIME_FLOW_long_h12_comparator.json. Native SELF fixed_price_regime_v1 direction=1, volatility=0; signed local3h return<=-0.5%; currentquote>=previous24h mean. Mechanism additionally signed3h mean taker delta/quote<=-5%; exact comparator removes only that clause while retaining all fields, feature warmup and newest-source eligibility.",
+  "trigger": "Current closed body in LONG direction, next available hourly open according to registered receipts. No predicted closing high/low or future outcome.",
+  "confirmation": "Positive traded volume; full all-bar SIGNAL/NO_SIGNAL/BLOCKED and suppression traces. Counterflow is a hypothesis, not proof of actor intent, absorption or limit-order OFI.",
+  "invalidation": "Any missing/invalid/stale context, incomplete745-close native regime warmup, clock gaps or invalid quote/volume blocks. Original2% protective mark stop with declared adverse hourly trade-range gap-fill; it is not observed intrabar fills.",
+  "exit_model": "Fixed12h timed next-open exit plus same protective2% mark stop. This is a short-lived pullback/repair approximation, not dynamic regime/flow exit. Signal cutoff2026-09-19T14:00:00Z; original lifecycle runoff preserved.",
+  "risk_model": "Unchanged authorized10000USDT diagnostic wallet,10USDT fixed margin x5=50notional, max3 shared-wallet positions and one per symbol; fees/slippage/funding/DD/exposure/open-stop limits unchanged. Not200USDT acceptance or20kUSD/year forecast.",
+  "validation_gates": "8cases:4mechanisms/4 exact source-eligibility matched comparators. Train-only>=80closed trades,finite netPF>=1.10,positive netbps,complete/reconciled lifecycle and above paired comparator. Pick max1 F03 candidate by descending trainnetbps then lexicographic ID. No evaluation/holdout fallback.1000random+1000calendarMC locked;16gates mandatory.",
+  "prior_exposure_note": "All76 historical claims and92 AS1/AS2/AS3/AS4 registrations preserved. This is an explicit within-F03, train-informed new conditional recipe, not an independent new source, erased failure or untouched confirmation period. It was defined before anyAS5 claim; evaluation is never a selection input.",
+  "source_question": "Q11_REGIME_FLOW",
+  "prior_idea_links": [
+    "M005",
+    "M007",
+    "M049",
+    "M051",
+    "C201",
+    "C205",
+    "Q01_AS1",
+    "Q02_AS1",
+    "Q01_AS3"
+  ],
+  "ablation": true
+}

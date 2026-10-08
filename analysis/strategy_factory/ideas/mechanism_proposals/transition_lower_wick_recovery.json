@@ -1,0 +1,21 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_lower_wick_recovery",
+  "regime": "TRANSITION",
+  "title": "Lower-wick recovery continuation",
+  "hypothesis": "A lower-wick rejection during a transition can mark seller exhaustion; positive return and flow confirmation may then carry a recovery leg.",
+  "expected_path": "The rejection occurs below the upper range, then flow and short return turn positive while peers remain resilient.",
+  "falsification": "Reject if the wick pattern is not stable across symbols or loses its expectancy under stress and timing controls.",
+  "setup": {"all": [
+    {"left": {"feature": "lower_wick", "lag": 0}, "op": "ge", "right": {"feature": "lower_wick", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": 0.7},
+    {"left": {"feature": "return_12", "lag": 0}, "op": "le", "right": {"feature": "return_12", "lag": 0, "quantile": 0.6}}
+  ]},
+  "trigger": {"left": {"feature": "return_3", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "flow_delta", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "peer_return_24", "lag": 0}, "op": "ge", "right": 0}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 72
+}

@@ -1,0 +1,25 @@
+{
+  "id": "AS4_20261006_Q09_SIZE_FLOW_SHORT_H12_MECHANISM",
+  "version": "size_depth_source_v1",
+  "status": "RESEARCH_ONLY",
+  "market_mechanism": "Large classified sell flow opposed by smaller buy flow, with price acceptance downwards, predicts persistence beyond aggregate-flow momentum.",
+  "setup": "Exact program analysis/strategy_factory/ideas/alpha_sources_round4_20261006/programs/Q09_SIZE_FLOW_short_h12_mechanism.json; 3h mean large signed flow/total quote>=5% in trade direction and smaller signed flow<=-3%; current quote>=past24h mean and signed3h price return>0. Exact comparator uses aggregate signed flow>=5% instead. The10kUSD classification does not identify actors or informed orders; this is a new conditional hypothesis within F03.",
+  "trigger": "Exact current closed-bar directional body. All SIGNAL/NO_SIGNAL/BLOCKED decisions and suppression remain in the canonical trace.",
+  "confirmation": "Exact declared flow/volume confirmation; no actor identity or future outcome features.",
+  "invalidation": "Newest-source absence/invalidity/staleness, missing warmup and book coverage guards block. Same2% mark stop and adverse hourly trade-range gap-fill model; depth context is not execution capacity evidence.",
+  "exit_model": "Fixed 12h next-open timed exit plus2% protective mark stop; same declared signal cutoff 2026-09-19T14:00:00Z, full original runoff to 2026-09-21T16:00:00Z. Fixed-hour pressure/repair approximation, not dynamic flow decay or maker inventory exit.",
+  "risk_model": "Original authorized10000USDT diagnostic wallet, fixed10USDT margin x5=50notional, max3 shared-wallet positions and one/symbol. All costs/DD/funding/exposure/open-stop-risk limits unchanged. No200USDT admission or annual-income forecast.",
+  "validation_gates": "16 raw cases:8 mechanisms/8 exact paired comparators. Train-only>=80 closed trades, finite netPF>=1.10, netbps>0, complete lifecycle and netbps above exact comparator. Select max2 distinct families by descending train netbps then candidateID. All history seen, no evaluation fallback.1000random/1000calendar-blockMC locked;16 scientific gates remain mandatory.",
+  "candidate_family": "F03_AGGRESSIVE_FLOW",
+  "prior_exposure_note": "Previous76 claims preserved;76 new AS1/AS2/AS3 registrations remain. AS3 completed negative before this source revision. Related price/aggregate-flow recipes stay accounted; size/depth criteria are new explicit definitions, not independent actors or trial-budget resets.",
+  "source_question": "Q09_SIZE_FLOW",
+  "prior_idea_links": [
+    "M048",
+    "M050",
+    "M053",
+    "M089",
+    "Q01_AS1",
+    "Q01_AS3"
+  ],
+  "ablation": false
+}

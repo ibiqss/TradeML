@@ -1,0 +1,12 @@
+{
+  "id": "RESEARCH_SHORT_FAILED_AUCTION_V1",
+  "status": "RESEARCH_ONLY",
+  "market_mechanism": "An attempted breakout above an established upper range fails, then sellers confirm below the failure candle low. This tests reversal after failed acceptance, not selling merely because price rose.",
+  "setup": "BTC/ETH/SOL closed 1h high exceeds the PREVIOUS 24 or 48 bars high and closes back below it. Active regimes SIDEWAYS_LOWVOL and TRANSITION only. One pending setup, expires after three bars or a close above its high.",
+  "trigger": "A subsequent bar closes below setup low and below its own open within three bars. First confirmation only; enter N+1 open. No same-candle setup/entry confirmation.",
+  "confirmation": "Completed subsequent candle, original setup ceiling intact. Same parameters across symbols and the two active regimes; no ML.",
+  "invalidation": "Intrabar stop at maximum(setup high, confirmation high) + 0.25 signal ATR. Invalid next-open stop geometry blocks entry. Gaps filled adversely by shared engine.",
+  "exit_model": "2R target; SL wins ambiguous same-bar SL/TP. Max horizon 24 or 48 bars inclusive from entry. No profit ladder, pause or pyramiding. Structural time-arm set beyond max horizon, therefore disabled.",
+  "risk_model": "Research 1x fixed notional; 5 bps/side fee plus 5 bps/side slippage, extra 30 roundtrip stress; funding excluded explicitly. One pending/open per symbol within this mechanism. Not portfolio sizing or live approval.",
+  "validation_gates": "Four fixed variants, train-only selection; chronological reselection folds, seen evaluation explicitly labelled, full/recent/stress metrics. No shadow until independent signal/data/economic gates. No automatic regime or coin branch."
+}

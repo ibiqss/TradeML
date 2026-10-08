@@ -1,0 +1,40 @@
+{
+  "schema_version": "economic_optimization_profile_v2",
+  "profile_id": "five_strategy_economic_lab_v2_raw_replay_locked",
+  "research_only": true,
+  "live_promotion": false,
+  "catalog": "analysis/reports/strategy_surface_20260903.json",
+  "candidate_ledgers": {
+    "LONG_FROZEN_CORE_69K": {
+      "path": "archive/strategy_surface_overflow_20260903/long_69k_parent_execution_readiness_ledger_20260831.csv",
+      "format": "csv",
+      "side": "LONG",
+      "selector": {"column": "scenario", "value": "raw_reference"},
+      "source_cost_bps_round_trip": 20.0
+    },
+    "LONG_SIDEWAYS_BARRIER_PATH_CLASSIFIER": {
+      "path": "analysis/reports/independent_signal_replays/long_sideways_barrier_path_classifier_report.json",
+      "format": "json",
+      "trades_path": "trades",
+      "source_cost_bps_round_trip": 20.0
+    },
+    "LONG_TRANSITION_BARRIER_PATH_CLASSIFIER": {
+      "path": "analysis/reports/independent_signal_replays/long_transition_barrier_path_classifier_report.json",
+      "format": "json",
+      "trades_path": "trades",
+      "source_cost_bps_round_trip": 20.0
+    },
+    "SHORT_70K_SIDEWAYS_FEATURE_GUARD": {
+      "path": "analysis/reports/independent_signal_replays/short_70k_sideways_feature_guard_report.json",
+      "format": "json",
+      "trades_path": "result.trades",
+      "source_cost_bps_round_trip": 20.0
+    },
+    "SHORT_70K_TARGETED_CAUSAL_RANKER": {
+      "path": "analysis/reports/independent_signal_replays/short_70k_targeted_causal_ranker_report.json",
+      "format": "json",
+      "trades_path": "result.trades",
+      "source_cost_bps_round_trip": 20.0
+    }
+  }
+}

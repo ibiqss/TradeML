@@ -1,0 +1,29 @@
+[Unit]
+Description=TradeBOTU Binance USD-M liquidation archive collector
+After=network-online.target
+Wants=network-online.target
+OnFailure=tradebot-shadow-alert@liquidation-collector.service
+
+[Service]
+Type=simple
+User=tradebot
+Group=tradebot
+WorkingDirectory=/opt/tradebot/current
+EnvironmentFile=-/etc/tradebot/shadow.env
+ExecStart=/opt/tradebot/venv/bin/python data/liquidation_collector.py --symbols BTCUSDT,ETHUSDT,SOLUSDT --archive-root /opt/tradebot/current/data/stream_archive --heartbeat-path /opt/tradebot/current/data/stream_archive/liquidation_collector_heartbeat.json --retention-days 400
+Restart=always
+RestartSec=10
+KillSignal=SIGTERM
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/tradebot/current/data/stream_archive /opt/tradebot/data/stream_archive /opt/tradebot/logs
+UMask=0077
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=tradebot-liquidation-collector
+
+[Install]
+WantedBy=multi-user.target

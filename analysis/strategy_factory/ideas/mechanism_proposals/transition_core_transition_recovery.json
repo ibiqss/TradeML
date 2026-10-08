@@ -1,0 +1,21 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_core_transition_recovery",
+  "regime": "TRANSITION",
+  "title": "Broad transition structure and recovery",
+  "hypothesis": "A transition long works when EMA structure is positive but price is not overextended, and flow/short return confirm recovery.",
+  "expected_path": "The market is directional enough for continuation, while a non-extreme range position leaves room for a recovery leg.",
+  "falsification": "Reject if broad transition structure cannot stay positive under costs and rolling validation.",
+  "setup": {"all": [
+    {"left": {"feature": "ema_gap_24", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "ema_slope_12", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": 0.7}
+  ]},
+  "trigger": {"left": {"feature": "return_3", "lag": 0}, "op": "ge", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "peer_return_24", "lag": 0}, "op": "ge", "right": 0}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 48
+}

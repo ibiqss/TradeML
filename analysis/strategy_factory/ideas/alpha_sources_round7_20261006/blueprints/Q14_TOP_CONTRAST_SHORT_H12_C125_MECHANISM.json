@@ -1,0 +1,25 @@
+{
+  "id": "AS7_20261006_Q14_TOP_CONTRAST_SHORT_H12_C125_MECHANISM",
+  "version": "top_ratio_contrast_v1",
+  "status": "RESEARCH_ONLY",
+  "candidate_family": "F04_POSITION_CROWDING",
+  "market_mechanism": "The contrast between top-trader position and account long/short ratios may carry directional information beyond the same local price momentum/body rule. Relative ratio concentration is a proxy hypothesis, not measured trader skill, identity, leverage, average position size or liquidation.",
+  "setup": "Exact program analysis/strategy_factory/ideas/alpha_sources_round7_20261006/programs/Q14_TOP_CONTRAST_SHORT_H12_C125_MECHANISM.json. Signed local3h close return>=0.3%; three hourly samples of position/account ratio contrast <=0.8. No OOS or value-distribution threshold tuning before claim.",
+  "trigger": "Current closed directional body in SHORT direction; existing next-available hourly open, registered diagnostic receipt assumption. Every eligible bar produces decision and suppression trace.",
+  "confirmation": "Positive raw volume; both ratios finite/positive, selected under the same source clock. The comparator retains all fields, features and newest-observation eligibility.",
+  "invalidation": "Invalid/missing/stale/gapped newest inputs block, no fill-forward to favorable data. Metrics conservative create_time+300seconds already maintained; unknown historical receipt/June2026label semantics remain diagnostic, not PIT evidence.",
+  "exit_model": "Fixed12h next-open timed exit, unchanged2%protective mark stop. Finite short-horizon directional approximation, not dynamic/hedged carry or measured informed-trader persistence.",
+  "risk_model": "Original10000USDT diagnostic wallet,10USDT margin x5=50USDT notional,max3positions/one net per symbol,fee/slip5bps per side,actual cash funding and original reserve/DD/exposure/stop-risk limits. No financial limit changed; not200USDT economic acceptance or20kUSD forecast.",
+  "validation_gates": "12raw trials:8mechanisms(2sides x2contrast levels x2horizons),4unique exact comparators. Train-only>=80closed trades,finite netPF>=1.10,positive netbps,complete/reconciled lifecycle and above paired comparator;max1family,descending netbps then lexicographicID. No OOS fallback.1000random/1000calendarMC locked;16research gates and actual economic/execution facts required separately.",
+  "prior_exposure_note": "All188prior claims/errors preserved:76historical+112AS1-AS6. This is another measured proxy within the positioning family, not12independent alpha sources or an untouched-period claim. Definitions selected before new outcomes; related OI/premium/funding crowding tests remain in history.",
+  "source_question": "Q14_TOP_CONTRAST",
+  "prior_idea_links": [
+    "F04",
+    "AS1_Q04_CROWDING",
+    "M071_M080",
+    "METRICS_LONG_HISTORY"
+  ],
+  "ablation": false,
+  "measurement_limitations": "REST documentation distinguishes top20%by margin account counts versus position proportions; archive count_/sum_ mapping is provisional. Ratio contrast does not prove actor profitability, matched populations, hedge exposure or exact average sizing. Old metrics timestamps have no actual receipt proof;provider issue491 not official confirmation.",
+  "provider_docs": "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data"
+}

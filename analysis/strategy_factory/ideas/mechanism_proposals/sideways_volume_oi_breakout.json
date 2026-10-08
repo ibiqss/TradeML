@@ -1,0 +1,21 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_volume_oi_breakout",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Volume and OI confirmed range break",
+  "hypothesis": "A positive short impulse in a low-volatility range is more durable when both volume and OI expand rather than only price moving.",
+  "expected_path": "The impulse is accepted in the upper range with broad relative strength and continues through the 48-hour horizon.",
+  "falsification": "Reject if the impulse cannot maintain positive net after S2/S3 cost or fails the six rolling folds.",
+  "setup": {"all": [
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "volume_ratio_24", "lag": 0}, "op": "ge", "right": {"feature": "volume_ratio_24", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "oi_change_6", "lag": 0}, "op": "ge", "right": {"feature": "oi_change_6", "lag": 0, "quantile": 0.6}}
+  ]},
+  "trigger": {"left": {"feature": "return_6", "lag": 0}, "op": "ge", "right": {"feature": "return_6", "lag": 0, "quantile": 0.6}},
+  "confirmation": {"all": [
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "relative_return_24", "lag": 0}, "op": "ge", "right": 0}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 3},
+  "horizon_bars": 48
+}

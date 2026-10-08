@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_crowded_short_reclaim",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Crowded-short OI flush and flow reclaim",
+  "hypothesis": "A sideways long is more credible when negative or depressed funding and falling OI indicate crowded shorts/deleveraging, then aggressive flow reclaims zero without an extreme volatility shock.",
+  "expected_path": "Short positioning is washed out during a lower or neutral range state; the subsequent flow reclaim releases a squeeze-like rotation while relative strength and candle acceptance recover.",
+  "falsification": "Reject if the funding/OI combination is random-like, if event frequency is insufficient, or if evaluation, rolling validation, holdout, and S3 net are not positive.",
+  "setup": {"all": [
+    {"within": 12, "rule": {"left": {"feature": "funding_rate", "lag": 0}, "op": "le", "right": {"feature": "funding_rate", "lag": 0, "quantile": 0.4}}},
+    {"within": 12, "rule": {"left": {"feature": "oi_change_24", "lag": 0}, "op": "le", "right": {"feature": "oi_change_24", "lag": 0, "quantile": 0.5}}},
+    {"left": {"feature": "atr_rank_240", "lag": 0}, "op": "le", "right": {"feature": "atr_rank_240", "lag": 0, "quantile": 0.6}}
+  ]},
+  "trigger": {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "relative_return_24", "lag": 0}, "op": "ge", "right": {"feature": "relative_return_24", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.45}},
+    {"left": {"feature": "close_location", "lag": 0}, "op": "ge", "right": {"feature": "close_location", "lag": 0, "quantile": 0.5}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 48
+}

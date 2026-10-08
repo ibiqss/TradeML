@@ -1,0 +1,18 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_peer_momentum",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Peer-supported relative momentum",
+  "hypothesis": "A sideways long is more durable when the target leads a positive peer basket instead of moving alone.",
+  "expected_path": "Peer demand and target relative strength persist while flow and short return confirm continuation.",
+  "falsification": "Reject if the effect is symbol-concentrated or does not survive randomized and shifted controls.",
+  "setup": {"all": [
+    {"left": {"feature": "peer_return_24", "lag": 0}, "op": "ge", "right": {"feature": "peer_return_24", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "relative_return_24", "lag": 0}, "op": "ge", "right": {"feature": "relative_return_24", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.4}}
+  ]},
+  "trigger": {"left": {"feature": "return_3", "lag": 0}, "op": "ge", "right": {"feature": "return_3", "lag": 0, "quantile": 0.6}},
+  "confirmation": {"left": {"feature": "flow_delta", "lag": 0}, "op": "ge", "right": {"feature": "flow_delta", "lag": 0, "quantile": 0.6}},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 3},
+  "horizon_bars": 48
+}

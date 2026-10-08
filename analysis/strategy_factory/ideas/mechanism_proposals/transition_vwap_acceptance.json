@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_vwap_acceptance",
+  "regime": "TRANSITION",
+  "title": "VWAP acceptance and directional efficiency",
+  "hypothesis": "A transition long is more credible when price is accepted above its rolling volume proxy and directional efficiency supports continuation.",
+  "expected_path": "The accepted-price state is accompanied by rising short-term momentum, flow and breadth rather than an isolated perp-driven move.",
+  "falsification": "Reject if the accepted-price condition fails holdout, S3 cost, or rolling fold tests after train-only calibration.",
+  "setup": {"all": [
+    {"left": {"feature": "vwap_gap_24", "lag": 0}, "op": "ge", "right": {"feature": "vwap_gap_24", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "efficiency_96", "lag": 0}, "op": "ge", "right": {"feature": "efficiency_96", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "ema_gap_24", "lag": 0}, "op": "ge", "right": {"feature": "ema_gap_24", "lag": 0, "quantile": 0.5}}
+  ]},
+  "trigger": {"left": {"feature": "return_1", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "breadth_24", "lag": 0}, "op": "ge", "right": 0.5},
+    {"left": {"feature": "oi_change_6", "lag": 0}, "op": "ge", "right": {"feature": "oi_change_6", "lag": 0, "quantile": 0.5}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 3},
+  "horizon_bars": 96
+}

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import hashlib
 import math
 import time
 from pathlib import Path
@@ -56,6 +57,15 @@ class DataFetcher:
         self.config = config
         self.candles: Optional[pd.DataFrame] = None
         self._candles_lock = Lock()
+        self._closed_receipts = {}
+        self._receipt_store = None
+        if getattr(config, "declarative_shadow_bundle_path", ""):
+            from data.candle_observation_store import CandleObservationStore
+            directory = getattr(config, "research_closed_receipt_root", "")
+            if not directory:
+                raise ValueError("declarative runtime requires a durable closed receipt store")
+            self._receipt_store = CandleObservationStore(directory, normalize_binance_symbol(config.symbol), config.timeframe)
+            self._closed_receipts = self._receipt_store.latest()
         self._ws_task: Optional[asyncio.Task] = None
         self._ws_running = False
         self._last_ws_event: Optional[datetime] = None
@@ -448,9 +458,34 @@ class DataFetcher:
         df = df.set_index("timestamp")
         return df
 
-    def _merge_candles(self, incoming: pd.DataFrame) -> pd.DataFrame:
+    def _merge_candles(self, incoming: pd.DataFrame, *, closed_confirmed: bool | None = None) -> pd.DataFrame:
         incoming = self._validate_incoming_candles(incoming)
         with self._candles_lock:
+            if not hasattr(self, "_closed_receipts"):
+                # Legacy/restored objects have no receipt history. Start
+                # recording only genuinely received rows, never cached ones.
+                self._closed_receipts = {}
+            received = pd.Timestamp(datetime.now(timezone.utc))
+            duration = self._timeframe_delta()
+            received_batch = []
+            for stamp, row in incoming.iterrows():
+                opened = pd.Timestamp(stamp)
+                opened = opened.tz_localize("UTC") if opened.tzinfo is None else opened.tz_convert("UTC")
+                if opened + duration > received or closed_confirmed is False:
+                    continue  # Partial candles have no closed-data receipt.
+                values = [float(row[key]) for key in ("open", "high", "low", "close", "volume")]
+                digest = hashlib.sha256(json.dumps(values, allow_nan=False, separators=(",", ":")).encode()).hexdigest()
+                key = opened.isoformat()
+                previous = self._closed_receipts.get(key)
+                store = getattr(self, "_receipt_store", None)
+                if store is not None:
+                    received_batch.append((opened, values, received))
+                elif previous is None or previous["source_hash"] != digest:
+                    self._closed_receipts[key] = dict(bar_open=key, available_at=received.isoformat(), source_hash=digest,
+                        revision=0 if previous is None else previous["revision"] + 1)
+            if received_batch:
+                for record in self._receipt_store.observe_many(received_batch, duration):
+                    self._closed_receipts[record["bar_open"]] = record
             if self.candles is None or self.candles.empty:
                 merged = self._normalize_index(incoming)
             else:
@@ -483,6 +518,9 @@ class DataFetcher:
                 merged = merged.iloc[-self.MAX_KEEP_CANDLES :]
 
             self.candles = merged
+            retained = {pd.Timestamp(stamp).tz_localize("UTC").isoformat() if pd.Timestamp(stamp).tzinfo is None
+                        else pd.Timestamp(stamp).tz_convert("UTC").isoformat() for stamp in merged.index}
+            self._closed_receipts = {key: value for key, value in self._closed_receipts.items() if key in retained}
             return self.candles
 
     def get_analysis_candles(
@@ -608,6 +646,16 @@ class DataFetcher:
         # an exchange event/open timestamp.
         df.attrs["availability_basis"] = HISTORICAL_AVAILABILITY_BASIS
         df.attrs["observed_available_at"] = None
+        # Versioned rule consumers may use actual local receipts. Do not
+        # silently upgrade the legacy clock, fabricate history, or treat a
+        # corrected candle as the original immutable observation.
+        with self._candles_lock:
+            receipts = getattr(self, "_closed_receipts", {})
+            observations = tuple(receipts.get(
+                pd.Timestamp(stamp).tz_localize("UTC").isoformat() if pd.Timestamp(stamp).tzinfo is None
+                else pd.Timestamp(stamp).tz_convert("UTC").isoformat()) for stamp in df.index)
+            observations = tuple(dict(row) if row is not None else None for row in observations)
+        df.attrs["rule_receipt_records"] = observations
         return df
 
     def get_candle_df(
@@ -1214,12 +1262,12 @@ class DataFetcher:
             return
 
         new_row = pd.DataFrame([row], index=[ts])
-        self._merge_candles(new_row)
+        self._merge_candles(new_row, closed_confirmed=kline.get("x") is True)
 
         self._last_ws_event = datetime.now(timezone.utc)
 
         # If candle is closed, signal the main loop to process immediately
-        is_closed = kline.get("x", False)
+        is_closed = kline.get("x", False) is True
         if is_closed and self.stream_archive is not None:
             try:
                 self.stream_archive.append_closed_candle(

@@ -486,7 +486,8 @@ class OrderExecutor:
             "stop_price": float(stop_price),
             "client_order_id": client_id,
         })
-        params = {"stopPrice": stop_price, "reduceOnly": True, "newClientOrderId": client_id}
+        params = {"stopPrice": stop_price, "reduceOnly": True, "newClientOrderId": client_id,
+                  "workingType": "MARK_PRICE"}
         try:
             order = await self.exchange.create_order(
                 symbol=self.config.symbol,
@@ -556,7 +557,8 @@ class OrderExecutor:
             "stop_price": float(stop_price),
             "client_order_id": client_id,
         })
-        params = {"stopPrice": stop_price, "reduceOnly": True, "newClientOrderId": client_id}
+        params = {"stopPrice": stop_price, "reduceOnly": True, "newClientOrderId": client_id,
+                  "workingType": "MARK_PRICE"}
         try:
             order = await self.exchange.create_order(
                 symbol=self.config.symbol,

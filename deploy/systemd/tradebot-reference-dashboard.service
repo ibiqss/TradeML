@@ -1,0 +1,31 @@
+[Unit]
+Description=TradeBOTU localhost read-only raw shadow dashboard
+After=network-online.target
+
+[Service]
+Type=simple
+User=tradebot
+Group=tradebot
+EnvironmentFile=/etc/tradebot/reference-runtime.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+WorkingDirectory=/opt/tradebot/reference-current
+ExecStart=/bin/sh -c 'exec "$REFERENCE_PYTHON" -m live_trading.reference_dashboard --state-dir "$REFERENCE_STATE" --port 8765'
+Restart=on-failure
+RestartSec=15
+MemoryMax=40M
+TasksMax=24
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+# SQLite readers need WAL/SHM bookkeeping even with mode=ro. SQL connections
+# are query_only and HTTP has GET only, never a control endpoint.
+ReadWritePaths=/var/lib/tradebot/reference-shadow
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+StandardOutput=journal
+StandardError=journal
+LogNamespace=tradebot-reference
+
+[Install]
+WantedBy=multi-user.target

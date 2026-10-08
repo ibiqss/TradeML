@@ -1,0 +1,41 @@
+[Unit]
+Description=TradeBOTU three frozen strategies raw paper observation
+After=network-online.target tradebot-reference-collector.service
+Wants=network-online.target tradebot-reference-collector.service
+StartLimitIntervalSec=300
+StartLimitBurst=20
+
+[Service]
+Type=simple
+User=tradebot
+Group=tradebot
+EnvironmentFile=/etc/tradebot/reference-runtime.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=TRADEBOT_LOG_MODE=journal
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=OMP_NUM_THREADS=1
+Environment=MKL_NUM_THREADS=1
+WorkingDirectory=/opt/tradebot/reference-current
+ExecStart=/bin/sh -c 'exec "$REFERENCE_PYTHON" -m live_trading.reference_worker --state-dir "$REFERENCE_STATE" --activation "$REFERENCE_ACTIVATION" --manifest "$REFERENCE_MANIFEST" --seed "$REFERENCE_SEED" --seed-hash "$REFERENCE_SEED_SHA256"'
+Restart=on-failure
+RestartSec=30
+TimeoutStopSec=30
+KillMode=control-group
+KillSignal=SIGINT
+MemoryMax=420M
+TasksMax=64
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/tradebot/reference-shadow
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+StandardOutput=journal
+StandardError=journal
+LogNamespace=tradebot-reference
+LogRateLimitIntervalSec=60
+LogRateLimitBurst=100
+
+[Install]
+WantedBy=multi-user.target

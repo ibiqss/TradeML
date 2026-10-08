@@ -1,0 +1,18 @@
+[Unit]
+Description=TradeBOTU Telegram alert for stale shadow health
+
+[Service]
+Type=oneshot
+User=tradebot
+Group=tradebot
+EnvironmentFile=-/etc/tradebot/shadow.env
+WorkingDirectory=/opt/tradebot/current
+ExecStart=/opt/tradebot/venv/bin/python deploy/telegram_alert.py "Shadow healthcheck failed; inspect journalctl -u tradebot-shadow-healthcheck.service" --cooldown-key shadow-health
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/tradebot/run
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=tradebot-shadow-health-alert

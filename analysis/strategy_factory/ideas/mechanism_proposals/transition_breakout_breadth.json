@@ -1,0 +1,21 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_breakout_breadth",
+  "regime": "TRANSITION",
+  "title": "Upper-range breakout with participation",
+  "hypothesis": "A transition long is strongest when the coin reaches the upper range with an above-normal impulse, volume and broad peer participation.",
+  "expected_path": "An already accepted upper-range state expands with flow, volume and relative strength rather than immediately reverting.",
+  "falsification": "Reject if the upper-range impulse fails cost stress, shifted controls, or chronological folds.",
+  "setup": {"all": [
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.7}},
+    {"left": {"feature": "return_6", "lag": 0}, "op": "ge", "right": {"feature": "return_6", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "volume_ratio_24", "lag": 0}, "op": "ge", "right": {"feature": "volume_ratio_24", "lag": 0, "quantile": 0.6}}
+  ]},
+  "trigger": {"left": {"feature": "return_1", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "relative_return_24", "lag": 0}, "op": "ge", "right": {"feature": "relative_return_24", "lag": 0, "quantile": 0.6}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 3},
+  "horizon_bars": 72
+}

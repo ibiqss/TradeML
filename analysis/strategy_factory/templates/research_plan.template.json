@@ -1,0 +1,24 @@
+{
+  "schema_version": "research_plan_v1",
+  "experiment_id": "fill_before_registration",
+  "candidate_id": "FILL_EXACT_CATALOG_ID",
+  "candidate_version": "FILL_VERSION",
+  "question": "Tek deneyde cevaplanacak soru",
+  "hypothesis": "Piyasa mekanizmasına dayanan hipotez",
+  "falsification": "Hangi sonuç hipotezi reddettirecek?",
+  "change_scope": ["validation"],
+  "baseline": {"path": "FILL", "sha256": "FILL"},
+  "blueprint": {"path": "FILL", "sha256": "FILL"},
+  "inputs": [
+    {"role": "data", "path": "FILL", "sha256": "FILL"},
+    {"role": "context", "path": "FILL", "sha256": "FILL"},
+    {"role": "code", "path": "FILL", "sha256": "FILL"},
+    {"role": "execution", "path": "FILL", "sha256": "FILL"},
+    {"role": "catalog", "path": "FILL", "sha256": "FILL"}
+  ],
+  "scope": {"symbols": ["BTC", "ETH", "SOL"], "regimes": ["FILL"], "timeframe": "1h", "start": "FILL_UTC", "end": "FILL_UTC"},
+  "split": {"train_end": "FILL_UTC", "evaluation_start": "FILL_UTC", "holdout_start": "FILL_UTC", "purge_bars": null, "embargo_bars": null, "holdout_previously_seen": true},
+  "execution": {"profile_id": "FILL", "profile_hash": "FILL", "max_label_horizon_bars": null, "entry_latency_bars": null, "fee_model": "FILL", "slippage_model": "FILL", "funding_model": "FILL", "return_basis": "unlevered_fixed_notional_bps", "stress_additional_cost_bps": null, "walk_forward_min_net_bps": 0.0, "monte_carlo_runs": null, "monte_carlo_block_length_bars": null, "portfolio_initial_equity_usd": null, "portfolio_risk_limits": null, "monte_carlo_max_drawdown_p95_bps": null, "monte_carlo_source_window_id": "full_scope", "timing_source_window_id": "full_scope"},
+  "selection": {"objective": "FILL_TRAIN_ONLY_OBJECTIVE", "threshold_source": "train_only", "max_trials": null, "parameter_hash": "FILL"},
+  "seed": null
+}

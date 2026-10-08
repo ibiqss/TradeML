@@ -404,15 +404,15 @@ def test_max_drawdown_pass_reconciles_timeline_to_registered_valuation_rows(tmp_
             {"timestamp": "2024-01-01T01:00:00Z", "source_timestamp": "2024-01-01T01:00:00Z", "mark_price": 110.0, "equity": 110.0, "equity_bps": 1000.0},
             {"timestamp": "2024-01-01T02:00:00Z", "source_timestamp": "2024-01-01T02:00:00Z", "mark_price": 105.0, "equity": 105.0, "equity_bps": 500.0},
         ],
-        "max_drawdown_bps": 5.0,
+        "max_drawdown_bps": 500.0,
     }), encoding="utf-8")
     evidence = {
         **identity,
         "check_id": "max_drawdown",
         "method": CHECKS["max_drawdown"],
         "status": "PASS",
-        "max_drawdown_bps": 5.0,
-        "threshold_bps": 10.0,
+        "max_drawdown_bps": 500.0,
+        "threshold_bps": 1000.0,
         "performance_artifact": {"path": measurement.name, "sha256": file_hash(measurement)},
         "source_artifact": ledger_ref,
         "window": {"window_id": "full_scope", "start": "2024-01-01T00:00:00Z", "end": "2024-01-03T00:00:00Z"},
@@ -1963,7 +1963,7 @@ def test_portfolio_risk_rejects_flat_equity_against_losing_sized_ledger(tmp_path
         "check_id": "portfolio_risk",
         "method": CHECKS["portfolio_risk"],
         "status": "PASS",
-        "portfolio": {"initial_equity": 100.0, "realized_pnl_usd": -5.0, "max_drawdown_bps": 5.0},
+        "portfolio": {"initial_equity": 100.0, "realized_pnl_usd": -5.0, "max_drawdown_bps": 500.0},
         "overlap": {"timeline": timeline, "coverage": {"grid_rows": 3, "positions_marked": 3, "expected_positions": 3}},
         "overlap_artifact": {"path": artifact_path.name, "sha256": file_hash(artifact_path)},
     }

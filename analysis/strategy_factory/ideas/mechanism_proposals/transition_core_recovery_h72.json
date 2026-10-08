@@ -1,0 +1,21 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_core_recovery_h72",
+  "regime": "TRANSITION",
+  "title": "Transition structure with extended recovery",
+  "hypothesis": "The broad transition structure can express its edge over a longer horizon when flow and peer support remain non-negative.",
+  "expected_path": "Positive EMA structure and recovery momentum continue beyond the first two days without a shock.",
+  "falsification": "Reject if longer holding only increases tail loss or fails cost and walk-forward checks.",
+  "setup": {"all": [
+    {"left": {"feature": "ema_gap_24", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "ema_slope_12", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": 0.7}
+  ]},
+  "trigger": {"left": {"feature": "return_3", "lag": 0}, "op": "ge", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "peer_return_24", "lag": 0}, "op": "ge", "right": 0}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 72
+}

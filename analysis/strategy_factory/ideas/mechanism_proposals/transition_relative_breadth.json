@@ -1,0 +1,21 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_relative_breadth",
+  "regime": "TRANSITION",
+  "title": "Relative-strength transition with OI",
+  "hypothesis": "During a transition, target-relative strength plus positive peer breadth and OI participation can distinguish durable long demand from a local bounce.",
+  "expected_path": "The coin leads its peer basket while breadth and OI remain supportive, allowing the long continuation to persist beyond the initial signal bar.",
+  "falsification": "Reject if the apparent edge is concentrated in one coin, one period, or disappears under adverse cost and latency controls.",
+  "setup": {"all": [
+    {"left": {"feature": "relative_return_24", "lag": 0}, "op": "ge", "right": {"feature": "relative_return_24", "lag": 0, "quantile": 0.7}},
+    {"left": {"feature": "peer_return_24", "lag": 0}, "op": "ge", "right": {"feature": "peer_return_24", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "breadth_24", "lag": 0}, "op": "ge", "right": 0.5}
+  ]},
+  "trigger": {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.6}},
+  "confirmation": {"all": [
+    {"left": {"feature": "ema_slope_12", "lag": 0}, "op": "ge", "right": {"feature": "ema_slope_12", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "oi_change_6", "lag": 0}, "op": "ge", "right": {"feature": "oi_change_6", "lag": 0, "quantile": 0.5}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 3},
+  "horizon_bars": 72
+}

@@ -277,6 +277,8 @@ def test_observation_is_not_admitted_when_manifest_verification_is_disabled(tmp_
     (lambda snapshot: snapshot["gates"].pop("random_p90_beaten"), "random_p90_beaten is not an explicit PASS"),
     (lambda snapshot: snapshot.update(validation_status="RESEARCH_MORE"), "research status is not PASS"),
     (lambda snapshot: snapshot.update(pipeline_status="RESEARCH_MORE"), "research status is not PASS"),
+    (lambda snapshot: snapshot["gates"].update(economic_policy_extension={"status": "FAIL"}), "economic_policy_extension is not an explicit PASS"),
+    (lambda snapshot: snapshot["gates"].update(economic_policy_extension={"status": "NOT_VALIDATED"}), "economic_policy_extension is not an explicit PASS"),
 ])
 def test_allowed_bundle_rejects_unresolved_research_even_when_resigned(tmp_path, mutation, message):
     from tests.shadow_bundle_fixture import make_bundle

@@ -156,6 +156,8 @@ def test_registered_short_raw_trial_public_report_keeps_independent_gate_unresol
         for role, reference in plan["executable_source_artifacts"].items()
     }
     identity.pop("identity_hash", None)
+    from analysis.pipeline_contracts import strategy_definition_inputs
+    identity["definition_inputs"] = strategy_definition_inputs(plan["inputs"])
     identity["identity_hash"] = canonical_hash(identity)
     plan["strategy_identity"] = identity
 

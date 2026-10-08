@@ -1,0 +1,13 @@
+{
+  "schema_version": "research_diagnostic_baseline_v1",
+  "baseline_id": "ALPHA_SOURCE_R5_FLAT_CASH",
+  "position_policy": "no_positions",
+  "historical_trials_preserved": 76,
+  "preceding_registered_raw_trials": 92,
+  "starting_equity_usdt": 10000,
+  "paired_ablation_policy": "Exact price/regime pullback comparator with identical flow source eligibility and feature warmup; remove only counterflow clause.",
+  "prior_summary": {
+    "path": "analysis/research_protocol/rounds/as3_sol_20261006/raw_screen_summary_v1.json",
+    "sha256": "6dddd40670561b86ea705c25c8bcc97f0fe01077745b03087d8a535db22a3d8d"
+  }
+}

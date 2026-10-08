@@ -7,14 +7,14 @@
   ],
   "historical_data": [
     {
-      "file": "data\\historical\\SOLUSDT_15m.parquet",
+      "file": "data\\historical\\SOLUSDT_1h.parquet",
       "format": "parquet",
-      "file_size_mb": 8.8308,
-      "symbol": "SOLUSDT_15m",
+      "file_size_mb": 2.4331,
+      "symbol": "SOLUSDT_1h",
       "status": "PASS",
-      "rows": 86603,
-      "start": "2023-11-07 11:30:00",
-      "end": "2026-04-27 14:00:00",
+      "rows": 22510,
+      "start": "2023-12-07 20:00:00",
+      "end": "2026-07-02 17:00:00",
       "estimated_missing_bars": 0,
       "checks": [
         {
@@ -40,7 +40,7 @@
         {
           "name": "timestamp_continuity",
           "status": "PASS",
-          "detail": "15m timestamps are continuous"
+          "detail": "1h timestamps are continuous"
         },
         {
           "name": "numeric_values",

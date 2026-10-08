@@ -16,6 +16,34 @@ from pathlib import Path
 from typing import Any
 
 
+def freeze_sqlite(source, destination):
+    """Consistent committed backup, atomically published without overwriting."""
+    import sqlite3
+    import tempfile
+    origin,target = Path(source).absolute(),Path(destination).absolute()
+    for item in (origin,target):
+        if any(p.is_symlink() or (p.exists() and getattr(p,"is_junction",lambda:False)()) for p in (item,*item.parents)):
+            raise ValueError("SQLite snapshot cannot follow a reparse path")
+    if not origin.is_file() or not target.parent.is_dir(): raise ValueError("existing SQLite source/target parent required")
+    if target == origin or target.exists(): raise FileExistsError("immutable SQLite snapshot destination must be new")
+    with tempfile.TemporaryDirectory(prefix="sqlite-snapshot-",dir=target.parent) as directory:
+        staged = Path(directory)/"snapshot.sqlite3"
+        original = sqlite3.connect(origin.as_uri()+"?mode=ro",uri=True)
+        copied = sqlite3.connect(staged)
+        try:
+            original.backup(copied)
+            # A deserialized immutable research input has no WAL sidecar.
+            # Convert the BACKUP only; never change the collector's mode.
+            copied.execute("PRAGMA journal_mode=DELETE")
+            copied.commit()
+        finally:
+            original.close()
+            copied.close()
+        _fsync_file(staged)
+        os.link(staged,target)
+    return target
+
+
 def _fsync_file(path: Path) -> None:
     """Flush a file's contents and metadata as far as the platform allows."""
 

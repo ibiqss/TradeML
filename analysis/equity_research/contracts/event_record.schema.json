@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tradebotu://schemas/equity_event_record_v1",
+  "title": "TradeBOTU Equity Event Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_version",
+    "event_type",
+    "security_id",
+    "symbol_as_of_event",
+    "published_at_utc",
+    "received_at_utc",
+    "ingested_at_utc",
+    "effective_session_date",
+    "source",
+    "payload"
+  ],
+  "properties": {
+    "schema_version": {"const": "equity_event_record_v1"},
+    "event_id": {"type": "string", "minLength": 1},
+    "event_version": {"type": "integer", "minimum": 1},
+    "event_type": {
+      "enum": ["earnings_release", "sec_8k", "sec_10q", "sec_10k", "corporate_action"]
+    },
+    "security_id": {"type": "string", "minLength": 1},
+    "symbol_as_of_event": {"type": "string", "minLength": 1},
+    "published_at_utc": {"type": "string", "format": "date-time"},
+    "received_at_utc": {"type": "string", "format": "date-time"},
+    "ingested_at_utc": {"type": "string", "format": "date-time"},
+    "effective_session_date": {"type": "string", "format": "date"},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "document_id", "source_url", "content_sha256"],
+      "properties": {
+        "provider": {"type": "string", "minLength": 1},
+        "document_id": {"type": "string", "minLength": 1},
+        "source_url": {"type": "string", "minLength": 1},
+        "content_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "payload": {
+      "type": "object",
+      "required": ["fiscal_period", "timing_bucket", "is_amendment"],
+      "properties": {
+        "fiscal_period": {"type": ["string", "null"]},
+        "timing_bucket": {"enum": ["premarket", "regular", "postmarket", "unknown"]},
+        "is_amendment": {"type": "boolean"}
+      }
+    }
+  }
+}

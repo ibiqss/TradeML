@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_lower_range_flow_turn",
+  "regime": "TRANSITION",
+  "title": "Lower-range flow turn with OI normalization",
+  "hypothesis": "A transition long can emerge from a lower-range flow reversal when OI pressure normalizes and the coin's short return turns before it reaches an already extended range.",
+  "expected_path": "The coin spends time near the lower range with weak flow and OI, then flow crosses positive, OI is no longer in its flush tail, and the close recovers into the middle of the range.",
+  "falsification": "Reject if the lower-range turn is negative in holdout, fails rolling/timing/cost controls, or is carried by one asset.",
+  "setup": {"all": [
+    {"within": 16, "rule": {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.35}}},
+    {"within": 12, "rule": {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "le", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.4}}},
+    {"within": 12, "rule": {"left": {"feature": "oi_change_6", "lag": 0}, "op": "le", "right": {"feature": "oi_change_6", "lag": 0, "quantile": 0.35}}}
+  ]},
+  "trigger": {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "return_3", "lag": 0}, "op": "ge", "right": {"feature": "return_3", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "close_location", "lag": 0}, "op": "ge", "right": {"feature": "close_location", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "oi_change_6", "lag": 0}, "op": "ge", "right": {"feature": "oi_change_6", "lag": 0, "quantile": 0.4}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 96
+}

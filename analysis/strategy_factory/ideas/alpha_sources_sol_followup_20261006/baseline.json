@@ -1,0 +1,9 @@
+{
+  "schema_version": "research_diagnostic_baseline_v1",
+  "baseline_id": "ALPHA_SOURCE_SOL_FOLLOWUP_FLAT_CASH",
+  "position_policy": "no_positions",
+  "historical_claims_preserved": 76,
+  "preceding_registered_raw_trials": 64,
+  "starting_equity_usdt": 10000,
+  "paired_ablation_policy": "4 unique same-SOL/side/horizon/volume/context/wallet comparators shared by8 pressure variants. Duplicate comparator calculations are not counted as independent experiments."
+}

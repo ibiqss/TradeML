@@ -1,0 +1,119 @@
+{
+  "id": "long_50k_price_action_state_router_v1",
+  "name": "LONG 50k Alpha — Price-Action State Router",
+  "timeframe": "1h",
+  "symbols": ["BTC", "ETH", "SOL"],
+  "side": "LONG",
+  "research_only": true,
+  "live_promotion": false,
+  "strategy_candidate_generation": false,
+  "shadow_observation_allowed": false,
+  "status": "RESEARCH_MORE",
+  "mechanism_id": "long_50k_price_action_state_router_v1",
+  "mechanism_sha256": "pending_after_contract_acceptance",
+  "market_mechanism": "A frozen long alpha identifies a directional expansion setup. After entry, a closed-candle state router distinguishes early downside/recovery and continuing price paths from early upside exhaustion followed by structural deterioration. Price action is primary; flow, OI, funding, volatility and peer-market context are confirmation and invalidation evidence, not independent alpha claims.",
+  "setup": {
+    "reference_alpha": "analysis/reports/long_50k_overfit_audit_730d_20260829.json",
+    "extension_mix": "SOL_oi_shock_close_ge_neg100_h96__ETH_none__BTC_shock_h96",
+    "overlay": "global_loss2_window48h_pause48h",
+    "signal": "Use the exact frozen 69k signal mask and symbol-specific extension policy; no new signal threshold is selected by this blueprint.",
+    "market_context": [
+      "closed-candle range location and prior-range sweep/reclaim",
+      "signed return, candle body, wick and close-location quality",
+      "range expansion, ATR percentile and shock/compression state",
+      "flow/delta persistence, OI change and funding state",
+      "BTC/ETH/SOL peer basket return and relative strength"
+    ]
+  },
+  "trigger": {
+    "execution": "next open after the frozen signal candle, exactly as the 69k reference",
+    "entry_rule": "Do not move entry or use future path labels. The state router begins only after the recorded entry.",
+    "monitoring": "Evaluate on every completed 1h candle; never act on an incomplete candle.",
+    "research_state_checkpoints": [6, 12, 18, 24, 36, 48]
+  },
+  "research_target": {
+    "name": "exit_advantage",
+    "definition": "net return from exiting at the next executable open minus the fixed 69k baseline net return",
+    "decision": "An exit is useful only when saved loser bps minus sacrificed winner bps is positive and the untouched lockbox does not deteriorate.",
+    "segmented_models": {
+      "NO_EXPANSION": "current MFE < 100 bps; loss exit prohibited",
+      "FAILED_CONTINUATION": "current MFE >= 100 and < 300 bps; model early failure/continuation loss",
+      "PROFIT_COLLAPSE": "current MFE >= 300 bps; model giveback plus deterioration"
+    }
+  },
+  "confirmation": {
+    "continuation_state": [
+      "close remains supported relative to entry and prior range",
+      "new highs continue or bars_since_high remains low",
+      "positive/less-negative flow and delta are persistent rather than one-candle noise",
+      "OI/funding do not show a fresh adverse leverage impulse",
+      "peer basket is not a strong headwind"
+    ],
+    "failed_continuation_state": [
+      "negative close path after entry",
+      "no new high for a sustained closed-bar interval",
+      "price loses the reclaimed/accepted range area",
+      "flow/delta and peer context deteriorate together"
+    ],
+    "important_caveat": "The descriptive report shows separation, but no fixed threshold combination is accepted yet. Negative PnL or a single stale bar is insufficient confirmation by itself."
+  },
+  "invalidation": {
+    "disaster_stop": "Tail-risk protection only; volatility-normalized distance must be calibrated on train data and verified on lockbox. It must not be tuned to average loser size.",
+    "causal_fail_exit": "Research a closed-candle failure/recovery model using only state through the current bar. Exit only when expected continuation is negative and structural deterioration is confirmed.",
+    "profit_exit": "Do not use raw MFE, break-even, or fixed trailing alone. Require meaningful giveback plus continuation/flow/price deterioration.",
+    "time_barrier": "At 48 bars re-evaluate continuation value; a 72/96-bar extension is allowed only after an untouched-lockbox and stress test. A final vertical barrier remains mandatory.",
+    "future_leakage_prohibition": ["time_to_mfe", "time_to_mae", "final_path_class", "eventual_recovery_label"]
+  },
+  "exit_model": {
+    "type": "state_router_research",
+    "base_reference": "fixed_48_or_symbol_extension_as_recorded",
+    "research_variants": [
+      "tail_stop_only",
+      "tail_stop_plus_causal_failed_continuation",
+      "tail_stop_plus_causal_profit_protection",
+      "dynamic_48_72_96_horizon_with_continuation_value"
+    ],
+    "current_decision": "RESEARCH_MORE; failed-continuation routes had negative exit alpha, while profit-collapse showed +334.06 bps total full-sample equity delta (+243.32 bps loser-saved minus winner-sacrificed) but 93.96% of positive advantage came from one ETH trade and no lockbox trigger, so it is not accepted."
+  },
+  "risk_model": {
+    "leverage": 10,
+    "risk_size": "separate profile parameter; leverage is not a substitute for risk sizing",
+    "sizing_basis": "wallet-risk fraction times volatility-normalized stop distance",
+    "portfolio_controls": ["global loss-window pause", "per-symbol exposure cap", "per-sleeve cap", "fail-closed safety halt"],
+    "live_execution": false
+  },
+  "validation_gates": {
+    "gate_set": "strict_research_v1",
+    "minimum_closed_trades": 80,
+    "full_sample_pf_min": 1.2,
+    "recent_120d_positive": true,
+    "holdout_positive": true,
+    "fee_slippage_stress_positive": true,
+    "shifted_random_controls_beaten": true,
+    "max_drawdown_reported": true,
+    "lockbox_improvement_required_for_exit": true,
+    "loss_saved_must_exceed_winner_sacrificed": true,
+    "current_status": "BASELINE_STABILITY_EVIDENCE_ONLY"
+  },
+  "evidence": {
+    "baseline": "analysis/reports/long_50k_overfit_audit_730d_20260829.json",
+    "price_action_context": "analysis/reports/long_50k_price_action_context_research_730d_20260829.json",
+    "trade_level_csv": "analysis/reports/long_50k_price_action_context_trades_730d_20260829.csv",
+    "continuation_value_probe": "analysis/reports/long_50k_continuation_value_research_730d_20260829.json",
+    "causal_price_action_exit_screen": "analysis/reports/long_50k_causal_price_action_exit_screen_730d_20260829.json",
+    "segmented_exit_advantage": "analysis/reports/long_50k_segmented_exit_advantage_research_730d_20260829.json",
+    "profit_collapse_robustness": "analysis/reports/long_50k_profit_collapse_robustness_730d_20260829.json",
+    "entry_context_screen": "analysis/reports/long_50k_entry_context_screen_730d_20260829.json",
+    "conditional_entry_timing": "analysis/reports/long_50k_conditional_entry_timing_730d_20260829.json",
+    "interpretation": "The baseline is the fixed 69,255.75 bps reference. The price-action report is causal-context evidence; it is not a shadow bundle or a profitability guarantee."
+  },
+  "research_next": [
+    "Pre-register a small causal rule family from signal/entry and bar-6/12/18 state only.",
+    "Require profit-collapse exit alpha to repeat outside the top-1 trade, across threshold neighbors and expanding walk-forward folds; no lockbox trigger means no shadow overlay.",
+    "Test signal-to-entry AVWAP/reclaim and flow-OI confirmation as a paired timing diagnostic; all pre-registered variants must beat the frozen core before any entry mutation is considered.",
+    "Run every rule with canonical, VectorBT and Backtrader parity where available.",
+    "Recompute base and stress ledgers separately and evaluate train/tune/lockbox.",
+    "Reject any rule that improves only full sample or reduces drawdown by sacrificing comparable winner value.",
+    "Only after contract+safety acceptance can this blueprint produce a versioned shadow bundle."
+  ]
+}

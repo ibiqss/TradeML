@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_48h_reversal_breadth",
+  "regime": "TRANSITION",
+  "title": "Medium-return reversal with broadening breadth",
+  "hypothesis": "A transition reversal is more reliable when medium-horizon weakness is followed by a short-return cross and a broadening market, rather than a coin-only bounce.",
+  "expected_path": "The coin is weak over 48 hours and breadth is depressed; breadth turns upward with the coin's short return and flow before entry.",
+  "falsification": "Reject if breadth broadening does not add out-of-sample expectancy or is unstable under timing and cost stress.",
+  "setup": {"all": [
+    {"left": {"feature": "return_48", "lag": 0}, "op": "le", "right": {"feature": "return_48", "lag": 0, "quantile": 0.4}},
+    {"within": 12, "rule": {"left": {"feature": "breadth_24", "lag": 0}, "op": "le", "right": {"feature": "breadth_24", "lag": 0, "quantile": 0.4}}},
+    {"within": 12, "rule": {"left": {"feature": "relative_return_24", "lag": 0}, "op": "le", "right": {"feature": "relative_return_24", "lag": 0, "quantile": 0.45}}}
+  ]},
+  "trigger": {"left": {"feature": "breadth_24", "lag": 0}, "op": "cross_above", "right": {"feature": "breadth_24", "lag": 0, "quantile": 0.5}},
+  "confirmation": {"all": [
+    {"left": {"feature": "return_6", "lag": 0}, "op": "ge", "right": {"feature": "return_6", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "close_location", "lag": 0}, "op": "ge", "right": {"feature": "close_location", "lag": 0, "quantile": 0.55}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 96
+}

@@ -1,0 +1,25 @@
+{
+  "id": "AS6_20261006_Q13_BTC_SHORT_H12_COMPARATOR",
+  "version": "train_density_followup_v1",
+  "status": "RESEARCH_ONLY",
+  "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+  "market_mechanism": "Smaller BTC price declines with aligned aggressive selling may carry delayed directional information to locally lagging ETH/SOL, beyond the exact peer-price-only rule; hourly concurrence does not prove actual subhour leadership.",
+  "setup": "Exact program analysis/strategy_factory/ideas/alpha_sources_round6_20261006/programs/Q13_BTC_SHORT_H12_COMPARATOR.json. Exact BTC-price-only laggard control,3hBTCdecline>=0.3%, localdecline<=halfpeer; same peerflow fields/features/warmup and source eligibility. Shared by both pressure thresholds as one unique registered raw trial.",
+  "trigger": "Current closed directional body in SHORT direction; next available hourly open under locked diagnostic receipt policy. Complete SIGNAL/NO_SIGNAL/BLOCKED/suppression trace.",
+  "confirmation": "Positive volume; exact declared source eligibility retained in paired comparator. No future price, actor identity or reconstructed receipt.",
+  "invalidation": "Missing/invalid/stale observations, source-clock gaps, insufficient native warmup or nonpositive quote/volume block; no fallback to older favorable values. Same2% protective mark stop; conditional adverse hourly range-fill, not observed fills.",
+  "exit_model": "Fixed12h next-open timed exit plus unchanged2%mark stop. Explicit short-lived pressure/transfer approximation, not dynamic exit or hedge. Original signal cutoff2026-09-19T14Z/runoff to2026-09-21T16Z.",
+  "risk_model": "Original10000USDT diagnostic wallet,10USDT margin x5=50notional,max3 shared-wallet positions/one per symbol; fee/slip5bps/side, actual cash funding and all DD/exposure/open-stop-risk limits unchanged. Not200USDT economic acceptance or20kUSD/year forecast.",
+  "validation_gates": "12cases:8mechanisms and4unique exact matched comparators. Train-only>=80closed trades,finite netPF>=1.10,netbps>0,complete/reconciled lifecycle and above paired comparator. Rank by trainnetbps then lexicographicID;max2 distinct families. No evaluation/holdout fallback.1000random/1000calendarMC locked;16gates mandatory.",
+  "prior_exposure_note": "All176prior raw claims/errors remain:76historical+100AS1-AS5. Explicit adaptive follow-up to small TRAIN-only leads; not independent economic sources, untouched periods, renamed failures or reset budgets. No confirmation metrics were used to select these definitions.",
+  "source_question": "Q13_BTC_SHORT",
+  "prior_idea_links": [
+    "Q06_BTC_AS2_SHORT_H06",
+    "Q06_BTC_AS2_SHORT_H12",
+    "C209",
+    "C211",
+    "M061",
+    "M062"
+  ],
+  "ablation": true
+}

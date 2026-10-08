@@ -1,0 +1,20 @@
+[Unit]
+Description=TradeBOTU rolling canonical shadow parity
+After=network-online.target tradebot-shadow@1h.service tradebot-shadow@5m.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=tradebot
+Group=tradebot
+WorkingDirectory=/opt/tradebot/current
+ExecStart=/opt/tradebot/venv/bin/python scripts/run_rolling_shadow_parity.py --runtime-dir /opt/tradebot/logs/runtime/shadow_paper_1h --runtime-dir /opt/tradebot/logs/runtime/shadow_paper_5m
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/tradebot/logs/runtime/shadow_paper_1h /opt/tradebot/logs/runtime/shadow_paper_5m
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=tradebot-shadow-parity
+

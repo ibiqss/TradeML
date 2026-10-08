@@ -1,0 +1,131 @@
+{
+  "schema_version": "edge_life_protocol_v1",
+  "protocol_id": "balance_lower_sell_absorption_edge_life_1h_730d_v1",
+  "status": "FROZEN_RESEARCH_ONLY",
+  "council_verdict": {
+    "verdict": "CONTINUE_WITH_CONSTRAINTS",
+    "first_sprint": "Diagnose the existing balance_lower_sell_absorption_delayed_v1 mechanism before proposing any new feature or threshold.",
+    "scope": "1h primary alpha discovery; 5m is downstream timing/parity only.",
+    "stop_condition": "After at least 80 independent pooled events, stop if cost-adjusted PF is below 1.20 or the last 30 percent holdout does not beat the pre-registered null.",
+    "promotion": "No blueprint, registry, shadow, or live promotion is permitted from this protocol."
+  },
+  "research_question": "Does a balance-state lower failed auction with abnormal 10k sell flow, a reclaim close, and deterministic delayed entry create a cost-adjusted directional edge whose life can be measured without selecting a horizon after seeing outcomes?",
+  "mechanism": {
+    "id": "balance_lower_sell_absorption_delayed_v1",
+    "family": "liquidity_reversal",
+    "direction": "LONG",
+    "setup_definition": [
+      "balance_state is true: efficiency_96 <= 0.35 and atr_rank_240 <= 0.65",
+      "low < prior 20h low and close > prior 20h low",
+      "close_location_pct >= 0.55",
+      "agg_large_sell_quote_10k > causal rolling p90 of the prior 240 observations",
+      "large_delta_ratio_10k < 0.0"
+    ],
+    "decision_timing": "The setup is frozen at its closed candle. The signal is the setup shifted by exactly two closed 1h candles; entry is the next 1h candle open after the decision candle.",
+    "invalidation_reference": "The swept prior 20h low and the setup candle low are recorded. No entry or filter may use future candles.",
+    "feature_provenance": "All rolling distributions and state descriptors are causal and shifted as implemented in liquidity_reversal_edge_lab.py; no new feature is added in this sprint."
+  },
+  "universe": {
+    "symbols": ["BTC", "ETH", "SOL"],
+    "timeframe": "1h",
+    "primary_window": {
+      "policy": "latest_common_window",
+      "lookback_days": 730,
+      "split": "last 30 percent of the common chronological window is holdout"
+    },
+    "data_policy": "Use the repository's immutable historical OHLCV and context snapshots. Record row counts, exact start/end, and readiness per symbol before outcomes are evaluated."
+  },
+  "execution_model": {
+    "signal_evaluated_on": "closed_1h_candle",
+    "entry": "next_open",
+    "position": "one long per symbol; first event wins while an event's primary independence window is active",
+    "primary_independence_horizon_bars": 48,
+    "overlap_policy": "Report raw events and 48-bar first-event-wins independent events. Barrier surfaces also report their own first-event-wins counts; no overlapping events are silently pooled.",
+    "five_minute_policy": "No 5m alpha discovery. A later parity study may map each 1h decision to 5m execution and must not change the 1h event set."
+  },
+  "edge_life": {
+    "forward_observation_bars": [1, 2, 4, 8, 12, 16, 24, 32, 48],
+    "mfe_mae_windows_bars": [1, 2, 4, 8, 12, 16, 24, 32, 48],
+    "measurements": [
+      "next-open to close return net of each pre-registered fixed cost band",
+      "MFE and MAE from next-open entry using future high/low only for diagnosis",
+      "median and mean edge-life curve",
+      "first-crossing hazard for the barrier surfaces",
+      "time-to-maximum-MFE and time-to-invalidation distributions"
+    ],
+    "interpretation": "A horizon is descriptive. The report must not select the best horizon or barrier after looking at outcomes for promotion."
+  },
+  "triple_barrier": {
+    "purpose": "Measure exit anatomy and timing; not to rescue the mechanism by post-hoc parameter choice.",
+    "upper_barrier_atr_multipliers": [0.5, 1.0, 1.5, 2.0],
+    "lower_barrier_atr_multipliers": [0.5, 1.0, 1.5, 2.0],
+    "lower_barrier_reference": "entry minus ATR(14) multiplier; record swept prior-20h-low invalidation separately",
+    "upper_barrier_reference": "entry plus ATR(14) multiplier",
+    "time_barrier_bars": [1, 2, 4, 8, 12, 16, 24, 32, 48],
+    "same_bar_tie_policy": "If both barriers are touched in one OHLC bar, mark the outcome ambiguous and report it separately; do not assume the favorable side.",
+    "primary_surface": {
+      "upper_atr": 1.0,
+      "lower_atr": 1.0,
+      "time_bar_bars": 16,
+      "selection_rule": "pre-registered before outcomes; not optimized"
+    }
+  },
+  "cost_and_controls": {
+    "fixed_round_trip_cost_bps": [0.0, 20.0, 30.0],
+    "dynamic_cost": "Report repository dynamic cost as a separate sensitivity, never as a signal filter.",
+    "shifted_controls_bars": [-8, -4, -2, -1, 1, 2, 4, 8],
+    "random_control": "Same eligible row count, same symbol/window, deterministic seed, without replacement; report p90 null for mean and total PnL.",
+    "matched_null": "Use symbol/time-window matched eligible events where available; if unavailable, report missing rather than substituting an unrecorded null.",
+    "multiple_testing": "Full barrier and edge-life surfaces are descriptive diagnostics. No maximum-PF or maximum-PnL cell is a promotion decision."
+  },
+  "reporting": {
+    "pooled": true,
+    "per_coin": true,
+    "leave_one_out": true,
+    "holdout_last_30_percent": true,
+    "year_and_recent_120d": true,
+    "event_ledger": true,
+    "required_ledger_fields": [
+      "symbol",
+      "setup_timestamp",
+      "decision_timestamp",
+      "entry_timestamp",
+      "entry_price",
+      "setup_low",
+      "prior_low_20",
+      "atr14_at_decision",
+      "efficiency_96",
+      "atr_rank_240",
+      "large_sell_quote_10k",
+      "sell_p90_10k_240",
+      "large_delta_ratio_10k",
+      "raw_event",
+      "independent_48h_event"
+    ],
+    "parity": "Timestamp, side, entry, invalidation reference, and decision fields must remain identical between backtest ledger and later shadow replay."
+  },
+  "kill_gates": {
+    "minimum_independent_events_pooled": 80,
+    "cost_adjusted_profit_factor_min": 1.2,
+    "holdout_must_be_positive": true,
+    "holdout_must_beat_null": true,
+    "must_survive_at_least_two_symbols": true,
+    "no_threshold_rescue": true,
+    "no_single_event_or_single_symbol_dominance": true
+  },
+  "prohibited_actions": [
+    "threshold relaxation or threshold sweep",
+    "new context feature or new mechanism in this sprint",
+    "choosing the best fixed horizon or barrier after outcomes",
+    "5m alpha discovery",
+    "blueprint or strategy candidate generation",
+    "approved/active registry writes",
+    "shadow or live execution"
+  ],
+  "source_files": [
+    "analysis/strategy_factory/liquidity_reversal_edge_lab.py",
+    "analysis/strategy_factory/alpha_features.py",
+    "analysis/strategy_factory/event_study_core.py",
+    "analysis/reports/balance_failed_auction_lab_1h_730d_v1.json"
+  ]
+}

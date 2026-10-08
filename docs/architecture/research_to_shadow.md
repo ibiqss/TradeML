@@ -1,9 +1,10 @@
 # Research-to-shadow architecture
 
-Status: target architecture and migration boundary, 2026-09-25. This document
+Status: maintained generic rule architecture, 2026-10-04. This document
 defines one auditable path from a registered experiment to a paused or
-explicitly permitted shadow bundle. It does not claim that every migration
-adapter or scientific gate is implemented. The authoritative research process
+explicitly permitted shadow bundle. There are no active candidates; historical
+reference strategies were retired. Supported code capability is distinct from
+completed candidate-specific scientific evidence. The authoritative research process
 and exact report schemas remain in `docs/RESEARCH_PROTOCOL.md`.
 
 ## Trust boundaries and ownership
@@ -51,12 +52,13 @@ The current `research_governance execute` v2 command is a fail-closed dispatch
 harness: it authenticates the canonical registration, serializes each trial's
 state-check/claim/recovery/publication transaction, and persists a terminal
 `CAPABILITY_REQUIRED` result when no exact candidate/version adapter is
-registered. `_STATIC_ADAPTERS` is not empty: it contains one LONG and two SHORT
-research-version adapters, each with raw-input execution coverage. Those
-versions are not automatically interchangeable with the three deployed
-reference identities. Adapter presence proves that a specific registered
-version can execute under its covered contract; it does not prove deployed
-identity parity, scientific validity, shadow admission, or live readiness.
+registered. New fixed-rule candidates use the candidate-independent
+`declarative_shared_engine_v1` adapter with v6 execution and explicitly
+registered v2 financial profiles. The preserved LONG/SHORT model adapters are
+legacy exact-version implementations, not the current strategy roster.
+Concurrent synchronized-symbol legs reserve resources before order admission
+and use one wallet for funding, exposure, stop risk and summed maintenance.
+Adapter presence does not prove scientific validity, shadow admission or live readiness.
 
 ## Execution and evidence contract
 
@@ -105,16 +107,16 @@ identity parity, scientific validity, shadow admission, or live readiness.
    research check and runtime-safety check. Forward shadow evidence does not
    retroactively validate the historical gates and does not authorize live.
 
-## Existing implementation versus migration target
+## Current capability versus candidate acceptance
 
 | Area | Current boundary | Required before the path is complete |
 | --- | --- | --- |
-| v2 registration / identity / claim / seal / report contract | Structural contracts and tamper checks exist; `execute` provides serialized, fail-closed claim/recovery/result dispatch with immutable root-relative artifacts; one LONG and two SHORT research-version adapters are registered | Establish exact parity with the deployed three-reference identities, then bind their raw-data→decision→engine→trace/ledger→train-observation results to authoritative v2 registrations; other/unmatched versions still yield `CAPABILITY_REQUIRED` |
-| Historical input | Strict OHLCV loader and candle clock exist; generic registered context tables are parsed from captured hash-verified bytes and expose explicit point-in-time status | Current reference candidate runner must use these loaders; unknown availability is diagnostic-only, and a scalar final cutoff cannot validate a multi-row history |
-| Signal / execution | Registered LONG and SHORT research adapters execute raw inputs through Backtrader and bind decisions, engine output, and ledger; SHORT warm-up is an explicit all-False prefix and rolling folds are fixed-lookback, contiguous, synchronized, and checked again at prepared-input and serialized-trace boundaries | Prove the deployed reference versions match these adapters and validate the production decision→engine→trace/ledger chain for those exact identities |
-| Report / run / bundle | v2 report validator; receipt manifest/seal are frozen in the run graph; the full report gate matrix is copied without caller upgrades; output retries are immutable and custom-root verified | Populate the run graph from the central runner's same-identity decision trace, lifecycle ledger, and content-validated gate evidence |
-| Scientific gates | Fixed check names, evidence schemas, and some content validators exist | Real rolling refit, calendar-block portfolio Monte Carlo, timing/random controls, independent mask verification, and synchronous portfolio risk must be produced and validated on the same run |
-| Shadow feedback | Content-validated SQLite capture projects exact-window decisions and lifecycle events into a hash-bound ledger; fixed-candidate finalization persists and seals the sole observation outcome; v2 report validation consumes that capture | Add a production report assembler from finalized evidence and prove restart-safe decision→order→fill→position→exit reconciliation into `ResearchRun`; this remains observation accounting, not economic PASS |
+| v2 registration / identity / claim / seal / report contract | Serialized, fail-closed claim/recovery/result dispatch; immutable root-relative inputs, deterministic train-only selection | A new complete blueprint, registered scope/source/profile and durable claim; no old identity/hash conversion |
+| Historical input | Strict synchronized OHLCV/mark clock and concrete receipt/collector snapshot verification | Real data provenance, funding schedule and dated filter/tier facts for the candidate; unknown availability stays diagnostic |
+| Signal / execution | Bounded raw-rule interpreter, every-bar/component decisions, mixed-direction portfolios with locked conflict priority, shared funded/event Backtrader and per-symbol protection | A complete new portfolio registration with common clock/exit/risk; same-symbol hedging, different component clocks/exits, context/model/dynamic exits or other cadence require a maintained extension |
+| Report / run / bundle | Same-identity trace/ledger/control evidence is content-recomputed; immutable successors and exact operational profile/source pins | All 16 historical checks plus computed runtime safety PASS for the exact candidate; no caller upgrades |
+| Scientific gates | Independent scalar mask oracle, continuous fixed-rule forward, raw random/timing/stress and joint calendar-block MC through the same wallet | Actual preregistered candidate runs and adequate data; model forward must use real purged refit, not fixed-rule folds |
+| Shadow feedback | Generic admitted-bundle worker, restart-safe SQLite decision/order/fill/position trace and central content-recomputed `rule-forward` feedback | Explicit activation and complete preregistered forward window; conditional book replay is not actual exchange fill proof or live approval |
 | Deployment package | Registry bundles, artifact manifest, immutable artifacts, and validation snapshot are declared and verified from a staged nonempty release | Server installation/activation remains a separate explicit operation and is not part of this migration slice |
 
 Passing local unit tests proves only the covered component contract. A slice is
@@ -130,7 +132,9 @@ because this architecture document or a report contract passes.
 - Immutable run outputs: `analysis/runs/<run_id>/artifacts/`.
 - Reports: `analysis/reports/`; runtime state: `logs/runtime/<runtime_id>/`.
 - Registration/report governance: `analysis/strategy_factory/research_governance.py`.
-- Forward observation capture/finalization: `analysis/strategy_factory/three_reference_forward_evidence.py` (`freeze`, `register`, and post-window `finalize` commands).
+- Current generic worker: `live_trading/rule_worker.py`; generic forward feedback:
+  `research/validation/rule_forward.py` via central `research_governance rule-forward`.
+- Legacy three-reference forward capture remains historical evidence, not the new operator path.
 - ResearchRun and bundle orchestration: `analysis/strategy_factory/research_orchestrator.py`.
 - Shadow runtime owns observation only; promotion/live authorization is separate.
 - Legacy artifacts remain readable during migration but cannot silently become

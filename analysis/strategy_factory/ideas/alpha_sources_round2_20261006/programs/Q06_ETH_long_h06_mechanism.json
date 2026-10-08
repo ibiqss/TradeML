@@ -1,0 +1,211 @@
+{
+  "schema_version": "tradebotu_rule_program_v2",
+  "side": "LONG",
+  "timeframe": "1h",
+  "fields": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "peer_close",
+    "peer_delta",
+    "peer_quote"
+  ],
+  "context": {
+    "peer_close": {
+      "input_kind": "ohlcv_1h",
+      "symbol": "ETH",
+      "column": "close",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "peer_delta": {
+      "input_kind": "aggtrades_1h",
+      "symbol": "ETH",
+      "column": "agg_delta_quote_volume",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "peer_quote": {
+      "input_kind": "aggtrades_1h",
+      "symbol": "ETH",
+      "column": "agg_trade_quote_volume",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    }
+  },
+  "features": {
+    "peer_ret3": {
+      "op": "pct_change",
+      "arg": {
+        "field": "peer_close"
+      },
+      "bars": 3
+    },
+    "own_ret3": {
+      "op": "pct_change",
+      "arg": {
+        "field": "close"
+      },
+      "bars": 3
+    },
+    "peer_flow3": {
+      "op": "rolling_mean",
+      "arg": {
+        "op": "divide",
+        "left": {
+          "field": "peer_delta"
+        },
+        "right": {
+          "field": "peer_quote"
+        }
+      },
+      "bars": 3
+    },
+    "peer_quote_mean24": {
+      "op": "lag",
+      "arg": {
+        "op": "rolling_mean",
+        "arg": {
+          "field": "peer_quote"
+        },
+        "bars": 24
+      },
+      "bars": 1
+    }
+  },
+  "setup": {
+    "all": [
+      {
+        "left": {
+          "op": "multiply",
+          "left": {
+            "feature": "peer_ret3"
+          },
+          "right": {
+            "value": 1
+          }
+        },
+        "op": "ge",
+        "right": {
+          "value": 0.0075
+        }
+      },
+      {
+        "left": {
+          "op": "multiply",
+          "left": {
+            "feature": "own_ret3"
+          },
+          "right": {
+            "value": 1
+          }
+        },
+        "op": "le",
+        "right": {
+          "op": "multiply",
+          "left": {
+            "op": "multiply",
+            "left": {
+              "feature": "peer_ret3"
+            },
+            "right": {
+              "value": 1
+            }
+          },
+          "right": {
+            "value": 0.5
+          }
+        }
+      },
+      {
+        "left": {
+          "op": "multiply",
+          "left": {
+            "feature": "peer_flow3"
+          },
+          "right": {
+            "value": 1
+          }
+        },
+        "op": "ge",
+        "right": {
+          "value": 0.1
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "left": {
+      "op": "multiply",
+      "left": {
+        "op": "subtract",
+        "left": {
+          "field": "close"
+        },
+        "right": {
+          "field": "open"
+        }
+      },
+      "right": {
+        "value": 1
+      }
+    },
+    "op": "gt",
+    "right": {
+      "value": 0
+    }
+  },
+  "confirmation": {
+    "left": {
+      "field": "volume"
+    },
+    "op": "gt",
+    "right": {
+      "value": 0
+    }
+  },
+  "invalidation": {
+    "any": [
+      {
+        "left": {
+          "field": "volume"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "field": "peer_quote"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "field": "peer_close"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      }
+    ]
+  },
+  "entry": {
+    "latency_bars": 0,
+    "max_receipt_delay_seconds": 60
+  },
+  "exit": {
+    "horizon_bars": 6,
+    "mode": "open"
+  }
+}

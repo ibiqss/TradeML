@@ -1,0 +1,19 @@
+[Unit]
+Description=TradeBOTU Binance Futures open-interest context refresh
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=tradebot
+Group=tradebot
+WorkingDirectory=/opt/tradebot/current
+ExecStart=/opt/tradebot/venv/bin/python data/update_open_interest.py --symbols BTC ETH SOL --days 30 --period 5m --output-dir /opt/tradebot/current/data/futures_context/runtime_tail
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/tradebot/current/data/futures_context/runtime_tail /opt/tradebot/current/analysis/reports
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=tradebot-context-oi

@@ -1,0 +1,85 @@
+{
+  "id": "long_69k_parent_execution_v2",
+  "name": "LONG 69k — stop-aware parent execution profile",
+  "status": "RESEARCH_MORE",
+  "research_only": true,
+  "strategy_candidate_generation": false,
+  "shadow_observation_allowed": false,
+  "live_promotion": false,
+  "side": "LONG",
+  "symbols": ["BTC", "ETH", "SOL"],
+  "timeframe": "1h parent / 5m data only for future add research",
+  "market_mechanism": "A relaxed 1h structure-expansion setup, filtered by symbol-specific contextual loss gates, is expected to continue after a deliberate four-hour maturation delay. The primary edge is directional continuation rather than a short-lived reversal.",
+  "setup": {
+    "base_mask": "Recorded rank-1 per-symbol relaxed structure/expansion masks from the immutable source report.",
+    "gates": [
+      "ETH: signal_ret24 <= 0.026170612680254494 AND signal_slope >= 0.00630162665603735",
+      "ETH: signal_upper <= 0.3411246711893847 AND signal_return6 >= 0.014357199223431594",
+      "BTC: signal_oi6 >= -0.0005919793028375847 AND signal_flow <= 0.0409545196365269"
+    ],
+    "portfolio_scheduler": "Two realised losing parent exits inside a rolling 48-hour global window pause new parent signals for 48 hours. Outcomes are evaluated after the same catastrophe-stop policy used by the wallet profile."
+  },
+  "trigger": {
+    "signal": "All base-mask and listed gate conditions are true on fully closed 1h candle N.",
+    "entry": "Open a parent long only at N+5 executable 1h open; N+0 to N+4 are not valid fills.",
+    "entry_fill": "Marketable next-open decision; missed, stale or non-contiguous data is non-comparable and fails closed."
+  },
+  "confirmation": {
+    "initial": "The frozen base mask and three validated-by-ablation gates are the only entry confirmation. No 5m flow/funding sign filter is added: both positive-flow and absorption screens reduced economic performance.",
+    "extension": "At H48, apply only the frozen per-symbol causal continuation mix SOL_oi_shock_close_ge_neg100_h96__ETH_none__BTC_shock_h96."
+  },
+  "invalidation": {
+    "catastrophe_stop": "10% below parent entry, evaluated from intrabar low; fill at adverse opening price on a through-gap, otherwise at stop price.",
+    "runtime_fail_closed": ["missing candle/context", "stale source input", "duplicate lifecycle key", "state/audit commit failure", "stop protection acknowledgement failure"],
+    "not_used": ["break-even", "generic stale-MFE exit", "terminal-label classifier", "unvalidated 5m entry gate"]
+  },
+  "exit_model": {
+    "base": "H48 vertical exit at the designated executable open.",
+    "extension": "Only the frozen SOL/BTC H48 continuation subset is held to H96; ETH exits at H48.",
+    "profit_taking": "No independent profit-collapse/partial exit is active. Prior overlays did not survive concentration/recovery-winner checks.",
+    "exit_priority": ["catastrophe stop", "H48 continuation decision", "H48/H96 vertical exit"]
+  },
+  "risk_model": {
+    "wallet_risk_per_parent_pct": 5.0,
+    "max_leverage": 10.0,
+    "wallet_utilization_cap_pct": 85.0,
+    "global_open_risk_cap_pct": 20.0,
+    "adds": {"enabled": false, "reason": "The historical add timing rule failed shifted/random 5m controls; no add risk is permitted in this profile."}
+  },
+  "validation_gates": {
+    "exact_parent_reconstruction": "PASS",
+    "gate_ablation": "PASS_FOR_ALL_THREE_GATES",
+    "stop_aware_scheduler_replay": "PASS",
+    "current_extension_mix_shifted_random": "PASS",
+    "walk_forward": "RAW_UNSCHEDULED_POLICY_FAILS_4_OF_6; CAUSAL_SCHEDULER_STREAM_IS_6_OF_6_POSITIVE_AND_REPORTED_SEPARATELY",
+    "stress": "PASS",
+    "independent_vectorbt_parity": "PASS_250_IMMUTABLE_FILLS",
+    "independent_backtrader_parity": "PASS_250_IMMUTABLE_FILLS",
+    "shadow_fill_reconciliation": "REQUIRED"
+  },
+  "evidence": {
+    "parent_core": "analysis/strategy_factory/blueprints/long_69k_parent_core_v1.json",
+    "reconstruction": "analysis/reports/long_69k_parent_reconstruction_20260831.json",
+    "gate_ablation": "analysis/reports/long_69k_parent_gate_ablation_20260831.json",
+    "execution_readiness": "analysis/reports/long_69k_parent_execution_readiness_20260831.json",
+    "timing_controls": "analysis/reports/long_69k_parent_current_mix_timing_validation_20260831.json",
+    "independent_engine_parity": "analysis/reports/long_69k_parent_independent_engine_parity_20260831.json",
+    "entry_maturation_replay": "analysis/reports/long_69k_parent_entry_maturation_20260831.json",
+    "context_oos_screen": "analysis/reports/long_69k_parent_context_oos_screen_20260831.json",
+    "structural_invalidation_replay": "analysis/reports/long_69k_parent_structural_invalidation_replay_20260831.json",
+    "nine_step_completion": "analysis/reports/long_69k_parent_nine_step_completion_20260831.json",
+    "final_validation": "analysis/reports/long_69k_parent_final_validation_20260831.json",
+    "regime_context_raw_replay": "analysis/reports/long_69k_parent_regime_context_oos_screen_20260831.json",
+    "continuation_add_timing_validation": "analysis/reports/long_69k_continuation_gate_v22_validation_20260831.json",
+    "strategy_completion_v2": "analysis/reports/long_69k_parent_strategy_completion_v2_20260831.json"
+  },
+  "completion_plan": {
+    "orchestrator": "analysis/strategy_factory/long_69k_parent_strategy_completion_v2.py",
+    "status": "RESEARCH_COMPLETE_KEEP_FROZEN_CORE_WITH_WF_CAVEAT",
+    "completed_steps": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "open_steps": [],
+    "shadow_allowed": false,
+    "live_eligible": false,
+    "rule": "All nine research decisions are explicit. Failed overlays are rejected rather than folded into the parent. Strict parent walk-forward remains 4/6 versus the configured 5/6 gate, so research completion is not shadow/live authorization."
+  }
+}

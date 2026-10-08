@@ -1,0 +1,65 @@
+{
+  "id": "large_flow_breakout_trap_reversal_delayed",
+  "family": "microstructure_trap_reversal",
+  "market_mechanism": "When a local breakout closes with same-direction large aggTrade flow, the aggressive side may already be late. If one full 1h confirmation bar passes after that large-flow acceptance, the next opportunity can be a delayed trap fade rather than continuation.",
+  "why_edge_should_exist": "The prior large-flow breakout acceptance mechanism failed in the breakout direction and shifted timing showed the one-bar-delayed inverse event was stronger than same-bar fade. This mechanism tests a different causal claim: large-trade acceptance can mark late exhaustion, and delayed fade captures trapped breakout participants after the market has had one bar to continue.",
+  "trapped_actor": "Late breakout chasers whose large-flow participation did not create durable follow-through after one closed confirmation bar.",
+  "pressure_source": "Previous closed bar had elevated large-trade share, same-direction large-trade delta, and local 20-bar breakout acceptance.",
+  "observable_pressure": "At t-1, micro_large_flow_context_ready is true; micro_large_trade_share_10k is elevated; micro_large_delta_ratio_10k agrees with breakout_up_20 or breakout_down_20; close_location_pct confirms accepted close.",
+  "observable_pressure_features": [
+    "micro_large_flow_context_ready",
+    "micro_large_trade_share_10k",
+    "micro_large_delta_ratio_10k",
+    "micro_max_trade_quote_z_96",
+    "breakout_up_20",
+    "breakout_down_20",
+    "close_location_pct"
+  ],
+  "release_trigger": "One full closed 1h bar after the large-flow breakout acceptance, with current microstructure context available and non-extreme volatility, fade the original breakout direction.",
+  "release_trigger_features": [
+    "micro_large_flow_context_ready",
+    "atr_regime_bucket"
+  ],
+  "our_trade": "If t-1 was accepted large-flow upside breakout, evaluate SHORT at t; if t-1 was accepted large-flow downside breakout, evaluate LONG at t. Diagnostics still enter at t+1 open.",
+  "why_now": "The one-bar delay is the mechanism timing under test. Same-bar continuation and same-bar fade were not enough; the delayed event asks whether failure to persist after one full bar identifies trapped participation.",
+  "autopsy_plan": {
+    "primary_failure_questions": [
+      "Does delayed trap reversal fail by side?",
+      "Does delayed trap reversal only survive outside range regimes?",
+      "Does one-bar delay beat adjacent shifted controls after costs?"
+    ],
+    "allowed_breakdowns": ["side", "market_type", "volatility_bucket"],
+    "timing_sensitive": true,
+    "refinement_requires_new_review": true
+  },
+  "required_data": ["SOL_1H_OHLCV", "FEATURE_LAYER", "MICROSTRUCTURE"],
+  "observable_event": {
+    "type": "large_flow_breakout_trap_reversal_delayed",
+    "description": "One bar after large-flow breakout acceptance, fade the original breakout direction using closed 1h candles only."
+  },
+  "expected_forward_behavior": {
+    "horizons": [1, 2, 4, 8, 16, 32],
+    "direction": "Delayed reversal opposite the prior large-flow breakout acceptance direction."
+  },
+  "eligible_regimes": ["non_extreme_volatility", "micro_large_flow_context_ready", "prior_large_flow_breakout_acceptance"],
+  "falsification_tests": [
+    "Forward behavior fails global, matched-null, and shifted controls.",
+    "One-bar delayed timing fails to beat adjacent shifted controls.",
+    "Path quality shows MAE dominates MFE."
+  ],
+  "kill_criteria": {
+    "global": "sample >= 80 and event fails null/shifted controls",
+    "sample": "sample < 80 means DATA_WAIT or insufficient mechanism frequency; do not widen thresholds to rescue it",
+    "broad": "sample > 1000 means event definition is too broad for blueprint consideration",
+    "path": "MFE/MAE <= 1.0 or hit_rate below coinflip"
+  },
+  "promotion_criteria": {
+    "global": "sample between 80 and 1000, 16-bar forward bps > matched-null p90 and global-null p90, shifted controls not better, hit_rate >= 0.53, MFE/MAE >= 1.10"
+  },
+  "research_budget": {
+    "max_diagnostic_variants": 1,
+    "max_blueprint_variants_after_pass": 0,
+    "no_parameter_search_until": "BLUEPRINT_READY",
+    "if_failed_next_step": "Do not refine in-place; create a materially different MechanismSpec."
+  }
+}

@@ -1,0 +1,187 @@
+{
+  "schema_version": "tradebotu_rule_program_v1",
+  "side": "LONG",
+  "timeframe": "1h",
+  "fields": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "features": {
+    "prev_return": {
+      "op": "lag",
+      "arg": {
+        "op": "pct_change",
+        "arg": {
+          "field": "close"
+        },
+        "bars": 1
+      },
+      "bars": 1
+    },
+    "pre_shock_mean": {
+      "op": "lag",
+      "arg": {
+        "op": "rolling_mean",
+        "arg": {
+          "op": "pct_change",
+          "arg": {
+            "field": "close"
+          },
+          "bars": 1
+        },
+        "bars": 72
+      },
+      "bars": 2
+    },
+    "pre_shock_std": {
+      "op": "lag",
+      "arg": {
+        "op": "rolling_std",
+        "arg": {
+          "op": "pct_change",
+          "arg": {
+            "field": "close"
+          },
+          "bars": 1
+        },
+        "bars": 72
+      },
+      "bars": 2
+    },
+    "shock_score": {
+      "op": "divide",
+      "left": {
+        "op": "subtract",
+        "left": {
+          "feature": "prev_return"
+        },
+        "right": {
+          "feature": "pre_shock_mean"
+        }
+      },
+      "right": {
+        "feature": "pre_shock_std"
+      }
+    }
+  },
+  "setup": {
+    "all": [
+      {
+        "left": {
+          "op": "multiply",
+          "left": {
+            "feature": "prev_return"
+          },
+          "right": {
+            "value": 1
+          }
+        },
+        "op": "lt",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "op": "multiply",
+          "left": {
+            "feature": "shock_score"
+          },
+          "right": {
+            "value": 1
+          }
+        },
+        "op": "le",
+        "right": {
+          "value": -2
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "left": {
+      "op": "multiply",
+      "left": {
+        "op": "subtract",
+        "left": {
+          "field": "close"
+        },
+        "right": {
+          "field": "open"
+        }
+      },
+      "right": {
+        "value": 1
+      }
+    },
+    "op": "gt",
+    "right": {
+      "value": 0
+    }
+  },
+  "confirmation": {
+    "all": [
+      {
+        "left": {
+          "op": "multiply",
+          "left": {
+            "op": "pct_change",
+            "arg": {
+              "field": "close"
+            },
+            "bars": 1
+          },
+          "right": {
+            "value": 1
+          }
+        },
+        "op": "gt",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "field": "volume"
+        },
+        "op": "gt",
+        "right": {
+          "value": 0
+        }
+      }
+    ]
+  },
+  "invalidation": {
+    "any": [
+      {
+        "left": {
+          "field": "volume"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "feature": "pre_shock_std"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      }
+    ]
+  },
+  "entry": {
+    "latency_bars": 0,
+    "max_receipt_delay_seconds": 60
+  },
+  "exit": {
+    "horizon_bars": 6,
+    "mode": "open"
+  }
+}

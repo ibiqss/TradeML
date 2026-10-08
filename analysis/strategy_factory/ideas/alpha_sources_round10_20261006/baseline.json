@@ -1,0 +1,26 @@
+{
+  "schema_version": "research_diagnostic_baseline_v1",
+  "baseline_id": "ALPHA_SOURCE_R10_FLAT_CASH",
+  "position_policy": "no_positions",
+  "historical_claim_snapshot": {
+    "verified_at_utc": "2026-10-06T15:19:08Z",
+    "original_historical": 76,
+    "completed_AS1_AS6": 112,
+    "AS7": 6,
+    "AS8": 16,
+    "AS9": 2,
+    "dated_nontransactional_snapshot_not_live_count": true
+  },
+  "starting_equity_usdt": 10000,
+  "paired_ablation_policy": "Same native history,shock direction,repair trigger/confirmation,volatility warmup,scope/clock/exit/risk/common wallet. Only the additional normalized-shock cutoff is removed. Actual raw runs, never ready-made ledgers.",
+  "prior_summaries": [
+    {
+      "path": "analysis/research_protocol/rounds/as1_20261006/raw_screen_summary_v1.json",
+      "sha256": "f34f2f1ee2d60c7e7c9bc6251286ea8ebd0c6e76825bc3f7842b81d9d024372c"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as8_20261006/raw_screen_summary_v1.json",
+      "sha256": "c78ce0e5ca36e8238c76f3ab6daa2b70bb16f16b50b6362d6af2b221a270b68a"
+    }
+  ]
+}

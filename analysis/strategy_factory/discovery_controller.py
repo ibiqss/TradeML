@@ -278,12 +278,18 @@ def _load_campaign_accounting(campaign: CampaignSpec) -> tuple[set[str], int]:
             raise ValueError(f"campaign_accounting_proposal_hash_changed:{path.name}")
         if manifest.get("proposal_hash") != proposal_content_hash(proposal):
             raise ValueError(f"campaign_accounting_proposal_content_changed:{path.name}")
-        if manifest.get("proposal_signature") != proposal_signature(proposal):
+        signature_version = manifest.get("proposal_signature_version")
+        if signature_version not in {None, "topology_canonical_v2"}:
+            raise ValueError(f"campaign_accounting_signature_version_unknown:{path.name}")
+        if manifest.get("proposal_signature") != proposal_signature(proposal, legacy=signature_version is None):
             raise ValueError(f"campaign_accounting_proposal_signature_changed:{path.name}")
-        signature = manifest.get("proposal_signature")
+        # Verify old immutable bytes in their original domain, then use the
+        # current topology domain for novelty. Historical duplicate intake
+        # still consumes its original budget; it is never resealed or reset.
+        signature = proposal_signature(proposal)
         if not isinstance(signature, str) or not signature:
             raise ValueError(f"campaign_accounting_signature_missing:{path.name}")
-        if signature in signatures:
+        if signature in signatures and signature_version is not None:
             raise ValueError(f"campaign_accounting_duplicate_signature:{path.name}")
         signatures.add(signature)
         accepted_count += 1
@@ -325,6 +331,12 @@ def intake_proposal(
     if load_error or proposal is None:
         return ProposalIntakeResult("", "REJECTED", str(proposal_path), (load_error or "proposal_invalid",))
     proposal_id = str(proposal.get("proposal_id", ""))
+    try:
+        semantic_signature = proposal_signature(proposal)
+    except ValueError as exc:
+        # Unsupported canonicalization is a typed, non-consuming rejection,
+        # not a crash that aborts all remaining proposal intake.
+        return ProposalIntakeResult(proposal_id, "REJECTED", str(proposal_path), (str(exc),))
     validation = validate_discovery_proposal(proposal, existing_signatures=existing_signatures)
     errors = list(validation.errors)
     errors.extend(_lineage_matches_campaign(proposal, campaign))
@@ -335,7 +347,7 @@ def intake_proposal(
             str(proposal_path),
             tuple(dict.fromkeys(errors)),
             proposal_hash=validation.proposal_hash,
-            semantic_signature=proposal_signature(proposal),
+            semantic_signature=semantic_signature,
         )
     if proposal_file_hash is None or file_sha256(proposal_path) != proposal_file_hash:
         return ProposalIntakeResult(
@@ -344,7 +356,7 @@ def intake_proposal(
             str(proposal_path),
             ("proposal_changed_during_intake",),
             proposal_hash=validation.proposal_hash,
-            semantic_signature=proposal_signature(proposal),
+            semantic_signature=semantic_signature,
         )
 
     lineage = proposal["lineage"]
@@ -383,14 +395,14 @@ def intake_proposal(
             str(proposal_path),
             (f"manifest_write_failed:{type(exc).__name__}:{exc}",),
             proposal_hash=validation.proposal_hash,
-            semantic_signature=proposal_signature(proposal),
+            semantic_signature=semantic_signature,
         )
     return ProposalIntakeResult(
         proposal_id,
         "ACCEPTED_PROPOSAL_ONLY",
         str(proposal_path),
         proposal_hash=validation.proposal_hash,
-        semantic_signature=proposal_signature(proposal),
+        semantic_signature=semantic_signature,
         manifest_path=str(written),
     )
 

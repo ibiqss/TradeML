@@ -1,0 +1,69 @@
+{
+  "id": "fixed_maturity_basis_lock_btc",
+  "name": "BTC Fixed-Maturity Locked Basis",
+  "timeframe": "1h",
+  "research_only": true,
+  "live_promotion": false,
+  "strategy_candidate_generation": false,
+  "mechanism_id": "fixed_maturity_basis_lock_btc",
+  "mechanism_sha256": "a60178b9747d2c645e7ee4ad94ea5f1e7bd74c2565dd0dff0972b3ab1a79db7c",
+  "market_mechanism": "Positive BTC COIN-M quarterly futures basis is contractually harvested by buying BTC spot and shorting equal USD notional inverse delivery futures through expiry.",
+  "setup": {
+    "asset": "BTC",
+    "spot_leg": "BTCUSDT spot",
+    "futures_leg": "BTCUSD COIN-M quarterly delivery",
+    "days_to_expiry": 60,
+    "minimum_signal_basis_bps": 90
+  },
+  "trigger": {
+    "signal": "closed 1h basis observation at 60 days to expiry",
+    "execution": "next common 1h open",
+    "entry_rule": "signal_basis_bps >= 90"
+  },
+  "confirmation": {
+    "required": [
+      "spot and delivery future both have a next-hour executable bar",
+      "contract is a completed quarterly delivery contract",
+      "basis threshold is derived from frozen stress cost rather than optimized"
+    ]
+  },
+  "invalidation": {
+    "pre_entry": [
+      "signal basis below 90 bps",
+      "missing common next-open execution bar"
+    ],
+    "research_kill": [
+      "any stress contract negative",
+      "adverse expiry convergence exceeds the contract's entry basis minus 60 bps stress cost",
+      "any available calendar year negative"
+    ]
+  },
+  "exit_model": {
+    "type": "delivery_hold",
+    "exit": "quarterly contract delivery",
+    "early_exit": false
+  },
+  "risk_model": {
+    "directional_delta": "approximately zero through inverse equal-notional hedge",
+    "collateral": "purchased BTC transferred to COIN-M wallet",
+    "base_total_cost_bps": 30,
+    "stress_total_cost_bps": 60,
+    "adverse_convergence_buffer": "per-contract entry_basis_bps minus 60bps stress cost",
+    "unmodeled": [
+      "exchange custody",
+      "operational transfer",
+      "USDT/USD depeg",
+      "delivery rule change"
+    ]
+  },
+  "validation_gates": {
+    "gate_set": "locked_payoff_arbitrage_v1",
+    "min_completed_contracts": 8,
+    "min_traded_contracts": 6,
+    "all_stress_trades_positive": true,
+    "every_available_year_nonnegative": true,
+    "adverse_convergence_within_buffer": true,
+    "next_bar_execution": true,
+    "max_stress_drawdown_pct": 1.0
+  }
+}

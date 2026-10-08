@@ -1,0 +1,18 @@
+{
+  "schema_version": "research_diagnostic_baseline_v1",
+  "baseline_id": "ALPHA_SOURCE_R6_FLAT_CASH",
+  "position_policy": "no_positions",
+  "historical_trials_preserved": 176,
+  "starting_equity_usdt": 10000,
+  "paired_ablation_policy": "Exact source/warmup/clock/finance-matched control with only directional-flow setup clause removed. Shared comparator executed once, not duplicated.",
+  "prior_summaries": [
+    {
+      "path": "analysis/research_protocol/rounds/as2_20261006/raw_screen_summary_v1.json",
+      "sha256": "1284f4ca5b2cde273dd4b63b4295ab20ad7524079ca231f5afe3c516d9270d29"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as5_20261006/raw_screen_summary_v1.json",
+      "sha256": "faf44181d0425cbbf59c04992c3a95d2a78e043a0034b765a31cbacaae6e3539"
+    }
+  ]
+}

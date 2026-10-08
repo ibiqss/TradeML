@@ -27,6 +27,13 @@ Data is grouped by role rather than by whichever lab fetched it:
 The research manifest must identify the exact input snapshot used by a run.
 Never infer data freshness from a directory name alone.
 
+Maintained broad context binding: `docs/MARKET_CONTEXT_V7.md`. The v7 rule
+adapter consumes explicitly registered peer/spot/mark/index/premium, OI/metrics,
+funding, flow and book-summary sources. Historical files without actual receipt
+proof remain diagnostic. `ReferenceMarketStore.snapshot(new_path)` freezes
+actual collector evidence without rewriting old pins; `--extended-context` is
+an opt-in for future completed 5m metrics, not a historical receipt backfill.
+
 Coverage and rebuild commands:
 
 ```bash

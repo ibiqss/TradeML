@@ -1,0 +1,18 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_recovery_efficiency_broad",
+  "regime": "TRANSITION",
+  "title": "Broad pullback recovery with flow",
+  "hypothesis": "A broad transition pullback that is below the median range and medium-return state can recover when flow turns positive, without requiring a rare extreme wick.",
+  "expected_path": "The setup avoids chasing an upper-range impulse, then a positive flow and short-return turn captures the recovery leg with enough trades for validation.",
+  "falsification": "Reject if the broader sample loses positive expectancy, fails S3 cost or does not beat timing and random controls.",
+  "setup": {"all": [
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "return_12", "lag": 0}, "op": "le", "right": {"feature": "return_12", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "efficiency_96", "lag": 0}, "op": "le", "right": {"feature": "efficiency_96", "lag": 0, "quantile": 0.6}}
+  ]},
+  "trigger": {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"left": {"feature": "return_3", "lag": 0}, "op": "ge", "right": 0},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 3},
+  "horizon_bars": 72
+}

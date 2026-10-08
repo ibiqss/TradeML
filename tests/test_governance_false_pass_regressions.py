@@ -13,18 +13,10 @@ from tests.research_governance_fixture import registered_report
 
 
 def _registered_fixture(root):
-    blueprint = root / "blueprint.json"
-    blueprint.write_text(
-        json.dumps({key: "test" for key in gov.BLUEPRINT_FIELDS}), encoding="utf-8"
-    )
-    ledger = root / "trades.json"
-    _, plan, report = registered_report(
-        root,
-        blueprint,
-        ledger,
-        ExecutionProfile(timeframe="1h", horizon_bars=2),
-        {},
-    )
+    from tests.test_research_governance import protocol
+    _, _, plan, report = protocol.__wrapped__(root)
+    report["checks"]["data_coverage"]["evidence"] = {
+        "path": "data_coverage.json", "sha256": gov.file_hash(root / "data_coverage.json")}
     return plan, report
 
 
@@ -51,8 +43,11 @@ def test_causality_rejects_vacuous_early_prefixes(tmp_path):
     assert len(full["decisions"]) == 8784
     assert [item["prefix_bars"] for item in evidence["prefix_checks"]] == [2, 4]
 
-    with pytest.raises(ValueError):
-        _validate("causality", evidence, tmp_path, {"plan": plan})
+    from research.validation.correctness import _validate_legacy_causality_consistency
+    context = {"plan": plan, "registered_ledger_ref": report["artifacts"]["ledger"]}
+    _validate_legacy_causality_consistency(evidence, tmp_path, context)
+    with pytest.raises(ValueError, match="requires selected v2 native raw-prefix execution"):
+        _validate("causality", evidence, tmp_path, context)
 
 
 def test_causality_rejects_receipt_trade_ids_unrelated_to_selected_ledger(tmp_path):
@@ -62,12 +57,18 @@ def test_causality_rejects_receipt_trade_ids_unrelated_to_selected_ledger(tmp_pa
     ledger = json.loads((tmp_path / ledger_ref["path"]).read_text(encoding="utf-8"))
     receipt_ref = evidence["outcome_availability_artifact"]
     receipt = json.loads((tmp_path / receipt_ref["path"]).read_text(encoding="utf-8"))
+    from research.validation.correctness import _validate_legacy_causality_consistency
+    context = {"plan": plan, "registered_ledger_ref": ledger_ref}
+    _validate_legacy_causality_consistency(evidence, tmp_path, context)
+    for row in receipt["rows"]:
+        row["trade_id"] = "unrelated-" + row["trade_id"]
+    evidence["outcome_availability_artifact"] = _write_json(tmp_path / receipt_ref["path"], receipt)
 
     ledger_ids = {row["trade_id"] for row in ledger["trades"]}
     receipt_ids = {row["trade_id"] for row in receipt["rows"]}
     assert ledger_ids.isdisjoint(receipt_ids)
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="not the matching registered signal/trade identity"):
         _validate(
             "causality",
             evidence,
@@ -82,12 +83,15 @@ def test_causality_rejects_outcome_available_at_signal(tmp_path):
     receipt_ref = evidence["outcome_availability_artifact"]
     receipt_path = tmp_path / receipt_ref["path"]
     receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    from research.validation.correctness import _validate_legacy_causality_consistency
+    context = {"plan": plan, "registered_ledger_ref": report["artifacts"]["ledger"]}
+    _validate_legacy_causality_consistency(evidence, tmp_path, context)
     receipt["rows"][0]["outcome_available_at"] = receipt["rows"][0]["signal_available_at"]
     updated_ref = _write_json(receipt_path, receipt)
     evidence["outcome_availability_artifact"]["sha256"] = updated_ref["sha256"]
 
-    with pytest.raises(ValueError):
-        _validate("causality", evidence, tmp_path, {"plan": plan})
+    with pytest.raises(ValueError, match="strictly later than its signal"):
+        _validate("causality", evidence, tmp_path, context)
 
 
 def test_data_coverage_rejects_registered_symbol_missing_from_records(tmp_path):
@@ -96,6 +100,14 @@ def test_data_coverage_rejects_registered_symbol_missing_from_records(tmp_path):
     input_item = evidence["inputs"][0]
     data_path = tmp_path / input_item["path"]
     payload = json.loads(data_path.read_text(encoding="utf-8"))
+    for row in payload["records"]:
+        row["symbol"] = plan["scope"]["symbols"][0]
+    updated_ref = _write_json(data_path, payload)
+    input_item["sha256"] = updated_ref["sha256"]
+    for ref in plan["inputs"]:
+        if ref["path"] == updated_ref["path"]:
+            ref["sha256"] = updated_ref["sha256"]
+    _validate("data_coverage", evidence, tmp_path, {"plan": plan})
 
     plan["scope"]["symbols"] = ["ETH", "BTC"]
     evidence["scope"] = plan["scope"]
@@ -110,7 +122,7 @@ def test_data_coverage_rejects_registered_symbol_missing_from_records(tmp_path):
     if plan["baseline"]["path"] == updated_ref["path"]:
         plan["baseline"]["sha256"] = updated_ref["sha256"]
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="OHLC for every registered symbol"):
         _validate("data_coverage", evidence, tmp_path, {"plan": plan})
 
 
@@ -149,7 +161,7 @@ def test_data_coverage_rejects_close_only_registered_price_data(tmp_path):
         "failed_inputs": [],
     }
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="cannot prove usable OHLC"):
         _validate("data_coverage", evidence, tmp_path, {"plan": plan})
 
 
@@ -229,11 +241,11 @@ def _cost_stress_case(root, *, source_trade_id="selected-trade", funding_pnl_bps
     return evidence, context, source_ref
 
 
-def test_cost_stress_rejects_unsubstantiated_funding_and_slippage_arithmetic(tmp_path):
+def test_cost_stress_rejects_arithmetic_without_raw_funding_and_slippage_sources(tmp_path):
     evidence, context, source_ref = _cost_stress_case(tmp_path)
     context["plan"]["inputs"][0].update(source_ref)
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="requires registered raw execution inputs"):
         _validate("cost_stress", evidence, tmp_path, context)
 
 
@@ -247,7 +259,7 @@ def test_cost_stress_rejects_source_trades_unrelated_to_selected_ledger(tmp_path
     })
     context["registered_ledger_ref"] = selected_ledger_ref
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="not the exact registered report ledger"):
         _validate("cost_stress", evidence, tmp_path, context)
 
 
@@ -260,6 +272,8 @@ def test_max_drawdown_rejects_flat_incomplete_path_against_losing_ledger(tmp_pat
     ledger_ref = _write_json(ledger_path, {
         "trades": [{
             "trade_id": "losing-trade",
+            "symbol": "ETH", "side": "LONG", "entry_price": 100.0,
+            "exit_price": 99.0, "quantity": 1.0, "notional_usdt": 100.0,
             "signal_available_at": stamps[0],
             "entry_time": stamps[1],
             "exit_time": stamps[2],
@@ -269,6 +283,7 @@ def test_max_drawdown_rejects_flat_incomplete_path_against_losing_ledger(tmp_pat
     mark_path = tmp_path / "ETHUSDT_marks.json"
     mark_ref = _write_json(mark_path, {"rows": [
         {"timestamp": stamps[0], "symbol": "ETH", "close": 100.0},
+        {"timestamp": stamps[1], "symbol": "ETH", "close": 100.0},
         {"timestamp": stamps[2], "symbol": "ETH", "close": 99.0},
     ]})
     measurement_path = tmp_path / "drawdown_measurement.json"
@@ -280,11 +295,10 @@ def test_max_drawdown_rejects_flat_incomplete_path_against_losing_ledger(tmp_pat
         "artifact_kind": "mark_to_market_timeline",
         "valuation_basis": "bar_level_mark_to_market",
         "mark_to_market_source_artifact": mark_ref,
-        "timeline": [
-            {"timestamp": stamps[0], "equity": 100.0},
-            {"timestamp": stamps[2], "equity": 100.0},
-        ],
-        "max_drawdown_bps": 0.0,
+        "timeline": [{"timestamp": stamp, "source_timestamp": stamp,
+            "mark_price": price, "equity": price, "equity_bps": bps}
+            for stamp, price, bps in zip(stamps, (100.0, 100.0, 99.0), (0.0, 0.0, -100.0))],
+        "max_drawdown_bps": 100.0,
     })
     scope = {
         "start": stamps[0], "end": stamps[2], "symbols": ["ETH"], "timeframe": "1h",
@@ -296,16 +310,25 @@ def test_max_drawdown_rejects_flat_incomplete_path_against_losing_ledger(tmp_pat
         "candidate_id": "CANDIDATE",
         "candidate_version": "v1",
         "registration_hash": "r" * 64,
-        "max_drawdown_bps": 0.0,
-        "threshold_bps": 10.0,
+        "max_drawdown_bps": 100.0,
+        "threshold_bps": 200.0,
         "performance_artifact": measurement_ref,
         "source_artifact": ledger_ref,
         "window": {"window_id": "full_scope", "start": stamps[0], "end": stamps[2]},
     }
     context = {
-        "plan": {"scope": scope, "inputs": [{**mark_ref, "role": "context"}]},
+        "plan": {"scope": scope, "inputs": [{**mark_ref, "role": "context"}],
+                 "execution": {"portfolio_initial_equity_usd": 100.0}},
         "registered_ledger_ref": ledger_ref,
     }
 
-    with pytest.raises(ValueError):
+    _validate("max_drawdown", evidence, tmp_path, context)
+    measurement = json.loads(measurement_path.read_text(encoding="utf-8"))
+    measurement["timeline"][2]["equity"] = 100.0
+    evidence["performance_artifact"] = _write_json(measurement_path, measurement)
+    with pytest.raises(ValueError, match="timeline USD equity"):
+        _validate("max_drawdown", evidence, tmp_path, context)
+    measurement["timeline"].pop(1)
+    evidence["performance_artifact"] = _write_json(measurement_path, measurement)
+    with pytest.raises(ValueError, match="full registered bar grid"):
         _validate("max_drawdown", evidence, tmp_path, context)

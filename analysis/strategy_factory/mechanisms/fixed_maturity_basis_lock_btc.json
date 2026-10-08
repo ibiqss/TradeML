@@ -1,0 +1,69 @@
+{
+  "id": "fixed_maturity_basis_lock_btc",
+  "family": "locked_basis_arbitrage",
+  "market_mechanism": "BTC COIN-M quarterly delivery futures can trade above executable BTC spot because leveraged futures buyers pay a time and balance-sheet premium. Buying BTC spot and shorting equal USD notional inverse delivery futures locks that positive basis until delivery.",
+  "why_edge_should_exist": "The future must converge to its delivery index. The hedge payoff is contractual rather than a directional forecast, while the basis compensates capital, custody, margin, execution and settlement risk.",
+  "trapped_actor": "Not a trapped-flow strategy; leveraged quarterly futures longs voluntarily pay positive term basis for leverage and capital efficiency.",
+  "pressure_source": "Positive executable quarterly futures basis above conservative all-in costs.",
+  "observable_pressure": "The closed-hour BTCUSD quarterly future price divided by BTCUSDT spot price exceeds the frozen cost-derived entry threshold.",
+  "observable_pressure_features": [
+    "coin_m_quarterly_basis_bps",
+    "days_to_expiry",
+    "spot_open",
+    "delivery_future_open"
+  ],
+  "release_trigger": "At 60 days to expiry, signal basis is at least 90 bps; execute both legs at the next common 1h open.",
+  "release_trigger_features": [
+    "coin_m_quarterly_basis_bps",
+    "days_to_expiry",
+    "next_common_open"
+  ],
+  "our_trade": "Buy BTC spot, transfer the BTC as COIN-M collateral, and short equal USD notional BTCUSD quarterly delivery futures; hold through delivery.",
+  "why_now": "The trade is opened only when the observed basis already covers the frozen 60 bps stress cost by 1.5 times.",
+  "autopsy_plan": {
+    "primary_failure_questions": [
+      "Did next-open execution retain enough basis after the closed-hour signal?",
+      "Did adverse expiry convergence exceed that contract's entry basis minus the frozen 60 bps stress cost?",
+      "Did any stress-cost contract finish negative?"
+    ],
+    "allowed_breakdowns": [
+      "contract_expiry_year",
+      "entry_basis_bucket"
+    ],
+    "refinement_requires_new_review": true
+  },
+  "required_data": [
+    "BTC_SPOT_1H",
+    "BTC_COIN_M_DELIVERY_1H"
+  ],
+  "observable_event": "A completed BTC quarterly contract observed exactly 60 days before expiry with signal basis at least 90 bps.",
+  "expected_forward_behavior": "At delivery, futures/index convergence converts entry basis into direction-neutral BTC collateral value after fees.",
+  "eligible_regimes": [
+    "all directional and volatility regimes when positive basis covers stress costs"
+  ],
+  "falsification_tests": [
+    "next-bar execution instead of signal-close execution",
+    "60 bps aggregate stress cost",
+    "contract-by-contract positive net payoff",
+    "every available calendar year nonnegative",
+    "adverse convergence remains inside the frozen entry buffer"
+  ],
+  "kill_criteria": [
+    "any traded contract is negative after stress costs",
+    "adverse convergence exceeds the traded contract's locked entry-basis cushion after stress cost",
+    "fewer than 8 completed contracts or 6 eligible trades",
+    "any available calendar year is negative"
+  ],
+  "promotion_criteria": [
+    "all locked_payoff_arbitrage_v1 gates pass",
+    "paper execution verifies transfer, sizing, fees and delivery behavior"
+  ],
+  "research_budget": {
+    "threshold_variants": 0,
+    "entry_day_variants": 0,
+    "cost_models": [
+      "base_30bps",
+      "stress_60bps"
+    ]
+  }
+}

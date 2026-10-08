@@ -1,0 +1,12 @@
+{
+  "id": "RESEARCH_SHORT_BREAKDOWN_RETEST_V1",
+  "status": "RESEARCH_ONLY",
+  "market_mechanism": "Former range support becomes resistance after a downside break; failure to reclaim it indicates continuation rather than chasing the initial breakdown.",
+  "setup": "BTC/ETH/SOL closed 1h close falls below the PREVIOUS 24 or 48 bars low and below own open. Active regimes SIDEWAYS_LOWVOL and TRANSITION only. One pending setup, expires after three bars or a close above breakdown candle high.",
+  "trigger": "A subsequent candle high retests the broken prior support but closes below it and below own open. First confirmation only within three bars; entry N+1 open.",
+  "confirmation": "Subsequent closed retest candle rejects resistance. Same parameters across symbols and active regimes; no ML or OI proxy.",
+  "invalidation": "Intrabar stop at maximum(breakdown candle high, confirmation high) + 0.25 signal ATR. Invalid next-open stop geometry blocks entry. Shared adverse gap fill.",
+  "exit_model": "2R target; SL before TP on ambiguous bar. Max horizon 24 or 48 bars inclusive; structural time-arm beyond deadline disables time-failure exit. No pause or pyramiding.",
+  "risk_model": "1x fixed notional diagnostic; roundtrip 10 bps fee + 10 bps slippage, additional 30 bps stress. Funding excluded. One pending/open per symbol; no portfolio or live authorization.",
+  "validation_gates": "Four registered variants; train-only selection and chronological reselection; previously seen evaluation never called fresh lockbox. Negative results retained; all missing independent gates unresolved."
+}

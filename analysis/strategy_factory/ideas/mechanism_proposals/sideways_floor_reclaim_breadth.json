@@ -1,0 +1,21 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_floor_reclaim_breadth",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Range-floor rejection followed by breadth-supported reclaim",
+  "hypothesis": "In a low-volatility range, a downside rejection is more likely to resolve upward when market breadth and the coin's VWAP relationship turn positive together.",
+  "expected_path": "The coin first probes the lower part of its recent range and prints a lower-tail rejection; a short return recovery then coincides with improving breadth and a VWAP reclaim before entry.",
+  "falsification": "Reject if the sequential floor rejection and breadth/VWAP reclaim does not remain positive across the evaluation, holdout, timing, and conservative-cost controls.",
+  "setup": {"all": [
+    {"within": 16, "rule": {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.3}}},
+    {"within": 12, "rule": {"left": {"feature": "lower_wick", "lag": 0}, "op": "ge", "right": {"feature": "lower_wick", "lag": 0, "quantile": 0.6}}}
+  ]},
+  "trigger": {"left": {"feature": "return_3", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "breadth_24", "lag": 0}, "op": "ge", "right": {"feature": "breadth_24", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "vwap_gap_24", "lag": 0}, "op": "cross_above", "right": 0},
+    {"left": {"feature": "close_location", "lag": 0}, "op": "ge", "right": {"feature": "close_location", "lag": 0, "quantile": 0.55}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 72
+}

@@ -1,0 +1,76 @@
+{
+  "id": "sol_sell_absorption_reclaim_long_2026",
+  "family": "large_sell_absorption_reclaim",
+  "market_mechanism": "Large aggressive SOL sellers sweep local downside liquidity but fail to achieve downside acceptance. A reclaimed low indicates passive demand absorbed urgent flow, leaving late sellers and shorts vulnerable to a rebound.",
+  "why_edge_should_exist": "The event requires observable 10k-plus aggressive sell pressure, negative large-flow delta, a real local liquidity sweep, and a reclaim close. Price failing to progress despite urgent selling is the causal anomaly.",
+  "trapped_actor": "Urgent SOL sellers and late shorts entering the downside liquidity sweep.",
+  "pressure_source": "10k-plus aggressive sell notional above its rolling p90 with sell-dominant large-flow delta.",
+  "observable_pressure": "Non-Asia event with agg_large_sell_quote_10k above sell_p90_10k_240, large_delta_ratio_10k below -0.03, a sweep of prior 20h/50h/previous-day low, and close_location at least 0.55.",
+  "observable_pressure_features": [
+    "session",
+    "agg_large_sell_quote_10k",
+    "sell_p90_10k_240",
+    "large_delta_ratio_10k",
+    "low20_prev",
+    "low50_prev",
+    "prev_low",
+    "close_location"
+  ],
+  "release_trigger": "After the closed absorption/reclaim event, wait four completed 1h bars and enter LONG at the following executable open.",
+  "release_trigger_features": [
+    "lower_liquidity_reclaim",
+    "large_delta_ratio_10k",
+    "close_location",
+    "delay_bars_4"
+  ],
+  "our_trade": "LONG SOLUSDT after four bars, one position at a time, fixed 12-hour exit.",
+  "why_now": "The delayed entry avoids the immediate sweep shock and beats adjacent shifted and random controls on updated non-overlap 2026 execution.",
+  "autopsy_plan": {
+    "primary_failure_questions": [
+      "Does Q2 remain positive after Q1 evidence?",
+      "Does the frozen delay beat all adjacent shifts under one-position execution?",
+      "Does additional slippage erase the absorption payoff?"
+    ],
+    "allowed_breakdowns": [
+      "2026_quarter",
+      "session",
+      "swept_level_type"
+    ],
+    "refinement_requires_new_review": true
+  },
+  "required_data": [
+    "SOL_1H_OHLCV",
+    "FEATURE_LAYER",
+    "MICROSTRUCTURE"
+  ],
+  "observable_event": "Large sell pressure sweeps downside liquidity but the closed SOL candle reclaims the level with a strong enough close.",
+  "expected_forward_behavior": "SOL rebounds over the following 12 hours after the delayed confirmation window.",
+  "eligible_regimes": [
+    "2026_bearish_to_sideways_crypto_regime",
+    "closed_1h_data",
+    "microstructure_context_ready",
+    "outside_asia_session"
+  ],
+  "falsification_tests": [
+    "Q1 and Q2 stress return must both be positive.",
+    "Non-overlapping execution events must beat random p90.",
+    "No adjacent shifted entry may equal or beat the frozen entry.",
+    "Extra 20 bps per event must leave total return positive."
+  ],
+  "kill_criteria": [
+    "Q1 or Q2 stress return is non-positive",
+    "random p90 or any shifted control beats the frozen execution",
+    "non-overlapping sample falls below 15",
+    "max drawdown reaches 15 percent"
+  ],
+  "promotion_criteria": [
+    "recent_regime_alpha_2026_v1 gates pass",
+    "forward shadow incubation produces fresh non-overlapping events"
+  ],
+  "research_budget": {
+    "threshold_variants": 0,
+    "delay_variants": 0,
+    "exit_variants": 0,
+    "frozen_contract": "non_asia_large_sell_p90_negative_delta_liquidity_reclaim_cl55_delay4_exit12"
+  }
+}

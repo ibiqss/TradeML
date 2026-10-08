@@ -47,7 +47,18 @@ from analysis.strategy_factory.trial_receipts import (
     trial_dispatch_lock,
     _registration_context,
 )
-from analysis.strategy_factory.three_reference_strategy_backtrader import IDS
+from research.strategies.identities import IDS
+LONG_ECONOMIC_VERSION = "long_69k_risk_overlay_v3"
+
+
+def _is_rule_plan(plan):
+    return plan.get("execution", {}).get("adapter") == "declarative_shared_engine_v1"
+
+
+def _economic_adapter(*args, **kwargs):
+    # Legacy captured workers must not acquire an unused new dependency.
+    from analysis.strategy_factory.registered_long_economic_execution import execute_economic_trial_isolated
+    return execute_economic_trial_isolated(*args, **kwargs)
 
 
 # Only these exact candidate/version pairs have migrated through registered
@@ -55,6 +66,7 @@ from analysis.strategy_factory.three_reference_strategy_backtrader import IDS
 # ledger. None of these adapters returns scientific or shadow acceptance.
 _STATIC_ADAPTERS: Mapping[tuple[str, str], object] = {
     (IDS[0], LONG_REGISTERED_EXECUTION_VERSION): execute_registered_long_trial_isolated,
+    (IDS[0], LONG_ECONOMIC_VERSION): _economic_adapter,
     **{
         (candidate_id, SHORT_REGISTERED_EXECUTION_VERSION): execute_registered_short_trial_isolated
         for candidate_id in SHORT_REGISTERED_REGIMES
@@ -132,6 +144,8 @@ def _train_observations_from_ledger(
     if not isinstance(trade_rows, list):
         raise ValueError("registered execution ledger rows are malformed")
 
+    if plan.get("candidate_version") == LONG_ECONOMIC_VERSION or _is_rule_plan(plan):
+        return _funded_train_observations(registration, receipt, ledger)
     observations: list[dict[str, Any]] = []
     seen: set[str] = set()
     for index, row in enumerate(trade_rows):
@@ -196,6 +210,31 @@ def _train_observations_from_ledger(
         "rows": observations,
     }
     return payload, train_score
+
+
+def _funded_train_observations(registration, receipt, ledger):
+    plan = registration["plan"]
+    start = gov._evidence_time(plan["scope"]["start"], "economic train start")
+    end = gov._evidence_time(plan["split"]["train_end"], "economic train end")
+    observations = []
+    seen = set()
+    for row in ledger["rows"]:
+        identity = row["trade_id"]
+        if identity in seen or row.get("funding_status") != "ACTUAL_CASH_TIMED":
+            raise ValueError("economic training rows require unique funded trades")
+        seen.add(identity)
+        signal = gov._evidence_time(row["signal_available_at"], "economic training signal")
+        outcome = gov._evidence_time(row["outcome_available_at"], "economic training outcome")
+        if not start <= signal <= outcome <= end:
+            continue
+        observations.append(dict(event_id=identity, signal_available_at=row["signal_available_at"],
+            outcome_available_at=row["outcome_available_at"],
+            **{key: row[key] for key in ("gross_return_bps", "fee_bps", "slippage_bps", "funding_pnl_bps")},
+            net_bps=row["net_return_bps"]))
+    payload = dict(artifact_kind="train_observations", trial_id=receipt["trial_id"], receipt_hash=receipt["receipt_hash"],
+        strategy_identity_hash=plan["strategy_identity"]["identity_hash"], score_formula="sum_net_bps",
+        window_start=plan["scope"]["start"], window_end=plan["split"]["train_end"], rows=observations)
+    return payload, math.fsum(row["net_bps"] for row in observations)
 
 
 def _publish_train_observations(
@@ -378,6 +417,9 @@ def _publish_long_execution_artifacts(
     *,
     execution_started_at: str,
 ) -> dict[str, dict[str, str]]:
+    if registration["plan"]["candidate_version"] == LONG_ECONOMIC_VERSION or _is_rule_plan(registration["plan"]):
+        return _publish_economic_execution_artifacts(root, registration, receipt, trial_spec, execution,
+                                                     execution_started_at=execution_started_at)
     parent = Path(_result_relative_path(registration, receipt)).parent
     identity = registration["plan"]["strategy_identity"]
     common = {
@@ -464,6 +506,59 @@ def _publish_long_execution_artifacts(
     if snapshot_ref is not None:
         artifacts["engine_frames_snapshot"] = snapshot_ref
     return artifacts
+
+
+def _publish_economic_execution_artifacts(root, registration, receipt, spec, executed, *, execution_started_at):
+    from analysis.strategy_factory.registered_control_frames import deserialize_engine_frames, hash_engine_inputs
+    base = Path(_result_relative_path(registration, receipt)).parent
+    plan = registration["plan"]
+    rule = _is_rule_plan(plan)
+    if rule:
+        from research.execution.rule_execution import diagnostic
+        diagnostic_value = diagnostic(executed["engine_result"], spec["parameters"]["economic_profile"])
+    else:
+        from analysis.strategy_factory.registered_long_economic_execution import economic_diagnostic
+        diagnostic_value = economic_diagnostic(executed["engine_result"], spec["parameters"]["economic_profile"], plan=plan)
+    version = plan["execution"]["adapter_version"] if rule else LONG_ECONOMIC_VERSION
+    prefix = "registered_rule_economic" if rule else "registered_long_economic"
+    common = dict(experiment_id=plan["experiment_id"], trial_id=receipt["trial_id"], receipt_hash=receipt["receipt_hash"],
+                  parameter_hash=receipt["parameter_hash"], candidate_id=plan["candidate_id"],
+                  candidate_version=plan["candidate_version"], strategy_identity_hash=plan["strategy_identity"]["identity_hash"])
+    raw = base64.b64decode(executed["engine_frames_snapshot_base64"], validate=True)
+    if hash_engine_inputs(deserialize_engine_frames(raw)) != executed["engine_result"]["engine_input_hash"]:
+        raise ValueError("economic execution frames differ from the engine inputs")
+    relative = (base / "engine_frames.zip").as_posix()
+    expected_ref = dict(path=relative, sha256=hashlib.sha256(raw).hexdigest())
+    recover_root_relative_artifact_publication(root, relative)
+    if (root / relative).exists():
+        gov.reference(root, expected_ref)
+        frame_ref = expected_ref
+    else:
+        frame_ref = publish_root_relative_artifact(root, relative, raw)
+    trace_ref = _publish_json_artifact(root, (base / "decision_trace.json").as_posix(), executed["decision_trace"])
+    ledger = dict(artifact_kind=prefix + "_trade_ledger", schema_version=prefix + "_trade_ledger_v1",
+                  **common, rows=executed["ledger_rows"])
+    ledger["ledger_hash"] = gov.digest(_json_safe(ledger))
+    ledger_ref = _publish_json_artifact(root, (base / "ledger.json").as_posix(), ledger)
+    engine = executed["engine_result"]
+    diagnostic_ref = _publish_json_artifact(root, (base / "portfolio_diagnostic.json").as_posix(),
+        diagnostic_value)
+    execution = dict(artifact_kind=prefix + "_execution", schema_version=version,
+        execution_version=version, **common, execution_contract=spec["parameters"]["execution_contract"],
+        execution_started_at=execution_started_at, execution_finished_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        input_artifacts=sorted(({"path": ref["path"], "sha256": ref["sha256"]} for ref in plan["inputs"]), key=lambda row: row["path"]),
+        ledger_artifact=ledger_ref, decision_trace_artifact=trace_ref, engine_frames_snapshot_artifact=frame_ref,
+        engine_input_hash=engine["engine_input_hash"], economic_engine_result=engine,
+        engine_trades=executed["ledger_rows"], engine_decisions=engine["decisions"], engine_unfinished=engine["unfinished"],
+        decision_count=len(engine["decisions"]), trade_count=len(engine["trades"]),
+        point_in_time_status=executed["point_in_time_status"], context_point_in_time=executed["context_point_in_time"],
+        decision_trace_hash=executed["decision_trace"]["trace_hash"], availability_basis=executed["decision_trace"]["rows"][0]["availability_basis"],
+        cost_model=executed["cost_model"])
+    execution = _json_safe(execution)
+    execution["execution_hash"] = gov.digest(execution)
+    execution_ref = _publish_json_artifact(root, (base / "execution.json").as_posix(), execution)
+    return dict(execution=execution_ref, ledger=ledger_ref, decision_trace=trace_ref,
+                engine_frames_snapshot=frame_ref, portfolio_diagnostic=diagnostic_ref)
 
 
 def _publish_short_execution_artifacts(
@@ -575,6 +670,18 @@ def _publish_portfolio_diagnostic(
     execution_ref: Mapping[str, str],
     ledger_ref: Mapping[str, str],
 ) -> dict[str, str]:
+    if _is_rule_plan(registration["plan"]):
+        from research.execution.rule_execution import diagnostic
+        execution = gov._read_verified_json(root, execution_ref)
+        spec = gov._trial_specs_by_id(registration["plan"])[receipt["trial_id"]]
+        return _publish_json_artifact(root, _portfolio_diagnostic_relative_path(registration, receipt),
+            diagnostic(execution["economic_engine_result"], spec["parameters"]["economic_profile"]))
+    if registration["plan"].get("candidate_version") == LONG_ECONOMIC_VERSION:
+        from analysis.strategy_factory.registered_long_economic_execution import economic_diagnostic
+        execution = gov._read_verified_json(root, execution_ref)
+        spec = gov._trial_specs_by_id(registration["plan"])[receipt["trial_id"]]
+        value = economic_diagnostic(execution["economic_engine_result"], spec["parameters"]["economic_profile"], plan=registration["plan"])
+        return _publish_json_artifact(root, _portfolio_diagnostic_relative_path(registration, receipt), value)
     """Publish the fail-closed portfolio diagnostic bound to raw execution."""
     execution = gov._read_verified_json(root, execution_ref)
     ledger = gov._read_verified_json(root, ledger_ref)
@@ -681,7 +788,7 @@ def _recover_published_execution(
     """Reconstruct a result only from complete, receipt-bound execution artifacts."""
     plan = registration["plan"]
     adapter_key = (plan["candidate_id"], plan["candidate_version"])
-    if adapter_key not in _STATIC_ADAPTERS:
+    if adapter_key not in _STATIC_ADAPTERS and not _is_rule_plan(plan):
         return None
 
     parent = Path(_result_relative_path(registration, receipt)).parent
@@ -752,7 +859,7 @@ def _recover_published_execution(
         "ledger": ledger_ref,
         "portfolio_diagnostic": portfolio_ref,
     }
-    if "raw_control_replay" in plan:
+    if "raw_control_replay" in plan or plan.get("candidate_version") == LONG_ECONOMIC_VERSION or _is_rule_plan(plan):
         snapshot_relative = (parent / "engine_frames.zip").as_posix()
         snapshot_reference = execution_payload.get("engine_frames_snapshot_artifact")
         if (
@@ -765,7 +872,11 @@ def _recover_published_execution(
             published_reference, snapshot_bytes = read_root_relative_artifact(root, snapshot_relative)
             if published_reference != dict(snapshot_reference):
                 return None
-            serializer_pin = plan["raw_control_replay"]["frames_serializer_artifact"]
+            if plan.get("candidate_version") == LONG_ECONOMIC_VERSION or _is_rule_plan(plan):
+                serializer_pin = next({key: ref[key] for key in ("path", "sha256")} for ref in plan["inputs"]
+                    if ref.get("role") == "code" and ref["path"] == "analysis/strategy_factory/registered_control_frames.py")
+            else:
+                serializer_pin = plan["raw_control_replay"]["frames_serializer_artifact"]
             serializer = _pinned_code_module(
                 root,
                 plan,
@@ -1447,6 +1558,8 @@ def run_registered_trial(
     registration = _canonical_registration(root, registration_reference)
     plan = registration["plan"]
     trial_specs = gov._trial_specs_by_id(plan)
+    from analysis.pipeline_contracts import validate_strategy_definition_binding
+    validate_strategy_definition_binding(plan)
     if trial_specs is None:
         raise ValueError("CAPABILITY_REQUIRED: v2 execution requires a preregistered trial_specs roster")
     if not isinstance(trial_id, str) or trial_id not in trial_specs:
@@ -1486,6 +1599,9 @@ def run_registered_trial(
 
         adapter_key = (plan["candidate_id"], plan["candidate_version"])
         adapter = _STATIC_ADAPTERS.get(adapter_key)
+        if _is_rule_plan(plan):
+            from research.execution.rule_execution import execute_rule_trial_isolated
+            adapter = execute_rule_trial_isolated
         finished_at = None
         train_score = None
         train_observations_artifact = None
@@ -1499,7 +1615,7 @@ def run_registered_trial(
                 code_refs = [ref for ref in plan["inputs"] if ref.get("role") == "code"]
                 code_inputs = verify_registered_inputs(root, code_refs)
                 executed = adapter(plan, spec, receipt, code_inputs, project_root=root)
-                if adapter_key[1] == SHORT_REGISTERED_EXECUTION_VERSION:
+                if adapter_key[1] == SHORT_REGISTERED_EXECUTION_VERSION and not _is_rule_plan(plan):
                     execution_artifacts = _publish_short_execution_artifacts(
                         root,
                         registration,
@@ -1548,8 +1664,8 @@ def run_registered_trial(
                 finished_at = None
                 train_score = None
                 train_observations_artifact = None
-                status = "ERROR"
-                lane = "SHORT" if adapter_key[1] == SHORT_REGISTERED_EXECUTION_VERSION else "LONG"
+                status = "CAPABILITY_REQUIRED" if isinstance(exc, ValueError) and "CAPABILITY_REQUIRED" in str(exc) else "ERROR"
+                lane = "RULE" if _is_rule_plan(plan) else "SHORT" if adapter_key[1] == SHORT_REGISTERED_EXECUTION_VERSION else "LONG"
                 reason = f"registered raw {lane} execution failed ({type(exc).__name__}): {exc}"
         else:
             execution_artifacts = None

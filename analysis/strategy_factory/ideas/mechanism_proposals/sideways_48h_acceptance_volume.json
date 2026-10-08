@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_48h_acceptance_volume",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Medium-range acceptance with non-shock participation",
+  "hypothesis": "Sideways continuation is more credible when 48-hour return is already positive but price has not reached the upper extreme, then participation expands without a shock candle.",
+  "expected_path": "A slow positive drift pauses in the middle range; volume and short return expand while flow remains positive, creating acceptance before the next leg.",
+  "falsification": "Reject if participation expansion is beta-like or disappears in holdout, rolling, timing, or cost tests.",
+  "setup": {"all": [
+    {"left": {"feature": "return_48", "lag": 0}, "op": "ge", "right": {"feature": "return_48", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.35}},
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.8}}
+  ]},
+  "trigger": {"left": {"feature": "return_6", "lag": 0}, "op": "ge", "right": {"feature": "return_6", "lag": 0, "quantile": 0.65}},
+  "confirmation": {"all": [
+    {"left": {"feature": "volume_ratio_24", "lag": 0}, "op": "ge", "right": {"feature": "volume_ratio_24", "lag": 0, "quantile": 0.65}},
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "shock_ratio", "lag": 0}, "op": "le", "right": {"feature": "shock_ratio", "lag": 0, "quantile": 0.8}}
+  ]},
+  "invalidation": {"left": {"feature": "return_1", "lag": 0}, "op": "lt", "right": {"feature": "return_1", "lag": 0, "quantile": 0.1}},
+  "horizon_bars": 48
+}

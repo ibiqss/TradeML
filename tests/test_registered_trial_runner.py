@@ -73,8 +73,9 @@ def _long_registration_reference(root, *, fee_bps_per_side=5.0, slippage_bps_per
     }, gov.registration(root, path)
 
 
-def _registered_long_plan(root, *, fee_bps_per_side=5.0, slippage_bps_per_side=5.0, scope_bars=100):
-    long_plan, long_refs, trial_spec, _receipt = _execution_fixture(root, scope_bars=scope_bars)
+def _registered_long_plan(root, *, fee_bps_per_side=5.0, slippage_bps_per_side=5.0, scope_bars=100, observed_ohlcv_availability=True):
+    long_plan, long_refs, trial_spec, _receipt = _execution_fixture(root, scope_bars=scope_bars,
+        observed_ohlcv_availability=observed_ohlcv_availability)
     plan = _plan(root)
     plan["candidate_id"] = IDS[0]
     plan["candidate_version"] = LONG_REGISTERED_EXECUTION_VERSION
@@ -108,13 +109,14 @@ def _registered_long_plan(root, *, fee_bps_per_side=5.0, slippage_bps_per_side=5
     plan["inputs"] = [*base_inputs, *long_refs]
     plan["executable_source_artifacts"] = long_plan["executable_source_artifacts"]
     plan["strategy_identity"] = {
-        "schema_version": "tradebotu_strategy_identity_v1",
+        "schema_version": long_plan["strategy_identity"]["schema_version"],
         "candidate_id": IDS[0],
         "candidate_version": LONG_REGISTERED_EXECUTION_VERSION,
         "blueprint_hash": gov.digest(gov._read_verified_json(root, plan["blueprint"])),
         "execution_profile_hash": plan["execution"]["profile_hash"],
         "parameter_hash": plan["selection"]["parameter_hash"],
         "executable_sources": long_plan["strategy_identity"]["executable_sources"],
+        "definition_inputs": long_plan["strategy_identity"]["definition_inputs"],
     }
     plan["strategy_identity"]["identity_hash"] = canonical_hash(plan["strategy_identity"])
     plan["selection"]["max_trials"] = 1
@@ -1374,6 +1376,9 @@ def _selected_walk_forward_report(root, candidate_id, candidate_version):
     identity = dict(plan["strategy_identity"])
     identity["candidate_id"] = candidate_id
     identity["candidate_version"] = candidate_version
+    if candidate_id == IDS[0] and candidate_version == LONG_REGISTERED_EXECUTION_VERSION:
+        from tests.test_research_governance_v2 import _add_supported_long_rule_inputs
+        identity["definition_inputs"] = _add_supported_long_rule_inputs(plan, root)
     identity["identity_hash"] = gov.digest(
         {key: value for key, value in identity.items() if key != "identity_hash"}
     )

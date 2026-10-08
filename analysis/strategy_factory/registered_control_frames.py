@@ -18,6 +18,7 @@ from analysis.strategy_factory.backtrader_reference_strategy import hash_engine_
 
 
 SCHEMA_VERSION = "registered_control_engine_frames_v2"
+LIFECYCLE_SCHEMA_VERSION = "registered_control_engine_frames_v3"
 _NUMERIC_COLUMNS = ("open", "high", "low", "close", "volume", "setup", "oi6", "shock")
 _BOOLEAN_COLUMNS = ("context_available",)
 _COLUMNS = (*_NUMERIC_COLUMNS, *_BOOLEAN_COLUMNS)
@@ -32,7 +33,7 @@ _MAX_MANIFEST_BYTES = 1024 * 1024
 
 def _canonical_json(value: object) -> bytes:
     return json.dumps(
-        value, ensure_ascii=True, sort_keys=True, separators=(",", ":")
+        value, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False
     ).encode("utf-8")
 
 
@@ -127,6 +128,7 @@ def serialize_engine_frames(frames: Mapping[str, pd.DataFrame]) -> bytes:
     # The engine validator owns the finite-value, setup, UTC, candle-order,
     # hourly-normalization, and continuity contract.
     engine_input_hash = hash_engine_inputs(frames)
+    lifecycle = any("rule_lifecycle_inputs" in frame.attrs for _, frame in items)
     ordered = sorted(items, key=lambda item: item[0])
     projected_size = sum(len(frame) * 225 for _, frame in ordered)
     if projected_size > _MAX_EXPANDED_BYTES:
@@ -149,11 +151,18 @@ def serialize_engine_frames(frames: Mapping[str, pd.DataFrame]) -> bytes:
             }
         )
         entries.append((member, content))
+        if lifecycle:
+            from research.execution.rule_lifecycle_inputs import engine_metadata
+            metadata = _canonical_json(engine_metadata(frame) or {})
+            metadata_member = f"metadata/{position:06d}.json"
+            registrations[-1].update(metadata_member=metadata_member,
+                                     metadata_sha256=hashlib.sha256(metadata).hexdigest())
+            entries.append((metadata_member, metadata))
 
     manifest = _canonical_json(
         {
             "engine_input_hash": engine_input_hash,
-            "schema_version": SCHEMA_VERSION,
+            "schema_version": LIFECYCLE_SCHEMA_VERSION if lifecycle else SCHEMA_VERSION,
             "symbols": registrations,
         }
     )
@@ -192,8 +201,9 @@ def _parse_manifest(content: bytes) -> dict[str, object]:
         raise ValueError("engine frame manifest is not canonical JSON")
     if set(manifest) != {"engine_input_hash", "schema_version", "symbols"}:
         raise ValueError("engine frame manifest fields do not match the schema")
-    if manifest["schema_version"] != SCHEMA_VERSION:
+    if manifest["schema_version"] not in {SCHEMA_VERSION, LIFECYCLE_SCHEMA_VERSION}:
         raise ValueError("unsupported engine frame schema version")
+    lifecycle = manifest["schema_version"] == LIFECYCLE_SCHEMA_VERSION
     digest = manifest["engine_input_hash"]
     if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
         raise ValueError("invalid engine input hash in manifest")
@@ -204,7 +214,7 @@ def _parse_manifest(content: bytes) -> dict[str, object]:
     for position, record in enumerate(symbols):
         if not isinstance(record, dict) or set(record) != {
             "index_unit", "member", "rows", "sha256", "symbol"
-        }:
+        } | ({"metadata_member", "metadata_sha256"} if lifecycle else set()):
             raise ValueError("invalid registered symbol record")
         symbol = record["symbol"]
         _symbol_bytes(symbol)
@@ -221,6 +231,12 @@ def _parse_manifest(content: bytes) -> dict[str, object]:
         checksum = record["sha256"]
         if not isinstance(checksum, str) or len(checksum) != 64 or any(c not in "0123456789abcdef" for c in checksum):
             raise ValueError("invalid engine frame checksum in manifest")
+        if lifecycle:
+            if record["metadata_member"] != f"metadata/{position:06d}.json":
+                raise ValueError("unexpected lifecycle metadata member name")
+            checksum = record["metadata_sha256"]
+            if not isinstance(checksum, str) or len(checksum) != 64 or any(c not in "0123456789abcdef" for c in checksum):
+                raise ValueError("invalid lifecycle metadata checksum")
     return manifest
 
 
@@ -296,7 +312,7 @@ def deserialize_engine_frames(payload: bytes) -> dict[str, pd.DataFrame]:
     with archive:
         infos = archive.infolist()
         names = [info.filename for info in infos]
-        if archive.comment or len(names) < 2 or len(names) > _MAX_SYMBOLS + 1:
+        if archive.comment or len(names) < 2 or len(names) > 2 * _MAX_SYMBOLS + 1:
             raise ValueError("invalid engine frame ZIP member set")
         if len(names) != len(set(names)):
             raise ValueError("duplicate engine frame ZIP member")
@@ -328,6 +344,8 @@ def deserialize_engine_frames(payload: bytes) -> dict[str, pd.DataFrame]:
             manifest = _parse_manifest(manifest_bytes)
             registrations = manifest["symbols"]
             expected_names = {"manifest.json", *(record["member"] for record in registrations)}
+            if manifest["schema_version"] == LIFECYCLE_SCHEMA_VERSION:
+                expected_names.update(record["metadata_member"] for record in registrations)
             if set(names) != expected_names:
                 raise ValueError("engine frame ZIP members do not match the manifest")
 
@@ -349,10 +367,28 @@ def deserialize_engine_frames(payload: bytes) -> dict[str, pd.DataFrame]:
                     rows=record["rows"],
                     unit=record["index_unit"],
                 )
+                if manifest["schema_version"] == LIFECYCLE_SCHEMA_VERSION:
+                    metadata_info = next(info for info in infos if info.filename == record["metadata_member"])
+                    metadata_bytes = _read_member_bounded(archive, metadata_info,
+                        max_bytes=_MAX_EXPANDED_BYTES - actual_expanded_size)
+                    actual_expanded_size += len(metadata_bytes)
+                    if hashlib.sha256(metadata_bytes).hexdigest() != record["metadata_sha256"]:
+                        raise ValueError(f"{symbol}: lifecycle metadata checksum mismatch")
+                    try:
+                        metadata = json.loads(metadata_bytes.decode("utf-8"), object_pairs_hook=_unique_json_object)
+                    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                        raise ValueError(f"{symbol}: malformed lifecycle metadata") from exc
+                    if (not isinstance(metadata, dict) or _canonical_json(metadata) != metadata_bytes
+                            or (metadata and set(metadata) not in ({"rule_lifecycle_inputs"},
+                                {"rule_lifecycle_inputs", "signal_policies", "portfolio_program_hash"}))):
+                        raise ValueError(f"{symbol}: non-canonical or unknown lifecycle metadata fields")
+                    frames[symbol].attrs.update(metadata)
         except (zipfile.BadZipFile, RuntimeError, EOFError, OSError) as exc:
             raise ValueError("malformed engine frame ZIP member") from exc
 
     actual_hash = hash_engine_inputs(frames)
     if actual_hash != manifest["engine_input_hash"]:
         raise ValueError("engine input hash does not match the registered manifest")
+    if manifest["schema_version"] == LIFECYCLE_SCHEMA_VERSION and not any("rule_lifecycle_inputs" in frame.attrs for frame in frames.values()):
+        raise ValueError("v3 frame archive must contain explicit lifecycle inputs")
     return frames

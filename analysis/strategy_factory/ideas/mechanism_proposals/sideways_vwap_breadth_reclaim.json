@@ -1,0 +1,21 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_vwap_breadth_reclaim",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "VWAP acceptance with breadth and OI",
+  "hypothesis": "A range-bound long setup becomes executable when price accepts above its rolling volume proxy while the peer basket and open interest confirm.",
+  "expected_path": "Price crosses into positive short-term momentum above the rolling VWAP proxy, with broad participation and non-stale OI support.",
+  "falsification": "Reject if removing any one confirmation leaves the same result, or if shifted/random and walk-forward controls are not beaten.",
+  "setup": {"all": [
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "vwap_gap_24", "lag": 0}, "op": "ge", "right": {"feature": "vwap_gap_24", "lag": 0, "quantile": 0.4}}
+  ]},
+  "trigger": {"left": {"feature": "return_1", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "peer_return_24", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "oi_change_6", "lag": 0}, "op": "ge", "right": {"feature": "oi_change_6", "lag": 0, "quantile": 0.4}},
+    {"left": {"feature": "breadth_24", "lag": 0}, "op": "ge", "right": 0.5}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 3},
+  "horizon_bars": 48
+}

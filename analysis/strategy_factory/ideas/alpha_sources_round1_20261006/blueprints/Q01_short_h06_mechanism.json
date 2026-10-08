@@ -1,0 +1,23 @@
+{
+  "id": "AS1_20261006_Q01_SHORT_H06_MECHANISM",
+  "version": "source_first_v1",
+  "status": "RESEARCH_ONLY",
+  "market_mechanism": "Persistent signed taker flow and participation add after-cost predictive information beyond local price momentum.",
+  "setup": "Exact program.setup in analysis/strategy_factory/ideas/alpha_sources_round1_20261006/programs/Q01_short_h06_mechanism.json; thresholds fixed before claims; diagnostic nominal source availability only.",
+  "trigger": "Exact current closed-bar program.trigger; all SIGNAL/NO_SIGNAL/BLOCKED masks retained.",
+  "confirmation": "Exact program.confirmation, no outcome/MFE/MAE input.",
+  "invalidation": "Missing/stale/invalid newest source and warmup block. Mark-price protective stop at 2% entry, funded adverse-hourly-trade-range model; gap risk is not capped at planned stop risk.",
+  "exit_model": "Next available hourly open, fixed 6h next-open timed exit plus 2% protective mark stop. Signal cutoff 2026-09-19T14Z; full runoff to 2026-09-21T16Z. This tests a fixed-hour approximation, not a dynamic exhaustion/hedge exit.",
+  "risk_model": "Previously authorized diagnostic 10000 USDT cash, fixed 10 USDT margin x5=50 notional; max3 shared-wallet positions, one/symbol; original 10% total/3% daily/6% weekly DD and 2.5% planned aggregate stop-risk, fees/slippage/funding unchanged. No 200-USDT or target-profit inference.",
+  "validation_gates": "32 raw cases locked together; only mechanism cases qualify for train-only shortlist: >=80 closed train trades, finite net PF>=1.10, net_bps>0, complete lifecycle and greater train sum_net_bps than its exact paired price ablation. Max2 distinct source families, descending train sum_net_bps then candidate_id. All historical evaluation/holdout seen. No holdout fallback. 1000 random and 1000 MC cases preregistered per candidate; deeper gates only after train shortlist; 16 gates/PIT/financial admission still required.",
+  "candidate_family": "F03_AGGRESSIVE_FLOW",
+  "prior_exposure_note": "Prior76 claims preserved. Source-first revision explicitly retains related catalogue/prior-regime recipes; directions, horizons and ablations count as trials in one economic family.",
+  "source_question": "Q01",
+  "prior_idea_links": [
+    "M048",
+    "M054",
+    "M087",
+    "C208"
+  ],
+  "ablation": false
+}

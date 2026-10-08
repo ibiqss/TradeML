@@ -1,0 +1,15 @@
+{
+  "id": "LONG_CORE_REHABILITATION_RAW_V8",
+  "version": "strict_raw_v8_200_single_v1",
+  "status": "RESEARCH_ONLY",
+  "candidate_family": "LONG_FROZEN_CORE_69K",
+  "market_mechanism": "Frozen per-symbol structure/trend/flow/volatility LONG continuation recipe, mechanically migrated without return-driven threshold changes. Historical selection used validation and all history remains seen.",
+  "setup": "Exact executable definitions in analysis/strategy_factory/ideas/long_core_rehabilitation_20261006/portfolio_raw_program_v3.json. Thresholds sourced from original frozen choices and exclusions; no ready-made trade lists.",
+  "trigger": "Closed 1h signal, four registered latency bars, next available open; no retroactive fill after a late receipt.",
+  "confirmation": "Same-period peer 24h median, volume expansion, original ATR-rank/TR-shock and flow. Large-flow quote ratio falls back only to that row's available canonical OHLCV taker delta. OI comes from completed metrics5m, last observation as of decision.",
+  "invalidation": "Required rule operands unknown/stale/gapped block. Explicit optional aliases only permit pinned same-row fallback; absent OI in a consumed exclusion blocks rather than the old permissive NaN exclusion. Diagnostic receipts do not prove PIT.",
+  "exit_model": "Mark-based 2% protective stop; base48h next-open exit; actual checkpoint BTC shock or SOL OI/TR-shock/actual-owned-position-return may extend to96h. ETH fixed48h. Two cash-net closed losses within48h pause48h. Timestamped funding cash.",
+  "risk_model": "200USDT,10margin x5=50notional,max1total/1persymbol,unchanged10%DD/3%daily/6%weekly,30%gross/6%margin limits. New explicitv2 openstop ceiling0.6% is implied by margin6% xleverage5 xstop2%,not risk relaxation. Portfolio begins at fullscope to measureTRAIN; unlike retired eval-start wallet. No forced reset at evaluation.",
+  "validation_gates": "Single preserved recipe, no parameter search; lock1000random/1000jointcalendarMC and standard timing/stress/continuousfixed-ruleforward beforeclaim. Independent masks and source/ledger content validation required. All16 gates separate; diagnostic hourlyexecution/unknownhistoricalPIT cannotadmitshadow.",
+  "prior_exposure_note": "Retired parent LONG_FROZEN_CORE_69K long_69k_risk_overlay_v3; old source was ranked on development+validation. Old exposures/failures preserved. New source/lifecycle identity, not pristine OOS or restoration. AS14 terminalresults remain unchanged and unrelated to this scoped maintenance."
+}

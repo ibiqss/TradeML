@@ -21,6 +21,12 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 STORE = "analysis/research_protocol/registrations"
+SHADOW_FORWARD_POLICY = {
+    "schema_version": "shadow_admission_policy_v1",
+    "historical_checks": "all_required_pass",
+    "forward_evidence": "collect_during_shadow",
+    "live_approval": "separate_explicit_authority",
+}
 CHECKS = {
     "causality": "prefix_invariance_and_outcome_availability",
     "data_coverage": "source_level_continuity",
@@ -442,6 +448,22 @@ def _equity_summary(points: list[dict[str, Any]], label: str) -> tuple[float, fl
         peak = max(peak, equity)
         max_drawdown = max(max_drawdown, peak - equity)
     return equities[-1] - equities[0], max_drawdown
+
+
+def _drawdown_in_initial_equity_bps(points: list[dict[str, Any]], initial_equity: Any) -> float:
+    """USD drawdown and basis points are different measurements."""
+    if not _finite_number(initial_equity) or float(initial_equity) <= 0.0:
+        raise ValueError("drawdown bps requires positive registered initial equity")
+    normalized = []
+    for point in points:
+        if "equity_bps" in point:
+            value = point["equity_bps"]
+        else:
+            value = (float(point["equity"]) / float(initial_equity) - 1.0) * 10000.0
+        if not _finite_number(value):
+            raise ValueError("drawdown bps requires finite basis-point equity")
+        normalized.append({"equity_bps": float(value)})
+    return _equity_summary(normalized, "initial-equity bps")[1]
 
 
 def _validate_data_input_content(
@@ -1069,487 +1091,10 @@ def _validate_mask_snapshot(
         raise ValueError(f"{label} persisted hash/count disagrees with decisions")
 
 
-def _validate_selected_short_independent_signal(
-    evidence: dict[str, Any],
-    root: Path,
-    context: dict[str, Any],
-    implementation_source_ref: dict[str, Any],
-    implementation_name: str,
-) -> None:
-    """Run the pinned SHORT reference generator over captured market inputs.
-
-    The reference implementation is a fixed, separately maintained module;
-    no report-provided code is imported or executed. Its source must be a
-    hash-verified code input in the immutable registration. The result is
-    compared against the selected trial's persisted all-candle decision trace.
-    """
-    selected = context.get("v2_selected_context")
-    plan = context.get("plan")
-    if not isinstance(selected, dict) or not isinstance(plan, dict):
-        raise ValueError(
-            "CAPABILITY_REQUIRED: independent_signal requires a selected v2 trial and registered raw inputs"
-        )
-    if not _is_registered_short_execution_plan(plan):
-        raise ValueError(
-            "CAPABILITY_REQUIRED: independent_signal reference replay currently supports registered SHORT H96 only"
-        )
-
-    source_path = "analysis/strategy_factory/registered_short_signal_reference.py"
-    references = plan.get("inputs")
-    source_refs = [
-        reference
-        for reference in references
-        if isinstance(reference, dict)
-        and reference.get("role") == "code"
-        and reference.get("path") == source_path
-    ] if isinstance(references, list) else []
-    if (
-        len(source_refs) != 1
-        or source_refs[0].get("role") != "code"
-        or source_refs[0].get("path") != implementation_source_ref.get("path")
-        or source_refs[0].get("sha256") != implementation_source_ref.get("sha256")
-    ):
-        raise ValueError(
-            "CAPABILITY_REQUIRED: the independent SHORT reference source must be uniquely pinned by registration"
-        )
-
-    from analysis.strategy_factory.registered_trial_inputs import verify_registered_inputs
-
-    captured_inputs = verify_registered_inputs(root, references)
-    captured_source = captured_inputs.require(source_refs[0])
-    live_source_path = (root / source_path).resolve(strict=True)
-    try:
-        live_source_path.relative_to(root.resolve(strict=True))
-    except ValueError as exc:
-        raise ValueError("independent SHORT reference source escaped the project root") from exc
-    live_source = live_source_path.read_bytes()
-    trusted_source_path = Path(__file__).resolve().parent / Path(source_path).name
-    try:
-        trusted_source = trusted_source_path.read_bytes()
-    except OSError as exc:
-        raise ValueError(
-            "independent SHORT trusted reference implementation is unavailable"
-        ) from exc
-    if captured_source.verified_bytes != trusted_source:
-        raise ValueError(
-            "independent SHORT reference source does not match the validator-pinned trusted implementation"
-        )
-    if (
-        hashlib.sha256(captured_source.verified_bytes).hexdigest() != source_refs[0].get("sha256")
-        or captured_source.verified_bytes != live_source
-        or hashlib.sha256(live_source).hexdigest() != source_refs[0].get("sha256")
-        or implementation_name
-        != "analysis.strategy_factory.registered_short_signal_reference.generate_reference_short_signal_masks"
-    ):
-        raise ValueError("independent SHORT reference source drifted or implementation identity mismatched")
-
-    identity = plan.get("strategy_identity")
-    registration = selected.get("registration")
-    result_ref = selected.get("selected_result_ref")
-    result = selected.get("selected_result")
-    receipt = selected.get("selected_receipt")
-    if (
-        not isinstance(identity, dict)
-        or not isinstance(registration, dict)
-        or not isinstance(result_ref, dict)
-        or not isinstance(result, dict)
-        or not isinstance(receipt, dict)
-        or result_ref.get("sha256") != selected.get("selected_result_sha256")
-        or selected.get("selected_result_sha256") != evidence.get("selected_result_sha256")
-        or receipt.get("receipt_hash") != selected.get("selected_receipt_hash")
-        or receipt.get("trial_id") != selected.get("selected_trial_id")
-        or receipt.get("strategy_identity_hash") != identity.get("identity_hash")
-    ):
-        raise ValueError("independent_signal selected result/receipt provenance is malformed")
-    expected_binding = {
-        "candidate_id": plan.get("candidate_id"),
-        "candidate_version": plan.get("candidate_version"),
-        "experiment_id": plan.get("experiment_id"),
-        "registration_hash": registration.get("registration_hash"),
-        "strategy_identity_hash": identity.get("identity_hash"),
-        "selected_trial_id": selected.get("selected_trial_id"),
-        "selected_receipt_hash": receipt.get("receipt_hash"),
-        "selected_result_sha256": result_ref.get("sha256"),
-    }
-    if any(evidence.get(key) != value for key, value in expected_binding.items()):
-        raise ValueError("independent_signal evidence differs from the selected registered trial")
-    persisted_result = _read_verified_json(root, result_ref)
-    if persisted_result != result:
-        raise ValueError("independent_signal selected result differs from its verified artifact")
-
-    execution_artifacts = result.get("execution_artifacts")
-    if not isinstance(execution_artifacts, dict):
-        raise ValueError("independent_signal selected SHORT trial has no execution artifacts")
-    execution_ref = execution_artifacts.get("execution")
-    trace_ref = execution_artifacts.get("decision_trace")
-    if (
-        not isinstance(execution_ref, dict)
-        or not isinstance(trace_ref, dict)
-        or selected.get("selected_execution_ref") != execution_ref
-    ):
-        raise ValueError("independent_signal selected SHORT execution/trace references are malformed")
-
-    from analysis.strategy_factory.registered_short_execution import (
-        validate_registered_short_execution_artifacts,
-    )
-
-    validate_registered_short_execution_artifacts(root, result, receipt, plan)
-    execution = _read_verified_json(root, execution_ref)
-    trace_payload = _read_verified_json(root, trace_ref)
-    from analysis.strategy_factory.decision_trace import deserialize_decision_trace
-
-    trace = deserialize_decision_trace(
-        trace_payload,
-        expected_strategy_identity_hash=identity.get("identity_hash"),
-        expected_engine_input_hash=execution.get("engine_input_hash"),
-    )
-
-    from analysis.strategy_factory.registered_long_input_adapter import (
-        _find_ref,
-        _load_context,
-        _registered_market_scope,
-        _validate_context_availability_for_hourly_decisions,
-        _validate_oi_metric_value_availability,
-        _validate_oi_observations,
-    )
-    from analysis.strategy_factory.registered_short_raw_reference import (
-        SYMBOLS as SHORT_RAW_SYMBOLS,
-        ShortRawReferenceTables,
-        prepare_registered_short_raw_reference,
-    )
-    from analysis.strategy_factory.registered_short_input_adapter import (
-        SHORT_CANDIDATE_REGIMES,
-        _json_payload,
-        _preregistered_quantiles,
-        _quantile_source_ref,
-        _registered_embargo,
-    )
-    # Execute precisely the bytes already captured and hash-verified above.
-    # Loading by path here would reopen a TOCTOU window and could consult stale
-    # bytecode even though the registered source bytes passed verification.
-    reference_module = types.ModuleType(
-        "_tradebotu_registered_short_signal_reference_pinned"
-    )
-    reference_module.__file__ = str(live_source_path)
-    try:
-        compiled_reference = compile(
-            captured_source.verified_bytes,
-            str(live_source_path),
-            "exec",
-        )
-        exec(compiled_reference, reference_module.__dict__)
-    except (SyntaxError, ValueError, TypeError) as exc:
-        raise ValueError("independent SHORT pinned reference source cannot be compiled") from exc
-    generate_reference_short_signal_masks = getattr(
-        reference_module, "generate_reference_short_signal_masks", None
-    )
-    if not callable(generate_reference_short_signal_masks):
-        raise ValueError("independent SHORT reference implementation entry point is missing")
-
-    candidate = (plan.get("candidate_id"), plan.get("candidate_version"))
-    regime_id = SHORT_CANDIDATE_REGIMES.get(candidate)
-    if not isinstance(regime_id, str):
-        raise ValueError("independent_signal selected SHORT candidate has no registered regime")
-    market_scope = _registered_market_scope(plan, captured_inputs, adapter="SHORT")
-    # Build the oracle's complete-history frames exclusively from the exact
-    # hash-verified raw inputs captured above.  The production market-frame
-    # and generator-frame builders are intentionally not used on this path.
-    import pandas as pd
-
-    raw_tables: dict[str, ShortRawReferenceTables] = {}
-    verified_oi_context_available: dict[str, pd.Series] = {}
-    for symbol in SHORT_RAW_SYMBOLS:
-        ohlcv_ref = _find_ref(
-            market_scope.refs, input_kind="ohlcv_1h", symbol=symbol, adapter="SHORT"
-        )
-        flow_ref = _find_ref(
-            market_scope.refs, input_kind="flow_1h", symbol=symbol, adapter="SHORT"
-        )
-        metrics_ref = _find_ref(
-            market_scope.refs, input_kind="oi_metrics_5m", symbol=symbol, adapter="SHORT"
-        )
-        native_ref = _find_ref(
-            market_scope.refs,
-            input_kind="oi_1h",
-            symbol=symbol,
-            required=False,
-            adapter="SHORT",
-        )
-        funding_ref = _find_ref(
-            market_scope.refs, input_kind="funding", symbol=symbol, adapter="SHORT"
-        )
-        if any(
-            reference is None
-            for reference in (ohlcv_ref, flow_ref, metrics_ref, funding_ref)
-        ):
-            raise ValueError(
-                f"CAPABILITY_REQUIRED: independent SHORT {symbol} raw table references are incomplete"
-            )
-
-        ohlcv = captured_inputs.load_ohlcv(
-            ohlcv_ref,
-            timeframe="1h",
-            naive_timezone=market_scope.naive_timezone,
-            expected_symbol=symbol,
-            observed_available_at_column=ohlcv_ref.get("availability_column"),
-        )
-        observed_available = ohlcv.attrs.get("observed_available_at")
-        if observed_available is None:
-            raise ValueError(
-                f"CAPABILITY_REQUIRED: independent SHORT {symbol} OHLCV lacks observed availability"
-            )
-        if "timestamp" in ohlcv.columns:
-            ohlcv = ohlcv.set_index("timestamp")
-        ohlcv.index = pd.DatetimeIndex(pd.to_datetime(ohlcv.index, utc=True))
-        if (
-            not ohlcv.index.is_unique
-            or not ohlcv.index.is_monotonic_increasing
-            or len(observed_available) != len(ohlcv.index)
-        ):
-            raise ValueError(f"independent SHORT {symbol} OHLCV clock/availability is malformed")
-        available_clock = pd.DatetimeIndex(pd.to_datetime(observed_available, utc=True))
-        if available_clock.hasnans or (
-            available_clock > ohlcv.index + pd.Timedelta(hours=1)
-        ).any():
-            raise ValueError(
-                f"independent SHORT {symbol} OHLCV availability is missing or after candle close"
-            )
-
-        flow, _, flow_clocks = _load_context(
-            captured_inputs,
-            flow_ref,
-            input_kind="flow_1h",
-            symbol=symbol,
-            naive_timezone=market_scope.naive_timezone,
-            scope_start=market_scope.scope_start,
-            scope_end=market_scope.scope_end,
-            unknown_context_availability=market_scope.unknown_context_availability,
-            adapter="SHORT",
-        )
-        flow_index = pd.DatetimeIndex(flow["timestamp"])
-        context_start = max(ohlcv.index[0], flow_index[0])
-        context_end = min(ohlcv.index[-1], flow_index[-1], market_scope.expected_scope[-1])
-        context_clock = pd.date_range(context_start, context_end, freq="1h")
-        if (
-            context_end < market_scope.expected_scope[-1]
-            or not ohlcv.index[(ohlcv.index >= context_start) & (ohlcv.index <= context_end)].equals(context_clock)
-            or not flow_index[(flow_index >= context_start) & (flow_index <= context_end)].equals(context_clock)
-            or not market_scope.expected_scope.isin(context_clock).all()
-        ):
-            raise ValueError("independent SHORT raw history does not provide a complete shared context clock")
-        ohlcv = ohlcv.loc[context_clock].copy()
-        flow = flow.loc[(flow_index >= context_start) & (flow_index <= context_end)].copy()
-        metrics, _, metrics_clocks = _load_context(
-            captured_inputs,
-            metrics_ref,
-            input_kind="oi_metrics_5m",
-            symbol=symbol,
-            naive_timezone=market_scope.naive_timezone,
-            scope_start=market_scope.scope_start,
-            scope_end=market_scope.scope_end,
-            unknown_context_availability=market_scope.unknown_context_availability,
-            adapter="SHORT",
-        )
-        _validate_oi_observations(
-            metrics, symbol=symbol, input_kind="oi_metrics_5m", adapter="SHORT"
-        )
-        funding, _, funding_clocks = _load_context(
-            captured_inputs,
-            funding_ref,
-            input_kind="funding",
-            symbol=symbol,
-            naive_timezone=market_scope.naive_timezone,
-            scope_start=market_scope.scope_start,
-            scope_end=market_scope.scope_end,
-            consumed_start=context_clock[0],
-            unknown_context_availability=market_scope.unknown_context_availability,
-            adapter="SHORT",
-        )
-        for input_kind, source_clocks in (
-            ("flow_1h", flow_clocks),
-            ("oi_metrics_5m", metrics_clocks),
-            ("funding", funding_clocks),
-        ):
-            context_available = _validate_context_availability_for_hourly_decisions(
-                input_kind, source_clocks, ohlcv.index
-            )
-            if input_kind == "oi_metrics_5m":
-                context_available &= _validate_oi_metric_value_availability(
-                    metrics, source_clocks, ohlcv.index
-                )
-                verified_oi_context_available[symbol] = context_available
-        funding_delta = pd.Timedelta("8h")
-        if (
-            pd.Timestamp(funding["timestamp"].iloc[0]) > ohlcv.index[0]
-            or pd.Timestamp(funding["timestamp"].iloc[-1]) + funding_delta
-            <= ohlcv.index[-1]
-        ):
-            raise ValueError(
-                f"independent SHORT {symbol} funding does not bracket the hourly source clock"
-            )
-
-        native_oi = None
-        if native_ref is not None:
-            native_oi, _, native_clocks = _load_context(
-                captured_inputs,
-                native_ref,
-                input_kind="oi_1h",
-                symbol=symbol,
-                naive_timezone=market_scope.naive_timezone,
-                scope_start=market_scope.scope_start,
-                scope_end=market_scope.scope_end,
-                unknown_context_availability=market_scope.unknown_context_availability,
-                adapter="SHORT",
-            )
-            _validate_context_availability_for_hourly_decisions(
-                "oi_1h", native_clocks, ohlcv.index
-            )
-            _validate_oi_observations(
-                native_oi,
-                symbol=symbol,
-                input_kind="oi_1h",
-                allow_missing=True,
-                adapter="SHORT",
-            )
-
-        raw_tables[symbol] = ShortRawReferenceTables(
-            ohlcv=ohlcv,
-            flow=flow,
-            oi_metrics_5m=metrics,
-            funding=funding,
-            native_oi=native_oi,
-        )
-
-    independent_frames = prepare_registered_short_raw_reference(raw_tables)
-    for symbol, frame in independent_frames.items():
-        source_available = verified_oi_context_available[symbol].reindex(frame.index).fillna(False)
-        features_ready = frame[["open_interest", "oi_pct_6", "oi_pct_24"]].notna().all(axis=1)
-        expected_context_available = (source_available & features_ready).astype(bool)
-        if not frame["context_available"].equals(expected_context_available):
-            raise ValueError(
-                f"independent SHORT {symbol} OI context availability differs from verified source clocks"
-            )
-    common_start = max(frame.index[0] for frame in independent_frames.values())
-    generator_index = pd.date_range(
-        common_start,
-        market_scope.scope_end,
-        freq="1h",
-        inclusive="left",
-    )
-    if generator_index.empty or not market_scope.expected_scope.isin(generator_index).all():
-        raise ValueError(
-            "independent SHORT raw history does not cover the exact registered scope"
-        )
-    generator_frames: dict[str, pd.DataFrame] = {}
-    for symbol in SHORT_RAW_SYMBOLS:
-        source_frame = independent_frames[symbol]
-        if not source_frame.index.is_unique or not source_frame.index.is_monotonic_increasing:
-            raise ValueError(f"independent SHORT {symbol} raw clock is duplicate or unordered")
-        selected_frame = source_frame.reindex(generator_index).copy()
-        if selected_frame["close"].isna().any():
-            raise ValueError(f"independent SHORT {symbol} raw history has an hourly gap")
-        generator_frames[symbol] = selected_frame
-
-    source_ref = _quantile_source_ref(references)
-    source_payload = _json_payload(
-        captured_inputs, source_ref, "quantile source", adapter="SHORT"
-    )
-    quantiles = _preregistered_quantiles(source_payload, regime_id=regime_id)
-    reference_masks = generate_reference_short_signal_masks(
-        generator_frames,
-        regime_id=regime_id,
-        quantiles=quantiles,
-        embargo_bars=_registered_embargo(plan),
-        final_inference_policy=plan.get("execution", {}).get("rolling_final_inference_policy", "require_complete"),
-    )
-
-    scope = plan.get("scope")
-    split = plan.get("split")
-    if not isinstance(scope, dict) or not isinstance(split, dict):
-        raise ValueError("independent_signal registered scope/split is malformed")
-    scope_start = _evidence_time(scope.get("start"), "independent_signal scope start")
-    scope_end = _evidence_time(scope.get("end"), "independent_signal scope end")
-    expected_index = market_scope.expected_scope
-    expected_keys = {
-        (symbol, stamp.isoformat())
-        for symbol in scope.get("symbols", [])
-        for stamp in expected_index
-    }
-    trace_masks: dict[str, dict[str, bool]] = {symbol: {} for symbol in scope.get("symbols", [])}
-    for row in trace.rows:
-        key = (row.record.symbol, row.record.bar_open)
-        if row.record.symbol not in trace_masks or key[1] in trace_masks[row.record.symbol]:
-            raise ValueError("independent_signal selected decision trace contains unknown or duplicate bars")
-        trace_masks[row.record.symbol][key[1]] = row.setup
-    if {
-        (symbol, stamp)
-        for symbol, decisions in trace_masks.items()
-        for stamp in decisions
-    } != expected_keys:
-        raise ValueError("independent_signal selected trace does not cover every registered candle")
-
-    full_true_count = 0
-    for symbol in sorted(trace_masks):
-        mask = reference_masks.get(symbol)
-        if mask is None or not expected_index.isin(mask.index).all():
-            raise ValueError(f"independent_signal oracle omitted registered bars for {symbol}")
-        expected_values = mask.reindex(expected_index).astype(bool).tolist()
-        actual_values = [trace_masks[symbol][stamp.isoformat()] for stamp in expected_index]
-        if expected_values != actual_values:
-            mismatch_count = sum(left != right for left, right in zip(expected_values, actual_values, strict=True))
-            raise ValueError(
-                f"independent_signal raw-mask parity failed for {symbol}: {mismatch_count} mismatches"
-            )
-        full_true_count += sum(expected_values)
-
-    mask_comparison = evidence.get("signal_mask_comparison")
-    by_symbol = mask_comparison.get("by_symbol") if isinstance(mask_comparison, dict) else None
-    if not isinstance(by_symbol, dict) or set(by_symbol) != set(trace_masks):
-        raise ValueError("independent_signal mask evidence does not cover the selected trace symbols")
-    evaluation_start = _evidence_time(
-        split.get("evaluation_start", scope.get("start")),
-        "independent_signal evaluation start",
-    )
-    if not scope_start <= evaluation_start < scope_end:
-        raise ValueError("independent_signal evaluation window is outside its registered scope")
-    for symbol, detail in by_symbol.items():
-        if not isinstance(detail, dict):
-            raise ValueError("independent_signal per-symbol mask evidence is malformed")
-        expected_snapshot, actual_snapshot = detail.get("expected"), detail.get("actual")
-        for snapshot, mask_is_reference in (
-            (expected_snapshot, True),
-            (actual_snapshot, False),
-        ):
-            if not isinstance(snapshot, dict):
-                raise ValueError("independent_signal mask snapshot is malformed")
-            decisions = snapshot.get("decisions")
-            if not isinstance(decisions, list):
-                raise ValueError("independent_signal mask snapshot decisions are missing")
-            expected_decisions = [
-                (stamp.to_pydatetime(), bool(reference_masks[symbol].loc[stamp]))
-                if mask_is_reference
-                else (stamp.to_pydatetime(), trace_masks[symbol][stamp.isoformat()])
-                for stamp in expected_index
-                if evaluation_start <= stamp.to_pydatetime() < scope_end
-            ]
-            observed_decisions = [
-                (
-                    _evidence_time(
-                        decision.get("time", decision.get("timestamp")),
-                        f"independent_signal {symbol} snapshot time",
-                    ),
-                    decision.get("signal"),
-                )
-                for decision in decisions
-                if isinstance(decision, dict)
-            ]
-            if observed_decisions != expected_decisions:
-                raise ValueError(
-                    f"independent_signal {symbol} mask snapshot is not derived from the registered raw replay"
-                )
-
-    if full_true_count <= 0:
-        raise ValueError("independent_signal oracle emitted no registered setup decisions")
+def _validate_selected_short_independent_signal(evidence, root, context, implementation_source_ref, implementation_name):
+    """Compatibility entrypoint; the specialised validator has one implementation."""
+    from research.validation.independent_signal import _validate_selected_short_independent_signal as validate
+    return validate(evidence, root, context, implementation_source_ref, implementation_name)
 
 
 def _validate_causality_evidence(
@@ -1557,202 +1102,8 @@ def _validate_causality_evidence(
     root: Path,
     context: dict[str, Any] | None,
 ) -> None:
-    """Validate complete persisted prefix masks and outcome availability.
-
-    A causality PASS is only meaningful when the validator can inspect every
-    registered decision bar and the exact prefix comparison, not just a
-    counter saying that a few checkpoints were sampled.  The mask and receipt
-    artifacts are immutable, identity-bound JSON objects so metadata in the
-    outer evidence envelope cannot stand in for their contents.
-    """
-
-    if not isinstance(context, dict) or not isinstance(context.get("plan"), dict):
-        raise ValueError("causality PASS requires the registered plan context")
-    plan = context["plan"]
-    scope = plan.get("scope")
-    if not isinstance(scope, dict):
-        raise ValueError("causality PASS requires the registered plan scope")
-    symbols = scope.get("symbols")
-    if not isinstance(symbols, list) or not symbols or any(not isinstance(symbol, str) or not symbol.strip() for symbol in symbols):
-        raise ValueError("causality PASS requires registered symbols")
-    expected_start = _evidence_time(scope.get("start"), "causality registered scope.start")
-    expected_end = _evidence_time(scope.get("end"), "causality registered scope.end")
-    bar_seconds = _plan_bar_seconds(plan, "causality")
-    source_seed = evidence.get("source_seed")
-    if not _declared_artifact(source_seed):
-        raise ValueError("causality PASS requires a hashed source seed reference")
-    source_seed_path = reference(root, source_seed)
-    registered_inputs = context.get("plan", {}).get("inputs")
-    if not isinstance(registered_inputs, list) or not any(
-        _declared_artifact(item)
-        and _artifact_ref_equal(root, item, source_seed)
-        and item.get("role") in {"data", "context"}
-        for item in registered_inputs
-    ):
-        raise ValueError("causality source seed is not a registered data/context input")
-    registered_ledger_ref = context.get("registered_ledger_ref")
-    if not _declared_artifact(registered_ledger_ref):
-        raise ValueError("CAPABILITY_REQUIRED: causality requires the exact registered outcome ledger")
-    registered_ledger_rows = _ledger_rows(root, registered_ledger_ref, "causality registered outcome ledger")
-    ledger_by_id: dict[str, dict[str, Any]] = {}
-    ledger_by_signal: dict[tuple[str, datetime], str] = {}
-    for index, row in enumerate(registered_ledger_rows):
-        if not isinstance(row, dict):
-            raise ValueError("causality registered ledger contains a malformed row")
-        trade_id = _row_trade_id(row, f"causality registered ledger[{index}]")
-        symbol_value = row.get("symbol")
-        if not isinstance(symbol_value, str) or not symbol_value.strip():
-            raise ValueError("causality registered ledger row requires a symbol")
-        symbol = symbol_value.strip().upper()
-        signal_keys = ("signal_time", "signal_available_at", "decision_time")
-        if not any(key in row and row[key] not in (None, "") for key in signal_keys):
-            raise ValueError("CAPABILITY_REQUIRED: registered ledger has no exact signal-time identity")
-        signal_time = _row_time_from_keys(row, signal_keys, f"causality registered ledger[{index}] signal")
-        if trade_id in ledger_by_id or (symbol, signal_time) in ledger_by_signal:
-            raise ValueError("causality registered ledger contains duplicate signal/trade identities")
-        ledger_by_id[trade_id] = row
-        ledger_by_signal[(symbol, signal_time)] = trade_id
-
-    prefix_checks = evidence.get("prefix_checks")
-    if not isinstance(prefix_checks, list) or not prefix_checks:
-        raise ValueError("causality PASS requires persisted prefix checks")
-    expected_symbol_set = {symbol.upper() for symbol in symbols}
-    checks_by_symbol: dict[str, list[int]] = {}
-    expected_signal_keys: set[tuple[str, datetime]] = set()
-    total_checked = 0
-    full_by_symbol: dict[str, tuple[list[dict[str, Any]], dict[str, Any]]] = {}
-    for index, item in enumerate(prefix_checks):
-        if not isinstance(item, dict):
-            raise ValueError(f"causality prefix check {index} is malformed")
-        symbol = item.get("symbol")
-        if not isinstance(symbol, str) or not symbol.strip() or symbol.upper() not in expected_symbol_set:
-            raise ValueError("causality prefix check has an unregistered symbol")
-        symbol = symbol.upper()
-        prefix_bars = item.get("prefix_bars")
-        if type(prefix_bars) is not int or prefix_bars <= 0:
-            raise ValueError("causality prefix check requires positive prefix_bars")
-        full_ref = item.get("full_signal_mask")
-        prefix_ref = item.get("prefix_signal_mask")
-        if not _declared_artifact(full_ref) or not _declared_artifact(prefix_ref):
-            raise ValueError("causality prefix check requires hashed full and prefix mask artifacts")
-        full = _identity_artifact(root, full_ref, evidence, f"causality full mask {symbol}")
-        prefix = _identity_artifact(root, prefix_ref, evidence, f"causality prefix mask {symbol}")
-        full_source = full.get("source_seed")
-        prefix_source = prefix.get("source_seed")
-        if not _declared_artifact(full_source) or not _artifact_ref_equal(root, full_source, source_seed):
-            raise ValueError("causality full mask is not bound to the registered source seed")
-        if not _declared_artifact(prefix_source) or not _artifact_ref_equal(root, prefix_source, source_seed):
-            raise ValueError("causality prefix mask is not bound to the registered source seed")
-        if source_seed_path in {reference(root, full_ref), reference(root, prefix_ref)}:
-            raise ValueError("causality source seed cannot also be a mask artifact")
-        if full.get("symbol") != symbol or prefix.get("symbol") != symbol:
-            raise ValueError("causality mask artifact is not bound to its registered symbol")
-        _validate_mask_snapshot(
-            full,
-            f"causality full mask {symbol}",
-            expected_start=expected_start,
-            expected_end=expected_end,
-            bar_seconds=bar_seconds,
-        )
-        _validate_mask_snapshot(prefix, f"causality prefix mask {symbol}")
-        full_decisions = full["decisions"]
-        prefix_decisions = prefix["decisions"]
-        if prefix_bars >= len(full_decisions) or len(prefix_decisions) != prefix_bars:
-            raise ValueError("causality prefix mask must be shorter than the full mask")
-        full_start = _evidence_time(full.get("scope_start"), f"causality full mask {symbol}.scope_start")
-        prefix_start = _evidence_time(prefix.get("scope_start"), f"causality prefix mask {symbol}.scope_start")
-        if full_start != expected_start or prefix_start != expected_start:
-            raise ValueError("causality prefix and full masks must share the registered start")
-        prefix_end = _evidence_time(prefix.get("scope_end"), f"causality prefix mask {symbol}.scope_end")
-        expected_prefix_end = _evidence_time(
-            prefix_decisions[-1].get("time", prefix_decisions[-1].get("timestamp")),
-            f"causality prefix mask {symbol} final decision",
-        ) + timedelta(seconds=bar_seconds)
-        if prefix_end != expected_prefix_end:
-            raise ValueError("causality prefix mask scope_end disagrees with its decision grid")
-        for offset, (full_decision, prefix_decision) in enumerate(zip(full_decisions[:prefix_bars], prefix_decisions)):
-            full_key = (
-                _evidence_time(full_decision.get("time", full_decision.get("timestamp")), f"causality full mask {symbol}[{offset}].time"),
-                bool(full_decision["signal"]),
-            )
-            prefix_key = (
-                _evidence_time(prefix_decision.get("time", prefix_decision.get("timestamp")), f"causality prefix mask {symbol}[{offset}].time"),
-                bool(prefix_decision["signal"]),
-            )
-            if full_key != prefix_key:
-                raise ValueError("causality prefix decision mask disagrees with the full run")
-        previous_prefixes = checks_by_symbol.setdefault(symbol, [])
-        if prefix_bars in previous_prefixes:
-            raise ValueError("causality prefix checks require unique checkpoints per symbol")
-        previous_prefixes.append(prefix_bars)
-        if symbol not in full_by_symbol:
-            full_by_symbol[symbol] = (full_decisions, full)
-            for decision in full_decisions:
-                stamp = _evidence_time(decision.get("time", decision.get("timestamp")), f"causality full mask {symbol} decision")
-                if decision["signal"]:
-                    expected_signal_keys.add((symbol, stamp))
-        elif full_by_symbol[symbol][0] != full_decisions:
-            raise ValueError("causality prefix checks for a symbol use different full masks")
-        total_checked += prefix_bars
-
-    if set(checks_by_symbol) != expected_symbol_set:
-        raise ValueError("causality prefix checks must cover every registered symbol")
-    if any(len(checkpoints) < 2 for checkpoints in checks_by_symbol.values()):
-        raise ValueError("causality PASS requires at least two distinct prefix checkpoints per symbol")
-    checked = evidence.get("real_prefix_decisions_checked")
-    if type(checked) is not int or checked != total_checked or checked <= 0:
-        raise ValueError("causality prefix decision count disagrees with persisted prefix masks")
-    if not expected_signal_keys:
-        raise ValueError("causality PASS requires at least one persisted signal decision")
-
-    receipt_ref = evidence.get("outcome_availability_artifact")
-    if not _declared_artifact(receipt_ref):
-        raise ValueError("causality PASS requires a hashed outcome availability artifact")
-    receipt = _identity_artifact(root, receipt_ref, evidence, "causality outcome availability")
-    if receipt.get("status") != "PASS" or receipt.get("historical_receipt_proven") is not True:
-        raise ValueError("causality outcome availability artifact must prove historical receipt")
-    receipt_source = receipt.get("source_seed")
-    if not _declared_artifact(receipt_source) or not _artifact_ref_equal(root, receipt_source, source_seed):
-        raise ValueError("causality outcome availability is not bound to the registered source seed")
-    receipt_ledger = _first_artifact(
-        receipt, ("source_ledger_artifact", "registered_ledger_artifact", "ledger_artifact")
-    )
-    if not _declared_artifact(receipt_ledger) or not _artifact_ref_equal(
-        root, receipt_ledger, registered_ledger_ref
-    ):
-        raise ValueError("causality outcome availability is not bound to the exact registered ledger")
-    rows = receipt.get("rows")
-    if not isinstance(rows, list) or not rows or any(not isinstance(row, dict) for row in rows):
-        raise ValueError("causality outcome availability requires typed persisted rows")
-    if receipt.get("outcome_count") != len(rows) or len(rows) != len(expected_signal_keys):
-        raise ValueError("causality outcome availability does not cover every persisted signal")
-    seen_outcomes: set[tuple[str, datetime]] = set()
-    for index, row in enumerate(rows):
-        symbol = row.get("symbol")
-        if not isinstance(symbol, str) or not symbol.strip():
-            raise ValueError(f"causality outcome row {index} requires a symbol")
-        symbol = symbol.upper()
-        signal_time = _row_time_from_keys(row, ("signal_available_at", "signal_time", "decision_time"), f"causality outcome row[{index}] signal")
-        outcome_time = _row_time_from_keys(row, ("outcome_available_at", "outcome_time", "exit_time"), f"causality outcome row[{index}] outcome")
-        if outcome_time <= signal_time:
-            raise ValueError("causality outcome availability must be strictly later than its signal")
-        key = (symbol, signal_time)
-        if key in seen_outcomes or key not in expected_signal_keys:
-            raise ValueError("causality outcome rows do not match persisted signal decisions")
-        trade_id = _row_trade_id(row, f"causality outcome row[{index}]")
-        ledger_row = ledger_by_id.get(trade_id)
-        if ledger_row is None or ledger_by_signal.get(key) != trade_id:
-            raise ValueError("causality outcome row is not the matching registered signal/trade identity")
-        ledger_outcome = _row_time_from_keys(
-            ledger_row,
-            ("outcome_available_at", "exit_time", "close_time"),
-            f"causality registered ledger[{trade_id}] outcome",
-        )
-        if ledger_outcome != outcome_time:
-            raise ValueError("causality outcome availability disagrees with the registered ledger")
-        seen_outcomes.add(key)
-    if seen_outcomes != expected_signal_keys:
-        raise ValueError("causality outcome availability is incomplete")
+    from research.validation.correctness import _validate_causality_evidence as validate
+    return validate(evidence, root, context)
 
 
 def _prediction_rows(payload: dict[str, Any], label: str) -> list[dict[str, Any]]:
@@ -1965,96 +1316,8 @@ def _validate_ledger_arithmetic_evidence(
     root: Path,
     context: dict[str, Any] | None = None,
 ) -> None:
-    """Recompute the persisted ledger arithmetic before accepting PASS.
-
-    A row count and two declared error counters are not arithmetic evidence.
-    This validator deliberately stays on the persisted, hash-bound ledger and
-    checks the complete price -> gross -> costs -> net identity row by row.
-    """
-
-    ledger_ref = _first_artifact(evidence, ("ledger_artifact", "ledger_file", "trade_artifact", "ledger"))
-    if not _declared_artifact(ledger_ref):
-        raise ValueError("ledger_arithmetic PASS requires a hashed persisted ledger")
-    ledger_path = reference(root, ledger_ref)
-    rows = _ledger_rows(root, ledger_ref, "ledger_arithmetic persisted ledger")
-    if not rows:
-        raise ValueError("ledger_arithmetic PASS requires non-empty persisted trade rows")
-    if type(evidence.get("rows")) is not int or evidence["rows"] != len(rows):
-        raise ValueError("ledger_arithmetic evidence row count disagrees with persisted ledger")
-    if "ledger_path" in evidence:
-        declared_path = evidence.get("ledger_path")
-        if not isinstance(declared_path, str) or resolve(root, declared_path) != ledger_path:
-            raise ValueError("ledger_arithmetic evidence ledger_path disagrees with persisted ledger")
-
-    if isinstance(context, dict):
-        registered_ref = context.get("registered_ledger_ref")
-        if not _declared_artifact(registered_ref) or not _artifact_ref_equal(root, ledger_ref, registered_ref):
-            raise ValueError("ledger_arithmetic PASS ledger is not the registered report ledger")
-        plan = context.get("plan")
-        if not isinstance(plan, dict):
-            raise ValueError("ledger_arithmetic PASS requires the registered plan")
-    else:
-        plan = None
-
-    seen_ids: set[str] = set()
-    price_errors: list[float] = []
-    cost_errors: list[float] = []
-    for index, row in enumerate(rows):
-        label = f"ledger_arithmetic row[{index}]"
-        if not isinstance(row, dict):
-            raise ValueError(f"{label} is not a typed trade row")
-        trade_id = row.get("trade_id")
-        if not isinstance(trade_id, str) or not trade_id.strip() or trade_id in seen_ids:
-            raise ValueError(f"{label} requires a unique trade_id")
-        seen_ids.add(trade_id)
-        if plan is not None:
-            for key in ("candidate_id", "candidate_version"):
-                if row.get(key) != plan.get(key) or row.get(key) != evidence.get(key):
-                    raise ValueError(f"{label} identity mismatch: {key}")
-            scope = plan.get("scope")
-            if not isinstance(scope, dict):
-                raise ValueError("ledger_arithmetic PASS requires the registered plan scope")
-            if row.get("symbol") not in scope.get("symbols", []) or row.get("regime") not in scope.get("regimes", []):
-                raise ValueError(f"{label} is outside the registered scope")
-            if row.get("timeframe") != scope.get("timeframe"):
-                raise ValueError(f"{label} timeframe disagrees with the registered scope")
-        side = row.get("side")
-        if side not in {"LONG", "SHORT"}:
-            raise ValueError(f"{label} requires LONG or SHORT side")
-        entry = row.get("entry_price")
-        exit_ = row.get("exit_price")
-        gross = row.get("gross_return_bps")
-        net = row.get("net_return_bps")
-        fee = row.get("fee_bps")
-        slippage = row.get("slippage_bps")
-        funding = row.get("funding_pnl_bps")
-        values = (entry, exit_, gross, net, fee, slippage, funding)
-        if any(not _finite_number(value) for value in values):
-            raise ValueError(f"{label} contains missing/non-finite price or cost fields")
-        entry_value, exit_value, gross_value, net_value, fee_value, slippage_value, funding_value = map(float, values)
-        if entry_value <= 0.0 or exit_value <= 0.0 or fee_value < 0.0 or slippage_value < 0.0:
-            raise ValueError(f"{label} contains invalid price or negative execution cost")
-        expected_gross = (1.0 if side == "LONG" else -1.0) * (exit_value / entry_value - 1.0) * 10000.0
-        expected_net = expected_gross - fee_value - slippage_value + funding_value
-        price_errors.append(abs(gross_value - expected_gross))
-        cost_errors.append(abs((gross_value + funding_value - net_value) - (fee_value + slippage_value)))
-        if not math.isclose(gross_value, expected_gross, rel_tol=1e-10, abs_tol=1e-6):
-            raise ValueError(f"{label} gross return disagrees with entry/exit prices")
-        if not math.isclose(net_value, expected_net, rel_tol=1e-10, abs_tol=1e-6):
-            raise ValueError(f"{label} net return disagrees with persisted costs")
-        signal_time = _row_time(row, f"{label}.signal")
-        entry_time = _row_time_from_keys(row, ("entry_time",), f"{label}.entry")
-        outcome_time = _row_time_from_keys(row, ("outcome_available_at", "exit_time"), f"{label}.outcome")
-        if not signal_time <= entry_time <= outcome_time:
-            raise ValueError(f"{label} contains invalid signal/entry/outcome chronology")
-
-    for key, actual in (
-        ("max_abs_price_error_bps", max(price_errors)),
-        ("max_abs_cost_error_bps", max(cost_errors)),
-    ):
-        declared = evidence.get(key)
-        if not _finite_number(declared) or not math.isclose(float(declared), actual, rel_tol=1e-10, abs_tol=1e-6):
-            raise ValueError(f"ledger_arithmetic {key} disagrees with persisted reconciliation")
+    from research.validation.correctness import _validate_ledger_arithmetic_evidence as validate
+    return validate(evidence, root, context)
 
 
 def _row_time(row: Any, label: str) -> datetime:
@@ -2391,6 +1654,8 @@ def _registered_performance_time(
                 raise ValueError(f"{label} signal availability precedes candle close")
             return explicit
         return nominal_close
+    if isinstance(ledger, dict) and ledger.get("artifact_kind") == "registered_rule_economic_trade_ledger":
+        return _row_time_from_keys(row, ("signal_available_at",), label)
     return _row_time(row, label)
 
 
@@ -2819,6 +2084,9 @@ def _validate_drawdown_reconstruction(
             float(point["equity_bps"]), expected_equity_bps, rel_tol=1e-9, abs_tol=1e-6
         ):
             raise ValueError(f"max_drawdown timeline equity[{index}] disagrees with registered marks and ledger")
+        if "equity" in point:
+            _assert_close(point["equity"], float(initial_equity) + pnl_usd,
+                          f"max_drawdown timeline USD equity[{index}]")
 
 
 def _validate_portfolio_binding(
@@ -2828,214 +2096,8 @@ def _validate_portfolio_binding(
     points: list[dict[str, Any]],
     portfolio: dict[str, Any],
 ) -> None:
-    """Bind a portfolio MTM artifact to the registered ledger and full plan grid."""
-
-    registered_ledger_ref = context.get("registered_ledger_ref")
-    if not _declared_artifact(registered_ledger_ref):
-        raise ValueError("portfolio_risk PASS requires the registered report ledger")
-    source_ref = _first_artifact(
-        overlap_artifact,
-        ("source_ledger_artifact", "registered_ledger_artifact", "ledger_artifact", "source_artifact"),
-    )
-    if not _declared_artifact(source_ref) or not _artifact_ref_equal(root, source_ref, registered_ledger_ref):
-        raise ValueError("portfolio_risk mark-to-market artifact is not bound to the registered ledger")
-    plan = context.get("plan")
-    if not isinstance(plan, dict) or not isinstance(plan.get("scope"), dict):
-        raise ValueError("portfolio_risk PASS requires the registered plan scope")
-    scope = plan["scope"]
-    start = _evidence_time(scope.get("start"), "portfolio_risk registered scope.start")
-    end = _evidence_time(scope.get("end"), "portfolio_risk registered scope.end")
-    execution = plan.get("execution")
-    registered_initial_equity = execution.get("portfolio_initial_equity_usd") if isinstance(execution, dict) else None
-    if not _finite_number(registered_initial_equity) or float(registered_initial_equity) <= 0.0:
-        raise ValueError("portfolio_risk requires positive preregistered portfolio_initial_equity_usd")
-    registered_rows = _ledger_rows(root, registered_ledger_ref, "portfolio_risk registered ledger")
-    if not registered_rows:
-        raise ValueError("portfolio_risk registered ledger is empty")
-    for index, row in enumerate(registered_rows):
-        stamp = _row_time(row, f"portfolio_risk registered ledger[{index}]")
-        if not start <= stamp <= end:
-            raise ValueError("portfolio_risk registered ledger is outside the registered plan scope")
-    declared_scope = overlap_artifact.get("scope") or overlap_artifact.get("window")
-    if not isinstance(declared_scope, dict):
-        raise ValueError("portfolio_risk mark-to-market artifact requires the registered scope")
-    if (
-        _evidence_time(declared_scope.get("start"), "portfolio_risk artifact scope.start") != start
-        or _evidence_time(declared_scope.get("end"), "portfolio_risk artifact scope.end") != end
-    ):
-        raise ValueError("portfolio_risk mark-to-market artifact scope disagrees with the registered plan")
-    if not points or instant(points[0].get("time", points[0].get("timestamp"))) != start or instant(
-        points[-1].get("time", points[-1].get("timestamp"))
-    ) != end:
-        raise ValueError("portfolio_risk mark-to-market timeline does not cover the registered plan scope")
-    bar_seconds = _plan_bar_seconds(plan, "portfolio_risk")
-    expected_rows = int((end - start).total_seconds() / bar_seconds) + 1
-    if expected_rows < 2 or len(points) != expected_rows:
-        raise ValueError("portfolio_risk mark-to-market timeline does not cover the registered bar grid")
-    expected_times = [start + timedelta(seconds=bar_seconds * index) for index in range(expected_rows)]
-    actual_times = [instant(point.get("time", point.get("timestamp"))) for point in points]
-    if actual_times != expected_times:
-        raise ValueError("portfolio_risk mark-to-market timestamps do not match the registered bar grid")
-    mark_time_set = set(actual_times)
-    if overlap_artifact.get("artifact_kind") != "mark_to_market_timeline" or overlap_artifact.get("valuation_basis") != "bar_level_mark_to_market":
-        raise ValueError("portfolio_risk requires a bar-level mark-to-market artifact")
-    if not _declared_artifact(overlap_artifact.get("mark_to_market_source_artifact")):
-        raise ValueError("portfolio_risk requires an identity-bound market mark source")
-    source_prices = _validate_mark_to_market_binding(overlap_artifact, root, context, points)
-
-    # A hash-bound ledger and a flat equity line are not a portfolio replay.
-    # Reconcile the persisted wallet path to sized fills and per-bar position
-    # marks so a losing ledger cannot be hidden behind zero exposure.
-    initial_equity = portfolio.get("initial_equity", overlap_artifact.get("initial_equity"))
-    if not _finite_number(initial_equity) or float(initial_equity) <= 0.0:
-        raise ValueError("portfolio_risk requires a positive persisted initial equity")
-    initial_equity = float(initial_equity)
-    if not math.isclose(initial_equity, float(registered_initial_equity), rel_tol=1e-9, abs_tol=1e-6):
-        raise ValueError("portfolio_risk initial equity disagrees with the registered plan")
-    if not math.isclose(float(points[0].get("equity", points[0].get("equity_bps"))), initial_equity, rel_tol=1e-9, abs_tol=1e-6):
-        raise ValueError("portfolio_risk initial equity disagrees with the mark-to-market timeline")
-    sized: dict[str, dict[str, Any]] = {}
-    for index, row in enumerate(registered_rows):
-        trade_id = _row_trade_id(row, f"portfolio_risk registered ledger[{index}]")
-        if trade_id in sized:
-            raise ValueError("portfolio_risk registered ledger contains duplicate trade identifiers")
-        required_fields = (
-            "symbol", "side", "entry_time", "exit_time", "entry_price", "exit_price", "quantity",
-            "entry_fee_usd", "exit_fee_usd", "funding_pnl_usd",
-        )
-        if any(key not in row for key in required_fields):
-            raise ValueError("portfolio_risk requires position-level sized fills and funding evidence")
-        if row["side"] not in {"LONG", "SHORT"} or not isinstance(row["symbol"], str) or not row["symbol"].strip():
-            raise ValueError("portfolio_risk registered position identity is malformed")
-        numeric_positive = ("entry_price", "exit_price", "quantity")
-        numeric_nonnegative = ("entry_fee_usd", "exit_fee_usd")
-        if any(not _finite_number(row.get(key)) or float(row[key]) <= 0.0 for key in numeric_positive):
-            raise ValueError("portfolio_risk registered position contains invalid fill sizing")
-        if any(not _finite_number(row.get(key)) or float(row[key]) < 0.0 for key in numeric_nonnegative):
-            raise ValueError("portfolio_risk registered position contains invalid execution costs")
-        if not _finite_number(row.get("funding_pnl_usd")):
-            raise ValueError("portfolio_risk registered position requires finite funding PnL")
-        entry_time = _row_time_from_keys(row, ("actual_entry_time", "entry_time"), f"portfolio_risk {trade_id} entry")
-        exit_time = _row_time_from_keys(row, ("actual_exit_time", "exit_time", "outcome_available_at"), f"portfolio_risk {trade_id} exit")
-        if not start <= entry_time < exit_time <= end:
-            raise ValueError("portfolio_risk position interval is outside the registered scope")
-        direction = 1.0 if row["side"] == "LONG" else -1.0
-        realized = (
-            direction * float(row["quantity"]) * (float(row["exit_price"]) - float(row["entry_price"]))
-            - float(row["entry_fee_usd"])
-            - float(row["exit_fee_usd"])
-            + float(row["funding_pnl_usd"])
-        )
-        sized[trade_id] = {**row, "_entry_time": entry_time, "_exit_time": exit_time, "_direction": direction, "_realized": realized}
-    expected_realized = math.fsum(item["_realized"] for item in sized.values())
-    declared_realized = overlap_artifact.get("realized_pnl_usd", portfolio.get("realized_pnl_usd"))
-    if not _finite_number(declared_realized) or not math.isclose(float(declared_realized), expected_realized, rel_tol=1e-9, abs_tol=1e-6):
-        raise ValueError("portfolio_risk realized PnL disagrees with sized fills")
-    funding_ref = overlap_artifact.get("funding_events_artifact")
-    inputs = plan.get("inputs") if isinstance(plan, dict) else None
-    if not _declared_artifact(funding_ref) or not isinstance(inputs, list) or not any(
-        _declared_artifact(item)
-        and _artifact_ref_equal(root, item, funding_ref)
-        and item.get("role") in {"data", "context"}
-        for item in inputs
-    ):
-        raise ValueError("portfolio_risk requires a pinned timestamped funding artifact, including an explicit empty event list")
-    _, funding_rows = _read_tabular_artifact(root, funding_ref, "portfolio_risk funding events")
-    funding_events: list[dict[str, Any]] = []
-    funding_by_trade: dict[str, float] = {}
-    seen_funding: set[tuple[str, datetime]] = set()
-    for index, event in enumerate(funding_rows):
-        trade_id = _row_trade_id(event, f"portfolio_risk funding event[{index}]")
-        row = sized.get(trade_id)
-        if row is None:
-            raise ValueError("portfolio_risk funding event references an unknown position")
-        stamp = _row_time_from_keys(event, ("time", "timestamp", "funding_time"), f"portfolio_risk funding event[{index}]")
-        amount = event.get("cash_delta_usd")
-        if not _finite_number(amount):
-            raise ValueError("portfolio_risk funding event requires finite cash_delta_usd")
-        if not row["_entry_time"] < stamp <= row["_exit_time"]:
-            raise ValueError("portfolio_risk funding event is outside the position interval")
-        if stamp not in mark_time_set:
-            raise ValueError("portfolio_risk funding event is outside the registered mark grid")
-        key = (trade_id, stamp)
-        if key in seen_funding:
-            raise ValueError("portfolio_risk funding events contain duplicate trade/timestamp rows")
-        seen_funding.add(key)
-        funding_by_trade[trade_id] = funding_by_trade.get(trade_id, 0.0) + float(amount)
-        funding_events.append({"trade_id": trade_id, "time": stamp, "cash_delta_usd": float(amount)})
-    for trade_id, row in sized.items():
-        if not math.isclose(
-            funding_by_trade.get(trade_id, 0.0),
-            float(row["funding_pnl_usd"]),
-            rel_tol=1e-9,
-            abs_tol=1e-6,
-        ):
-            raise ValueError("portfolio_risk timestamped funding does not reconcile to the registered ledger")
-    for index, point in enumerate(points):
-        stamp = instant(point.get("time", point.get("timestamp")))
-        raw_marks = point.get("position_marks")
-        if not isinstance(raw_marks, list) or any(not isinstance(mark, dict) for mark in raw_marks):
-            raise ValueError("portfolio_risk requires position marks on every timeline row")
-        marks_by_id: dict[str, dict[str, Any]] = {}
-        for mark in raw_marks:
-            trade_id = mark.get("trade_id")
-            if not isinstance(trade_id, str) or trade_id in marks_by_id or trade_id not in sized:
-                raise ValueError("portfolio_risk position mark identity is malformed")
-            if not _finite_number(mark.get("mark_price")) or float(mark["mark_price"]) <= 0.0:
-                raise ValueError("portfolio_risk position mark price is invalid")
-            if not _finite_number(mark.get("quantity")) or not math.isclose(float(mark["quantity"]), float(sized[trade_id]["quantity"]), rel_tol=1e-9, abs_tol=1e-9):
-                raise ValueError("portfolio_risk position mark quantity disagrees with the ledger")
-            symbol = mark.get("symbol", sized[trade_id]["symbol"])
-            if symbol != sized[trade_id]["symbol"]:
-                raise ValueError("portfolio_risk position mark symbol disagrees with the ledger")
-            market_price = source_prices.get((stamp, symbol))
-            if market_price is None:
-                scope_symbols = scope.get("symbols") if isinstance(scope, dict) else None
-                if isinstance(scope_symbols, list) and len(scope_symbols) == 1:
-                    market_price = source_prices.get((stamp, None))
-            if market_price is None or not math.isclose(
-                float(mark["mark_price"]), market_price, rel_tol=1e-9, abs_tol=1e-8
-            ):
-                raise ValueError("portfolio_risk position mark price disagrees with the pinned symbol source")
-            marks_by_id[trade_id] = mark
-        active = {
-            trade_id: row
-            for trade_id, row in sized.items()
-            if row["_entry_time"] <= stamp < row["_exit_time"]
-        }
-        if set(marks_by_id) != set(active):
-            raise ValueError("portfolio_risk position marks do not match open positions")
-        if point.get("open_positions", point.get("positions")) != len(active):
-            raise ValueError("portfolio_risk open position count disagrees with sized fills")
-        wallet = initial_equity
-        for row in sized.values():
-            if row["_entry_time"] <= stamp:
-                wallet -= float(row["entry_fee_usd"])
-            if row["_exit_time"] <= stamp:
-                wallet += (
-                    row["_direction"] * float(row["quantity"])
-                    * (float(row["exit_price"]) - float(row["entry_price"]))
-                    - float(row["exit_fee_usd"])
-                )
-        wallet += math.fsum(
-            event["cash_delta_usd"] for event in funding_events if event["time"] <= stamp
-        )
-        unrealized = math.fsum(
-            row["_direction"] * float(row["quantity"]) * (float(marks_by_id[trade_id]["mark_price"]) - float(row["entry_price"]))
-            for trade_id, row in active.items()
-        )
-        expected_equity = wallet + unrealized
-        actual_equity = float(point.get("equity", point.get("equity_bps")))
-        if not math.isclose(actual_equity, expected_equity, rel_tol=1e-9, abs_tol=1e-6):
-            raise ValueError("portfolio_risk equity disagrees with position marks and sized fills")
-        if "wallet" in point and (
-            not _finite_number(point["wallet"])
-            or not math.isclose(float(point["wallet"]), wallet, rel_tol=1e-9, abs_tol=1e-6)
-        ):
-            raise ValueError("portfolio_risk wallet path disagrees with timestamped cash flows")
-    final_equity = float(points[-1].get("equity", points[-1].get("equity_bps")))
-    if not math.isclose(final_equity, initial_equity + expected_realized, rel_tol=1e-9, abs_tol=1e-6):
-        raise ValueError("portfolio_risk final equity disagrees with realized sized-fill PnL")
+    from research.validation.portfolio import _validate_portfolio_binding as validate
+    return validate(overlap_artifact, root, context, points, portfolio)
 
 
 def _validate_portfolio_risk_replay(
@@ -3045,237 +2107,8 @@ def _validate_portfolio_risk_replay(
     context: dict[str, Any],
     points: list[dict[str, Any]],
 ) -> None:
-    """Re-run the registered sized-fill portfolio risk model from pinned inputs."""
-
-    plan = context.get("plan")
-    execution = plan.get("execution") if isinstance(plan, dict) else None
-    risk_limits = execution.get("portfolio_risk_limits") if isinstance(execution, dict) else None
-    if not isinstance(risk_limits, dict):
-        raise ValueError("portfolio_risk PASS requires complete preregistered portfolio_risk_limits")
-    ledger_ref = context.get("registered_ledger_ref")
-    if not _declared_artifact(ledger_ref):
-        raise ValueError("portfolio_risk replay requires the registered sized-fill ledger")
-    ledger_rows = _ledger_rows(root, ledger_ref, "portfolio_risk replay ledger")
-    if not ledger_rows:
-        raise ValueError("portfolio_risk replay ledger is empty")
-    scope = plan.get("scope")
-    symbols = scope.get("symbols") if isinstance(scope, dict) else None
-    if not isinstance(symbols, list) or not symbols:
-        raise ValueError("portfolio_risk replay requires registered symbols")
-
-    replay_trades: list[dict[str, Any]] = []
-    by_trade_id: dict[str, dict[str, Any]] = {}
-    required_fill_fields = (
-        "candidate_id", "symbol", "side", "entry_price", "exit_price", "quantity",
-        "leverage", "stop_price", "entry_fee_usd", "exit_fee_usd", "close_cost_reserve_usd",
-    )
-    for index, source in enumerate(ledger_rows):
-        label = f"portfolio_risk replay ledger[{index}]"
-        if any(key not in source for key in required_fill_fields):
-            raise ValueError("portfolio_risk replay requires candidate-bound fills, leverage, stop and close-cost reserve")
-        if source.get("candidate_id") != plan.get("candidate_id"):
-            raise ValueError("portfolio_risk replay ledger contains a different candidate")
-        trade_id = _row_trade_id(source, label)
-        if trade_id in by_trade_id:
-            raise ValueError("portfolio_risk replay ledger contains duplicate trade identifiers")
-        entry_value = source.get("actual_entry_time", source.get("entry_time"))
-        exit_value = source.get("actual_exit_time", source.get("exit_time", source.get("outcome_available_at")))
-        if entry_value is None or exit_value is None:
-            raise ValueError("portfolio_risk replay fills require actual entry and exit times")
-        trade = {
-            **source,
-            "trade_id": trade_id,
-            "entry_time": entry_value,
-            "exit_time": exit_value,
-        }
-        replay_trades.append(trade)
-        by_trade_id[trade_id] = trade
-
-    mark_ref = overlap_artifact.get("mark_to_market_source_artifact")
-    if not _declared_artifact(mark_ref):
-        raise ValueError("portfolio_risk replay requires a pinned market mark source")
-    source_prices = _validate_mark_to_market_binding(overlap_artifact, root, context, points)
-    import pandas as pd
-
-    bar_seconds = _plan_bar_seconds(plan, "portfolio_risk replay")
-    start = _evidence_time(scope.get("start"), "portfolio_risk replay scope.start")
-    end = _evidence_time(scope.get("end"), "portfolio_risk replay scope.end")
-    expected_times = [
-        start + timedelta(seconds=bar_seconds * index)
-        for index in range(int((end - start).total_seconds() / bar_seconds) + 1)
-    ]
-    mark_columns: dict[str, list[float]] = {}
-    for symbol in symbols:
-        values: list[float] = []
-        for stamp in expected_times:
-            price = source_prices.get((stamp, symbol))
-            if price is None and len(symbols) == 1:
-                price = source_prices.get((stamp, None))
-            if not _finite_number(price) or float(price) <= 0.0:
-                raise ValueError("portfolio_risk replay market source lacks a complete symbol mark grid")
-            values.append(float(price))
-        mark_columns[symbol] = values
-    mark_index = pd.DatetimeIndex([pd.Timestamp(stamp.isoformat()).tz_convert("UTC") for stamp in expected_times])
-    marks = pd.DataFrame(mark_columns, index=mark_index)
-
-    schedule_ref = risk_limits.get("expected_funding_schedule_artifact")
-    _, schedule_rows = _read_tabular_artifact(root, schedule_ref, "portfolio_risk expected funding schedule")
-    schedule: dict[tuple[str, datetime], float] = {}
-    for index, row in enumerate(schedule_rows):
-        symbol = row.get("symbol")
-        stamp = _row_time_from_keys(row, ("time", "timestamp", "funding_time"), f"portfolio_risk expected funding schedule[{index}]")
-        rate = row.get("funding_rate")
-        if not isinstance(symbol, str) or not _finite_number(rate):
-            raise ValueError("portfolio_risk expected funding schedule has malformed rows")
-        key = (symbol, stamp)
-        if key in schedule:
-            raise ValueError("portfolio_risk expected funding schedule contains duplicate events")
-        schedule[key] = float(rate)
-
-    expected_funding: list[dict[str, Any]] = []
-    expected_cash_delta: dict[tuple[str, datetime], float] = {}
-    for trade_id, trade in by_trade_id.items():
-        entry = _row_time_from_keys(trade, ("entry_time",), f"portfolio_risk {trade_id} entry")
-        exit_ = _row_time_from_keys(trade, ("exit_time",), f"portfolio_risk {trade_id} exit")
-        for (symbol, stamp), funding_rate in schedule.items():
-            if symbol != trade["symbol"] or not entry < stamp <= exit_:
-                continue
-            expected_funding.append({"trade_id": trade_id, "time": stamp.isoformat()})
-            mark_price = source_prices.get((stamp, symbol))
-            if mark_price is None and len(symbols) == 1:
-                mark_price = source_prices.get((stamp, None))
-            direction = 1.0 if trade["side"] == "LONG" else -1.0
-            expected_cash_delta[(trade_id, stamp)] = (
-                -direction * float(trade["quantity"]) * float(mark_price) * funding_rate
-            )
-
-    actual_funding_ref = overlap_artifact.get("funding_events_artifact")
-    if not _declared_artifact(actual_funding_ref):
-        raise ValueError("portfolio_risk replay requires timestamped actual funding events")
-    _, actual_funding = _read_tabular_artifact(root, actual_funding_ref, "portfolio_risk actual funding events")
-    actual_by_key: dict[tuple[str, datetime], dict[str, Any]] = {}
-    for index, event in enumerate(actual_funding):
-        trade_id = _row_trade_id(event, f"portfolio_risk actual funding[{index}]")
-        stamp = _row_time_from_keys(event, ("time", "timestamp", "funding_time"), f"portfolio_risk actual funding[{index}]")
-        key = (trade_id, stamp)
-        if key in actual_by_key:
-            raise ValueError("portfolio_risk actual funding contains duplicate trade/timestamp events")
-        actual_by_key[key] = event
-    if set(actual_by_key) != set(expected_cash_delta):
-        raise ValueError("portfolio_risk actual funding coverage disagrees with the registered funding schedule")
-    for key, expected_amount in expected_cash_delta.items():
-        actual_amount = actual_by_key[key].get("cash_delta_usd")
-        if not _finite_number(actual_amount) or not math.isclose(
-            float(actual_amount), expected_amount, rel_tol=1e-9, abs_tol=1e-6
-        ):
-            raise ValueError("portfolio_risk actual funding amount disagrees with the registered rate and mark")
-
-    timeframe = scope.get("timeframe")
-    frequency = {"1m": "1min", "5m": "5min", "15m": "15min", "30m": "30min", "1h": "1h", "4h": "4h", "1d": "1d"}.get(timeframe)
-    if frequency is None:
-        raise ValueError("portfolio_risk replay has unsupported registered mark cadence")
-    from analysis.strategy_factory.portfolio_mtm import replay_sized_fills
-
-    replay = replay_sized_fills(
-        replay_trades,
-        marks,
-        actual_funding,
-        initial_equity=float(execution["portfolio_initial_equity_usd"]),
-        maintenance_rates=risk_limits["maintenance_rates"],
-        expected_funding_events=expected_funding,
-        max_dd_pct=float(risk_limits["max_drawdown_pct"]),
-        max_margin_pct=float(risk_limits["max_margin_pct"]),
-        max_maintenance_utilization_pct=float(risk_limits["max_maintenance_utilization_pct"]),
-        max_gross_exposure_pct=float(risk_limits["max_gross_exposure_pct"]),
-        global_risk_pct=float(risk_limits["global_risk_pct"]),
-        symbol_risk_pct=float(risk_limits["symbol_risk_pct"]),
-        direction_risk_pct=float(risk_limits["direction_risk_pct"]),
-        max_funding_debit_pct=float(risk_limits["max_funding_debit_pct"]),
-        frequency=frequency,
-    )
-    if replay.get("status") != "PASS" or replay.get("violations") or replay.get("rejected"):
-        raise ValueError("portfolio_risk PASS contradicts the registered risk replay violations or rejected fills")
-
-    persisted_event_path = overlap_artifact.get("event_path")
-    replay_event_path = replay.get("event_path")
-    if not isinstance(persisted_event_path, list) or len(persisted_event_path) != len(replay_event_path):
-        raise ValueError("portfolio_risk requires the complete persisted lifecycle event path")
-
-    def compare_path_rows(persisted: Any, computed: Any, label: str) -> None:
-        if not isinstance(persisted, dict) or not isinstance(computed, dict):
-            raise ValueError(f"{label} row is malformed")
-        persisted_time = _row_time_from_keys(persisted, ("time", "timestamp"), f"{label} persisted time")
-        computed_time = _row_time_from_keys(computed, ("time", "timestamp"), f"{label} replay time")
-        if persisted_time != computed_time or persisted.get("stage") != computed.get("stage"):
-            raise ValueError(f"{label} timestamp/stage disagrees with the risk replay")
-        for key in (
-            "wallet", "equity", "margin", "maintenance", "open_risk", "drawdown_pct",
-            "exposure_pct", "gross_exposure_pct", "maintenance_utilization_pct",
-            "cumulative_funding_debit_pct", "open_positions",
-        ):
-            if key not in persisted or key not in computed:
-                raise ValueError(f"{label} missing replayed metric: {key}")
-            if key == "open_positions":
-                if type(persisted[key]) is not int or persisted[key] != computed[key]:
-                    raise ValueError(f"{label} open position count disagrees with the risk replay")
-            else:
-                _assert_close(persisted[key], computed[key], f"{label} {key}")
-        persisted_marks = persisted.get("position_marks")
-        computed_marks = computed.get("position_marks")
-        if not isinstance(persisted_marks, list) or not isinstance(computed_marks, list) or len(persisted_marks) != len(computed_marks):
-            raise ValueError(f"{label} position marks disagree with the risk replay")
-        persisted_by_id = {mark.get("trade_id"): mark for mark in persisted_marks if isinstance(mark, dict)}
-        computed_by_id = {mark.get("trade_id"): mark for mark in computed_marks if isinstance(mark, dict)}
-        if len(persisted_by_id) != len(persisted_marks) or set(persisted_by_id) != set(computed_by_id):
-            raise ValueError(f"{label} position mark identities disagree with the risk replay")
-        for trade_id, mark in computed_by_id.items():
-            submitted = persisted_by_id[trade_id]
-            for key in ("symbol", "side"):
-                if submitted.get(key) != mark.get(key):
-                    raise ValueError(f"{label} position mark {key} disagrees with the risk replay")
-            for key in ("quantity", "mark_price"):
-                if key not in submitted:
-                    raise ValueError(f"{label} position mark lacks {key}")
-                _assert_close(submitted[key], mark[key], f"{label} position mark {key}")
-
-    timeline = overlap_artifact.get("timeline") or overlap_artifact.get("path") or overlap_artifact.get("mark_to_market")
-    if not isinstance(timeline, list) or len(timeline) != len(replay.get("path", [])):
-        raise ValueError("portfolio_risk canonical MTM path is incomplete")
-    for index, (submitted, computed) in enumerate(zip(timeline, replay["path"])):
-        compare_path_rows(submitted, computed, f"portfolio_risk canonical path[{index}]")
-    for index, (submitted, computed) in enumerate(zip(persisted_event_path, replay_event_path)):
-        compare_path_rows(submitted, computed, f"portfolio_risk lifecycle path[{index}]")
-
-    for key in (
-        "status", "initial_equity", "final_equity", "realized_pnl_usd",
-        "max_drawdown_pct", "max_bar_end_drawdown_pct",
-    ):
-        if key not in overlap_artifact:
-            raise ValueError(f"portfolio_risk artifact lacks replay summary: {key}")
-        if key == "status":
-            if overlap_artifact[key] != replay[key]:
-                raise ValueError("portfolio_risk replay status disagrees with persisted artifact")
-        else:
-            _assert_close(overlap_artifact[key], replay[key], f"portfolio_risk replay {key}")
-    for key in ("rejected", "violations"):
-        if overlap_artifact.get(key) != replay.get(key):
-            raise ValueError(f"portfolio_risk replay {key} disagree with persisted artifact")
-    risk_summary = evidence.get("portfolio")
-    if not isinstance(risk_summary, dict):
-        raise ValueError("portfolio_risk PASS requires recomputed risk summary")
-    summary_keys = {
-        "max_drawdown_pct": "max_drawdown_pct",
-        "max_bar_end_drawdown_pct": "max_bar_end_drawdown_pct",
-        "max_margin_pct": "max_margin_pct",
-        "max_gross_exposure_pct": "max_gross_exposure_pct",
-        "max_maintenance_utilization_pct": "max_maintenance_utilization_pct",
-        "max_open_risk_pct": "max_open_risk_pct",
-        "max_funding_debit_pct": "max_funding_debit_pct",
-    }
-    for evidence_key, replay_key in summary_keys.items():
-        if not _finite_number(replay.get(replay_key)) or not _finite_number(risk_summary.get(evidence_key)):
-            raise ValueError(f"portfolio_risk PASS requires finite replay measurement: {evidence_key}")
-        _assert_close(risk_summary[evidence_key], replay[replay_key], f"portfolio_risk {evidence_key}")
+    from research.validation.portfolio import _validate_portfolio_risk_replay as validate
+    return validate(evidence, overlap_artifact, root, context, points)
 
 
 def _indexed_artifact(
@@ -3345,7 +2178,10 @@ def _validate_performance_gate(
         if context is not None:
             source_prices = _validate_mark_to_market_binding(payload, root, context, points)
             _validate_drawdown_reconstruction(payload, root, context, points, source_prices)
-        _, max_drawdown = _equity_summary(points, "max_drawdown performance timeline")
+        if context is None:
+            raise ValueError("CAPABILITY_REQUIRED: max_drawdown bps requires registered initial-equity sizing")
+        initial_equity = context.get("plan", {}).get("execution", {}).get("portfolio_initial_equity_usd")
+        max_drawdown = _drawdown_in_initial_equity_bps(points, initial_equity)
         _assert_close(evidence.get("max_drawdown_bps"), max_drawdown, "max_drawdown bps")
         threshold = evidence.get("threshold_bps")
         if not _finite_number(threshold) or float(threshold) < 0.0:
@@ -3764,7 +2600,10 @@ def _validate_selected_raw_control_successor(
     """Validate a successor report's immutable source and recomputed replay."""
     if not isinstance(selected_context, dict):
         raise ValueError("selected raw-control successor requires a train-only winner")
-    evidence_ref = report.get(_SELECTED_RAW_CONTROL_SUCCESSOR_FIELD)
+    from research.validation.report_successor import FIELD, ARTIFACT_SCHEMA, RAW_CONTROL_ARTIFACT
+    modern = RAW_CONTROL_ARTIFACT in report.get("artifacts", {})
+    evidence_ref = (report["artifacts"][RAW_CONTROL_ARTIFACT] if modern
+                    else report.get(_SELECTED_RAW_CONTROL_SUCCESSOR_FIELD))
     if not isinstance(evidence_ref, dict) or set(evidence_ref) != {"path", "sha256"}:
         raise ValueError("selected raw-control successor requires its evidence artifact reference")
     evidence = _read_verified_json(root, evidence_ref)
@@ -3787,7 +2626,8 @@ def _validate_selected_raw_control_successor(
     source_report = _parse_json_bytes(source_bytes, "successor source report")
     if not isinstance(source_report, dict):
         raise ValueError("selected raw-control successor source report must be an object")
-    if _SELECTED_RAW_CONTROL_SUCCESSOR_FIELD in source_report:
+    if (_SELECTED_RAW_CONTROL_SUCCESSOR_FIELD in source_report
+            or RAW_CONTROL_ARTIFACT in source_report.get("artifacts", {})):
         raise ValueError("selected raw-control successor must refer to a first v2 report")
     source_hash = digest(source_report)
     if evidence.get("source_report_hash") != source_hash:
@@ -3798,10 +2638,19 @@ def _validate_selected_raw_control_successor(
     ):
         raise ValueError("selected raw-control successor source report identity mismatch")
 
-    detached_successor = dict(report)
-    detached_successor.pop(_SELECTED_RAW_CONTROL_SUCCESSOR_FIELD)
-    if detached_successor != source_report:
-        raise ValueError("selected raw-control successor changed fields beyond its evidence reference")
+    if modern:
+        update = report.get(FIELD)
+        if not isinstance(update, dict):
+            raise ValueError("selected raw-control artifact requires an immutable report update chain")
+        if update.get("schema_version") == ARTIFACT_SCHEMA and update.get("parent_report") != source_ref:
+            raise ValueError("selected raw-control artifact source differs from its immutable parent")
+        # The generic parent/delta validator protects every intervening gate
+        # update; inherited raw evidence still has its original replay below.
+    else:
+        detached_successor = dict(report)
+        detached_successor.pop(_SELECTED_RAW_CONTROL_SUCCESSOR_FIELD)
+        if detached_successor != source_report:
+            raise ValueError("selected raw-control successor changed fields beyond its evidence reference")
     source_validation = _validate_report_v2(source_report, root)
     if source_validation.get("report_hash") != source_hash:
         raise ValueError("selected raw-control successor source report did not revalidate")
@@ -4310,7 +3159,9 @@ def _validate_cost_scenario_source_bindings(
     _, profile = _read_structured_artifact(root, profile_ref, "cost_stress registered execution profile")
     if snapshot.get("slippage_calibration") != "causal_5m_range_participation_v1":
         raise ValueError("CAPABILITY_REQUIRED: cost_stress slippage calibration is not independently reconstructable")
-    if profile.get("schema_version") != "five_strategy_execution_stress_profile_v2":
+    if profile.get("schema_version") not in {
+        "five_strategy_execution_stress_profile_v2", "registered_execution_stress_profile_v1",
+    }:
         raise ValueError("CAPABILITY_REQUIRED: cost_stress execution profile schema is unsupported")
     notional = next(
         (
@@ -4526,183 +3377,8 @@ def _validate_cost_stress_artifacts(
     required: list[str],
     context: dict[str, Any] | None = None,
 ) -> None:
-    """Recompute the frozen S1-S4 roster from its persisted scenario ledger."""
-
-    if tuple(required) != COST_STRESS_SCENARIO_ROSTER:
-        raise ValueError("cost_stress PASS requires the fixed S1-S4 scenario roster")
-    definitions = evidence.get("scenario_definitions")
-    if definitions != COST_STRESS_SCENARIO_DEFINITIONS:
-        raise ValueError("cost_stress PASS requires the registered S1-S4 scenario definitions")
-    source_artifacts = evidence.get("source_artifacts")
-    if not isinstance(source_artifacts, dict) or not source_artifacts:
-        raise ValueError("cost_stress PASS requires hashed source artifacts")
-    scenario_ref = source_artifacts.get("scenario_ledger")
-    if not _declared_artifact(scenario_ref):
-        raise ValueError("cost_stress PASS requires a hashed scenario ledger artifact")
-    source_trade_ref = source_artifacts.get("source_trade_artifact")
-    selector = evidence.get("source_selector")
-    if not _declared_artifact(source_trade_ref) or not isinstance(selector, dict):
-        raise ValueError("cost_stress PASS requires a registered source-trade selector")
-    registered_ledger_ref = context.get("registered_ledger_ref") if isinstance(context, dict) else None
-    if not _declared_artifact(registered_ledger_ref) or not _artifact_ref_equal(
-        root, source_trade_ref, registered_ledger_ref
-    ):
-        raise ValueError("cost_stress source trades are not the exact registered report ledger")
-    candidate_id = evidence.get("candidate_id")
-    expected_selector = COST_STRESS_EXPECTED_SOURCE_SELECTORS.get(candidate_id)
-    if expected_selector is not None and selector != expected_selector:
-        raise ValueError("cost_stress source selector is not the registered candidate selector")
-    for name, artifact in source_artifacts.items():
-        if not _declared_artifact(artifact):
-            raise ValueError(f"cost_stress PASS source artifact is missing: {name}")
-        reference(root, artifact)
-
-    _, rows = _read_tabular_artifact(root, scenario_ref, "cost_stress scenario ledger")
-    if not rows:
-        raise ValueError("cost_stress PASS requires a non-empty scenario ledger")
-    expected_keys: set[str] | None = None
-    for scenario_id in required:
-        scenario_rows = [
-            row for row in rows
-            if isinstance(row, dict) and row.get("candidate_id") == evidence.get("candidate_id")
-            and row.get("scenario_id") == scenario_id
-        ]
-        if not scenario_rows:
-            raise ValueError(f"cost_stress PASS scenario ledger is missing {scenario_id}")
-        keys: set[str] = set()
-        evaluated: list[dict[str, Any]] = []
-        for index, row in enumerate(scenario_rows):
-            if not isinstance(row.get("status"), str):
-                raise ValueError(f"cost_stress {scenario_id} row[{index}] requires a typed status")
-            key = _scenario_trade_key(row, f"cost_stress {scenario_id} row[{index}]")
-            if key in keys:
-                raise ValueError(f"cost_stress {scenario_id} contains duplicate source trade identities")
-            keys.add(key)
-            if row["status"] == "OK":
-                _validate_cost_scenario_arithmetic(
-                    row,
-                    f"cost_stress {scenario_id} row[{index}]",
-                    COST_STRESS_SCENARIO_DEFINITIONS[scenario_id],
-                )
-                evaluated.append(row)
-            elif row["status"] not in {"NON_COMPARABLE", "SKIPPED"}:
-                raise ValueError(f"cost_stress {scenario_id} contains an unknown row status")
-        if expected_keys is None:
-            expected_keys = keys
-        elif keys != expected_keys:
-            raise ValueError("cost_stress scenarios do not cover the same source trades")
-        result = scenarios[scenario_id]
-        net_bps = math.fsum(_row_measurement(row, f"cost_stress {scenario_id} evaluated row") for row in evaluated)
-        computed = {
-            "total_rows": len(scenario_rows),
-            "source_trade_count": len(keys),
-            "evaluated_trade_count": len(evaluated),
-            "non_comparable_count": len(scenario_rows) - len(evaluated),
-            "net_bps": net_bps,
-        }
-        for key in ("total_rows", "source_trade_count", "evaluated_trade_count", "non_comparable_count"):
-            if type(result.get(key)) is not int or result[key] != computed[key]:
-                raise ValueError(f"cost_stress {scenario_id} {key} disagrees with persisted scenario rows")
-        if type(result.get("trade_count")) is not int or result["trade_count"] != computed["evaluated_trade_count"]:
-            raise ValueError(f"cost_stress {scenario_id} trade count disagrees with persisted scenario rows")
-        if "ledger_trade_count" in result and (
-            type(result["ledger_trade_count"]) is not int
-            or result["ledger_trade_count"] != computed["evaluated_trade_count"]
-        ):
-            raise ValueError(f"cost_stress {scenario_id} ledger trade count disagrees with persisted scenario rows")
-        if result.get("ledger_reconciled") is not True:
-            raise ValueError(f"cost_stress {scenario_id} ledger reconciliation is not proven")
-        if result.get("coverage_valid") is not True or computed["non_comparable_count"] != 0:
-            raise ValueError(f"cost_stress {scenario_id} persisted scenario coverage is incomplete")
-        if result.get("status") != "PASS" or net_bps <= 0.0:
-            raise ValueError(f"cost_stress {scenario_id} PASS requires positive persisted net bps")
-        _assert_close(result.get("net_bps"), net_bps, f"cost_stress {scenario_id} net bps")
-        if "ledger_net_bps" in result:
-            _assert_close(result["ledger_net_bps"], net_bps, f"cost_stress {scenario_id} ledger net bps")
-
-    source_path = reference(root, source_trade_ref)
-    expected_source_path = COST_STRESS_EXPECTED_SOURCE_PATHS.get(candidate_id)
-    if expected_source_path is not None and source_path.relative_to(root.resolve()).as_posix() != expected_source_path:
-        raise ValueError("cost_stress source artifact path is not the registered candidate source")
-    if isinstance(context, dict):
-        plan = context.get("plan")
-        registered_refs: list[dict[str, Any]] = []
-        if isinstance(plan, dict):
-            baseline = plan.get("baseline")
-            if _declared_artifact(baseline):
-                registered_refs.append(baseline)
-            inputs = plan.get("inputs")
-            if isinstance(inputs, list):
-                registered_refs.extend(item for item in inputs if _declared_artifact(item))
-        if not registered_refs or not any(
-            reference(root, item) == source_path and item.get("sha256") == source_trade_ref.get("sha256")
-            for item in registered_refs
-        ):
-            raise ValueError("cost_stress source artifact is not pinned by the registered plan")
-    source_format = selector.get("format")
-    if source_format == "csv":
-        source_rows = _read_tabular_artifact(root, source_trade_ref, "cost_stress registered source ledger")[1]
-        selected = [row for row in source_rows if row.get("scenario") == selector.get("scenario", "raw_reference")]
-    elif source_format == "canonical_validation":
-        if source_path.suffix.lower() != ".json":
-            raise ValueError("cost_stress canonical source selector requires JSON")
-        _, source_payload = _read_structured_artifact(root, source_trade_ref, "cost_stress registered source ledger")
-        experiment_id = selector.get("experiment_id")
-        matches = [
-            item for item in source_payload.get("canonical_validation", [])
-            if isinstance(item, dict) and isinstance(item.get("spec"), dict)
-            and item["spec"].get("experiment_id") == experiment_id
-        ]
-        if len(matches) != 1 or not isinstance(matches[0].get("trades"), list):
-            raise ValueError("cost_stress registered source selector is not unique")
-        selected = matches[0]["trades"]
-    else:
-        raise ValueError("cost_stress registered source selector has an unsupported format")
-    if not selected:
-        raise ValueError("cost_stress registered source selector produced no source trades")
-    source_keys: set[str] = set()
-    source_values: dict[str, float] = {}
-    for index, row in enumerate(selected):
-        if not isinstance(row, dict):
-            raise ValueError("cost_stress registered source ledger contains a malformed trade")
-        key = _scenario_trade_key(row, f"cost_stress registered source trade[{index}]")
-        if key in source_keys:
-            raise ValueError("cost_stress registered source ledger contains duplicate trade identities")
-        source_keys.add(key)
-        if not any(value_key in row for value_key in ROW_VALUE_KEYS):
-            raise ValueError("CAPABILITY_REQUIRED: cost_stress source trade lacks a recomputable net measurement")
-        source_values[key] = _row_measurement(row, f"cost_stress registered source trade[{index}]")
-    if expected_keys != source_keys:
-        raise ValueError("cost_stress scenario ledger does not match the registered source ledger")
-    for scenario_id in required:
-        scenario_rows = [
-            row for row in rows
-            if isinstance(row, dict)
-            and row.get("candidate_id") == evidence.get("candidate_id")
-            and row.get("scenario_id") == scenario_id
-            and row.get("status") == "OK"
-        ]
-        for index, row in enumerate(scenario_rows):
-            key = _scenario_trade_key(row, f"cost_stress {scenario_id} source row[{index}]")
-            if key not in source_values or "source_net_return_bps" not in row:
-                raise ValueError(f"cost_stress {scenario_id} row[{index}] is missing source net binding")
-            _assert_close(
-                row["source_net_return_bps"],
-                source_values[key],
-                f"cost_stress {scenario_id} row[{index}] source net",
-            )
-    _validate_cost_scenario_source_bindings(
-        evidence,
-        root,
-        context,
-        source_artifacts,
-        selected,
-        [
-            row for row in rows
-            if isinstance(row, dict) and row.get("candidate_id") == evidence.get("candidate_id")
-        ],
-        required,
-    )
+    from research.validation.costs import _validate_cost_stress_artifacts as validate
+    return validate(evidence, root, scenarios, required, context)
 
 
 def _validate_monte_carlo_derivation(
@@ -4713,276 +3389,8 @@ def _validate_monte_carlo_derivation(
     runs: int,
     context: dict[str, Any] | None = None,
 ) -> None:
-    """Verify each simulated path is derived from persisted source returns."""
-
-    if not isinstance(context, dict):
-        raise ValueError("monte_carlo PASS requires registered plan and ledger context")
-
-    derivation: Any = evidence.get("derivation")
-    if derivation is None and len(path_payloads) == 1:
-        derivation = path_payloads[0].get("derivation")
-    if not isinstance(derivation, dict):
-        raise ValueError("monte_carlo PASS requires a persisted path derivation receipt")
-    if derivation.get("sampling_algorithm") != "python_random_calendar_block_v1":
-        raise ValueError("monte_carlo derivation requires the registered seeded sampling algorithm")
-    derivation_seed = derivation.get("seed", derivation.get("random_seed"))
-    if type(derivation_seed) is not int or derivation_seed != evidence.get("seed"):
-        raise ValueError("monte_carlo derivation seed disagrees with the evidence seed")
-    if derivation.get("block_length_bars") != evidence.get("block_length_bars"):
-        raise ValueError("monte_carlo derivation block length disagrees with the evidence")
-    planned_window_id: str | None = None
-    planned_path_length: int | None = None
-    if isinstance(context, dict):
-        plan = context.get("plan")
-        if not isinstance(plan, dict):
-            raise ValueError("monte_carlo PASS requires the registered plan")
-        plan_seed = plan.get("seed")
-        if type(plan_seed) is not int or evidence.get("seed") != plan_seed:
-            raise ValueError("monte_carlo seed is not the registered plan seed")
-        execution = plan.get("execution")
-        if not isinstance(execution, dict):
-            raise ValueError("monte_carlo PASS requires registered execution parameters")
-        plan_runs = execution.get("monte_carlo_runs")
-        plan_block_length = execution.get("monte_carlo_block_length_bars")
-        planned_path_length = execution.get("monte_carlo_path_length_bars")
-        if type(plan_runs) is not int or plan_runs <= 0:
-            raise ValueError("registered plan is missing monte_carlo_runs")
-        if type(plan_block_length) is not int or plan_block_length < 1:
-            raise ValueError("registered plan is missing monte_carlo_block_length_bars")
-        if type(planned_path_length) is not int or planned_path_length < 1:
-            raise ValueError("registered plan is missing monte_carlo_path_length_bars")
-        if runs != plan_runs:
-            raise ValueError("monte_carlo runs disagree with the registered plan")
-        if evidence.get("block_length_bars") != plan_block_length:
-            raise ValueError("monte_carlo block length disagrees with the registered plan")
-        source_bar_seconds = _plan_bar_seconds(plan, "monte_carlo")
-        planned_window_id = execution.get("monte_carlo_source_window_id", "full_scope")
-        if not isinstance(planned_window_id, str):
-            raise ValueError("registered plan has an invalid monte_carlo source window")
-        expected_start, expected_end, _ = _registered_named_window(context, "monte_carlo", planned_window_id)
-        source_scope = derivation.get("source_scope")
-        if not isinstance(source_scope, dict):
-            raise ValueError("monte_carlo derivation requires the registered source scope")
-        declared_window_id = source_scope.get("window_id", source_scope.get("id"))
-        if declared_window_id != planned_window_id:
-            raise ValueError("monte_carlo source window is not the registered plan window")
-        declared_start = _evidence_time(source_scope.get("start"), "monte_carlo source scope.start")
-        declared_end = _evidence_time(source_scope.get("end"), "monte_carlo source scope.end")
-        if declared_start != expected_start or declared_end != expected_end:
-            raise ValueError("monte_carlo source scope is outside the registered plan window")
-    else:
-        source_bar_seconds = None
-    source_ref = _first_artifact(
-        derivation, ("source_returns_artifact", "source_artifact", "input_artifact")
-    )
-    if not _declared_artifact(source_ref):
-        raise ValueError("monte_carlo derivation requires a hashed source returns artifact")
-    source_ledger_ref = _first_artifact(
-        derivation, ("source_ledger_artifact", "registered_source_artifact", "ledger_artifact")
-    )
-    if not _declared_artifact(source_ledger_ref):
-        raise ValueError("monte_carlo derivation requires a registered source-ledger artifact")
-    source_mtm_ref = _first_artifact(
-        derivation, ("source_mtm_artifact", "mark_to_market_source_artifact", "mtm_artifact")
-    )
-    if not _declared_artifact(source_mtm_ref):
-        raise ValueError("monte_carlo derivation requires an identity-bound MTM source artifact")
-    registered_ledger_ref = context.get("registered_ledger_ref") if isinstance(context, dict) else None
-    if isinstance(context, dict) and not _declared_artifact(registered_ledger_ref):
-        raise ValueError("monte_carlo PASS requires the registered report ledger")
-    if _declared_artifact(registered_ledger_ref):
-        if reference(root, source_ledger_ref) != reference(root, registered_ledger_ref):
-            raise ValueError("monte_carlo source-ledger artifact is not the registered report ledger")
-    source_path, source_payload, source_rows = _artifact_rows(root, source_ref, "monte_carlo source returns")
-    if not isinstance(source_payload, dict) or source_payload.get("artifact_kind") != "mark_to_market_returns":
-        raise ValueError("monte_carlo source returns must be an explicit mark_to_market_returns artifact")
-    source_payload_mtm_ref = _first_artifact(
-        source_payload, ("source_mtm_artifact", "mark_to_market_source_artifact", "mtm_artifact")
-    )
-    if not _declared_artifact(source_payload_mtm_ref) or not _artifact_ref_equal(root, source_payload_mtm_ref, source_mtm_ref):
-        raise ValueError("monte_carlo source returns are not bound to their MTM source artifact")
-    ledger_path, ledger_rows = _read_tabular_artifact(root, source_ledger_ref, "monte_carlo source ledger")
-    if source_path == ledger_path:
-        raise ValueError("monte_carlo source returns must be a derived artifact distinct from the source ledger")
-    mtm_path, mtm_payload = _read_structured_artifact(root, source_mtm_ref, "monte_carlo MTM source")
-    if mtm_path in {source_path, ledger_path}:
-        raise ValueError("monte_carlo MTM source must be distinct from the source returns and ledger")
-    if mtm_payload.get("artifact_kind") != "mark_to_market_timeline":
-        raise ValueError("monte_carlo MTM source must be a mark_to_market_timeline artifact")
-    mtm_ledger_ref = _first_artifact(mtm_payload, ("source_ledger_artifact", "registered_ledger_artifact", "ledger_artifact"))
-    if not _declared_artifact(mtm_ledger_ref) or not _artifact_ref_equal(root, mtm_ledger_ref, source_ledger_ref):
-        raise ValueError("monte_carlo MTM source is not bound to the source ledger")
-    mtm_points = _timeline_from_value(mtm_payload, "monte_carlo MTM source timeline")
-    if isinstance(context, dict):
-        # The MTM timeline is an output, not a market source.  Without this
-        # second binding a producer can fabricate favorable equity marks and
-        # still obtain a deterministic Monte Carlo PASS from them.
-        if mtm_payload.get("valuation_basis") != "bar_level_mark_to_market":
-            raise ValueError("monte_carlo MTM source requires bar-level mark-to-market valuation")
-        _validate_mark_to_market_binding(mtm_payload, root, context, mtm_points)
-        portfolio = mtm_payload.get("portfolio")
-        if not isinstance(portfolio, dict):
-            raise ValueError("monte_carlo PASS requires a reconciled sized-portfolio valuation")
-        _validate_portfolio_binding(mtm_payload, root, context, mtm_points, portfolio)
-    path_ref = _first_artifact(
-        evidence, ("paths_artifact", "path_results_artifact", "simulation_artifact", "results_artifact")
-    )
-    if path_ref is not None and reference(root, path_ref) == source_path:
-        raise ValueError("monte_carlo source returns must be distinct from path results")
-    if not source_rows:
-        raise ValueError("monte_carlo derivation requires non-empty source returns")
-    declared_source_bar_seconds = derivation.get("source_bar_seconds")
-    if type(declared_source_bar_seconds) is not int or declared_source_bar_seconds <= 0:
-        raise ValueError("monte_carlo derivation requires a positive source bar cadence")
-    if source_bar_seconds is not None and declared_source_bar_seconds != source_bar_seconds:
-        raise ValueError("monte_carlo source cadence disagrees with the registered plan")
-    source_bar_seconds = declared_source_bar_seconds
-    if any(any(key in row for key in EVENT_ID_KEYS) for row in source_rows):
-        raise ValueError("monte_carlo source returns cannot be closed-trade rows")
-    if len(mtm_points) != len(source_rows) + 1:
-        raise ValueError("monte_carlo full-scope MTM timeline must contain one point per return plus its origin")
-    mtm_times = [instant(point.get("time", point.get("timestamp"))) for point in mtm_points]
-    mtm_deltas = [
-        float(mtm_points[index].get("equity", mtm_points[index].get("equity_bps")))
-        - float(mtm_points[index - 1].get("equity", mtm_points[index - 1].get("equity_bps")))
-        for index in range(1, len(mtm_points))
-    ]
-    if any(
-        (current - previous).total_seconds() != source_bar_seconds
-        for previous, current in zip(mtm_times, mtm_times[1:])
-    ):
-        raise ValueError("monte_carlo MTM source does not have the registered bar cadence")
-    source_initial_equity = float(mtm_points[0].get("equity", mtm_points[0].get("equity_bps")))
-    portfolio = mtm_payload.get("portfolio")
-    portfolio_initial_equity = portfolio.get("initial_equity") if isinstance(portfolio, dict) else None
-    if (
-        not _finite_number(portfolio_initial_equity)
-        or float(portfolio_initial_equity) <= 0.0
-        or not math.isclose(source_initial_equity, float(portfolio_initial_equity), rel_tol=1e-9, abs_tol=1e-6)
-    ):
-        raise ValueError("monte_carlo MTM origin is not the reconciled portfolio equity")
-    if derivation.get("source_return_unit") != "initial_equity_bps":
-        raise ValueError("monte_carlo source returns must use initial-equity basis points")
-    if not _finite_number(derivation.get("source_initial_equity")) or not math.isclose(
-        float(derivation["source_initial_equity"]),
-        float(portfolio_initial_equity),
-        rel_tol=1e-9,
-        abs_tol=1e-6,
-    ):
-        raise ValueError("monte_carlo derivation initial equity disagrees with the registered portfolio")
-    if planned_path_length is not None:
-        if any(len(points) - 1 != planned_path_length for points in path_points):
-            raise ValueError("monte_carlo path horizon disagrees with the registered plan")
-        if source_bar_seconds is None:
-            raise ValueError("monte_carlo registered cadence is unavailable")
-        grid_times = [
-            instant(point.get("time", point.get("timestamp")))
-            for point in path_points[0]
-        ]
-        if len(grid_times) != planned_path_length + 1 or any(
-            (current - previous).total_seconds() != source_bar_seconds
-            for previous, current in zip(grid_times, grid_times[1:])
-        ):
-            raise ValueError("monte_carlo path horizon does not match the registered bar cadence")
-    full_source_values: list[float] = []
-    full_source_times: list[datetime] = []
-    previous_time: datetime | None = None
-    for index, row in enumerate(source_rows):
-        current = _row_time(row, f"monte_carlo source returns[{index}]")
-        if previous_time is not None and current <= previous_time:
-            raise ValueError("monte_carlo source return timestamps must be strictly increasing")
-        if current != mtm_times[index]:
-            raise ValueError("monte_carlo source return timestamp disagrees with the MTM source timeline")
-        value = _mtm_return_measurement(row, f"monte_carlo source returns[{index}]")
-        expected_value = mtm_deltas[index] / float(portfolio_initial_equity) * 10_000.0
-        if not math.isclose(value, expected_value, rel_tol=1e-9, abs_tol=1e-6):
-            raise ValueError("monte_carlo source return disagrees with the MTM source timeline")
-        full_source_values.append(value)
-        full_source_times.append(current)
-        previous_time = current
-    if isinstance(context, dict):
-        source_scope = derivation.get("source_scope")
-        if not isinstance(source_scope, dict):
-            raise ValueError("monte_carlo derivation requires the registered source scope")
-        source_window_start = _evidence_time(source_scope.get("start"), "monte_carlo source scope.start")
-        source_window_end = _evidence_time(source_scope.get("end"), "monte_carlo source scope.end")
-        plan_scope = context["plan"].get("scope")
-        if not isinstance(plan_scope, dict):
-            raise ValueError("monte_carlo requires the registered full portfolio scope")
-        full_scope_start = _evidence_time(plan_scope.get("start"), "monte_carlo registered scope.start")
-        full_scope_end = _evidence_time(plan_scope.get("end"), "monte_carlo registered scope.end")
-        mtm_declared_scope = mtm_payload.get("scope")
-        if not isinstance(mtm_declared_scope, dict) or _evidence_time(mtm_declared_scope.get("start"), "monte_carlo MTM scope.start") != full_scope_start or _evidence_time(mtm_declared_scope.get("end"), "monte_carlo MTM scope.end") != full_scope_end:
-            raise ValueError("monte_carlo MTM source must cover the full registered portfolio scope")
-        if mtm_times[0] != full_scope_start or mtm_times[-1] != full_scope_end:
-            raise ValueError("monte_carlo MTM source does not cover the full registered portfolio scope")
-        if source_window_start != expected_start or source_window_end != expected_end:
-            raise ValueError("monte_carlo source returns do not declare the registered sampling window")
-        if expected_start not in mtm_times or expected_end not in mtm_times:
-            raise ValueError("monte_carlo registered source window is not aligned to the full MTM bar grid")
-    else:
-        raise ValueError("monte_carlo PASS requires registered full-scope context")
-    start_index = mtm_times.index(expected_start)
-    end_index = mtm_times.index(expected_end)
-    source_times = full_source_times[start_index:end_index]
-    source_values = full_source_values[start_index:end_index]
-    if (
-        not source_times
-        or source_times[0] != expected_start
-        or source_times[-1] != expected_end - timedelta(seconds=source_bar_seconds)
-    ):
-        raise ValueError("monte_carlo selected window lacks a complete source-return bar grid")
-    if type(derivation.get("source_row_count")) is not int or derivation["source_row_count"] != len(source_values):
-        raise ValueError("monte_carlo derivation source row count disagrees with the registered source window")
-    if len(source_times) > 1 and any(
-        (current - previous).total_seconds() != source_bar_seconds
-        for previous, current in zip(source_times, source_times[1:])
-    ):
-        raise ValueError("monte_carlo source returns do not have the registered bar cadence")
-    sampled = derivation.get("sampled_source_indices")
-    if not isinstance(sampled, list) or len(sampled) != runs:
-        raise ValueError("monte_carlo derivation requires one sampled index list per path")
-    rng = random.Random(evidence["seed"])
-    expected_sampled: list[list[int]] = []
-    for points in path_points:
-        sample_length = len(points) - 1
-        if sample_length < 1:
-            raise ValueError("monte_carlo paths must contain at least one sampled return")
-        indices: list[int] = []
-        remaining = sample_length
-        while remaining:
-            width = min(int(evidence["block_length_bars"]), remaining)
-            max_start = len(source_values) - width
-            if max_start < 0:
-                raise ValueError("monte_carlo source returns are shorter than a sampled block")
-            start = rng.randrange(max_start + 1)
-            indices.extend(range(start, start + width))
-            remaining -= width
-        expected_sampled.append(indices)
-    if sampled != expected_sampled:
-        raise ValueError("monte_carlo sampled indices cannot be reproduced from the registered seed")
-    for path_index, indices in enumerate(sampled):
-        if not isinstance(indices, list) or not indices or any(type(item) is not int for item in indices):
-            raise ValueError("monte_carlo derivation contains malformed sampled source indices")
-        if any(item < 0 or item >= len(source_values) for item in indices):
-            raise ValueError("monte_carlo derivation references an outside source return")
-        for offset in range(len(indices)):
-            if offset and offset % evidence["block_length_bars"] != 0 and indices[offset] != indices[offset - 1] + 1:
-                raise ValueError("monte_carlo derivation breaks a calendar block")
-        points = path_points[path_index]
-        path_initial_equity = float(points[0].get("equity", points[0].get("equity_bps")))
-        if not math.isclose(path_initial_equity, 0.0, rel_tol=1e-9, abs_tol=1e-6):
-            raise ValueError("monte_carlo path origin must be zero cumulative basis points")
-        deltas = [
-            float(points[offset].get("equity", points[offset].get("equity_bps")))
-            - float(points[offset - 1].get("equity", points[offset - 1].get("equity_bps")))
-            for offset in range(1, len(points))
-        ]
-        if len(deltas) != len(indices) or any(
-            not math.isclose(left, right, rel_tol=1e-9, abs_tol=1e-6)
-            for left, right in zip(deltas, (source_values[index] for index in indices))
-        ):
-            raise ValueError("monte_carlo path returns disagree with sampled source returns")
+    from research.validation.monte_carlo import _validate_monte_carlo_derivation as validate
+    return validate(evidence, root, path_points, path_payloads, runs, context)
 
 
 def _walk_forward_capability_required(reason: str) -> None:
@@ -4998,284 +3406,8 @@ def _selected_walk_forward_replay(
     context: dict[str, Any],
     report_folds: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Recompute supported SHORT folds and bind persisted evidence and summaries."""
-    selected = context.get("v2_selected_context")
-    plan = context.get("plan")
-    replay_ref = evidence.get(_SELECTED_WALK_FORWARD_REPLAY_FIELD)
-    if not isinstance(replay_ref, dict) or set(replay_ref) != {"path", "sha256"}:
-        _walk_forward_capability_required(
-            "the selected trial has no persisted replay manifest"
-        )
-    if not isinstance(selected, dict) or not isinstance(plan, dict):
-        _walk_forward_capability_required("v2 selected-trial provenance is unavailable")
-    if not (_is_registered_short_execution_plan(plan) or (
-        _is_registered_long_execution_plan(plan)
-        and plan.get("walk_forward_schedule", {}).get("method") == "fixed_rule_forward_raw_execution_v1"
-        and plan.get("execution", {}).get("walk_forward_lifecycle") == "continuous_shared_engine_v1"
-    )):
-        _walk_forward_capability_required(
-            "only the registered SHORT H96 fold-refit adapter is supported"
-        )
-
-    registration = selected.get("registration")
-    registration_ref = selected.get("registration_ref")
-    trial_spec = selected.get("trial_spec")
-    receipt = selected.get("selected_receipt")
-    selected_result = selected.get("selected_result")
-    result_ref = selected.get("selected_result_ref")
-    if (
-        not isinstance(registration, dict)
-        or not isinstance(registration_ref, dict)
-        or set(registration_ref) != {"path", "sha256"}
-        or not isinstance(plan.get("inputs"), list)
-        or not plan["inputs"]
-        or registration.get("schema_version") != "research_registration_v2"
-        or registration.get("plan") != plan
-        or registration.get("registration_hash") != selected.get("registration_hash")
-        or registration.get("registration_hash") != evidence.get("registration_hash")
-        or not isinstance(trial_spec, dict)
-        or not isinstance(receipt, dict)
-        or not isinstance(selected_result, dict)
-        or not isinstance(result_ref, dict)
-        or set(result_ref) != {"path", "sha256"}
-    ):
-        raise ValueError("selected walk-forward registration or trial context is malformed")
-
-    trial_specs = _trial_specs_by_id(plan)
-    registered_spec = (
-        trial_specs.get(selected.get("selected_trial_id"))
-        if trial_specs is not None
-        else None
-    )
-    selected_trial_id = selected.get("selected_trial_id")
-    if (
-        not isinstance(registered_spec, dict)
-        or registered_spec != trial_spec
-        or trial_spec.get("trial_id") != selected_trial_id
-        or receipt.get("trial_id") != selected_trial_id
-        or receipt.get("receipt_hash") != selected.get("selected_receipt_hash")
-        or receipt.get("parameter_hash") != trial_spec.get("trial_config_hash")
-        or receipt.get("strategy_identity_hash")
-        != plan.get("strategy_identity", {}).get("identity_hash")
-        or result_ref.get("sha256") != selected.get("selected_result_sha256")
-        or selected.get("selected_result_sha256") != evidence.get("selected_result_sha256")
-        or selected.get("selected_receipt_hash") != evidence.get("selected_receipt_hash")
-    ):
-        raise ValueError("selected walk-forward winner differs from its registered trial")
-    persisted_result = _read_verified_json(root, result_ref)
-    if (
-        persisted_result != selected_result
-        or persisted_result.get("trial_id") != selected_trial_id
-        or persisted_result.get("receipt_hash") != receipt.get("receipt_hash")
-        or persisted_result.get("parameter_hash") != receipt.get("parameter_hash")
-    ):
-        raise ValueError("selected walk-forward result differs from its verified receipt")
-
-    manifest = _read_verified_json(root, replay_ref)
-    if not isinstance(manifest, dict) or set(manifest) != _SELECTED_WALK_FORWARD_MANIFEST_FIELDS:
-        raise ValueError("selected walk-forward replay manifest has an unsupported field set")
-    if manifest.get("status") == "CAPABILITY_REQUIRED":
-        _walk_forward_capability_required(
-            "the persisted selected-trial replay is capability required"
-        )
-    identity = plan.get("strategy_identity")
-    schedule = plan.get("walk_forward_schedule")
-    schedule_hash = schedule.get("schedule_sha256") if isinstance(schedule, dict) else None
-    expected_manifest_bindings = {
-        "artifact_kind": "registered_selected_trial_walk_forward_replay",
-        "schema_version": "selected_trial_walk_forward_replay_v1",
-        "status": "EXECUTED",
-        "validation_status": "NOT_VALIDATED",
-        "experiment_id": plan.get("experiment_id"),
-        "candidate_id": plan.get("candidate_id"),
-        "candidate_version": plan.get("candidate_version"),
-        "strategy_identity_hash": identity.get("identity_hash") if isinstance(identity, dict) else None,
-        "registration_hash": registration.get("registration_hash"),
-        "selected_trial_id": selected_trial_id,
-        "selected_receipt_hash": receipt.get("receipt_hash"),
-        "selected_result_sha256": result_ref.get("sha256"),
-        "fold_schedule_sha256": schedule_hash,
-        "registration_artifact": registration_ref,
-    }
-    if any(manifest.get(key) != value for key, value in expected_manifest_bindings.items()):
-        raise ValueError("selected walk-forward replay manifest binding mismatch")
-    if (
-        not isinstance(manifest.get("report_sha256"), str)
-        or not re.fullmatch(r"[0-9a-f]{64}", manifest["report_sha256"])
-        or not isinstance(manifest.get("reason"), str)
-        or not isinstance(manifest.get("folds"), list)
-    ):
-        raise ValueError("selected walk-forward replay manifest is malformed")
-    source_ref = manifest.get("source_replay_artifact")
-    if (
-        not isinstance(source_ref, dict)
-        or set(source_ref) != {"path", "sha256"}
-        or not isinstance(manifest.get("source_replay_sha256"), str)
-        or not re.fullmatch(r"[0-9a-f]{64}", manifest["source_replay_sha256"])
-    ):
-        raise ValueError("selected walk-forward source replay reference is malformed")
-
-    from analysis.strategy_factory.registered_trial_inputs import verify_registered_inputs
-    from analysis.strategy_factory import registered_walk_forward_execution as walk_forward
-
-    captured_inputs = verify_registered_inputs(root, plan["inputs"])
-    replay_function = walk_forward.replay_registered_walk_forward_folds
-    replay_kwargs = {}
-    if plan.get("execution", {}).get("walk_forward_lifecycle") == "continuous_shared_engine_v1":
-        replay_function = walk_forward.replay_registered_forward_isolated
-        replay_kwargs = {"project_root": root}
-    recomputed = replay_function(
-        registration,
-        trial_spec,
-        receipt,
-        result_ref,
-        captured_inputs,
-        **replay_kwargs,
-    )
-    if not isinstance(recomputed, dict):
-        raise ValueError("registered SHORT walk-forward recomputation returned malformed output")
-    if recomputed.get("status") != "EXECUTED":
-        _walk_forward_capability_required(
-            "the registered SHORT fold schedule is unsupported by its refit adapter"
-        )
-    walk_forward.validate_registered_walk_forward_replay(recomputed, plan)
-    if plan.get("execution", {}).get("walk_forward_lifecycle") == "continuous_shared_engine_v1":
-        if recomputed.get("continuous_execution", {}).get("lifecycle_status") != "COMPLETE":
-            raise ValueError("NON_COMPARABLE: continuous forward lifecycle/runoff is incomplete")
-
-    source_replay = _read_verified_json(root, source_ref)
-    recomputed_source_hash = digest(recomputed)
-    if (
-        source_replay != recomputed
-        or manifest.get("source_replay_sha256") != recomputed_source_hash
-        or digest(source_replay) != recomputed_source_hash
-        or manifest.get("reason") != recomputed.get("reason")
-    ):
-        raise ValueError("persisted selected walk-forward source replay differs from recomputation")
-
-    from analysis.strategy_factory.temporal_validation import WALK_FORWARD_REQUIRED_FOLD_ARTIFACTS
-
-    recomputed_folds = recomputed.get("folds")
-    persisted_folds = manifest.get("folds")
-    if (
-        not isinstance(recomputed_folds, list)
-        or len(recomputed_folds) != len(persisted_folds)
-        or len(recomputed_folds) != len(report_folds)
-    ):
-        raise ValueError("selected walk-forward manifest fold count differs from recomputation")
-    binding_keys = (
-        "candidate_id", "candidate_version", "strategy_identity_hash",
-        "registration_hash", "selected_trial_id", "selected_receipt_hash",
-        "selected_result_sha256", "fold_schedule_sha256", "raw_input_hashes",
-        "fold_id", "symbol", "train_start", "train_end_exclusive",
-        "test_start", "test_end_exclusive",
-    )
-    summaries: list[dict[str, Any]] = []
-    seen_paths = {_registered_path_key(replay_ref.get("path"))}
-
-    def register_persisted_reference(reference: Any, label: str) -> dict[str, Any]:
-        if (
-            not isinstance(reference, dict)
-            or set(reference) != {"path", "sha256"}
-            or not isinstance(reference.get("sha256"), str)
-            or not re.fullmatch(r"[0-9a-f]{64}", reference["sha256"])
-        ):
-            raise ValueError(f"{label} reference is malformed")
-        path_key = _registered_path_key(reference.get("path"))
-        if not path_key or path_key in seen_paths:
-            raise ValueError("selected walk-forward replay contains duplicate artifact paths")
-        seen_paths.add(path_key)
-        return reference
-
-    register_persisted_reference(source_ref, "selected walk-forward source replay")
-    for fold_index, (computed_fold, manifest_fold) in enumerate(
-        zip(recomputed_folds, persisted_folds, strict=True)
-    ):
-        if not isinstance(computed_fold, dict) or not isinstance(manifest_fold, dict):
-            raise ValueError("selected walk-forward replay contains a malformed fold")
-        expected_binding = {key: computed_fold.get(key) for key in binding_keys}
-        if (
-            set(manifest_fold) != {
-                "fold_id", "symbol", "status", "binding", "refit_evidence_sha256",
-                "artifacts", "artifact_payload_sha256",
-            }
-            or manifest_fold.get("fold_id") != computed_fold.get("fold_id")
-            or manifest_fold.get("symbol") != computed_fold.get("symbol")
-            or manifest_fold.get("status") != computed_fold.get("status")
-            or manifest_fold.get("binding") != expected_binding
-            or manifest_fold.get("refit_evidence_sha256")
-            != computed_fold.get("refit_evidence_sha256")
-        ):
-            raise ValueError(f"selected walk-forward manifest fold[{fold_index}] differs from recomputation")
-        computed_artifacts = computed_fold.get("artifacts")
-        artifact_refs = manifest_fold.get("artifacts")
-        artifact_hashes = manifest_fold.get("artifact_payload_sha256")
-        if (
-            not isinstance(computed_artifacts, dict)
-            or set(computed_artifacts) != set(WALK_FORWARD_REQUIRED_FOLD_ARTIFACTS)
-            or not isinstance(artifact_refs, dict)
-            or set(artifact_refs) != set(WALK_FORWARD_REQUIRED_FOLD_ARTIFACTS)
-            or not isinstance(artifact_hashes, dict)
-            or set(artifact_hashes) != set(WALK_FORWARD_REQUIRED_FOLD_ARTIFACTS)
-        ):
-            raise ValueError(f"selected walk-forward manifest fold[{fold_index}] artifact roster mismatch")
-        for artifact_name in WALK_FORWARD_REQUIRED_FOLD_ARTIFACTS:
-            expected_payload = computed_artifacts[artifact_name]
-            if (
-                not isinstance(expected_payload, dict)
-                or expected_payload.get("artifact_sha256")
-                != digest({key: value for key, value in expected_payload.items() if key != "artifact_sha256"})
-            ):
-                raise ValueError(f"recomputed walk-forward {artifact_name} hash is invalid")
-            if artifact_hashes.get(artifact_name) != expected_payload.get("artifact_sha256"):
-                raise ValueError(
-                    f"selected walk-forward manifest {artifact_name} hash differs from recomputation"
-                )
-            artifact_ref = register_persisted_reference(
-                artifact_refs[artifact_name],
-                f"selected walk-forward {artifact_name}",
-            )
-            persisted_payload = _read_verified_json(root, artifact_ref)
-            if persisted_payload != expected_payload:
-                raise ValueError(
-                    f"persisted selected walk-forward fold[{fold_index}] {artifact_name} "
-                    "differs from recomputation"
-                )
-
-        ledger = computed_artifacts["trade_ledger"]
-        ledger_rows = ledger.get("rows")
-        if not isinstance(ledger_rows, list):
-            raise ValueError("recomputed walk-forward trade ledger requires persisted rows")
-        trade_count, net_bps = _rows_summary(
-            ledger_rows, f"recomputed walk-forward fold[{fold_index}] trades"
-        )
-        report_fold = report_folds[fold_index]
-        if (
-            report_fold.get("fold_id") != computed_fold.get("fold_id")
-            or report_fold.get("symbol", "").upper() != str(computed_fold.get("symbol", "")).upper()
-            or report_fold.get("trades") != trade_count
-            or "net_bps" not in report_fold
-        ):
-            raise ValueError(
-                f"walk_forward report fold[{fold_index}] trade summary differs from recomputed output"
-            )
-        try:
-            _assert_close(
-                report_fold["net_bps"],
-                net_bps,
-                f"walk_forward report fold[{fold_index}] net bps",
-            )
-        except ValueError as exc:
-            raise ValueError(
-                f"walk_forward report fold[{fold_index}] trade summary differs from recomputed output"
-            ) from exc
-        summaries.append({
-            "fold_id": computed_fold["fold_id"],
-            "symbol": computed_fold["symbol"],
-            "trades": trade_count,
-            "net_bps": net_bps,
-        })
-    return summaries
+    from research.validation.walk_forward import _selected_walk_forward_replay as validate
+    return validate(evidence, root, context, report_folds)
 
 
 def _forward_evidence_method(plan: dict) -> str:
@@ -5347,6 +3479,13 @@ def _validate_pass_evidence(
     identity envelope.  The producer must persist at least one non-empty
     measurement/input block named for the declared method.
     """
+    rule_plan = isinstance(context, dict) and context.get("plan", {}).get("execution", {}).get("adapter") == "declarative_shared_engine_v1"
+    if rule_plan and name not in {"minimum_closed_trades", "full_pf", "recent_positive", "holdout_positive", "ledger_arithmetic", "independent_signal"}:
+        # Exact typed measurements are recomputed from the selected raw run.
+        # Never borrow a legacy native lifecycle/profile contract by metadata.
+        from research.validation.rule_gates import validate_gate
+        validate_gate(name, evidence, root, context)
+        return
     markers = PASS_EVIDENCE_MARKERS[name]
     present = [
         key for key in markers
@@ -5354,6 +3493,12 @@ def _validate_pass_evidence(
     ]
     if not present:
         raise ValueError(f"PASS evidence body missing method-specific measurements: {name}")
+    if name == "independent_signal" and isinstance(context, dict) and context.get("plan", {}).get("execution", {}).get("adapter") == "declarative_shared_engine_v1":
+        if evidence.get("schema_version") != "registered_rule_independent_signal_v1":
+            raise ValueError("generic rules require typed full-mask oracle evidence")
+        from research.validation.rule_evidence import validate_gate
+        validate_gate(evidence, root, context)
+        return
     if name == "walk_forward" and isinstance(context, dict) and context.get("plan", {}).get(
         "execution", {}
     ).get("walk_forward_lifecycle") == "continuous_shared_engine_v1":
@@ -5366,1246 +3511,10 @@ def _validate_pass_evidence(
         return
     if name in {"minimum_closed_trades", "full_pf", "recent_positive", "holdout_positive", "stress_positive", "max_drawdown"}:
         _validate_performance_gate(name, evidence, root, context)
-    if name == "causality":
-        checked = evidence.get("real_prefix_decisions_checked")
-        if type(checked) is not int or checked <= 0:
-            raise ValueError("causality PASS requires positive typed prefix decision count")
-        if evidence.get("historical_receipt_proven") is not True:
-            raise ValueError("causality PASS cannot claim outcome availability without historical receipt proof")
-        _validate_causality_evidence(evidence, root, context)
-    if name == "data_coverage":
-        inputs = evidence.get("inputs")
-        if not isinstance(inputs, list) or not inputs or any(not isinstance(item, dict) for item in inputs):
-            raise ValueError("data_coverage PASS requires typed input coverage records")
-        if evidence.get("failed_inputs") not in ([], None):
-            raise ValueError("data_coverage PASS contains failed inputs")
-        if isinstance(context, dict):
-            plan = context["plan"]
-            plan_scope = plan.get("scope")
-            declared_scope = evidence.get("scope")
-            if not isinstance(plan_scope, dict) or not isinstance(declared_scope, dict):
-                raise ValueError("data_coverage PASS requires an evidence scope bound to the registered plan")
-            for key in ("start", "end", "symbols", "timeframe"):
-                if declared_scope.get(key) != plan_scope.get(key):
-                    raise ValueError("data_coverage evidence scope disagrees with the registered plan")
-            plan_inputs = plan.get("inputs")
-            registered_inputs = [
-                candidate for candidate in plan_inputs
-                if isinstance(candidate, dict) and candidate.get("role") in {"data", "context"}
-            ] if isinstance(plan_inputs, list) else []
-            if not registered_inputs:
-                raise ValueError("data_coverage PASS requires registered data/context inputs")
-            registered_keys = [
-                (candidate.get("path"), candidate.get("sha256"), candidate.get("role"))
-                for candidate in registered_inputs
-            ]
-            if any(len(key) != 3 or not all(isinstance(value, str) and value for value in key) for key in registered_keys):
-                raise ValueError("data_coverage registered data/context input identity is incomplete")
-            if len(set(registered_keys)) != len(registered_keys):
-                raise ValueError("data_coverage registered data/context inputs contain duplicates")
-            observed_keys = [
-                (item.get("path"), item.get("sha256"), item.get("role"))
-                for item in inputs
-            ]
-            if any(
-                len(key) != 3 or not all(isinstance(value, str) and value for value in key)
-                for key in observed_keys
-            ):
-                raise ValueError("data_coverage input evidence identity is incomplete")
-            if len(set(observed_keys)) != len(observed_keys):
-                raise ValueError("data_coverage PASS contains duplicate data/context input evidence")
-            if set(observed_keys) != set(registered_keys):
-                raise ValueError("data_coverage PASS must cover every registered data/context input exactly once")
-        covered_data_symbols: set[str] = set()
-        for item in inputs:
-            if item.get("status") != "PASS":
-                raise ValueError("data_coverage PASS contains an input without PASS status")
-            covered_data_symbols.update(_validate_data_input_content(root, item, context))
-        if isinstance(context, dict):
-            expected_data_symbols = {
-                str(symbol).strip().upper()
-                for symbol in context["plan"]["scope"].get("symbols", [])
-            }
-            if covered_data_symbols != expected_data_symbols:
-                raise ValueError(
-                    "CAPABILITY_REQUIRED: data_coverage must prove usable OHLC for every registered symbol"
-                )
-    if name == "ledger_arithmetic":
-        rows = evidence.get("rows")
-        if type(rows) is not int or rows < 0:
-            raise ValueError("ledger_arithmetic PASS requires a typed non-negative reconciled row count")
-        ledger_ref = _first_artifact(evidence, ("ledger_artifact", "ledger_file", "trade_artifact"))
-        if not _declared_artifact(ledger_ref):
-            raise ValueError("ledger_arithmetic PASS requires a hashed ledger artifact")
-        if _ledger_artifact_row_count(root, ledger_ref) != rows:
-            raise ValueError("ledger_arithmetic evidence row count disagrees with persisted ledger")
-        for key in ("max_abs_price_error_bps", "max_abs_cost_error_bps"):
-            value = evidence.get(key)
-            if type(value) not in {int, float} or not math.isfinite(value) or value < 0:
-                raise ValueError(f"ledger_arithmetic PASS requires finite {key}")
-        # The row count/error counters are only declarations.  The actual
-        # price -> gross -> cost -> net reconciliation must run on the
-        # hash-bound ledger before this check can be accepted as PASS.
-        _validate_ledger_arithmetic_evidence(evidence, root, context)
-    if name == "walk_forward":
-        _require_evidence_identity(evidence, "walk_forward PASS")
-        folds = evidence.get("folds")
-        if not isinstance(folds, list) or not folds:
-            raise ValueError("walk_forward PASS requires non-empty typed refit folds")
-        for count_key in ("windows", "refit_folds"):
-            count = evidence.get(count_key)
-            if type(count) is not int or count <= 0 or count != len(folds):
-                raise ValueError(f"walk_forward PASS {count_key} must equal the persisted fold count")
-        fold_artifacts = evidence.get("fold_artifacts")
-        refit_artifacts = evidence.get("refit_artifacts")
-        if isinstance(fold_artifacts, list) and len(fold_artifacts) != len(folds):
-            raise ValueError("walk_forward fold_artifacts list must contain exactly one artifact per fold")
-        if isinstance(refit_artifacts, list) and len(refit_artifacts) != len(folds):
-            raise ValueError("walk_forward refit_artifacts list must contain exactly one artifact per fold")
-        purge = evidence.get("purge_bars")
-        embargo = evidence.get("embargo_bars")
-        if type(purge) is not int or purge < 0 or type(embargo) is not int or embargo < 0:
-            raise ValueError("walk_forward PASS requires typed purge and embargo bars")
-        if type(evidence.get("label_horizon_bars")) is not int or evidence["label_horizon_bars"] < 1:
-            raise ValueError("walk_forward PASS requires a positive label horizon")
-        timeframe = evidence.get("timeframe")
-        registered_plan: dict[str, Any] | None = None
-        registered_scope: dict[str, Any] | None = None
-        registered_split: dict[str, Any] | None = None
-        registered_execution: dict[str, Any] | None = None
-        if isinstance(context, dict):
-            registered_plan = context.get("plan")
-            if not isinstance(registered_plan, dict):
-                raise ValueError("walk_forward PASS requires the registered plan context")
-            registered_scope = registered_plan.get("scope")
-            registered_split = registered_plan.get("split")
-            registered_execution = registered_plan.get("execution")
-            if not all(isinstance(value, dict) for value in (registered_scope, registered_split, registered_execution)):
-                raise ValueError("walk_forward PASS requires registered scope/split/execution metadata")
-            registered_timeframe = registered_scope.get("timeframe")
-            if timeframe != registered_timeframe:
-                raise ValueError("walk_forward timeframe disagrees with the registered plan")
-            registered_bar_seconds = {"1h": 3600, "5m": 300}.get(registered_timeframe)
-            if registered_bar_seconds is None:
-                raise ValueError("walk_forward registered timeframe is unsupported")
-            registered_purge = registered_split.get("purge_bars")
-            registered_embargo = registered_split.get("embargo_bars")
-            registered_horizon = registered_execution.get("max_label_horizon_bars")
-            if (
-                type(registered_purge) is not int
-                or type(registered_embargo) is not int
-                or type(registered_horizon) is not int
-                or purge != registered_purge
-                or embargo != registered_embargo
-                or evidence["label_horizon_bars"] != registered_horizon
-            ):
-                raise ValueError("walk_forward purge/embargo/horizon disagree with the registered plan")
-        bar_seconds = evidence.get("bar_interval_seconds")
-        if bar_seconds is None:
-            bar_seconds = {"1h": 3600, "5m": 300}.get(timeframe, 3600)
-        if type(bar_seconds) is not int or bar_seconds <= 0:
-            raise ValueError("walk_forward PASS requires a positive bar interval")
-        if registered_scope is not None and bar_seconds != {"1h": 3600, "5m": 300}.get(registered_scope.get("timeframe")):
-            raise ValueError("walk_forward bar interval disagrees with the registered plan")
-        registered_symbols = {
-            symbol.upper()
-            for symbol in (registered_scope or {}).get("symbols", [])
-            if isinstance(symbol, str) and symbol.strip()
-        }
-        registered_start = (
-            _evidence_time(registered_scope["start"], "walk_forward registered scope.start")
-            if registered_scope is not None
-            else None
-        )
-        registered_end = (
-            _evidence_time(registered_scope["end"], "walk_forward registered scope.end")
-            if registered_scope is not None
-            else None
-        )
-        evaluation_start = (
-            _evidence_time(registered_split["evaluation_start"], "walk_forward registered evaluation_start")
-            if registered_split is not None
-            else None
-        )
-        holdout_start = (
-            _evidence_time(registered_split["holdout_start"], "walk_forward registered holdout_start")
-            if registered_split is not None and registered_split.get("holdout_start") is not None
-            else None
-        )
-        windows: dict[str, list[tuple[datetime, datetime]]] = {}
-        refit_ids: set[str] = set()
-        fold_ids: set[str] = set()
-        fold_net_returns: list[float] = []
-        for fold_index, fold in enumerate(folds):
-            if not isinstance(fold, dict):
-                raise ValueError("walk_forward PASS contains a malformed fold")
-            declared_fold_index = fold.get("fold_index", fold.get("index"))
-            if type(declared_fold_index) is not int or declared_fold_index != fold_index:
-                raise ValueError("walk_forward PASS requires explicit enumerated fold indices")
-            if type(fold.get("train_rows")) is not int or fold["train_rows"] <= 0:
-                raise ValueError("walk_forward PASS requires positive train row counts")
-            if type(fold.get("trades")) is not int or fold["trades"] < 0:
-                raise ValueError("walk_forward PASS requires typed fold trade counts")
-            train_start = _evidence_time(fold.get("train_start"), "walk_forward train_start")
-            train_end = _evidence_time(fold.get("train_end"), "walk_forward train_end")
-            test_start = _evidence_time(fold.get("test_start"), "walk_forward test_start")
-            test_end = _evidence_time(fold.get("test_end"), "walk_forward test_end")
-            if not train_start < train_end <= test_start < test_end:
-                raise ValueError("walk_forward PASS contains non-chronological train/test bounds")
-            fold_symbol = fold.get("symbol")
-            if not isinstance(fold_symbol, str) or not fold_symbol.strip():
-                raise ValueError("walk_forward PASS requires an explicit fold symbol")
-            fold_symbol = fold_symbol.upper()
-            if registered_scope is not None and fold_symbol not in registered_symbols and fold_symbol != "__ALL__":
-                raise ValueError("walk_forward fold symbol is outside the registered scope")
-            if registered_start is not None and (
-                train_start < registered_start
-                or test_start < (evaluation_start or registered_start)
-                or test_end > (holdout_start or registered_end)
-                or test_end > registered_end
-            ):
-                raise ValueError("walk_forward fold is outside the registered evaluation/holdout scope")
-            fold_purge = fold.get("purge_bars", purge)
-            fold_embargo = fold.get("embargo_bars", embargo)
-            if type(fold_purge) is not int or fold_purge < evidence["label_horizon_bars"]:
-                raise ValueError("walk_forward PASS purge is shorter than the label horizon")
-            if type(fold_embargo) is not int or fold_embargo < 0:
-                raise ValueError("walk_forward PASS contains invalid fold embargo")
-            if registered_split is not None and (fold_purge != purge or fold_embargo != embargo):
-                raise ValueError("walk_forward fold purge/embargo disagree with the registered plan")
-            gap_seconds = (test_start - train_end).total_seconds()
-            required_gap_seconds = (fold_purge + fold_embargo) * bar_seconds
-            if gap_seconds <= 0:
-                raise ValueError("walk_forward PASS requires a non-zero purge/embargo temporal gap")
-            if gap_seconds + 1e-9 < required_gap_seconds:
-                raise ValueError("walk_forward PASS temporal gap is shorter than purge and embargo")
-            refit = fold.get("refit") or fold.get("refit_evidence")
-            if not isinstance(refit, dict) or refit.get("status") != "PASS":
-                raise ValueError("walk_forward PASS requires explicit refit evidence")
-            refit_id = refit.get("model_hash") or refit.get("refit_id") or refit.get("model_id")
-            if not isinstance(refit_id, str) or not refit_id.strip() or refit_id in refit_ids:
-                raise ValueError("walk_forward PASS requires unique refit identities")
-            fold_id = fold.get("fold_id", fold.get("id"))
-            if fold_id is not None:
-                if not isinstance(fold_id, str) or not fold_id.strip() or fold_id in fold_ids:
-                    raise ValueError("walk_forward PASS requires unique fold identities")
-                fold_ids.add(fold_id)
-
-            result_ref = _first_artifact(
-                fold, ("result_artifact", "fold_artifact", "artifact", "rows_artifact", "test_artifact")
-            )
-            if result_ref is None:
-                if isinstance(fold_artifacts, list):
-                    result_ref = _indexed_artifact(
-                        fold_artifacts,
-                        fold_index,
-                        "walk_forward fold_artifacts",
-                        ("fold_index", "index"),
-                        len(folds),
-                    )
-                elif isinstance(fold_artifacts, dict):
-                    fold_key = fold.get("fold_id", fold.get("id", str(fold_index)))
-                    result_ref = fold_artifacts.get(str(fold_key))
-            if not _declared_artifact(result_ref):
-                raise ValueError("walk_forward PASS requires identity-bound fold result artifacts")
-            result = _identity_artifact(root, result_ref, evidence, "walk_forward fold result artifact")
-            if result.get("status") not in (None, "PASS"):
-                raise ValueError("walk_forward fold result artifact must report PASS")
-            for key in ("candidate_id", "candidate_version", "registration_hash"):
-                if result.get(key) != evidence[key]:
-                    raise ValueError(f"walk_forward fold result artifact identity mismatch: {key}")
-            if "fold_id" in result and "fold_id" in fold and result["fold_id"] != fold["fold_id"]:
-                raise ValueError("walk_forward fold result artifact identity mismatch: fold_id")
-            for key in ("train_rows",):
-                if key in result:
-                    if type(result[key]) is not int or result[key] <= 0 or result[key] != fold[key]:
-                        raise ValueError("walk_forward fold result artifact disagrees with train rows")
-            result_rows = _persisted_rows(
-                result, "walk_forward fold result artifact", ("test_rows", "test_trades", "rows", "trades", "events")
-            )
-            previous_test_time: datetime | None = None
-            for row_index, row in enumerate(result_rows):
-                test_time = _row_time(row, f"walk_forward fold {fold_index} test row[{row_index}]")
-                if not test_start <= test_time < test_end:
-                    raise ValueError("walk_forward test row is outside its test window")
-                if previous_test_time is not None and test_time <= previous_test_time:
-                    raise ValueError("walk_forward test rows must be strictly chronological")
-                previous_test_time = test_time
-            result_trade_count, result_net_bps = _rows_summary(result_rows, "walk_forward fold result rows")
-            if fold["trades"] != result_trade_count:
-                raise ValueError("walk_forward fold result artifact disagrees with fold trade count")
-            for key in ("trades", "trade_count"):
-                if key in result and (type(result[key]) is not int or result[key] != result_trade_count):
-                    raise ValueError("walk_forward fold result artifact disagrees with persisted trade rows")
-            for key in ("net_bps", "net_return_bps", "pnl_bps"):
-                if key in result:
-                    _assert_close(result[key], result_net_bps, "walk_forward fold result net bps")
-            if "net_bps" in fold:
-                _assert_close(fold["net_bps"], result_net_bps, "walk_forward fold net bps")
-            fold_net_returns.append(result_net_bps)
-
-            refit_ref = _first_artifact(refit, ("artifact", "refit_artifact", "evidence"))
-            if refit_ref is None:
-                if isinstance(refit_artifacts, list):
-                    refit_ref = _indexed_artifact(
-                        refit_artifacts,
-                        fold_index,
-                        "walk_forward refit_artifacts",
-                        ("refit_index", "fold_index", "index"),
-                        len(folds),
-                    )
-                elif isinstance(refit_artifacts, dict):
-                    refit_ref = refit_artifacts.get(refit_id) or refit_artifacts.get(str(fold_index))
-            if not _declared_artifact(refit_ref):
-                raise ValueError("walk_forward PASS requires identity-bound refit artifacts")
-            refit_payload = _identity_artifact(root, refit_ref, evidence, "walk_forward refit artifact")
-            if refit_payload.get("status") not in (None, "PASS"):
-                raise ValueError("walk_forward refit artifact must report PASS")
-            persisted_refit_id = refit_payload.get("model_hash") or refit_payload.get("refit_id") or refit_payload.get("model_id")
-            if persisted_refit_id != refit_id:
-                raise ValueError("walk_forward refit artifact identity mismatch")
-            _validate_refit_artifact(
-                refit_payload,
-                fold,
-                label=f"walk_forward refit artifact {fold_index}",
-                bar_seconds=bar_seconds,
-            )
-            refit_ids.add(refit_id)
-            symbol = str(fold.get("symbol", "__all__"))
-            windows.setdefault(symbol, []).append((test_start, test_end))
-        for values in windows.values():
-            values.sort()
-            if any(previous_end > current_start for (_, previous_end), (current_start, _) in zip(values, values[1:])):
-                raise ValueError("walk_forward PASS contains overlapping test windows")
-        aggregate_oos_net_bps = math.fsum(fold_net_returns)
-        declared_oos_net = evidence.get("aggregate_oos_net_bps")
-        if declared_oos_net is not None:
-            _assert_close(declared_oos_net, aggregate_oos_net_bps, "walk_forward aggregate OOS net")
-        minimum_oos_net = 0.0
-        plan = context.get("plan") if isinstance(context, dict) else None
-        execution = plan.get("execution") if isinstance(plan, dict) else None
-        if isinstance(context, dict) and (
-            not isinstance(execution, dict) or "walk_forward_min_net_bps" not in execution
-        ):
-            raise ValueError("walk_forward PASS requires a preregistered net-return threshold")
-        if isinstance(execution, dict):
-            minimum_oos_net = execution["walk_forward_min_net_bps"]
-            if not _finite_number(minimum_oos_net) or float(minimum_oos_net) < 0.0:
-                raise ValueError("walk_forward requires a finite preregistered non-negative net-return threshold")
-            minimum_oos_net = float(minimum_oos_net)
-        if aggregate_oos_net_bps <= minimum_oos_net:
-            raise ValueError("walk_forward OOS net return does not exceed its acceptance threshold")
-        # Lock the report's fold boundaries to the immutable schedule before
-        # checking replay capability. A submitted schedule/hash is provenance,
-        # not proof that an adapter executed those raw windows.
-        if registered_plan is not None:
-            from analysis.strategy_factory.temporal_validation import walk_forward_schedule_hash
-
-            schedule = registered_plan.get("walk_forward_schedule")
-            if not isinstance(schedule, dict):
-                raise ValueError(
-                    "CAPABILITY_REQUIRED: end-to-end replay from registered raw inputs requires "
-                    "an immutable walk_forward_schedule in the registered plan"
-                )
-            schedule_hash = schedule.get("schedule_sha256")
-            if (
-                not isinstance(schedule_hash, str)
-                or walk_forward_schedule_hash(schedule) != schedule_hash
-                or evidence.get("fold_schedule_sha256") != schedule_hash
-            ):
-                raise ValueError("walk_forward evidence does not match the registered fold schedule hash")
-            scheduled_folds = schedule["folds"]
-            if len(scheduled_folds) != len(folds):
-                raise ValueError("walk_forward evidence fold count differs from the registered schedule")
-            for fold_index, (fold, scheduled) in enumerate(zip(folds, scheduled_folds, strict=True)):
-                expected = {
-                    "fold_id": scheduled["fold_id"],
-                    "symbol": scheduled["symbol"],
-                    "scheduled_train_start": scheduled["train_start"],
-                    "scheduled_train_end_exclusive": scheduled["train_end_exclusive"],
-                    "test_start": scheduled["test_start"],
-                    "test_end": scheduled["test_end_exclusive"],
-                }
-                for key, value in expected.items():
-                    actual = fold.get(key)
-                    if key in {"scheduled_train_start", "scheduled_train_end_exclusive", "test_start", "test_end"}:
-                        actual = _evidence_time(actual, f"walk_forward fold[{fold_index}].{key}").isoformat()
-                        value = _evidence_time(value, f"registered walk_forward fold[{fold_index}].{key}").isoformat()
-                    if actual != value:
-                        raise ValueError(
-                            f"walk_forward fold[{fold_index}] {key} differs from the registered schedule"
-                        )
-
-        if not isinstance(context, dict):
-            _walk_forward_capability_required("registered selected-trial context is unavailable")
-        if isinstance(context.get("v2_selected_context"), dict):
-            _walk_forward_capability_required(
-                "legacy flat-fold evidence is diagnostic only; a newly registered continuous lifecycle is required"
-            )
-        _selected_walk_forward_replay(evidence, root, context, folds)
-    if name == "monte_carlo":
-        _require_evidence_identity(evidence, "monte_carlo PASS")
-        runs = evidence.get("runs")
-        seed = evidence.get("seed")
-        if type(runs) is not int or runs <= 0 or type(seed) is not int:
-            raise ValueError("monte_carlo PASS requires positive runs and an integer seed")
-        if evidence.get("resampling_unit") != "calendar_block" or type(evidence.get("block_length_bars")) is not int or evidence["block_length_bars"] < 1:
-            raise ValueError("monte_carlo PASS requires persisted path results with calendar-block resampling metadata")
-
-        path_points: list[list[dict[str, Any]]] = []
-        path_payloads: list[dict[str, Any]] = []
-        path_artifacts = evidence.get("path_artifacts")
-        paths_ref = _first_artifact(
-            evidence,
-            (
-                "paths_artifact",
-                "path_results_artifact",
-                "simulation_artifact",
-                "results_artifact",
-                "monte_carlo_artifact",
-                "source_artifact",
-                "artifact",
-                "source",
-            ),
-        )
-        if "paths" in evidence and isinstance(evidence["paths"], list) and not all(
-            _declared_artifact(ref) for ref in evidence["paths"]
-        ):
-            raise ValueError("monte_carlo PASS requires inline paths to be artifact references")
-        if isinstance(path_artifacts, list):
-            if len(path_artifacts) != runs or any(not _declared_artifact(ref) for ref in path_artifacts):
-                raise ValueError("monte_carlo PASS requires one identity-bound path artifact per run")
-            for index, path_ref in enumerate(path_artifacts):
-                payload = _identity_artifact(root, path_ref, evidence, f"monte_carlo path artifact {index}")
-                for key in ("runs", "seed", "resampling_unit", "block_length_bars"):
-                    if key in payload and payload[key] != evidence[key]:
-                        raise ValueError(f"monte_carlo path artifact disagrees with {key}")
-                path_payloads.append(payload)
-                raw_path = payload.get("points") or payload.get("path") or payload.get("mark_to_market")
-                path_points.append(_timeline_from_value(raw_path, f"monte_carlo path {index}"))
-        elif paths_ref is not None:
-            payload = _identity_artifact(root, paths_ref, evidence, "monte_carlo paths artifact")
-            for key in ("runs", "seed", "resampling_unit", "block_length_bars"):
-                if key in payload and payload[key] != evidence[key]:
-                    raise ValueError(f"monte_carlo paths artifact disagrees with {key}")
-            raw_paths = payload.get("paths") or payload.get("path_results") or payload.get("runs_results")
-            if not isinstance(raw_paths, list) or len(raw_paths) != runs:
-                raise ValueError("monte_carlo PASS requires persisted path results: one path per run")
-            path_payloads.append(payload)
-            for index, path in enumerate(raw_paths):
-                path_points.append(_timeline_from_value(path, f"monte_carlo path {index}"))
-        elif isinstance(evidence.get("paths"), list) and all(_declared_artifact(ref) for ref in evidence["paths"]):
-            if len(evidence["paths"]) != runs:
-                raise ValueError("monte_carlo PASS requires persisted path results: one path per run")
-            for index, path_ref in enumerate(evidence["paths"]):
-                payload = _identity_artifact(root, path_ref, evidence, f"monte_carlo path artifact {index}")
-                path_payloads.append(payload)
-                raw_path = payload.get("points") or payload.get("path") or payload.get("mark_to_market")
-                path_points.append(_timeline_from_value(raw_path, f"monte_carlo path {index}"))
-        else:
-            raise ValueError("monte_carlo PASS requires identity-bound persisted path artifacts")
-
-        grid_ref = _first_artifact(
-            evidence, ("mark_to_market_grid_artifact", "grid_artifact", "mark_to_market_artifact", "mark_to_market_grid")
-        )
-        grid_value: Any = None
-        if grid_ref is not None:
-            grid_payload = _identity_artifact(root, grid_ref, evidence, "monte_carlo mark-to-market grid artifact")
-            if grid_payload.get("status") not in (None, "PASS"):
-                raise ValueError("monte_carlo mark-to-market grid artifact must report PASS")
-            grid_value = grid_payload
-        elif path_payloads and isinstance(path_payloads[0].get("mark_to_market_grid"), (dict, list)):
-            grid_value = path_payloads[0]["mark_to_market_grid"]
-        if grid_value is None:
-            raise ValueError("monte_carlo PASS requires an identity-bound mark-to-market grid artifact")
-        try:
-            grid_points = _timeline_from_value(grid_value, "monte_carlo mark-to-market grid")
-        except ValueError as exc:
-            raise ValueError(f"monte_carlo PASS requires persisted path results with a mark-to-market grid: {exc}") from exc
-        grid_times = [instant(point.get("time", point.get("timestamp"))) for point in grid_points]
-        for index, path in enumerate(path_points):
-            try:
-                path_times = [instant(point.get("time", point.get("timestamp"))) for point in path]
-                if path_times != grid_times:
-                    raise ValueError("path timestamps disagree with the mark-to-market grid")
-            except ValueError as exc:
-                raise ValueError(f"monte_carlo PASS requires persisted path results: {exc}") from exc
-        _validate_monte_carlo_derivation(evidence, root, path_points, path_payloads, runs, context=context)
-        finals: list[float] = []
-        drawdowns: list[float] = []
-        for index, points in enumerate(path_points):
-            final_bps, max_drawdown = _equity_summary(points, f"monte_carlo path {index}")
-            finals.append(final_bps)
-            drawdowns.append(max_drawdown)
-            payload = path_payloads[index] if len(path_payloads) == runs else {}
-            for key, computed in (("final_bps", final_bps), ("net_bps", final_bps), ("max_drawdown_bps", max_drawdown)):
-                if key in payload:
-                    _assert_close(payload[key], computed, f"monte_carlo path {index} {key}")
-        if not _finite_number(evidence.get("p05_final_bps")) or not _finite_number(evidence.get("max_drawdown_p95")):
-            raise ValueError("monte_carlo PASS requires recomputable p05 final and p95 drawdown summaries")
-        _assert_close(evidence["p05_final_bps"], _quantile(finals, 0.05, "monte_carlo final returns"), "monte_carlo p05 final")
-        _assert_close(evidence["max_drawdown_p95"], _quantile(drawdowns, 0.95, "monte_carlo drawdowns"), "monte_carlo p95 drawdown")
-        if "ruin_probability" in evidence:
-            threshold = evidence.get("ruin_threshold_bps")
-            if not _finite_number(threshold) or not 0.0 <= float(evidence["ruin_probability"]) <= 1.0:
-                raise ValueError("monte_carlo PASS requires a finite ruin threshold and probability")
-            ruined = 0
-            for points in path_points:
-                baseline = float(points[0].get("equity", points[0].get("equity_bps")))
-                if min(float(point.get("equity", point.get("equity_bps"))) - baseline for point in points) <= float(threshold):
-                    ruined += 1
-            _assert_close(evidence["ruin_probability"], ruined / runs, "monte_carlo ruin probability")
-        plan = context.get("plan") if isinstance(context, dict) else None
-        execution = plan.get("execution") if isinstance(plan, dict) else None
-        max_drawdown_p95_limit = (
-            execution.get("monte_carlo_max_drawdown_p95_bps")
-            if isinstance(execution, dict)
-            else None
-        )
-        if not _finite_number(max_drawdown_p95_limit) or float(max_drawdown_p95_limit) < 0.0:
-            raise ValueError("monte_carlo requires a preregistered non-negative p95 drawdown limit")
-        economically_accepted = (
-            float(evidence["p05_final_bps"]) > 0.0
-            and float(evidence["max_drawdown_p95"]) <= float(max_drawdown_p95_limit) + 1e-9
-        )
-        if expected_status == "PASS" and not economically_accepted:
-            raise ValueError("monte_carlo economic gate failed: p05 must be positive and p95 drawdown within the registered limit")
-        if expected_status == "FAIL" and economically_accepted:
-            raise ValueError("monte_carlo FAIL contradicts the registered p05/drawdown acceptance limits")
-    if name == "timing_controls":
-        _require_evidence_identity(evidence, "timing_controls PASS")
-        scenarios = evidence.get("scenarios")
-        required = evidence.get("required_scenarios")
-        if not isinstance(scenarios, dict) or not scenarios:
-            raise ValueError("timing_controls PASS requires typed scenario results")
-        if not isinstance(required, list) or len(required) < 2 or any(not isinstance(item, str) or not item for item in required):
-            raise ValueError("timing_controls PASS requires a non-empty scenario roster")
-        if any(item not in scenarios or not isinstance(scenarios[item], dict) for item in required):
-            raise ValueError("timing_controls PASS contains a missing or malformed scenario")
-        if len(set(required)) != len(required):
-            raise ValueError("timing_controls PASS requires unique scenario identities")
-        comparison_ref = _first_artifact(
-            evidence, ("control_comparison_artifact", "comparison_artifact", "control_artifact")
-        )
-        if comparison_ref is None and _declared_artifact(evidence.get("control_comparison")):
-            comparison_ref = evidence["control_comparison"]
-        if comparison_ref is None:
-            raise ValueError("timing_controls PASS requires an identity-bound control comparison artifact")
-        comparison = _identity_artifact(root, comparison_ref, evidence, "timing_controls control comparison artifact")
-        if comparison.get("status") != "PASS":
-            raise ValueError("timing_controls control comparison artifact must report PASS")
-        compared = comparison.get("required_scenarios") or comparison.get("scenarios") or comparison.get("scenario_ids")
-        if isinstance(compared, dict):
-            compared = list(compared)
-        if compared is not None and (not isinstance(compared, list) or set(compared) != set(required)):
-            raise ValueError("timing_controls control comparison artifact has incomplete scenario coverage")
-        masks: set[str] = set()
-        roles: dict[str, str] = {}
-        scenario_trade_ids: dict[str, list[str]] = {}
-        scenario_rows_by_id: dict[str, list[dict[str, Any]]] = {}
-        scenario_derivations: dict[str, dict[str, Any]] = {}
-        for item in required:
-            result = scenarios[item]
-            role = result.get("control_kind", result.get("role", result.get("scenario_role")))
-            if role not in TIMING_SCENARIO_ROLES or role in roles:
-                raise ValueError("timing_controls PASS requires one uniquely typed base, shifted, and random scenario")
-            roles[role] = item
-            if type(result.get("latency_bars")) is not int or result["latency_bars"] < 0:
-                raise ValueError("timing_controls PASS requires typed latency bars")
-            if type(result.get("non_comparable_count", 0)) is not int or result.get("non_comparable_count", 0) != 0:
-                raise ValueError("timing_controls PASS requires complete comparable scenarios")
-
-            scenario_ref = _first_artifact(
-                result, ("artifact", "scenario_artifact", "rows_artifact", "result_artifact")
-            )
-            if scenario_ref is None:
-                scenario_artifacts = evidence.get("scenario_artifacts")
-                if isinstance(scenario_artifacts, dict):
-                    scenario_ref = scenario_artifacts.get(item)
-            if not _declared_artifact(scenario_ref):
-                raise ValueError("timing_controls PASS requires identity-bound scenario artifacts")
-            scenario = _identity_artifact(root, scenario_ref, evidence, f"timing_controls {item} scenario artifact")
-            if scenario.get("status") not in (None, "PASS"):
-                raise ValueError(f"timing_controls {item} scenario artifact must report PASS")
-            if scenario.get("scenario_id") != item:
-                raise ValueError(f"timing_controls {item} scenario artifact identity mismatch: scenario_id")
-            if type(scenario.get("latency_bars")) is not int or scenario["latency_bars"] != result["latency_bars"]:
-                raise ValueError(f"timing_controls {item} scenario artifact disagrees with latency")
-            rows = _persisted_rows(
-                scenario,
-                f"timing_controls {item} scenario artifact",
-                ("rows", "trades", "trade_rows", "closed_trades", "events"),
-            )
-            row_ids = [_row_trade_id(row, f"timing_controls {item} row[{index}]") for index, row in enumerate(rows)]
-            if len(set(row_ids)) != len(row_ids):
-                raise ValueError(f"timing_controls {item} scenario rows contain duplicate trade identities")
-            for index, row in enumerate(rows):
-                _row_time(row, f"timing_controls {item} row[{index}]")
-            trade_ids_sha256 = hashlib.sha256("\n".join(row_ids).encode()).hexdigest()
-            if result.get("trade_ids_sha256") != trade_ids_sha256 or scenario.get("trade_ids_sha256") != trade_ids_sha256:
-                raise ValueError(f"timing_controls {item} scenario trade identity hash disagrees with rows")
-            derivation_ref = _first_artifact(scenario, ("derivation_artifact", "transformation_artifact"))
-            if not _declared_artifact(derivation_ref):
-                raise ValueError(f"timing_controls {item} requires a persisted timing derivation artifact")
-            derivation = _identity_artifact(root, derivation_ref, evidence, f"timing_controls {item} derivation artifact")
-            if derivation.get("status") != "PASS" or derivation.get("scenario_id") != item or derivation.get("control_kind") != role:
-                raise ValueError(f"timing_controls {item} derivation artifact is not identity-bound")
-            source_ids = derivation.get("source_trade_ids")
-            target_ids = derivation.get("target_trade_ids")
-            if (
-                not isinstance(source_ids, list) or not source_ids or any(not isinstance(value, str) or not value for value in source_ids)
-                or len(set(source_ids)) != len(source_ids)
-                or not isinstance(target_ids, list) or target_ids != row_ids
-            ):
-                raise ValueError(f"timing_controls {item} derivation artifact has incomplete trade identity coverage")
-            if derivation.get("target_trade_ids_sha256") != trade_ids_sha256:
-                raise ValueError(f"timing_controls {item} derivation artifact target identity hash disagrees")
-            scenario_trade_ids[item] = row_ids
-            scenario_rows_by_id[item] = rows
-            scenario_derivations[item] = derivation
-            for row_index, row in enumerate(rows):
-                execution_time = _row_time_from_keys(
-                    row,
-                    ("actual_entry_time", "entry_time", "execution_time"),
-                    f"timing_controls {item} row[{row_index}] execution",
-                )
-                outcome_time = _row_time_from_keys(
-                    row,
-                    ("actual_exit_time", "exit_time", "outcome_time"),
-                    f"timing_controls {item} row[{row_index}] outcome",
-                )
-                if outcome_time < execution_time:
-                    raise ValueError(f"timing_controls {item} trade closes before entry")
-            trade_count, net_bps = _rows_summary(rows, f"timing_controls {item} scenario rows")
-            if type(result.get("trade_count")) is not int or result["trade_count"] != trade_count:
-                raise ValueError(f"timing_controls {item} scenario summary disagrees with persisted rows")
-            if not _finite_number(result.get("net_bps")):
-                raise ValueError("timing_controls PASS requires finite scenario returns")
-            _assert_close(result["net_bps"], net_bps, f"timing_controls {item} scenario net bps")
-            for key in ("trade_count", "net_bps", "net_return_bps", "pnl_bps"):
-                if key in scenario:
-                    if key == "trade_count":
-                        if type(scenario[key]) is not int or scenario[key] != trade_count:
-                            raise ValueError(f"timing_controls {item} persisted trade count disagrees with rows")
-                    else:
-                        _assert_close(scenario[key], net_bps, f"timing_controls {item} persisted {key}")
-            if type(scenario.get("non_comparable_count", 0)) is not int or scenario.get("non_comparable_count", 0) != result.get("non_comparable_count", 0):
-                raise ValueError(f"timing_controls {item} persisted comparable count disagrees with evidence")
-            if scenario.get("non_comparable_count", 0) != 0:
-                raise ValueError(f"timing_controls {item} persisted scenario is not fully comparable")
-            mask_hash = scenario.get("signal_mask_sha256")
-            if not isinstance(mask_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", mask_hash):
-                raise ValueError("timing_controls PASS requires a persisted signal-mask identity")
-            if result.get("signal_mask_sha256") != mask_hash:
-                raise ValueError("timing_controls scenario summary disagrees with persisted signal-mask identity")
-            masks.add(mask_hash)
-        if set(roles) != TIMING_SCENARIO_ROLES:
-            raise ValueError("timing_controls PASS requires base, shifted, and random scenarios")
-        comparisons = comparison.get("comparisons")
-        if isinstance(comparisons, dict):
-            comparisons = [dict(value, scenario_id=key) if isinstance(value, dict) else value for key, value in comparisons.items()]
-        if not isinstance(comparisons, list) or len(comparisons) != len(required) or any(not isinstance(item, dict) for item in comparisons):
-            raise ValueError("timing_controls PASS requires persisted per-scenario comparisons")
-        by_scenario = {item.get("scenario_id"): item for item in comparisons}
-        if set(by_scenario) != set(required):
-            raise ValueError("timing_controls control comparisons have incomplete scenario coverage")
-        base_id = roles["base"]
-        if comparison.get("base_scenario_id") != base_id:
-            raise ValueError("timing_controls control comparison has no persisted base scenario identity")
-        if comparison.get("comparison_basis") != "persisted_scenario_rows":
-            raise ValueError("timing_controls control comparison is not based on persisted scenario rows")
-        base_net_bps = scenarios[base_id]["net_bps"]
-        for scenario_id, item in by_scenario.items():
-            if type(item.get("trade_count")) is not int or item["trade_count"] != scenarios[scenario_id]["trade_count"]:
-                raise ValueError("timing_controls control comparison disagrees with persisted trade counts")
-            _assert_close(item.get("net_bps"), scenarios[scenario_id]["net_bps"], "timing_controls comparison net bps")
-            _assert_close(item.get("base_net_bps"), base_net_bps, "timing_controls comparison base net bps")
-            if item.get("trade_ids_sha256") != hashlib.sha256("\n".join(scenario_trade_ids[scenario_id]).encode()).hexdigest():
-                raise ValueError("timing_controls comparison trade identity hash disagrees")
-            if "delta_vs_base_bps" not in item:
-                raise ValueError("timing_controls control comparison requires delta versus base")
-            _assert_close(item["delta_vs_base_bps"], scenarios[scenario_id]["net_bps"] - base_net_bps, "timing_controls comparison delta")
-            if scenario_id != base_id and scenarios[scenario_id]["net_bps"] > base_net_bps + 1e-6:
-                raise ValueError("timing_controls PASS is contradicted by a better shifted/random scenario")
-        base_ids = scenario_trade_ids[base_id]
-        bar_seconds = evidence.get("bar_seconds")
-        if type(bar_seconds) is not int or bar_seconds <= 0:
-            raise ValueError("timing_controls PASS requires a positive bar_seconds contract")
-        timing_seed = evidence.get("random_seed", evidence.get("seed"))
-        if type(timing_seed) is not int:
-            raise ValueError("timing_controls PASS requires a typed randomization seed contract")
-        base_rows_by_id = {
-            _row_trade_id(row, f"timing_controls {base_id} base row"): row
-            for row in scenario_rows_by_id[base_id]
-        }
-        base_execution_times = {
-            trade_id: _row_time_from_keys(row, ("actual_entry_time", "entry_time", "execution_time"), f"timing_controls {base_id} {trade_id} execution")
-            for trade_id, row in base_rows_by_id.items()
-        }
-        if isinstance(context, dict):
-            plan = context.get("plan")
-            registered_ledger_ref = context.get("registered_ledger_ref")
-            if not isinstance(plan, dict):
-                raise ValueError("timing_controls PASS requires the registered plan")
-            if not _declared_artifact(registered_ledger_ref):
-                raise ValueError("timing_controls PASS requires the registered report ledger")
-            plan_seed = plan.get("seed")
-            if type(plan_seed) is not int or timing_seed != plan_seed:
-                raise ValueError("timing_controls randomization seed is not the registered plan seed")
-            plan_bar_seconds = _plan_bar_seconds(plan, "timing_controls")
-            if bar_seconds != plan_bar_seconds:
-                raise ValueError("timing_controls bar cadence disagrees with the registered plan")
-            execution = plan.get("execution")
-            if not isinstance(execution, dict) or type(execution.get("entry_latency_bars")) is not int or execution["entry_latency_bars"] < 0:
-                raise ValueError("registered plan is missing entry_latency_bars for timing controls")
-            if scenarios[base_id]["latency_bars"] != execution["entry_latency_bars"]:
-                raise ValueError("timing_controls base latency disagrees with the registered execution profile")
-            planned_window_id = execution.get("timing_source_window_id", "full_scope")
-            expected_start, expected_end, _ = _registered_named_window(
-                context, "timing_controls", planned_window_id
-            )
-            for scenario_id, scenario_rows in scenario_rows_by_id.items():
-                for row_index, row in enumerate(scenario_rows):
-                    exit_time = _row_time_from_keys(
-                        row,
-                        ("actual_exit_time", "exit_time", "outcome_time"),
-                        f"timing_controls {scenario_id} row[{row_index}] actual exit",
-                    )
-                    available_at = _row_time_from_keys(
-                        row,
-                        ("outcome_available_at",),
-                        f"timing_controls {scenario_id} row[{row_index}] outcome availability",
-                    )
-                    if available_at < exit_time:
-                        raise ValueError("timing_controls outcome availability precedes actual exit")
-                    if not expected_start <= available_at <= expected_end:
-                        raise ValueError("timing_controls scenario outcome availability is outside the registered scope")
-            timing_scope = evidence.get("timing_scope")
-            if not isinstance(timing_scope, dict):
-                raise ValueError("timing_controls PASS requires the registered timing scope")
-            if timing_scope.get("window_id", timing_scope.get("id")) != planned_window_id:
-                raise ValueError("timing_controls scope is not the registered plan window")
-            declared_start = _evidence_time(timing_scope.get("start"), "timing_controls scope.start")
-            declared_end = _evidence_time(timing_scope.get("end"), "timing_controls scope.end")
-            if declared_start != expected_start or declared_end != expected_end:
-                raise ValueError("timing_controls scope is outside the registered plan window")
-            registered_rows = _ledger_rows(root, registered_ledger_ref, "timing_controls registered ledger")
-            registered_by_id: dict[str, dict[str, Any]] = {}
-            for index, row in enumerate(registered_rows):
-                if not isinstance(row, dict):
-                    raise ValueError("timing_controls registered ledger contains a malformed row")
-                trade_id = _row_trade_id(row, f"timing_controls registered ledger[{index}]")
-                if trade_id in registered_by_id:
-                    raise ValueError("timing_controls registered ledger contains duplicate trade identities")
-                signal_time = _row_time(row, f"timing_controls registered ledger[{index}]")
-                execution_time = _row_time_from_keys(
-                    row,
-                    ("actual_entry_time", "entry_time", "execution_time"),
-                    f"timing_controls registered {trade_id} execution",
-                )
-                exit_time = _row_time_from_keys(
-                    row,
-                    ("actual_exit_time", "exit_time", "outcome_time"),
-                    f"timing_controls registered {trade_id} actual exit",
-                )
-                outcome_time = _row_time_from_keys(
-                    row,
-                    ("outcome_available_at",),
-                    f"timing_controls registered {trade_id} outcome availability",
-                )
-                if signal_time > execution_time:
-                    raise ValueError("timing_controls registered execution precedes signal availability")
-                if exit_time < execution_time:
-                    raise ValueError("timing_controls registered trade closes before entry")
-                if outcome_time < exit_time:
-                    raise ValueError("timing_controls registered outcome availability precedes actual exit")
-                if expected_start <= signal_time < expected_end:
-                    if not expected_start <= execution_time < expected_end or not expected_start <= outcome_time <= expected_end:
-                        raise ValueError("timing_controls registered execution/outcome is outside the registered scope")
-                    registered_by_id[trade_id] = row
-            if set(base_rows_by_id) != set(registered_by_id):
-                raise ValueError("timing_controls base scenario does not cover the registered execution ledger exactly")
-            for trade_id, base_row in base_rows_by_id.items():
-                registered_row = registered_by_id[trade_id]
-                if _row_time(base_row, f"timing_controls base {trade_id} signal") != _row_time(
-                    registered_row, f"timing_controls registered {trade_id} signal"
-                ):
-                    raise ValueError("timing_controls base signal time disagrees with the registered ledger")
-                registered_time = _row_time_from_keys(
-                    registered_row,
-                    ("actual_entry_time", "entry_time", "execution_time"),
-                    f"timing_controls registered {trade_id} execution",
-                )
-                if base_execution_times[trade_id] != registered_time:
-                    raise ValueError("timing_controls base execution time disagrees with the registered ledger")
-                if not math.isclose(
-                    _row_measurement(base_row, f"timing_controls base {trade_id}"),
-                    _row_measurement(registered_row, f"timing_controls registered {trade_id}"),
-                    rel_tol=1e-9,
-                    abs_tol=1e-6,
-                ):
-                    raise ValueError("timing_controls base return disagrees with the registered ledger")
-            for scenario_id, scenario_rows in scenario_rows_by_id.items():
-                for row_index, row in enumerate(scenario_rows):
-                    execution_time = _row_time_from_keys(
-                        row,
-                        ("actual_entry_time", "entry_time", "execution_time"),
-                        f"timing_controls {scenario_id} row[{row_index}] execution",
-                    )
-                    outcome_time = _row_time_from_keys(
-                        row,
-                        ("actual_exit_time", "outcome_available_at", "exit_time", "outcome_time"),
-                        f"timing_controls {scenario_id} row[{row_index}] outcome",
-                    )
-                    if not expected_start <= execution_time < expected_end or not expected_start <= outcome_time <= expected_end:
-                        raise ValueError(f"timing_controls {scenario_id} execution/outcome is outside the registered scope")
-        for role, scenario_id in roles.items():
-            derivation = scenario_derivations[scenario_id]
-            if scenario_trade_ids[scenario_id] != base_ids:
-                raise ValueError(f"timing_controls {role} scenario does not preserve base trade identities")
-            if role == "base":
-                if derivation.get("source_scenario_id") != base_id or derivation.get("source_trade_ids") != base_ids:
-                    raise ValueError("timing_controls base derivation is not an identity transform")
-                if derivation.get("transform_kind") != "identity":
-                    raise ValueError("timing_controls base derivation lacks an explicit identity transform")
-                if derivation.get("source_execution_times") != derivation.get("target_execution_times"):
-                    raise ValueError("timing_controls base derivation changes execution timestamps")
-            else:
-                if derivation.get("source_scenario_id") != base_id or derivation.get("source_trade_ids") != base_ids:
-                    raise ValueError(f"timing_controls {role} derivation is not bound to the base scenario")
-                if role == "shifted":
-                    if scenarios[scenario_id]["latency_bars"] <= 0 or derivation.get("latency_bars") != scenarios[scenario_id]["latency_bars"]:
-                        raise ValueError("timing_controls shifted derivation lacks the declared latency transform")
-                    if derivation.get("transform_kind") != "exact_entry_time_shift" or derivation.get("bar_seconds") != bar_seconds:
-                        raise ValueError("timing_controls shifted derivation lacks an explicit time transformation")
-                    source_times = derivation.get("source_execution_times")
-                    target_times = derivation.get("target_execution_times")
-                    if not isinstance(source_times, list) or not isinstance(target_times, list) or len(source_times) != len(base_ids) or len(target_times) != len(base_ids):
-                        raise ValueError("timing_controls shifted derivation lacks complete execution timestamps")
-                    shifted_rows = scenario_rows_by_id[scenario_id]
-                    for index, trade_id in enumerate(base_ids):
-                        source_time = _row_time_from_keys(base_rows_by_id[trade_id], ("actual_entry_time", "entry_time", "execution_time"), f"timing_controls base {trade_id} execution")
-                        target_time = _row_time_from_keys(shifted_rows[index], ("actual_entry_time", "entry_time", "execution_time"), f"timing_controls shifted {trade_id} execution")
-                        expected_time = source_time + timedelta(seconds=scenarios[scenario_id]["latency_bars"] * bar_seconds)
-                        if target_time != expected_time or source_times[index] != source_time.isoformat() or target_times[index] != target_time.isoformat():
-                            raise ValueError("timing_controls shifted scenario is not the declared entry-time transformation")
-                if role == "random":
-                    if type(derivation.get("random_seed")) is not int or derivation.get("random_seed") != timing_seed or not isinstance(derivation.get("randomization_method"), str) or not derivation["randomization_method"].strip():
-                        raise ValueError("timing_controls random derivation lacks a typed seeded randomization receipt")
-                    if derivation.get("randomization_method") != "python_random_permutation_v1":
-                        raise ValueError("timing_controls random derivation uses an unregistered randomization algorithm")
-                    permutation = derivation.get("random_permutation")
-                    randomized_ids = derivation.get("randomized_source_trade_ids")
-                    if not isinstance(permutation, list) or len(permutation) != len(base_ids) or any(type(value) is not int for value in permutation) or sorted(permutation) != list(range(len(base_ids))):
-                        raise ValueError("timing_controls random derivation requires a complete source permutation")
-                    expected_permutation = list(range(len(base_ids)))
-                    random.Random(derivation["random_seed"]).shuffle(expected_permutation)
-                    if permutation != expected_permutation:
-                        raise ValueError("timing_controls random permutation cannot be reproduced from its seed")
-                    if len(base_ids) > 1 and permutation == list(range(len(base_ids))):
-                        raise ValueError("timing_controls random scenario is an identity/no-op permutation")
-                    if not isinstance(randomized_ids, list) or randomized_ids != [base_ids[index] for index in permutation]:
-                        raise ValueError("timing_controls random derivation source identities disagree with its permutation")
-                    randomized_times = derivation.get("randomized_source_execution_times")
-                    if not isinstance(randomized_times, list) or len(randomized_times) != len(base_ids):
-                        raise ValueError("timing_controls random derivation lacks execution-time mapping")
-                    random_rows = scenario_rows_by_id[scenario_id]
-                    if [row.get("randomized_source_trade_id") for row in random_rows] != randomized_ids:
-                        raise ValueError("timing_controls random scenario rows lack the persisted randomization mapping")
-                    for index, source_trade_id in enumerate(randomized_ids):
-                        source_time = base_execution_times[source_trade_id]
-                        target_time = _row_time_from_keys(random_rows[index], ("actual_entry_time", "entry_time", "execution_time"), f"timing_controls random {base_ids[index]} execution")
-                        if target_time != source_time or randomized_times[index] != source_time.isoformat():
-                            raise ValueError("timing_controls random scenario execution times disagree with its permutation")
-        if len(masks) != 1:
-            raise ValueError("timing_controls PASS scenarios do not share one signal-mask identity")
-        latencies = [scenarios[item]["latency_bars"] for item in required]
-        if 0 not in latencies or not any(value > 0 for value in latencies):
-            raise ValueError("timing_controls PASS requires base and non-zero latency scenarios")
-        # Timestamp transformations and self-reported scenario returns do not
-        # establish the fills/exits/PnL that a delayed or randomized entry
-        # would produce. The current evidence contract carries no registered
-        # candle replay binding for those scenarios, so it cannot award PASS.
-        raise ValueError(
-            "timing_controls PASS requires an end-to-end raw-price replay for each transformed scenario"
-        )
-    if name == "portfolio_risk":
-        _require_evidence_identity(evidence, "portfolio_risk PASS")
-        portfolio = evidence.get("portfolio")
-        overlap = evidence.get("overlap") or evidence.get("mark_to_market")
-        if not isinstance(portfolio, dict) or not portfolio:
-            raise ValueError("portfolio_risk PASS requires a typed portfolio result")
-        if not isinstance(overlap, dict) or not overlap:
-            raise ValueError("portfolio_risk PASS requires typed overlap results")
-        overlap_ref = _first_artifact(
-            evidence, ("overlap_artifact", "portfolio_artifact", "mark_to_market_artifact", "timeline_artifact")
-        )
-        if not _declared_artifact(overlap_ref):
-            raise ValueError("portfolio_risk PASS requires an identity-bound mark-to-market artifact")
-        overlap_artifact = _identity_artifact(root, overlap_ref, evidence, "portfolio_risk mark-to-market artifact")
-        persisted_timeline = overlap_artifact.get("timeline") or overlap_artifact.get("path") or overlap_artifact.get("mark_to_market")
-        if not isinstance(persisted_timeline, list) or not persisted_timeline:
-            raise ValueError("portfolio_risk PASS requires a persisted mark-to-market timeline")
-        numeric_measurements = [
-            portfolio.get(key)
-            for key in (
-                "max_drawdown_bps", "max_drawdown_pct", "max_bar_end_drawdown_pct",
-                "max_equity_at_risk_pct", "peak_exposure_pct",
-            )
-            if key in portfolio
-        ]
-        if not numeric_measurements or any(type(value) not in {int, float} or not math.isfinite(value) for value in numeric_measurements):
-            raise ValueError("portfolio_risk PASS requires finite portfolio risk measurements")
-        timeline = persisted_timeline
-        points = _path_points(timeline, "portfolio_risk mark-to-market timeline")
-        if context is not None:
-            _validate_portfolio_binding(overlap_artifact, root, context, points, portfolio)
-        inline_timeline = overlap.get("timeline") or overlap.get("path") or portfolio.get("timeline")
-        if inline_timeline is not None:
-            inline_points = _path_points(inline_timeline, "portfolio_risk inline mark-to-market timeline")
-            if len(inline_points) != len(points) or any(
-                instant(left.get("time", left.get("timestamp"))) != instant(right.get("time", right.get("timestamp")))
-                or float(left.get("equity", left.get("equity_bps"))) != float(right.get("equity", right.get("equity_bps")))
-                for left, right in zip(points, inline_points)
-            ):
-                raise ValueError("portfolio_risk contains conflicting persisted and inline timelines")
-        if any(
-            not isinstance(point.get("open_positions", point.get("positions")), int)
-            or point.get("open_positions", point.get("positions")) < 0
-            or not _finite_number(point.get("exposure_pct"))
-            or point.get("exposure_pct") < 0
-            for point in points
-        ):
-            raise ValueError("portfolio_risk PASS requires complete position marks on every timeline row")
-        if "timeline" in overlap and "timeline" in portfolio:
-            portfolio_points = _path_points(portfolio["timeline"], "portfolio_risk portfolio timeline")
-            if len(portfolio_points) != len(points) or any(
-                instant(left.get("time", left.get("timestamp"))) != instant(right.get("time", right.get("timestamp")))
-                or float(left.get("equity", left.get("equity_bps"))) != float(right.get("equity", right.get("equity_bps")))
-                for left, right in zip(points, portfolio_points)
-            ):
-                raise ValueError("portfolio_risk contains conflicting mark-to-market timelines")
-        coverage = overlap_artifact.get("coverage") or overlap.get("coverage") or portfolio.get("coverage")
-        if not isinstance(coverage, dict):
-            raise ValueError("portfolio_risk PASS requires typed position coverage")
-        for key in ("grid_rows", "positions_marked", "expected_positions"):
-            if type(coverage.get(key)) is not int or coverage[key] < 0:
-                raise ValueError("portfolio_risk PASS requires typed position coverage")
-        if (
-            coverage["grid_rows"] <= 0
-            or coverage["grid_rows"] != len(points)
-            or coverage["expected_positions"] <= 0
-            or coverage["positions_marked"] != coverage["expected_positions"]
-            or coverage.get("coverage_valid", True) is not True
-        ):
-            raise ValueError("portfolio_risk PASS contains incomplete position coverage")
-        for key in ("missing_positions", "missing_rows", "unmarked_rows"):
-            if key in coverage and (type(coverage[key]) is not int or coverage[key] != 0):
-                raise ValueError("portfolio_risk PASS contains incomplete position coverage")
-
-        _, computed_drawdown_bps = _equity_summary(points, "portfolio_risk mark-to-market timeline")
-        if not any(key in portfolio for key in (
-            "max_drawdown_bps", "max_drawdown_pct", "max_bar_end_drawdown_pct"
-        )):
-            raise ValueError("portfolio_risk PASS requires a timeline-derived drawdown measurement")
-        if "max_drawdown_bps" in portfolio:
-            if portfolio["max_drawdown_bps"] < 0:
-                raise ValueError("portfolio_risk PASS requires non-negative drawdown")
-            _assert_close(portfolio["max_drawdown_bps"], computed_drawdown_bps, "portfolio_risk max drawdown")
-        if "max_drawdown_pct" in portfolio:
-            if portfolio["max_drawdown_pct"] < 0:
-                raise ValueError("portfolio_risk PASS requires non-negative drawdown")
-            # max_drawdown_pct is the maximum lifecycle-stage drawdown and is
-            # recomputed from the detailed event path by the sized-fill replay.
-            # Canonical bar-end drawdown is a distinct, separately named metric.
-        if "max_bar_end_drawdown_pct" in portfolio:
-            equities = [float(point.get("equity", point.get("equity_bps"))) for point in points]
-            peak = equities[0]
-            computed_pct = 0.0
-            for equity in equities:
-                peak = max(peak, equity)
-                if peak <= 0:
-                    raise ValueError("portfolio_risk cannot derive percentage drawdown from non-positive equity")
-                computed_pct = max(computed_pct, (peak - equity) / peak * 100.0)
-            if portfolio["max_bar_end_drawdown_pct"] < 0:
-                raise ValueError("portfolio_risk PASS requires non-negative bar-end drawdown")
-            _assert_close(
-                portfolio["max_bar_end_drawdown_pct"], computed_pct,
-                "portfolio_risk bar-end percentage drawdown",
-            )
-        for index, point in enumerate(points):
-            if "drawdown_bps" in point:
-                peak = max(float(item.get("equity", item.get("equity_bps"))) for item in points[: index + 1])
-                _assert_close(point["drawdown_bps"], peak - float(point.get("equity", point.get("equity_bps"))), "portfolio_risk point drawdown")
-            if index and "equity_delta_bps" in point:
-                previous = float(points[index - 1].get("equity", points[index - 1].get("equity_bps")))
-                current = float(point.get("equity", point.get("equity_bps")))
-                _assert_close(point["equity_delta_bps"], current - previous, "portfolio_risk timeline equity delta")
-        if context is None:
-            raise ValueError(
-                "portfolio_risk PASS requires the registered plan and inputs for an end-to-end sized-fill risk replay"
-            )
-        _validate_portfolio_risk_replay(evidence, overlap_artifact, root, context, points)
-    if name == "minimum_closed_trades":
-        if type(evidence.get("trade_count")) is not int or evidence["trade_count"] < 0:
-            raise ValueError("minimum_closed_trades PASS requires a typed trade count")
-        if type(evidence.get("required")) is not int or evidence["required"] < CANONICAL_PERFORMANCE_THRESHOLDS[name]:
-            raise ValueError("minimum_closed_trades PASS requires the canonical threshold of at least 80")
-        if evidence["trade_count"] < evidence["required"]:
-            raise ValueError("minimum_closed_trades PASS is below its declared threshold")
-    if name == "full_pf":
-        if not _finite_number(evidence.get("profit_factor")) or not _finite_number(evidence.get("threshold")):
-            raise ValueError("full_pf PASS requires finite PF and threshold")
-        if evidence["threshold"] < CANONICAL_PERFORMANCE_THRESHOLDS[name]:
-            raise ValueError("full_pf PASS requires the canonical threshold of at least 1.20")
-        if evidence["profit_factor"] < evidence["threshold"]:
-            raise ValueError("full_pf PASS is below its declared threshold")
-    if name in {"recent_positive", "holdout_positive", "stress_positive"}:
-        if not _finite_number(evidence.get("net_bps")) or evidence["net_bps"] <= 0:
-            raise ValueError(f"{name} PASS requires positive finite net bps")
-        if type(evidence.get("trade_count")) is not int or evidence["trade_count"] <= 0:
-            raise ValueError(f"{name} PASS requires a positive typed trade count")
-        window = evidence.get("window")
-        if not isinstance(window, dict):
-            raise ValueError(f"{name} PASS requires an explicit calendar window")
-        start = _evidence_time(window.get("start"), f"{name} window.start")
-        end = _evidence_time(window.get("end"), f"{name} window.end")
-        if not start < end:
-            raise ValueError(f"{name} PASS requires a positive calendar window")
-        if window.get("overlaps_holdout") is True and name != "holdout_positive":
-            raise ValueError(f"{name} PASS window overlaps the holdout")
-    if name == "max_drawdown":
-        if not _finite_number(evidence.get("max_drawdown_bps")) or evidence["max_drawdown_bps"] < 0:
-            raise ValueError("max_drawdown PASS requires finite non-negative drawdown")
-        if not _finite_number(evidence.get("threshold_bps")) or evidence["threshold_bps"] < 0:
-            raise ValueError("max_drawdown PASS requires a finite drawdown threshold")
-        if evidence["max_drawdown_bps"] > evidence["threshold_bps"]:
-            raise ValueError("max_drawdown PASS exceeds its declared threshold")
-    if name == "random_p90_beaten":
-        _require_evidence_identity(evidence, "random_p90_beaten PASS")
-        if not all(_finite_number(evidence.get(key)) for key in ("actual_net_bps", "p90_net_bps")):
-            raise ValueError("random_p90_beaten PASS requires finite actual and p90 returns")
-        if evidence["actual_net_bps"] <= evidence["p90_net_bps"]:
-            raise ValueError("random_p90_beaten PASS does not beat the p90 null")
-        if type(evidence.get("runs")) is not int or evidence["runs"] <= 0 or type(evidence.get("seed")) is not int:
-            raise ValueError("random_p90_beaten PASS requires typed runs and seed")
-        if evidence.get("lifecycle") != "first_signal_wins_non_overlapping":
-            raise ValueError("random_p90_beaten PASS requires the production lifecycle")
-        for key in ("real_event_count", "random_event_count"):
-            if type(evidence.get(key)) is not int or evidence[key] <= 0:
-                raise ValueError("random_p90_beaten PASS requires typed event counts")
-        if evidence["random_event_count"] != evidence["real_event_count"]:
-            raise ValueError("random_p90_beaten PASS requires equal real/random event counts")
-        _validate_random_artifact(
-            evidence,
-            root,
-            evidence["runs"],
-            evidence["seed"],
-            context=context,
-        )
-    if name == "cost_stress":
-        scenarios = evidence.get("scenarios")
-        required = evidence.get("required_scenarios")
-        if not isinstance(scenarios, dict) or not isinstance(required, list) or not required:
-            raise ValueError("cost_stress PASS requires required scenario results")
-        if any(scenario not in scenarios for scenario in required):
-            raise ValueError("cost_stress PASS is missing a required scenario")
-        for scenario in required:
-            result = scenarios[scenario]
-            if not isinstance(result, dict) or result.get("status") != "PASS":
-                raise ValueError("cost_stress PASS contains a failed or malformed scenario")
-            if type(result.get("trade_count")) is not int or result["trade_count"] < 0:
-                raise ValueError("cost_stress PASS requires typed scenario trade counts")
-            if type(result.get("net_bps")) not in {int, float} or not math.isfinite(result["net_bps"]):
-                raise ValueError("cost_stress PASS requires finite scenario returns")
-            source_count = result.get("source_trade_count")
-            total_count = result.get("total_rows")
-            evaluated_count = result.get("evaluated_trade_count")
-            non_comparable_count = result.get("non_comparable_count")
-            if (
-                type(source_count) is not int
-                or source_count <= 0
-                or type(total_count) is not int
-                or total_count != source_count
-                or type(evaluated_count) is not int
-                or evaluated_count != source_count
-                or type(non_comparable_count) is not int
-                or non_comparable_count != 0
-                or result.get("coverage_valid") is not True
-            ):
-                raise ValueError("cost_stress PASS requires complete source-trade coverage")
-        source_artifacts = evidence.get("source_artifacts")
-        if not isinstance(source_artifacts, dict) or not source_artifacts:
-            raise ValueError("cost_stress PASS requires hashed source artifacts")
-        _validate_cost_stress_artifacts(evidence, root, scenarios, required, context=context)
-    if name == "independent_signal":
-        if evidence.get("source_read_guard") != "PASS" or evidence.get("parity_comparison") != "PASS":
-            raise ValueError("independent_signal PASS requires source-read and parity PASS evidence")
-        generated = evidence.get("generated_event_count")
-        if type(generated) is not int or generated <= 0:
-            raise ValueError("independent_signal PASS requires positive generated event count")
-        implementation_ref = evidence.get("implementation_artifact")
-        comparison_ref = evidence.get("comparison_artifact")
-        if not isinstance(implementation_ref, dict):
-            raise ValueError("independent_signal PASS requires hashed implementation_artifact")
-        if not isinstance(comparison_ref, dict):
-            raise ValueError("independent_signal PASS requires hashed comparison_artifact")
-        implementation_path, implementation = _read_structured_artifact(
-            root, implementation_ref, "independent_signal implementation artifact"
-        )
-        _check_embedded_identity(implementation, evidence, "independent_signal implementation artifact", required=True)
-        implementation_source_ref = _first_artifact(
-            implementation, ("implementation_source", "source_artifact", "source_code_artifact")
-        )
-        if implementation_source_ref is None:
-            raise ValueError("independent_signal implementation artifact requires a hashed source artifact")
-        implementation_source_path = reference(root, implementation_source_ref)
-        if implementation_source_path == implementation_path:
-            raise ValueError("independent_signal implementation source must be distinct from its report")
-        if implementation_source_path.suffix.lower() not in {".py", ".pyw", ".ipynb"}:
-            raise ValueError("independent_signal implementation source must be executable source")
-        implementation_name = next(
-            (
-                implementation.get(key)
-                for key in ("implementation", "implementation_path", "signal_implementation")
-                if isinstance(implementation.get(key), str) and implementation.get(key).strip()
-            ),
-            None,
-        )
-        if implementation_name is None:
-            raise ValueError("independent_signal implementation artifact content missing implementation")
-        if "source_read_guard" in implementation and implementation.get("source_read_guard") != "PASS":
-            raise ValueError("independent_signal implementation artifact source-read guard failed")
-        implementation_events = implementation.get("generated_event_count")
-        if implementation_events is not None and (type(implementation_events) is not int or implementation_events <= 0):
-            raise ValueError("independent_signal implementation artifact event count invalid")
-        if implementation_events is not None and implementation_events != generated:
-            raise ValueError("independent_signal implementation artifact event count mismatch")
-        comparison_path, comparison = _read_structured_artifact(
-            root, comparison_ref, "independent_signal comparison artifact"
-        )
-        _check_embedded_identity(comparison, evidence, "independent_signal comparison artifact", required=True)
-        comparison_source_ref = _first_artifact(comparison, ("source_artifact", "input_artifact", "baseline_artifact"))
-        comparison_generated_ref = _first_artifact(comparison, ("generated_artifact", "output_artifact", "events_artifact"))
-        if comparison_source_ref is None or comparison_generated_ref is None:
-            raise ValueError("independent_signal comparison artifact requires hashed source and generated artifacts")
-        comparison_source_path = reference(root, comparison_source_ref)
-        comparison_generated_path = reference(root, comparison_generated_ref)
-        if comparison_source_path == comparison_generated_path:
-            raise ValueError("independent_signal comparison source and generated artifacts must be distinct")
-        if comparison_source_path == comparison_path or comparison_generated_path == comparison_path:
-            raise ValueError("independent_signal comparison inputs must be distinct from its report")
-        if comparison.get("status") != "PASS":
-            raise ValueError("independent_signal comparison artifact must report PASS")
-        for artifact in (evidence, implementation, comparison):
-            if any(
-                artifact.get(key) == "same_implementation_reproducibility"
-                for key in ("evidence_kind", "provenance_kind", "validation_kind")
-            ) or artifact.get("independent_signal_implementation") is False:
-                raise ValueError("same-implementation provenance cannot satisfy independent_signal")
-        _validate_signal_comparison_artifacts(evidence, root, generated)
-        count_keys = ("expected_count", "actual_count", "mismatch_count")
-        return_keys = ("expected_net_bps", "actual_net_bps")
-        typed_counts = all(type(comparison.get(key)) is int for key in count_keys)
-        typed_returns = all(
-            type(comparison.get(key)) in {int, float} and math.isfinite(comparison[key])
-            for key in return_keys
-        )
-        if any(key in comparison for key in count_keys) and not typed_counts:
-            raise ValueError("independent_signal comparison artifact contains malformed parity counts")
-        if any(key in comparison for key in return_keys) and not typed_returns:
-            raise ValueError("independent_signal comparison artifact contains malformed parity returns")
-        if not typed_counts and not typed_returns:
-            raise ValueError("independent_signal comparison artifact content missing parity measurements")
-        if typed_counts and (
-            comparison["expected_count"] < 0
-            or comparison["actual_count"] < 0
-            or comparison["mismatch_count"] < 0
-            or comparison["mismatch_count"] > max(comparison["expected_count"], comparison["actual_count"])
-            or comparison["expected_count"] != comparison["actual_count"]
-            or comparison["expected_count"] != generated
-        ):
-            raise ValueError("independent_signal comparison artifact contains inconsistent parity counts")
-        if comparison.get("mismatch_count") is not None and comparison.get("mismatch_count") != 0:
-            raise ValueError("independent_signal comparison artifact contains mismatches")
-        if typed_returns and not math.isclose(
-            comparison["expected_net_bps"], comparison["actual_net_bps"], abs_tol=1e-6
-        ):
-            raise ValueError("independent_signal comparison artifact contains inconsistent parity returns")
-        mask_comparison = evidence.get("signal_mask_comparison")
-        if not isinstance(mask_comparison, dict) or mask_comparison.get("status") != "PASS":
-            raise ValueError("independent_signal PASS requires full signal-mask parity")
-        if type(mask_comparison.get("mismatch_count")) is not int or mask_comparison["mismatch_count"] != 0:
-            raise ValueError("independent_signal full signal-mask comparison contains mismatches")
-        by_symbol = mask_comparison.get("by_symbol")
-        if not isinstance(by_symbol, dict) or not by_symbol:
-            raise ValueError("independent_signal full signal-mask comparison requires symbol details")
-        expected_start = expected_end = None
-        expected_bar_seconds = None
-        if isinstance(context, dict):
-            plan = context.get("plan")
-            scope = plan.get("scope") if isinstance(plan, dict) else None
-            split = plan.get("split") if isinstance(plan, dict) else None
-            mask_scope = evidence.get("mask_scope")
-            if not isinstance(scope, dict) or not isinstance(split, dict) or not isinstance(mask_scope, dict):
-                raise ValueError("independent_signal full signal-mask comparison requires registered scope metadata")
-            expected_start = _evidence_time(
-                split.get("evaluation_start", scope.get("start")),
-                "independent_signal registered mask start",
-            )
-            expected_end = _evidence_time(scope.get("end"), "independent_signal registered mask end")
-            declared_start = _evidence_time(mask_scope.get("start"), "independent_signal mask_scope.start")
-            declared_end = _evidence_time(mask_scope.get("end"), "independent_signal mask_scope.end")
-            if declared_start != expected_start or declared_end != expected_end:
-                raise ValueError("independent_signal mask scope does not match the registered validation window")
-            expected_symbols = scope.get("symbols")
-            if not isinstance(expected_symbols, list) or set(by_symbol) != set(expected_symbols):
-                raise ValueError("independent_signal full signal-mask comparison does not cover registered symbols")
-            if mask_scope.get("symbols") is not None and set(mask_scope.get("symbols", [])) != set(expected_symbols):
-                raise ValueError("independent_signal mask scope symbols do not match the registered scope")
-            if mask_scope.get("timeframe") != scope.get("timeframe"):
-                raise ValueError("independent_signal mask scope timeframe does not match the registered scope")
-            expected_bar_seconds = {"1h": 3600, "5m": 300}.get(scope.get("timeframe"))
-        for symbol, detail in by_symbol.items():
-            if not isinstance(symbol, str) or not isinstance(detail, dict):
-                raise ValueError("independent_signal full signal-mask comparison is malformed")
-            expected = detail.get("expected")
-            actual = detail.get("actual")
-            if not isinstance(expected, dict) or not isinstance(actual, dict):
-                raise ValueError("independent_signal full signal-mask comparison lacks hashes")
-            if expected.get("symbol") != symbol or actual.get("symbol") != symbol:
-                raise ValueError("independent_signal signal-mask artifact is not bound to its symbol")
-            for snapshot in (expected, actual):
-                _validate_mask_snapshot(
-                    snapshot,
-                    f"independent_signal full signal-mask comparison {symbol}",
-                    expected_start=expected_start,
-                    expected_end=expected_end,
-                    bar_seconds=expected_bar_seconds,
-                )
-                if expected["rows"] != actual["rows"] or expected["sha256"] != actual["sha256"] or expected.get("true_count") != actual.get("true_count"):
-                    raise ValueError("independent_signal full signal-mask comparison is not equal")
-        selected_context = (
-            context.get("v2_selected_context")
-            if isinstance(context, dict)
-            else None
-        )
-        if isinstance(selected_context, dict):
-            _validate_selected_short_independent_signal(
-                evidence,
-                root,
-                context,
-                implementation_source_ref,
-                implementation_name,
-            )
-            return
-        # Legacy and unselected reports cannot claim that their artifacts were
-        # produced by executing an independent implementation on registered
-        # raw inputs.
-        raise ValueError(
-            "independent_signal PASS requires executing a distinct signal implementation "
-            "over registered raw inputs"
-        )
+    from importlib import import_module
+    validators = {'causality': 'research.validation.correctness:validate_causality_gate', 'cost_stress': 'research.validation.costs:validate_cost_stress_gate', 'data_coverage': 'research.validation.correctness:validate_data_coverage_gate', 'full_pf': 'research.validation.economics:validate_full_pf_gate', 'holdout_positive': 'research.validation.economics:validate_recent_positive_gate', 'independent_signal': 'research.validation.independent_signal:validate_independent_signal_gate', 'ledger_arithmetic': 'research.validation.correctness:validate_ledger_arithmetic_gate', 'max_drawdown': 'research.validation.economics:validate_max_drawdown_gate', 'minimum_closed_trades': 'research.validation.economics:validate_minimum_closed_trades_gate', 'monte_carlo': 'research.validation.monte_carlo:validate_monte_carlo_gate', 'portfolio_risk': 'research.validation.portfolio:validate_portfolio_risk_gate', 'random_p90_beaten': 'research.validation.controls:validate_random_p90_beaten_gate', 'recent_positive': 'research.validation.economics:validate_recent_positive_gate', 'stress_positive': 'research.validation.economics:validate_recent_positive_gate', 'timing_controls': 'research.validation.controls:validate_timing_controls_gate', 'walk_forward': 'research.validation.walk_forward:validate_walk_forward_gate'}
+    module, function = validators[name].split(":")
+    return getattr(import_module(module), function)(name, evidence, root, context, expected_status)
 
 
 def _validate_portfolio_risk_limits_plan(
@@ -7209,7 +4118,10 @@ def _validate_raw_control_replay_plan_v2(plan: dict, root: Path) -> None:
         raise ValueError("raw_control_replay currently supports only the complete prepared frame scope")
 
 
-def validate_plan(plan: dict, root: Path) -> None:
+def validate_plan(plan: dict, root: Path, *, allow_legacy_identity: bool = False) -> None:
+    if isinstance(plan, dict) and "shadow_admission_policy" in plan:
+        if plan.get("schema_version") != "research_plan_v2" or plan["shadow_admission_policy"] != SHADOW_FORWARD_POLICY:
+            raise ValueError("unsupported preregistered shadow admission policy")
     """Validate one version of the registered plan, without upgrading v1."""
     if not isinstance(plan, dict):
         raise ValueError("research plan must be a JSON object")
@@ -7224,6 +4136,8 @@ def validate_plan(plan: dict, root: Path) -> None:
     _validate_raw_control_replay_plan_v2(plan, root)
     registered_long = _is_registered_long_execution_plan(plan)
     registered_short = _is_registered_short_execution_plan(plan)
+    if plan.get("execution", {}).get("adapter") == "declarative_shared_engine_v1" and "profile_encoding" not in plan["execution"]:
+        raise ValueError("rule execution requires its complete profile encoding")
     if registered_long and _trial_specs_by_id(plan) is None:
         raise ValueError(
             "registered LONG plan requires a valid non-empty preregistered trial_specs roster"
@@ -7234,8 +4148,41 @@ def validate_plan(plan: dict, root: Path) -> None:
         )
     if "experiment_mode" in plan:
         _validate_fixed_candidate_plan_v2(plan, root)
+        from analysis.pipeline_contracts import validate_strategy_definition_binding
+        validate_strategy_definition_binding(plan, allow_legacy=allow_legacy_identity)
         return
     _validate_plan_v1({**plan, "schema_version": "research_plan_v1"}, root)
+    if "profile_encoding" in plan["execution"]:
+        from analysis.pipeline_contracts import NativeDiagnosticExecutionProfile
+        execution = plan["execution"]
+        rule_plan = execution.get("adapter") == "declarative_shared_engine_v1"
+        economic_plan = (plan.get("candidate_id") == "LONG_FROZEN_CORE_69K"
+                         and plan.get("candidate_version") == "long_69k_risk_overlay_v3")
+        if rule_plan:
+            from research.execution.rule_execution import validate_rule_plan
+            validate_rule_plan(plan, root)
+        elif economic_plan:
+            from analysis.strategy_factory.registered_long_economic_execution import validate_economic_plan
+            validate_economic_plan(plan, root)
+        elif execution["profile_encoding"] != "registered_native_diagnostic_profile_v1" or not (registered_long or registered_short):
+            raise ValueError("unsupported registered execution profile encoding")
+        profile_ref = execution.get("profile_artifact")
+        if not _declared_artifact(profile_ref) or not any(
+                item.get("role") == "execution" and _artifact_ref_equal(root, item, profile_ref)
+                for item in plan["inputs"]):
+            raise ValueError("native diagnostic profile is not a registered execution input")
+        specs = _trial_specs_by_id(plan)
+        payload = _read_verified_json(root, profile_ref)
+        for spec in specs.values():
+            if economic_plan or rule_plan:
+                continue
+            parameters = spec["parameters"]
+            profile = NativeDiagnosticExecutionProfile.from_contract(execution["profile_id"], parameters.get("execution_contract", {}))
+            valid, errors = profile.validate()
+            if not valid or payload != profile.to_dict() or digest(payload) != execution["profile_hash"]:
+                raise ValueError("native diagnostic profile differs from the registered trial contract: " + ','.join(errors))
+            if digest(parameters) != plan["selection"]["parameter_hash"]:
+                raise ValueError("native diagnostic parameter hash differs from the registered parameters")
     identity = plan.get("strategy_identity")
     if not isinstance(identity, dict):
         raise ValueError("v2 strategy_identity object required")
@@ -7314,13 +4261,28 @@ def validate_plan(plan: dict, root: Path) -> None:
         raise ValueError("v2 selection objective disagrees with train-only direction")
     if not registered_long:
         _trial_specs_by_id(plan)
+    from analysis.pipeline_contracts import validate_strategy_definition_binding
+    validate_strategy_definition_binding(plan, allow_legacy=allow_legacy_identity)
+    if registered_long and not allow_legacy_identity:
+        from research.strategies.long_core import validate_long_recipe
+        recipe_refs = {ref.get("input_kind"): ref for ref in plan["inputs"]
+                       if ref.get("input_kind") in {"long_signal_source", "long_exit_gates"}}
+        if set(recipe_refs) != {"long_signal_source", "long_exit_gates"}:
+            raise ValueError("registered LONG requires its complete rule definition inputs")
+        validate_long_recipe(_read_verified_json(root, recipe_refs["long_signal_source"]),
+                             _read_verified_json(root, recipe_refs["long_exit_gates"]))
     digest(plan)
 
 
 def register(plan: dict, root: Path = ROOT) -> Path:
     validate_plan(plan, root)
+    from analysis.strategy_factory.trial_receipts import (
+        publish_root_relative_artifact, recover_root_relative_artifact_publication,
+    )
     folder = root / STORE / plan["experiment_id"]
     target = folder / "registration.json"
+    relative = (Path(STORE) / plan["experiment_id"] / "registration.json").as_posix()
+    recover_root_relative_artifact_publication(root, relative)
     # Historical v1 registrations remain readable and idempotently verifiable,
     # but no caller-selected root may create a fresh v1 identity. Tests seed
     # historical fixtures explicitly instead of bypassing this boundary.
@@ -7331,6 +4293,11 @@ def register(plan: dict, root: Path = ROOT) -> Path:
         if existing.get("plan_hash") != digest(plan) or existing.get("registration_hash") != digest({k: v for k, v in existing.items() if k != "registration_hash"}):
             raise ValueError("registered experiment is immutable; use a new experiment/version")
         return target
+    if (plan.get("schema_version") == "research_plan_v2"
+            and plan.get("execution", {}).get("adapter") == "declarative_shared_engine_v1"
+            and "mechanism" in plan["change_scope"]):
+        from research.validation.research_feasibility import require_new_mechanism_feasibility
+        require_new_mechanism_feasibility(plan, root)
     observation = plan.get("forward_observation_contract")
     if plan.get("experiment_mode") == _FIXED_CANDIDATE_EXPERIMENT_MODE:
         observation_start = _evidence_time(
@@ -7338,7 +4305,6 @@ def register(plan: dict, root: Path = ROOT) -> Path:
         )
         if observation_start <= datetime.now(timezone.utc):
             raise ValueError("fixed-candidate prospective start must be strictly after registration time")
-    folder.mkdir(parents=True, exist_ok=True)
     # Recheck at the persisted registration timestamp so crossing the boundary
     # during filesystem setup cannot mint a late prospective registration.
     registered_at = datetime.now(timezone.utc)
@@ -7346,10 +4312,6 @@ def register(plan: dict, root: Path = ROOT) -> Path:
         plan.get("experiment_mode") == _FIXED_CANDIDATE_EXPERIMENT_MODE
         and _evidence_time(observation.get("observation_start"), "observation_start") <= registered_at
     ):
-        try:
-            folder.rmdir()
-        except OSError:
-            pass
         raise ValueError("fixed-candidate prospective start must be strictly after registration time")
     registration_version = (
         "research_registration_v2" if plan["schema_version"] == "research_plan_v2"
@@ -7357,8 +4319,18 @@ def register(plan: dict, root: Path = ROOT) -> Path:
     )
     value = {"schema_version": registration_version, "registered_at": registered_at.isoformat(), "plan_hash": digest(plan), "plan": plan}
     value["registration_hash"] = digest(value)
-    with target.open("x", encoding="utf-8") as handle:
-        json.dump(value, handle, ensure_ascii=False, indent=2, allow_nan=False)
+    # Serialize before publication; neither a serializer failure nor an
+    # interrupted write can expose a partial immutable registration.
+    raw = json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False).encode("utf-8")
+    try:
+        publish_root_relative_artifact(root, relative, raw)
+    except FileExistsError:
+        # A concurrent registrar may win with another timestamp. Its canonical
+        # plan, not our unpublished bytes, is the idempotence authority.
+        existing = registration(root, target)
+        if existing["plan_hash"] != digest(plan):
+            raise ValueError("registered experiment is immutable; use a new experiment/version")
+    registration(root, target)
     return target
 
 
@@ -7402,7 +4374,7 @@ def registration(root: Path, path: Path, *, verified_value: dict | None = None) 
         raise ValueError("registration must come from canonical store") from exc
     if canonical_path != expected:
         raise ValueError("registration must come from canonical store")
-    validate_plan(value["plan"], root)
+    validate_plan(value["plan"], root, allow_legacy_identity=True)
     return value
 
 
@@ -7487,9 +4459,17 @@ def _validate_report_v1(
     if v2_selected_context is not None:
         performance_context["v2_selected_context"] = v2_selected_context
     for name, expected_method in CHECKS.items():
+        rule_plan = plan.get("execution", {}).get("adapter") == "declarative_shared_engine_v1"
         if name == "walk_forward" and plan.get("execution", {}).get("walk_forward_lifecycle") == "continuous_shared_engine_v1":
             expected_method = _forward_evidence_method(plan)
+        if name == "walk_forward" and rule_plan:
+            expected_method = "fixed_rule_forward_execution"
         check = checks[name]
+        # Unresolved is not permission to carry a stale/tampered reference.
+        # Content calculation is required for PASS; every declared artifact
+        # still has to match its immutable bytes, whatever the gate status.
+        if "evidence" in check:
+            reference(root, check["evidence"])
         status = check.get("status")
         if status not in {"PASS", "FAIL", "NOT_VALIDATED", "NON_COMPARABLE"}:
             raise ValueError(f"unknown check status: {name}")
@@ -7497,7 +4477,10 @@ def _validate_report_v1(
         validate_forward_failure = name == "walk_forward" and status == "FAIL" and plan.get(
             "execution", {}
         ).get("walk_forward_lifecycle") == "continuous_shared_engine_v1"
-        if status == "PASS" or validate_monte_carlo_failure or validate_forward_failure:
+        generic_evidence = rule_plan and isinstance(check.get("evidence"), dict) and _read_verified_json(
+            root, check["evidence"]
+        ).get("schema_version") == "registered_rule_gate_measurements_v1"
+        if status == "PASS" or validate_monte_carlo_failure or validate_forward_failure or generic_evidence:
             if not isinstance(check.get("evidence"), dict):
                 raise ValueError(f"{status} check requires evidence reference: {name}")
             evidence = _read_verified_json(root, check["evidence"])
@@ -7505,7 +4488,7 @@ def _validate_report_v1(
             if any(evidence.get(key) != value for key, value in expected.items()):
                 raise ValueError(f"evidence method/identity/status mismatch: {name}")
             _validate_pass_evidence(name, evidence, root, context=performance_context, expected_status=status)
-            if status == "FAIL":
+            if status != "PASS":
                 if not isinstance(check.get("reason"), str) or not check["reason"].strip():
                     raise ValueError(f"failed check needs reason: {name}")
                 unresolved.append(name)
@@ -7513,8 +4496,13 @@ def _validate_report_v1(
             if not isinstance(check.get("reason"), str) or not check["reason"].strip():
                 raise ValueError(f"unresolved check needs reason: {name}")
             unresolved.append(name)
+    caveats = []
+    if plan.get("execution", {}).get("profile_encoding") == "registered_native_diagnostic_profile_v1":
+        unresolved.append("full_strategy_risk_policy_missing")
     if plan["split"]["holdout_previously_seen"]:
-        unresolved.append("fresh_untouched_holdout_missing")
+        caveats.append("fresh_untouched_holdout_missing")
+        if plan.get("shadow_admission_policy") != SHADOW_FORWARD_POLICY:
+            unresolved.append("fresh_untouched_holdout_missing")
     reconciliation = {"status": "NOT_VALIDATED"}
     if checks["ledger_arithmetic"]["status"] == "PASS":
         from analysis.strategy_factory.ledger_reconciliation import reconcile_ledger
@@ -7527,7 +4515,7 @@ def _validate_report_v1(
             verified_bytes=ledger_bytes,
         )
     digest(report)
-    return {"status": "REPORT_CONTRACT_PASS", "ledger_reconciliation": reconciliation, "research_status": "RESEARCH_MORE" if unresolved else "EVIDENCE_REVIEW_REQUIRED", "unresolved": unresolved, "registration_hash": reg["registration_hash"], "report_hash": digest(report), "live_eligibility": "BLOCKED", "warning": "Arithmetic reconciliation is not proof of alpha or independent signal correctness; no automatic quality or shadow approval."}
+    return {"status": "REPORT_CONTRACT_PASS", "ledger_reconciliation": reconciliation, "research_status": "RESEARCH_MORE" if unresolved else "EVIDENCE_REVIEW_REQUIRED", "unresolved": unresolved, "caveats": caveats, "registration_hash": reg["registration_hash"], "report_hash": digest(report), "live_eligibility": "BLOCKED", "warning": "Arithmetic reconciliation is not proof of alpha or independent signal correctness; no automatic quality or shadow approval."}
 
 
 def _validated_train_score(
@@ -7568,6 +4556,8 @@ def _validated_train_score(
             raise ValueError("v2 train observations require unique event identities")
         seen.add(event_id)
         aggregate_cost = "total_cost_bps" in row
+        if engine_trade_rows is not None and not aggregate_cost:
+            raise ValueError("native train observations require the registered aggregate-cost schema")
         if aggregate_cost:
             signal_time = _evidence_time(row.get("signal_time"), f"v2 train row[{index}] signal_time")
             signal = signal_time + timedelta(hours=1)
@@ -7607,7 +4597,7 @@ def _validated_train_score(
             raise ValueError("v2 aggregate-cost train observations require the engine trade_id")
         measurements.append(float(row[net_field]))
 
-    if any(isinstance(row, dict) and "total_cost_bps" in row for row in rows):
+    if engine_trade_rows is not None or any(isinstance(row, dict) and "total_cost_bps" in row for row in rows):
         if engine_trade_rows is None:
             raise ValueError("v2 aggregate-cost train observations require registered engine trade rows")
         expected_rows: dict[str, dict[str, Any]] = {}
@@ -7743,9 +4733,9 @@ def _validate_trial_spec_result(
         observation_payload = _read_verified_json(root, observations_ref)
         observation_rows = observation_payload.get("rows") if isinstance(observation_payload, dict) else None
         engine_trade_rows = None
-        if isinstance(observation_rows, list) and any(
-            isinstance(row, dict) and "total_cost_bps" in row for row in observation_rows
-        ):
+        if (_is_registered_long_execution_plan(plan) or _is_registered_short_execution_plan(plan)
+                or (isinstance(observation_rows, list) and any(
+                    isinstance(row, dict) and "total_cost_bps" in row for row in observation_rows))):
             engine_trade_rows = _registered_train_engine_rows(root, result, receipt, plan)
         derived_score = _validated_train_score(
             root,
@@ -7936,6 +4926,35 @@ def validate_registered_trial_result(
     is_registered_short = _is_registered_short_execution_plan(plan)
 
     status = result.get("status")
+    if plan.get("execution", {}).get("adapter") == "declarative_shared_engine_v1":
+        _validate_trial_spec_result(root, result, receipt, plan)
+        if status == "RESEARCH_MORE":
+            from research.execution.rule_execution import validate_execution
+            validate_execution(root, result, receipt, plan)
+            from analysis.strategy_factory.registered_trial_runner import _funded_train_observations
+            ledger = _read_verified_json(root, result["execution_artifacts"]["ledger"])
+            expected, score = _funded_train_observations({"plan": plan}, receipt, ledger)
+            if score != result["train_score"] or _read_verified_json(root, result["train_observations_artifact"]) != expected:
+                raise ValueError("rule train observations differ from the funded ledger")
+        elif (status not in {"ERROR", "CAPABILITY_REQUIRED"} or "execution_artifacts" in result
+                or result.get("train_score") is not None or result.get("train_observations_artifact") is not None):
+            raise ValueError("rule execution cannot imply quality acceptance")
+        return
+    if (plan.get("candidate_id") == "LONG_FROZEN_CORE_69K"
+            and plan.get("candidate_version") == "long_69k_risk_overlay_v3"):
+        _validate_trial_spec_result(root, result, receipt, plan)
+        if status == "RESEARCH_MORE":
+            from analysis.strategy_factory.registered_long_economic_execution import validate_economic_execution_artifacts
+            validate_economic_execution_artifacts(root, result, receipt, plan)
+            from analysis.strategy_factory.registered_trial_runner import _funded_train_observations
+            ledger = _read_verified_json(root, result["execution_artifacts"]["ledger"])
+            expected, score = _funded_train_observations({"plan": plan}, receipt, ledger)
+            if (score != result["train_score"]
+                    or _read_verified_json(root, result["train_observations_artifact"]) != expected):
+                raise ValueError("economic train observations differ from the actual funded ledger")
+        elif status not in {"ERROR", "CAPABILITY_REQUIRED"} or "execution_artifacts" in result:
+            raise ValueError("economic execution result cannot imply quality acceptance")
+        return
     if is_registered_long:
         if _trial_specs_by_id(plan) is None:
             raise ValueError(
@@ -8208,6 +5227,9 @@ def _validate_fixed_candidate_report_v2(
 
 def _validate_report_v2(report: dict, root: Path) -> dict:
     """Bind every trial result to an earlier durable claim and train-only selection."""
+    if "gate_evidence_update" in report:
+        from research.validation.report_successor import validate_gate_update
+        validate_gate_update(report, root)
     if "forward_evidence_parent_report" in report:
         parent = _read_verified_json(root, report["forward_evidence_parent_report"])
         if not isinstance(parent, dict) or "forward_evidence_parent_report" in parent:
@@ -8246,7 +5268,11 @@ def _validate_report_v2(report: dict, root: Path) -> dict:
     from analysis.strategy_factory.trial_receipts import get_sealed_trial_receipts, verify_trial_receipt
     sealed = get_sealed_trial_receipts(root, reg)
     if plan.get("experiment_mode") == _FIXED_CANDIDATE_EXPERIMENT_MODE:
-        if _SELECTED_RAW_CONTROL_SUCCESSOR_FIELD in report:
+        report_artifacts = report.get("artifacts")
+        if (_SELECTED_RAW_CONTROL_SUCCESSOR_FIELD in report or (
+            isinstance(report_artifacts, dict)
+            and "selected_raw_control_successor" in report_artifacts
+        )):
             raise ValueError("selected raw-control successor does not support fixed-candidate observation reports")
         return _validate_fixed_candidate_report_v2(report, root, reg, sealed)
     trial_specs_by_id = _trial_specs_by_id(plan)
@@ -8367,9 +5393,9 @@ def _validate_report_v2(report: dict, root: Path) -> dict:
             observation_payload = _read_verified_json(root, observations_ref)
             observation_rows = observation_payload.get("rows") if isinstance(observation_payload, dict) else None
             engine_trade_rows = None
-            if isinstance(observation_rows, list) and any(
-                isinstance(row, dict) and "total_cost_bps" in row for row in observation_rows
-            ):
+            if (_is_registered_long_execution_plan(plan) or _is_registered_short_execution_plan(plan)
+                    or (isinstance(observation_rows, list) and any(
+                        isinstance(row, dict) and "total_cost_bps" in row for row in observation_rows))):
                 engine_trade_rows = _registered_train_engine_rows(root, result, receipt, plan)
             derived_score = _validated_train_score(
                 root, observations_ref, trial_id=trial_id,
@@ -8442,6 +5468,11 @@ def _validate_report_v2(report: dict, root: Path) -> dict:
             "max_dd_bps": 0.0,
         },
     }
+    if plan.get("execution", {}).get("adapter") == "declarative_shared_engine_v1":
+        diagnostic_train = report.get("metrics", {}).get("train_diagnostic")
+        if not isinstance(diagnostic_train, dict):
+            raise ValueError("continuous rule report requires an explicit non-headline train diagnostic")
+        legacy_shape["metrics"]["train_diagnostic"] = diagnostic_train
     if expected_winner is None:
         legacy_shape["selected_trial_id"] = reported_ids[0]
     selected_execution_artifacts = (
@@ -8487,9 +5518,9 @@ def _validate_report_v2(report: dict, root: Path) -> dict:
     if expected_winner is None:
         result["research_status"] = "RESEARCH_MORE"
         result["unresolved"] = [*result["unresolved"], "no_train_eligible_trial"]
-    if expected_winner is not None and selected_result.get("status") == "RESEARCH_MORE":
-        result["research_status"] = "RESEARCH_MORE"
-        result["unresolved"] = [*result["unresolved"], "selected_trial_execution_research_more"]
+    # A completed native execution is deliberately not a scientific PASS.
+    # Admission is decided by the recomputed report gates above, not by
+    # rewriting the immutable execution result after evidence accumulates.
     if incomplete_trial_ids:
         result["research_status"] = "RESEARCH_MORE"
         result["unresolved"] = [
@@ -8501,7 +5532,8 @@ def _validate_report_v2(report: dict, root: Path) -> dict:
     result["selected_trial_id"] = expected_winner
     result["trial_receipt_hashes"] = [item["receipt_hash"] for item in claimed]
     result["trial_execution_seal_hash"] = sealed["seal_hash"]
-    if _SELECTED_RAW_CONTROL_SUCCESSOR_FIELD in report:
+    if (_SELECTED_RAW_CONTROL_SUCCESSOR_FIELD in report
+            or "selected_raw_control_successor" in report.get("artifacts", {})):
         _validate_selected_raw_control_successor(
             report,
             root,
@@ -8544,7 +5576,8 @@ def finalize_selected_trial_raw_control_successor(
         raise ValueError("selected raw-control source report must be a JSON object")
     if source_report.get("schema_version") != "research_report_v2":
         raise ValueError("selected raw-control workflow requires an immutable research_report_v2")
-    if _SELECTED_RAW_CONTROL_SUCCESSOR_FIELD in source_report:
+    if (_SELECTED_RAW_CONTROL_SUCCESSOR_FIELD in source_report
+            or "selected_raw_control_successor" in source_report.get("artifacts", {})):
         raise ValueError("selected raw-control workflow requires a first v2 report, not a successor")
     if source_report.get("registration") != registration_reference:
         raise ValueError("selected raw-control source report uses a different registration reference")
@@ -8615,10 +5648,11 @@ def finalize_selected_trial_raw_control_successor(
     evidence_ref = registered_trial_runner._publish_json_artifact(
         root, (output_directory / "successor_evidence.json").as_posix(), evidence
     )
-    successor = dict(source_report)
-    successor[_SELECTED_RAW_CONTROL_SUCCESSOR_FIELD] = evidence_ref
+    from research.validation.report_successor import attach_artifact_update, RAW_CONTROL_ARTIFACT
+    successor = attach_artifact_update(source_report, source_ref, RAW_CONTROL_ARTIFACT, evidence_ref)
+    successor_validation = validate_report(successor, root)
     successor_ref = registered_trial_runner._publish_json_artifact(
-        root, (output_directory / "successor_report.json").as_posix(), successor
+        root, (output_directory / "successor_report_v2.json").as_posix(), successor
     )
     published_successor = _read_verified_json(root, successor_ref)
     successor_validation = validate_report(published_successor, root)
@@ -8669,8 +5703,6 @@ def finalize_monte_carlo_report_successor(
         }
         if source_report.get("registration") != registration_reference:
             raise ValueError("Monte Carlo source report uses a different registration reference")
-        if _SELECTED_RAW_CONTROL_SUCCESSOR_FIELD in source_report:
-            raise ValueError("Monte Carlo successor cannot extend a selected raw-control successor")
 
         validated_source = validate_report(source_report, root)
         if validated_source.get("report_hash") != digest(source_report):
@@ -8691,12 +5723,8 @@ def finalize_monte_carlo_report_successor(
             raise ValueError("Monte Carlo report and canonical registration identity disagree")
 
         current_check = source_report.get("checks", {}).get("monte_carlo")
-        if (
-            not isinstance(current_check, dict)
-            or current_check.get("status") != "NOT_VALIDATED"
-            or "evidence" in current_check
-        ):
-            raise ValueError("Monte Carlo successor requires an unattached NOT_VALIDATED check")
+        if not isinstance(current_check, dict) or current_check.get("status") not in {"PASS", "FAIL", "NOT_VALIDATED"}:
+            raise ValueError("Monte Carlo successor requires a validated source check")
 
         evidence_path, evidence_bytes = _read_verified_bytes(
             root, monte_carlo_evidence_reference, "registered Monte Carlo evidence"
@@ -8767,10 +5795,23 @@ def finalize_monte_carlo_report_successor(
                 raise ValueError("NOT_VALIDATED Monte Carlo evidence requires a persisted reason")
             check["reason"] = reason
 
-        successor = dict(source_report)
-        successor_checks = dict(source_report["checks"])
-        successor_checks["monte_carlo"] = check
-        successor["checks"] = successor_checks
+        output_directory = (
+            Path("analysis/research_protocol/monte_carlo_report_successors_v2")
+            / plan["experiment_id"] / source_ref["sha256"] / evidence_ref["sha256"]
+        )
+        from analysis.strategy_factory.registered_trial_reporting import _publish_text
+        updated_checks = {**source_report["checks"], "monte_carlo": check}
+        human = "\n".join([
+            "# Monte Carlo report successor", "", f"Candidate: {plan['candidate_id']}; experiment: {plan['experiment_id']}",
+            f"Monte Carlo: {actual_status}", "", f"Parent report: {source_ref['path']}",
+            f"Monte Carlo evidence: {evidence_ref['path']}", "", "| Gate | Status |", "|---|---|",
+            *[f"| {name} | {value['status']} |" for name, value in updated_checks.items()], "",
+            "Publication is not shadow/live approval. Prior evidence and the immutable parent are preserved.", "",
+        ])
+        human_ref = _publish_text(root, (output_directory / "research_report.md").as_posix(), human)
+        from research.validation.report_successor import attach_gate_update
+        successor = attach_gate_update(source_report, source_ref, "monte_carlo", check,
+                                       human_ref)
         successor_validation = validate_report(successor, root)
         if (
             successor_validation.get("report_hash") != digest(successor)
@@ -8789,12 +5830,6 @@ def finalize_monte_carlo_report_successor(
         if source_bytes_after != source_bytes or evidence_bytes_after != evidence_bytes:
             raise ValueError("Monte Carlo source report or evidence changed during successor validation")
 
-        output_directory = (
-            Path("analysis/research_protocol/monte_carlo_report_successors_v1")
-            / plan["experiment_id"]
-            / source_ref["sha256"]
-            / evidence_ref["sha256"]
-        )
         from analysis.strategy_factory import registered_trial_runner
 
         successor_ref = registered_trial_runner._publish_json_artifact(
@@ -8830,12 +5865,46 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "action",
-        choices=("register", "claim", "execute", "seal", "validate", "selected-raw-control", "monte-carlo-successor"),
+        choices=("register", "claim", "execute", "seal", "validate", "selected-raw-control", "monte-carlo-successor", "rule-preflight", "bind-rule", "rule-lock-controls", "rule-controls", "rule-gates", "rule-forward"),
     )
     parser.add_argument("path", type=Path)
     args = parser.parse_args()
     try:
-        if args.action == "register":
+        if args.action == "rule-forward":
+            from research.validation.rule_forward import publish
+            request = read(args.path)
+            if not isinstance(request, dict) or set(request) != {"source_report", "observer_snapshot"}:
+                raise ValueError("rule-forward requires source_report and frozen observer_snapshot")
+            print(json.dumps(publish(ROOT, request["source_report"], request["observer_snapshot"]), indent=2))
+        elif args.action == "rule-gates":
+            from research.validation.rule_gates import publish
+            request = read(args.path)
+            if not isinstance(request, dict) or set(request) != {"source_report", "controls_artifact"}:
+                raise ValueError("rule-gates requires source_report and controls_artifact (null if not run)")
+            print(json.dumps(publish(ROOT, request["source_report"], controls_ref=request["controls_artifact"]), indent=2))
+        elif args.action == "rule-controls":
+            from research.validation.rule_controls import execute
+            request = read(args.path)
+            if not isinstance(request, dict) or set(request) != {"source_report"}:
+                raise ValueError("rule-controls requires source_report")
+            print(json.dumps(execute(ROOT, request["source_report"]), indent=2))
+        elif args.action == "rule-lock-controls":
+            from analysis.strategy_factory.rule_plan import lock_rule_controls
+            request = read(args.path)
+            if not isinstance(request, dict) or set(request) != {"plan", "random_runs", "monte_carlo_runs"}:
+                raise ValueError("rule-lock-controls requires plan, random_runs and monte_carlo_runs before registration")
+            print(json.dumps(lock_rule_controls(request["plan"], ROOT,
+                random_runs=request["random_runs"], monte_carlo_runs=request["monte_carlo_runs"]), indent=2))
+        elif args.action == "rule-preflight":
+            from analysis.strategy_factory.rule_plan import preflight
+            print(json.dumps(preflight(read(args.path), ROOT), indent=2))
+        elif args.action == "bind-rule":
+            from analysis.strategy_factory.rule_plan import bind_rule_plan
+            request = read(args.path)
+            if not isinstance(request, dict) or set(request) != {"plan", "program_artifact", "profile_artifact"}:
+                raise ValueError("bind-rule requires plan, program_artifact and profile_artifact")
+            print(json.dumps(bind_rule_plan(request["plan"], ROOT, request["program_artifact"], request["profile_artifact"]), indent=2))
+        elif args.action == "register":
             print(register(read(args.path)))
         elif args.action == "validate":
             print(json.dumps(validate_report(read(args.path)), indent=2))

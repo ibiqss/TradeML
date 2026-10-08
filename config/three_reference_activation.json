@@ -5,5 +5,5 @@
   "live_execution_enabled": false,
   "deployment_manifest_sha256": null,
   "bundle_hashes": {},
-  "reason": "INSTALL_ONLY: explicit subsequent shadow activation required"
+  "reason": "RETIRED_BY_USER_20261002: current trio archived; no permission to restart or activate. Server state was not changed."
 }

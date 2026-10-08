@@ -1,0 +1,170 @@
+{
+  "schema_version": "tradebotu_rule_program_v2",
+  "side": "SHORT",
+  "timeframe": "1h",
+  "fields": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "local_direction",
+    "local_volatility",
+    "btc_direction"
+  ],
+  "context": {
+    "local_direction": {
+      "input_kind": "price_regime_1h",
+      "symbol": "SELF",
+      "column": "direction_code",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "local_volatility": {
+      "input_kind": "price_regime_1h",
+      "symbol": "SELF",
+      "column": "volatility_code",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "btc_direction": {
+      "input_kind": "price_regime_1h",
+      "symbol": "BTC",
+      "column": "direction_code",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    }
+  },
+  "features": {
+    "return1": {
+      "op": "pct_change",
+      "arg": {
+        "field": "close"
+      },
+      "bars": 1
+    }
+  },
+  "setup": {
+    "all": [
+      {
+        "left": {
+          "field": "local_direction"
+        },
+        "op": "eq",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "field": "btc_direction"
+        },
+        "op": "eq",
+        "right": {
+          "value": -1
+        }
+      },
+      {
+        "within": 6,
+        "rule": {
+          "left": {
+            "op": "multiply",
+            "left": {
+              "op": "lag",
+              "arg": {
+                "field": "btc_direction"
+              },
+              "bars": 1
+            },
+            "right": {
+              "value": -1
+            }
+          },
+          "op": "lt",
+          "right": {
+            "value": 1
+          }
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "all": [
+      {
+        "left": {
+          "op": "multiply",
+          "left": {
+            "feature": "return1"
+          },
+          "right": {
+            "value": -1
+          }
+        },
+        "op": "gt",
+        "right": {
+          "value": 0.001
+        }
+      },
+      {
+        "left": {
+          "op": "multiply",
+          "left": {
+            "op": "lag",
+            "arg": {
+              "feature": "return1"
+            },
+            "bars": 1
+          },
+          "right": {
+            "value": -1
+          }
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      }
+    ]
+  },
+  "confirmation": {
+    "left": {
+      "op": "multiply",
+      "left": {
+        "op": "subtract",
+        "left": {
+          "field": "close"
+        },
+        "right": {
+          "field": "open"
+        }
+      },
+      "right": {
+        "value": -1
+      }
+    },
+    "op": "gt",
+    "right": {
+      "value": 0
+    }
+  },
+  "invalidation": {
+    "left": {
+      "field": "volume"
+    },
+    "op": "le",
+    "right": {
+      "value": 0
+    }
+  },
+  "entry": {
+    "latency_bars": 0,
+    "max_receipt_delay_seconds": 60
+  },
+  "exit": {
+    "horizon_bars": 24,
+    "mode": "open"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "AS11_20261006_Q18_FLOW_RESPONSE_SELL_ACCEPT_OI_BUILD_H06_MECHANISM",
+  "version": "flow_response_position_v1",
+  "status": "RESEARCH_ONLY",
+  "candidate_family": "F03_TAKER_FLOW",
+  "market_mechanism": "Closed-hour sell aggressor imbalance with above-prior-average participation may predict subsequent short returns differently when three-hour price response accepts that flow; test whether OI build conditioning adds net information. This is a conditional prediction hypothesis, not identified causal impact, real passive absorption or proven long/short opening.",
+  "setup": "Exact program analysis/strategy_factory/ideas/alpha_sources_round11_20261006/programs/Q18_FLOW_RESPONSE_SELL_ACCEPT_OI_BUILD_H06_MECHANISM.json. Three closed hourly quote totals >=3 times the previous24-hour hourly mean ending three bars earlier. Flow-sign times three-hour price return >=0.5 times rolling std of72 three-hour returns ending three bars earlier. Flow-sign times sum(delta3)/sum(quote3)>=0.10; OI state BUILD over the same three sampled hours.",
+  "trigger": "Directional current closed body in SHORT direction; decision after all declared information ends; existing next-available open, not a historical intrabar fill.",
+  "confirmation": "Positive volume and signed1-hour close return. abs(oi3)>=0 enforces identical finite OI warmup in all roles, without choosing an OI direction for ANY/comparator.",
+  "invalidation": "Missing/nonfinite/stale/gapped newest source or feature history blocks; no favorable backfill, zero fill or fabricated receipt. Nonpositive quote/OI/pre-event std/volume invalidates.",
+  "exit_model": "Fixed6h open-clock timed exit plus unchanged2%protective mark stop. No dynamic exit or claimed intrabar path.",
+  "risk_model": "Pinned original10000USDT diagnostic wallet,10USDT margin x5=50USDT notional, max3 shared-wallet positions/one net per symbol, fee/slip5bps per side and actual cash funding; original reserve/DD/exposure/stop-risk limits unchanged. Not200USDT acceptance or20kUSD forecast.",
+  "validation_gates": "16raw cases:12mechanisms(2flow signs x2price responses x3OI states) and4unique price/source-matched comparators. All terminal before train-only selection:80closed TRAIN trades, finite netPF>=1.10, positive netbps, complete/reconciled lifecycle, netbps above exact comparator;max1family by netbps then lexicographicID. No OOS fallback.1000random/1000calendarMC locked, not computed merely by registration. All16mandatory scientific/economic gates separately required.",
+  "prior_exposure_note": "TRAIN-informed follow-up within existing flow family; old outcomes/counts and small-positive sparse recipes were already seen. Historical confirmation/holdout remain seen; variants are not independent discoveries.234prior durable claims at16:10UTC preserved (76old+144completed batches+10AS7+4AS9ERROR). No campaign reset or old identity update.",
+  "source_question": "Q18_FLOW_RESPONSE",
+  "prior_idea_links": [
+    "F03",
+    "AS1_Q01_Q02_Q03",
+    "AS5_Q11_REGIME_COUNTERFLOW",
+    "AS6_Q12_Q13_DENSITY",
+    "AS10_Q17_PRICE_ONLY"
+  ],
+  "ablation": false,
+  "measurement_limitations": "Aggressor delta is not net external capital flow or complete OFI. OI is two-sided, not directional actor identity; metrics create_time+300s is diagnostic. Same-window association cannot identify which caused which. Resistance is a price-response proxy, not observed cancellations/limit replenishment. Unknown historical receipts cannot admit shadow.",
+  "provider_docs": "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data",
+  "scientific_background": "https://arxiv.org/abs/1011.6402"
+}

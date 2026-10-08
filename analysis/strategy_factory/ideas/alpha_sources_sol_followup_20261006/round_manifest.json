@@ -1,0 +1,635 @@
+{
+  "purpose": "PREREGISTRATION_TRAIN_ADAPTIVE_FOLLOWUP_NOT_RESULT",
+  "round_id": "as3_sol_20261006",
+  "status": "PLANNED_UNRUN",
+  "prior_claimed_trials_preserved": 76,
+  "preceding_registered_raw_trials": 64,
+  "preceding_rounds": [
+    "as1_20261006",
+    "as2_20261006"
+  ],
+  "raw_trial_budget": 12,
+  "mechanism_trials": 8,
+  "paired_ablation_trials": 4,
+  "source_families": 1,
+  "adaptive_design": true,
+  "adaptive_inputs": "Completed AS1 Q01 TRAIN-only SOL subcohort;25/23 trades, not shortlisted. No coin-level evaluation statistic used to choose these definitions.",
+  "parent_diagnostic": {
+    "path": "analysis/research_protocol/rounds/as1_20261006/flow_family_partial_diagnostic_v1.json",
+    "sha256": "ac408de5b38df995ad4a45001ac31ca725fa2faebabcf209495a633391b14ccf"
+  },
+  "scope": {
+    "end": "2026-09-21T16:00:00Z",
+    "regimes": [
+      "ALL"
+    ],
+    "start": "2024-09-21T16:00:00Z",
+    "symbols": [
+      "SOL"
+    ],
+    "timeframe": "1h"
+  },
+  "split": {
+    "embargo_bars": 24,
+    "evaluation_start": "2025-09-23T16:00:00Z",
+    "holdout_previously_seen": true,
+    "holdout_start": "2026-06-04T16:00:00Z",
+    "purge_bars": 48,
+    "train_end": "2025-09-21T16:00:00Z"
+  },
+  "signal_end": "2026-09-19T14:00:00Z",
+  "shortlist": {
+    "minimum_closed_train_trades": 80,
+    "minimum_train_net_pf": 1.1,
+    "minimum_train_net_bps_exclusive": 0,
+    "require_train_net_bps_above_paired_price_ablation": true,
+    "max_distinct_families": 1,
+    "metric": "sum_net_bps",
+    "tie_breaker": "lexicographic_candidate_id",
+    "require_finished_lifecycle": true,
+    "allow_holdout_fallback": false
+  },
+  "profile_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/economic_profile.json",
+  "financial_profile_difference": "Only symbol_priority restricts to SOL and max_positions restricts from3 to1. Cash, size, leverage, stop, costs, drawdown/funding/exposure thresholds unchanged.",
+  "all_historical_periods_previously_seen": true,
+  "point_in_time_status": "NOT_VALIDATED",
+  "controls": {
+    "random_runs": 1000,
+    "monte_carlo_runs": 1000,
+    "execute_only_after_train_shortlist": true
+  },
+  "authorization": {
+    "source": "human_user_current_chat",
+    "research": "sinir yok alpha bulana kadar caliss",
+    "new_finite_batches_preserve_all_prior_trials": true,
+    "risk_limits_changed": false,
+    "server_activation_authorized": false
+  },
+  "source_review": "analysis/strategy_factory/ideas/alpha_source_review_20261006/README.md",
+  "roster": [
+    {
+      "tag": "Q01_sol_long_v100_h06_price",
+      "candidate_id": "AS3_20261006_Q01_SOL_LONG_V100_H06_PRICE",
+      "candidate_version": "sol_train_followup_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q01_SOL_TRAIN_FOLLOWUP",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "pressure_threshold": null,
+      "volume_multiplier": 1,
+      "paired_comparator_tag": "Q01_sol_long_v100_h06_price",
+      "experiment_id": "as3_20261006_q01_sol_long_v100_h06_price",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/programs/Q01_sol_long_v100_h06_price.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/blueprints/Q01_sol_long_v100_h06_price.json",
+      "hypothesis": "Train-adaptive SOL-only follow-up of Q01: weaker but still persistent signed taker pressure with fixed past participation tests net usefulness beyond price momentum, without counting a coin subset or threshold choice as a new independent alpha source.",
+      "prior_idea_links": [
+        "Q01_LONG_H06_AS1",
+        "Q01_LONG_H12_AS1",
+        "M048",
+        "M054",
+        "M087",
+        "M089",
+        "C208"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q01_sol_long_p03_v100_h06_mechanism",
+      "candidate_id": "AS3_20261006_Q01_SOL_LONG_P03_V100_H06_MECHANISM",
+      "candidate_version": "sol_train_followup_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q01_SOL_TRAIN_FOLLOWUP",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "pressure_threshold": 0.03,
+      "volume_multiplier": 1,
+      "paired_comparator_tag": "Q01_sol_long_v100_h06_price",
+      "experiment_id": "as3_20261006_q01_sol_long_p03_v100_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/programs/Q01_sol_long_p03_v100_h06_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/blueprints/Q01_sol_long_p03_v100_h06_mechanism.json",
+      "hypothesis": "Train-adaptive SOL-only follow-up of Q01: weaker but still persistent signed taker pressure with fixed past participation tests net usefulness beyond price momentum, without counting a coin subset or threshold choice as a new independent alpha source.",
+      "prior_idea_links": [
+        "Q01_LONG_H06_AS1",
+        "Q01_LONG_H12_AS1",
+        "M048",
+        "M054",
+        "M087",
+        "M089",
+        "C208"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q01_sol_long_p06_v100_h06_mechanism",
+      "candidate_id": "AS3_20261006_Q01_SOL_LONG_P06_V100_H06_MECHANISM",
+      "candidate_version": "sol_train_followup_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q01_SOL_TRAIN_FOLLOWUP",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "pressure_threshold": 0.06,
+      "volume_multiplier": 1,
+      "paired_comparator_tag": "Q01_sol_long_v100_h06_price",
+      "experiment_id": "as3_20261006_q01_sol_long_p06_v100_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/programs/Q01_sol_long_p06_v100_h06_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/blueprints/Q01_sol_long_p06_v100_h06_mechanism.json",
+      "hypothesis": "Train-adaptive SOL-only follow-up of Q01: weaker but still persistent signed taker pressure with fixed past participation tests net usefulness beyond price momentum, without counting a coin subset or threshold choice as a new independent alpha source.",
+      "prior_idea_links": [
+        "Q01_LONG_H06_AS1",
+        "Q01_LONG_H12_AS1",
+        "M048",
+        "M054",
+        "M087",
+        "M089",
+        "C208"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q01_sol_long_v100_h12_price",
+      "candidate_id": "AS3_20261006_Q01_SOL_LONG_V100_H12_PRICE",
+      "candidate_version": "sol_train_followup_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q01_SOL_TRAIN_FOLLOWUP",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "pressure_threshold": null,
+      "volume_multiplier": 1,
+      "paired_comparator_tag": "Q01_sol_long_v100_h12_price",
+      "experiment_id": "as3_20261006_q01_sol_long_v100_h12_price",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/programs/Q01_sol_long_v100_h12_price.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/blueprints/Q01_sol_long_v100_h12_price.json",
+      "hypothesis": "Train-adaptive SOL-only follow-up of Q01: weaker but still persistent signed taker pressure with fixed past participation tests net usefulness beyond price momentum, without counting a coin subset or threshold choice as a new independent alpha source.",
+      "prior_idea_links": [
+        "Q01_LONG_H06_AS1",
+        "Q01_LONG_H12_AS1",
+        "M048",
+        "M054",
+        "M087",
+        "M089",
+        "C208"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q01_sol_long_p03_v100_h12_mechanism",
+      "candidate_id": "AS3_20261006_Q01_SOL_LONG_P03_V100_H12_MECHANISM",
+      "candidate_version": "sol_train_followup_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q01_SOL_TRAIN_FOLLOWUP",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "pressure_threshold": 0.03,
+      "volume_multiplier": 1,
+      "paired_comparator_tag": "Q01_sol_long_v100_h12_price",
+      "experiment_id": "as3_20261006_q01_sol_long_p03_v100_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/programs/Q01_sol_long_p03_v100_h12_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/blueprints/Q01_sol_long_p03_v100_h12_mechanism.json",
+      "hypothesis": "Train-adaptive SOL-only follow-up of Q01: weaker but still persistent signed taker pressure with fixed past participation tests net usefulness beyond price momentum, without counting a coin subset or threshold choice as a new independent alpha source.",
+      "prior_idea_links": [
+        "Q01_LONG_H06_AS1",
+        "Q01_LONG_H12_AS1",
+        "M048",
+        "M054",
+        "M087",
+        "M089",
+        "C208"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q01_sol_long_p06_v100_h12_mechanism",
+      "candidate_id": "AS3_20261006_Q01_SOL_LONG_P06_V100_H12_MECHANISM",
+      "candidate_version": "sol_train_followup_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q01_SOL_TRAIN_FOLLOWUP",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "pressure_threshold": 0.06,
+      "volume_multiplier": 1,
+      "paired_comparator_tag": "Q01_sol_long_v100_h12_price",
+      "experiment_id": "as3_20261006_q01_sol_long_p06_v100_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/programs/Q01_sol_long_p06_v100_h12_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/blueprints/Q01_sol_long_p06_v100_h12_mechanism.json",
+      "hypothesis": "Train-adaptive SOL-only follow-up of Q01: weaker but still persistent signed taker pressure with fixed past participation tests net usefulness beyond price momentum, without counting a coin subset or threshold choice as a new independent alpha source.",
+      "prior_idea_links": [
+        "Q01_LONG_H06_AS1",
+        "Q01_LONG_H12_AS1",
+        "M048",
+        "M054",
+        "M087",
+        "M089",
+        "C208"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q01_sol_long_v120_h06_price",
+      "candidate_id": "AS3_20261006_Q01_SOL_LONG_V120_H06_PRICE",
+      "candidate_version": "sol_train_followup_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q01_SOL_TRAIN_FOLLOWUP",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "pressure_threshold": null,
+      "volume_multiplier": 1.2,
+      "paired_comparator_tag": "Q01_sol_long_v120_h06_price",
+      "experiment_id": "as3_20261006_q01_sol_long_v120_h06_price",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/programs/Q01_sol_long_v120_h06_price.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/blueprints/Q01_sol_long_v120_h06_price.json",
+      "hypothesis": "Train-adaptive SOL-only follow-up of Q01: weaker but still persistent signed taker pressure with fixed past participation tests net usefulness beyond price momentum, without counting a coin subset or threshold choice as a new independent alpha source.",
+      "prior_idea_links": [
+        "Q01_LONG_H06_AS1",
+        "Q01_LONG_H12_AS1",
+        "M048",
+        "M054",
+        "M087",
+        "M089",
+        "C208"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q01_sol_long_p03_v120_h06_mechanism",
+      "candidate_id": "AS3_20261006_Q01_SOL_LONG_P03_V120_H06_MECHANISM",
+      "candidate_version": "sol_train_followup_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q01_SOL_TRAIN_FOLLOWUP",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "pressure_threshold": 0.03,
+      "volume_multiplier": 1.2,
+      "paired_comparator_tag": "Q01_sol_long_v120_h06_price",
+      "experiment_id": "as3_20261006_q01_sol_long_p03_v120_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/programs/Q01_sol_long_p03_v120_h06_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/blueprints/Q01_sol_long_p03_v120_h06_mechanism.json",
+      "hypothesis": "Train-adaptive SOL-only follow-up of Q01: weaker but still persistent signed taker pressure with fixed past participation tests net usefulness beyond price momentum, without counting a coin subset or threshold choice as a new independent alpha source.",
+      "prior_idea_links": [
+        "Q01_LONG_H06_AS1",
+        "Q01_LONG_H12_AS1",
+        "M048",
+        "M054",
+        "M087",
+        "M089",
+        "C208"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q01_sol_long_p06_v120_h06_mechanism",
+      "candidate_id": "AS3_20261006_Q01_SOL_LONG_P06_V120_H06_MECHANISM",
+      "candidate_version": "sol_train_followup_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q01_SOL_TRAIN_FOLLOWUP",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "pressure_threshold": 0.06,
+      "volume_multiplier": 1.2,
+      "paired_comparator_tag": "Q01_sol_long_v120_h06_price",
+      "experiment_id": "as3_20261006_q01_sol_long_p06_v120_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/programs/Q01_sol_long_p06_v120_h06_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/blueprints/Q01_sol_long_p06_v120_h06_mechanism.json",
+      "hypothesis": "Train-adaptive SOL-only follow-up of Q01: weaker but still persistent signed taker pressure with fixed past participation tests net usefulness beyond price momentum, without counting a coin subset or threshold choice as a new independent alpha source.",
+      "prior_idea_links": [
+        "Q01_LONG_H06_AS1",
+        "Q01_LONG_H12_AS1",
+        "M048",
+        "M054",
+        "M087",
+        "M089",
+        "C208"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q01_sol_long_v120_h12_price",
+      "candidate_id": "AS3_20261006_Q01_SOL_LONG_V120_H12_PRICE",
+      "candidate_version": "sol_train_followup_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q01_SOL_TRAIN_FOLLOWUP",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "pressure_threshold": null,
+      "volume_multiplier": 1.2,
+      "paired_comparator_tag": "Q01_sol_long_v120_h12_price",
+      "experiment_id": "as3_20261006_q01_sol_long_v120_h12_price",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/programs/Q01_sol_long_v120_h12_price.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/blueprints/Q01_sol_long_v120_h12_price.json",
+      "hypothesis": "Train-adaptive SOL-only follow-up of Q01: weaker but still persistent signed taker pressure with fixed past participation tests net usefulness beyond price momentum, without counting a coin subset or threshold choice as a new independent alpha source.",
+      "prior_idea_links": [
+        "Q01_LONG_H06_AS1",
+        "Q01_LONG_H12_AS1",
+        "M048",
+        "M054",
+        "M087",
+        "M089",
+        "C208"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q01_sol_long_p03_v120_h12_mechanism",
+      "candidate_id": "AS3_20261006_Q01_SOL_LONG_P03_V120_H12_MECHANISM",
+      "candidate_version": "sol_train_followup_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q01_SOL_TRAIN_FOLLOWUP",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "pressure_threshold": 0.03,
+      "volume_multiplier": 1.2,
+      "paired_comparator_tag": "Q01_sol_long_v120_h12_price",
+      "experiment_id": "as3_20261006_q01_sol_long_p03_v120_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/programs/Q01_sol_long_p03_v120_h12_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/blueprints/Q01_sol_long_p03_v120_h12_mechanism.json",
+      "hypothesis": "Train-adaptive SOL-only follow-up of Q01: weaker but still persistent signed taker pressure with fixed past participation tests net usefulness beyond price momentum, without counting a coin subset or threshold choice as a new independent alpha source.",
+      "prior_idea_links": [
+        "Q01_LONG_H06_AS1",
+        "Q01_LONG_H12_AS1",
+        "M048",
+        "M054",
+        "M087",
+        "M089",
+        "C208"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q01_sol_long_p06_v120_h12_mechanism",
+      "candidate_id": "AS3_20261006_Q01_SOL_LONG_P06_V120_H12_MECHANISM",
+      "candidate_version": "sol_train_followup_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q01_SOL_TRAIN_FOLLOWUP",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "pressure_threshold": 0.06,
+      "volume_multiplier": 1.2,
+      "paired_comparator_tag": "Q01_sol_long_v120_h12_price",
+      "experiment_id": "as3_20261006_q01_sol_long_p06_v120_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/programs/Q01_sol_long_p06_v120_h12_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_sol_followup_20261006/blueprints/Q01_sol_long_p06_v120_h12_mechanism.json",
+      "hypothesis": "Train-adaptive SOL-only follow-up of Q01: weaker but still persistent signed taker pressure with fixed past participation tests net usefulness beyond price momentum, without counting a coin subset or threshold choice as a new independent alpha source.",
+      "prior_idea_links": [
+        "Q01_LONG_H06_AS1",
+        "Q01_LONG_H12_AS1",
+        "M048",
+        "M054",
+        "M087",
+        "M089",
+        "C208"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "schema_version": "research_plan_v1",
+  "experiment_id": "three_reference_backtest_live_parity_20260916_v1",
+  "candidate_id": "LONG_FROZEN_CORE_69K",
+  "candidate_version": "three_reference_runtime_prepare_v1",
+  "question": "Do the immutable three-reference backtest lifecycle, closed-candle feature path, and paper/live shadow contracts agree without event, identity, or accounting drift?",
+  "hypothesis": "The frozen references use the same closed-candle clock, feature availability, lifecycle ordering, and fixed-notional accounting in the external backtest and shadow paper paths; any observable difference is attributable to quote execution or missing live evidence.",
+  "falsification": "Any identity drift, future-data use, signal/feature mismatch, entry/exit clock mismatch, duplicate/reordered event, cost double-count, restart divergence, or unavailable live evidence blocks parity acceptance.",
+  "change_scope": ["validation"],
+  "baseline": {
+    "path": "analysis/reports/three_reference_backtrader_20260912_v1/summary.json",
+    "sha256": "865f550458f5cb0b06ce993b663ce5981545672914ab82aeca6b51ff79c3ee73"
+  },
+  "blueprint": {
+    "path": "analysis/reports/three_reference_runtime_prepare_20260908_v1/long_frozen_core_69k/blueprint.json",
+    "sha256": "5be597ad7db08714891d33ac5bb9b612c7f09dc8a10782bc6d144a76bcdc9475"
+  },
+  "inputs": [
+    {
+      "role": "data",
+      "path": "analysis/reports/three_reference_backtrader_20260912_v1/long_frozen_core_69k_trades.parquet",
+      "sha256": "63d02336c653ed9ddf72f4e34f224a774a332129309245c24e161cd6dd18577b"
+    },
+    {
+      "role": "context",
+      "path": "analysis/reports/three_reference_runtime_prepare_20260908_v1/long_frozen_core_69k/preparation.json",
+      "sha256": "8355287a34811ac42da734d194fc644704f39f9091be683b61d087c0194122ed"
+    },
+    {
+      "role": "code",
+      "path": "analysis/strategy_factory/backtrader_reference_strategy.py",
+      "sha256": "732f21563ada1fad2011a528ff4c927578d275d28876d60b75ae5e42b9b8a211"
+    },
+    {
+      "role": "code",
+      "path": "live_trading/strategies/three_reference.py",
+      "sha256": "02ea03f2f7a5cfb550c329368b7f6f373f42ba8a197f4376d3bdaf279bb1a061"
+    },
+    {
+      "role": "code",
+      "path": "live_trading/core/reference_features.py",
+      "sha256": "b9d5ba09dbdadc391dd32e90ea45f4d05ad0a2f1f693eb6447df0f5e374eb252"
+    },
+    {
+      "role": "code",
+      "path": "live_trading/core/reference_observation_cycle.py",
+      "sha256": "b762777d25517d6058b88c6c78f9be7108e8c9a134b5258d322c953535a8b417"
+    },
+    {
+      "role": "code",
+      "path": "live_trading/core/reference_batch.py",
+      "sha256": "0d9df1c23f3e38ba1af7e1fb1dae3d1d29d5458760733aaca915045f9d08ca30"
+    },
+    {
+      "role": "code",
+      "path": "live_trading/core/research_paper.py",
+      "sha256": "21ba658cfa80d1b7bd3427f631a52f64b924e8a8ef7816682fe21e8eddd6a48a"
+    },
+    {
+      "role": "code",
+      "path": "live_trading/core/reference_observation_costs.py",
+      "sha256": "c5101331c841bb5b11d70d8b6dc7c43749d8ecd1783ec3fe85c6e3468497d2a5"
+    },
+    {
+      "role": "execution",
+      "path": "analysis/reports/three_reference_runtime_prepare_20260908_v1/long_frozen_core_69k/execution_profile.json",
+      "sha256": "770039fd6430e7a51071f8d39649c037fc77cfc05b1b876e35beddbd9f049423"
+    },
+    {
+      "role": "catalog",
+      "path": "analysis/reports/strategy_surface_20260903.json",
+      "sha256": "aead6ff255c25baa1fe144dbe45a1843a4f167782481130fbe850dca1dcb5b06"
+    }
+  ],
+  "scope": {
+    "symbols": ["BTC", "ETH", "SOL"],
+    "regimes": ["SIDEWAYS_LOWVOL", "SIDEWAYS_SHOCK", "TRANSITION"],
+    "timeframe": "1h",
+    "start": "2024-08-22T09:00:00+00:00",
+    "end": "2026-08-22T09:00:00+00:00"
+  },
+  "split": {
+    "train_end": "2026-01-15T09:00:00+00:00",
+    "evaluation_start": "2026-01-15T09:00:00+00:00",
+    "holdout_start": "2026-01-15T09:00:00+00:00",
+    "purge_bars": 101,
+    "embargo_bars": 1,
+    "holdout_previously_seen": true
+  },
+  "execution": {
+    "profile_id": "three_reference_next_open_prepare_v1_0",
+    "profile_hash": "752980efd684cd5f7d9ff94186594206edcc92dbd900d472d219f543d72ba0b9",
+    "max_label_horizon_bars": 96,
+    "entry_latency_bars": 4,
+    "fee_model": "fixed_raw_10bps_roundtrip",
+    "slippage_model": "fixed_raw_10bps_roundtrip",
+    "funding_model": "excluded_from_raw_diagnostic",
+    "return_basis": "unlevered_fixed_notional_bps",
+    "stress_additional_cost_bps": 0,
+    "monte_carlo_runs": 0,
+    "monte_carlo_block_length_bars": 96,
+    "monte_carlo_path_length_bars": 96,
+    "monte_carlo_source_window_id": "full_scope",
+    "timing_source_window_id": "full_scope"
+  },
+  "selection": {
+    "objective": "One fixed validation-only parity audit; no parameter or PnL selection",
+    "threshold_source": "train_only",
+    "max_trials": 1,
+    "parameter_hash": "f2bb155e2695f10614fd40c79108766f4015d431147612843a09ef651d009abe"
+  },
+  "seed": 20260916
+}

@@ -193,6 +193,8 @@ def _make_plan(root, *, oi_gap: str = "none"):
         for role, reference in plan["executable_source_artifacts"].items()
     }
     identity.pop("identity_hash", None)
+    from analysis.pipeline_contracts import strategy_definition_inputs
+    identity["definition_inputs"] = strategy_definition_inputs(plan["inputs"])
     identity["identity_hash"] = canonical_hash(identity)
     plan["strategy_identity"] = identity
 

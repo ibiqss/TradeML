@@ -1,0 +1,875 @@
+{
+  "schema_version": "tradebotu_rule_portfolio_v2",
+  "side": "MIXED",
+  "timeframe": "1h",
+  "fields": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "flow_delta",
+    "flow_quote",
+    "local_direction",
+    "local_volatility",
+    "oi",
+    "peer_close",
+    "peer_delta",
+    "peer_quote"
+  ],
+  "context": {
+    "oi": {
+      "input_kind": "metrics_5m",
+      "symbol": "SELF",
+      "column": "sum_open_interest",
+      "max_age_seconds": 600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "flow_delta": {
+      "input_kind": "aggtrades_1h",
+      "symbol": "SELF",
+      "column": "agg_delta_quote_volume",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "flow_quote": {
+      "input_kind": "aggtrades_1h",
+      "symbol": "SELF",
+      "column": "agg_trade_quote_volume",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "local_direction": {
+      "input_kind": "price_regime_1h",
+      "symbol": "SELF",
+      "column": "direction_code",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "local_volatility": {
+      "input_kind": "price_regime_1h",
+      "symbol": "SELF",
+      "column": "volatility_code",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "peer_close": {
+      "input_kind": "ohlcv_1h",
+      "symbol": "BTC",
+      "column": "close",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "peer_delta": {
+      "input_kind": "aggtrades_1h",
+      "symbol": "BTC",
+      "column": "agg_delta_quote_volume",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "peer_quote": {
+      "input_kind": "aggtrades_1h",
+      "symbol": "BTC",
+      "column": "agg_trade_quote_volume",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    }
+  },
+  "entry": {
+    "latency_bars": 0,
+    "max_receipt_delay_seconds": 60
+  },
+  "exit": {
+    "horizon_bars": 6,
+    "mode": "open"
+  },
+  "components": [
+    {
+      "component_id": "OI_REPAIR",
+      "candidate_id": "AS9_20261006_B3_MECHANISM_OI_REPAIR",
+      "candidate_version": "union_context_6h_v1",
+      "symbols": [
+        "BTC",
+        "ETH",
+        "SOL"
+      ],
+      "program": {
+        "schema_version": "tradebotu_rule_program_v2",
+        "side": "LONG",
+        "timeframe": "1h",
+        "fields": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "volume",
+          "flow_delta",
+          "flow_quote",
+          "local_direction",
+          "local_volatility",
+          "oi",
+          "peer_close",
+          "peer_delta",
+          "peer_quote"
+        ],
+        "context": {
+          "oi": {
+            "input_kind": "metrics_5m",
+            "symbol": "SELF",
+            "column": "sum_open_interest",
+            "max_age_seconds": 600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "flow_delta": {
+            "input_kind": "aggtrades_1h",
+            "symbol": "SELF",
+            "column": "agg_delta_quote_volume",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "flow_quote": {
+            "input_kind": "aggtrades_1h",
+            "symbol": "SELF",
+            "column": "agg_trade_quote_volume",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "local_direction": {
+            "input_kind": "price_regime_1h",
+            "symbol": "SELF",
+            "column": "direction_code",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "local_volatility": {
+            "input_kind": "price_regime_1h",
+            "symbol": "SELF",
+            "column": "volatility_code",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "peer_close": {
+            "input_kind": "ohlcv_1h",
+            "symbol": "BTC",
+            "column": "close",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "peer_delta": {
+            "input_kind": "aggtrades_1h",
+            "symbol": "BTC",
+            "column": "agg_delta_quote_volume",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "peer_quote": {
+            "input_kind": "aggtrades_1h",
+            "symbol": "BTC",
+            "column": "agg_trade_quote_volume",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          }
+        },
+        "features": {
+          "prev_price3": {
+            "op": "lag",
+            "arg": {
+              "op": "pct_change",
+              "arg": {
+                "field": "close"
+              },
+              "bars": 3
+            },
+            "bars": 1
+          },
+          "prev_oi3": {
+            "op": "lag",
+            "arg": {
+              "op": "pct_change",
+              "arg": {
+                "field": "oi"
+              },
+              "bars": 3
+            },
+            "bars": 1
+          },
+          "ratio": {
+            "op": "divide",
+            "left": {
+              "field": "flow_delta"
+            },
+            "right": {
+              "field": "flow_quote"
+            }
+          },
+          "prev_ratio": {
+            "op": "lag",
+            "arg": {
+              "feature": "ratio"
+            },
+            "bars": 1
+          }
+        },
+        "setup": {
+          "all": [
+            {
+              "left": {
+                "op": "multiply",
+                "left": {
+                  "feature": "prev_price3"
+                },
+                "right": {
+                  "value": 1
+                }
+              },
+              "op": "le",
+              "right": {
+                "value": -0.01
+              }
+            },
+            {
+              "left": {
+                "feature": "prev_oi3"
+              },
+              "op": "le",
+              "right": {
+                "value": -0.01
+              }
+            },
+            {
+              "left": {
+                "op": "multiply",
+                "left": {
+                  "feature": "prev_ratio"
+                },
+                "right": {
+                  "value": 1
+                }
+              },
+              "op": "le",
+              "right": {
+                "value": -0.15
+              }
+            }
+          ]
+        },
+        "trigger": {
+          "left": {
+            "op": "multiply",
+            "left": {
+              "op": "subtract",
+              "left": {
+                "field": "close"
+              },
+              "right": {
+                "field": "open"
+              }
+            },
+            "right": {
+              "value": 1
+            }
+          },
+          "op": "gt",
+          "right": {
+            "value": 0
+          }
+        },
+        "confirmation": {
+          "left": {
+            "op": "multiply",
+            "left": {
+              "feature": "ratio"
+            },
+            "right": {
+              "value": 1
+            }
+          },
+          "op": "gt",
+          "right": {
+            "value": -0.05
+          }
+        },
+        "invalidation": {
+          "any": [
+            {
+              "left": {
+                "field": "volume"
+              },
+              "op": "le",
+              "right": {
+                "value": 0
+              }
+            },
+            {
+              "left": {
+                "field": "flow_quote"
+              },
+              "op": "le",
+              "right": {
+                "value": 0
+              }
+            },
+            {
+              "left": {
+                "field": "oi"
+              },
+              "op": "le",
+              "right": {
+                "value": 0
+              }
+            }
+          ]
+        },
+        "entry": {
+          "latency_bars": 0,
+          "max_receipt_delay_seconds": 60
+        },
+        "exit": {
+          "horizon_bars": 6,
+          "mode": "open"
+        }
+      },
+      "program_hash": "7b6a9e6ae69a8e30bffbac4bc4f1237894d93b18313ad1b40afa3699ebe5a6a7"
+    },
+    {
+      "component_id": "REGIME_COUNTERFLOW",
+      "candidate_id": "AS9_20261006_B3_MECHANISM_REGIME_COUNTERFLOW",
+      "candidate_version": "union_context_6h_v1",
+      "symbols": [
+        "BTC",
+        "ETH",
+        "SOL"
+      ],
+      "program": {
+        "schema_version": "tradebotu_rule_program_v2",
+        "side": "LONG",
+        "timeframe": "1h",
+        "fields": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "volume",
+          "flow_delta",
+          "flow_quote",
+          "local_direction",
+          "local_volatility",
+          "oi",
+          "peer_close",
+          "peer_delta",
+          "peer_quote"
+        ],
+        "context": {
+          "oi": {
+            "input_kind": "metrics_5m",
+            "symbol": "SELF",
+            "column": "sum_open_interest",
+            "max_age_seconds": 600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "flow_delta": {
+            "input_kind": "aggtrades_1h",
+            "symbol": "SELF",
+            "column": "agg_delta_quote_volume",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "flow_quote": {
+            "input_kind": "aggtrades_1h",
+            "symbol": "SELF",
+            "column": "agg_trade_quote_volume",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "local_direction": {
+            "input_kind": "price_regime_1h",
+            "symbol": "SELF",
+            "column": "direction_code",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "local_volatility": {
+            "input_kind": "price_regime_1h",
+            "symbol": "SELF",
+            "column": "volatility_code",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "peer_close": {
+            "input_kind": "ohlcv_1h",
+            "symbol": "BTC",
+            "column": "close",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "peer_delta": {
+            "input_kind": "aggtrades_1h",
+            "symbol": "BTC",
+            "column": "agg_delta_quote_volume",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "peer_quote": {
+            "input_kind": "aggtrades_1h",
+            "symbol": "BTC",
+            "column": "agg_trade_quote_volume",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          }
+        },
+        "features": {
+          "pressure3": {
+            "op": "rolling_mean",
+            "arg": {
+              "op": "divide",
+              "left": {
+                "field": "flow_delta"
+              },
+              "right": {
+                "field": "flow_quote"
+              }
+            },
+            "bars": 3
+          },
+          "ret3": {
+            "op": "pct_change",
+            "arg": {
+              "field": "close"
+            },
+            "bars": 3
+          },
+          "quote_mean24": {
+            "op": "lag",
+            "arg": {
+              "op": "rolling_mean",
+              "arg": {
+                "field": "flow_quote"
+              },
+              "bars": 24
+            },
+            "bars": 1
+          }
+        },
+        "setup": {
+          "all": [
+            {
+              "left": {
+                "field": "local_direction"
+              },
+              "op": "eq",
+              "right": {
+                "value": 1
+              }
+            },
+            {
+              "left": {
+                "field": "local_volatility"
+              },
+              "op": "eq",
+              "right": {
+                "value": 0
+              }
+            },
+            {
+              "left": {
+                "op": "multiply",
+                "left": {
+                  "feature": "ret3"
+                },
+                "right": {
+                  "value": 1
+                }
+              },
+              "op": "le",
+              "right": {
+                "value": -0.005
+              }
+            },
+            {
+              "left": {
+                "field": "flow_quote"
+              },
+              "op": "ge",
+              "right": {
+                "feature": "quote_mean24"
+              }
+            },
+            {
+              "left": {
+                "op": "multiply",
+                "left": {
+                  "feature": "pressure3"
+                },
+                "right": {
+                  "value": 1
+                }
+              },
+              "op": "le",
+              "right": {
+                "value": -0.05
+              }
+            }
+          ]
+        },
+        "trigger": {
+          "left": {
+            "op": "multiply",
+            "left": {
+              "op": "subtract",
+              "left": {
+                "field": "close"
+              },
+              "right": {
+                "field": "open"
+              }
+            },
+            "right": {
+              "value": 1
+            }
+          },
+          "op": "gt",
+          "right": {
+            "value": 0
+          }
+        },
+        "confirmation": {
+          "left": {
+            "field": "volume"
+          },
+          "op": "gt",
+          "right": {
+            "value": 0
+          }
+        },
+        "invalidation": {
+          "any": [
+            {
+              "left": {
+                "field": "volume"
+              },
+              "op": "le",
+              "right": {
+                "value": 0
+              }
+            },
+            {
+              "left": {
+                "field": "flow_quote"
+              },
+              "op": "le",
+              "right": {
+                "value": 0
+              }
+            }
+          ]
+        },
+        "entry": {
+          "latency_bars": 0,
+          "max_receipt_delay_seconds": 60
+        },
+        "exit": {
+          "horizon_bars": 6,
+          "mode": "open"
+        }
+      },
+      "program_hash": "a2e8b2f923f4997d4ad5c46cd9bb742285a9bf5e5e3f312f8f8f397145f14bec"
+    },
+    {
+      "component_id": "BTC_SHORT_TRANSFER",
+      "candidate_id": "AS9_20261006_B3_MECHANISM_BTC_SHORT_TRANSFER",
+      "candidate_version": "union_context_6h_v1",
+      "symbols": [
+        "BTC",
+        "ETH",
+        "SOL"
+      ],
+      "program": {
+        "schema_version": "tradebotu_rule_program_v2",
+        "side": "SHORT",
+        "timeframe": "1h",
+        "fields": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "volume",
+          "flow_delta",
+          "flow_quote",
+          "local_direction",
+          "local_volatility",
+          "oi",
+          "peer_close",
+          "peer_delta",
+          "peer_quote"
+        ],
+        "context": {
+          "oi": {
+            "input_kind": "metrics_5m",
+            "symbol": "SELF",
+            "column": "sum_open_interest",
+            "max_age_seconds": 600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "flow_delta": {
+            "input_kind": "aggtrades_1h",
+            "symbol": "SELF",
+            "column": "agg_delta_quote_volume",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "flow_quote": {
+            "input_kind": "aggtrades_1h",
+            "symbol": "SELF",
+            "column": "agg_trade_quote_volume",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "local_direction": {
+            "input_kind": "price_regime_1h",
+            "symbol": "SELF",
+            "column": "direction_code",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "local_volatility": {
+            "input_kind": "price_regime_1h",
+            "symbol": "SELF",
+            "column": "volatility_code",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "peer_close": {
+            "input_kind": "ohlcv_1h",
+            "symbol": "BTC",
+            "column": "close",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "peer_delta": {
+            "input_kind": "aggtrades_1h",
+            "symbol": "BTC",
+            "column": "agg_delta_quote_volume",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          },
+          "peer_quote": {
+            "input_kind": "aggtrades_1h",
+            "symbol": "BTC",
+            "column": "agg_trade_quote_volume",
+            "max_age_seconds": 3600,
+            "availability": "diagnostic",
+            "diagnostic_delay_seconds": 0
+          }
+        },
+        "features": {
+          "peer_ret3": {
+            "op": "pct_change",
+            "arg": {
+              "field": "peer_close"
+            },
+            "bars": 3
+          },
+          "own_ret3": {
+            "op": "pct_change",
+            "arg": {
+              "field": "close"
+            },
+            "bars": 3
+          },
+          "peer_flow3": {
+            "op": "rolling_mean",
+            "arg": {
+              "op": "divide",
+              "left": {
+                "field": "peer_delta"
+              },
+              "right": {
+                "field": "peer_quote"
+              }
+            },
+            "bars": 3
+          },
+          "peer_quote_mean24": {
+            "op": "lag",
+            "arg": {
+              "op": "rolling_mean",
+              "arg": {
+                "field": "peer_quote"
+              },
+              "bars": 24
+            },
+            "bars": 1
+          }
+        },
+        "setup": {
+          "all": [
+            {
+              "left": {
+                "op": "multiply",
+                "left": {
+                  "feature": "peer_ret3"
+                },
+                "right": {
+                  "value": -1
+                }
+              },
+              "op": "ge",
+              "right": {
+                "value": 0.0075
+              }
+            },
+            {
+              "left": {
+                "op": "multiply",
+                "left": {
+                  "feature": "own_ret3"
+                },
+                "right": {
+                  "value": -1
+                }
+              },
+              "op": "le",
+              "right": {
+                "op": "multiply",
+                "left": {
+                  "op": "multiply",
+                  "left": {
+                    "feature": "peer_ret3"
+                  },
+                  "right": {
+                    "value": -1
+                  }
+                },
+                "right": {
+                  "value": 0.5
+                }
+              }
+            },
+            {
+              "left": {
+                "op": "multiply",
+                "left": {
+                  "feature": "peer_flow3"
+                },
+                "right": {
+                  "value": -1
+                }
+              },
+              "op": "ge",
+              "right": {
+                "value": 0.1
+              }
+            }
+          ]
+        },
+        "trigger": {
+          "left": {
+            "op": "multiply",
+            "left": {
+              "op": "subtract",
+              "left": {
+                "field": "close"
+              },
+              "right": {
+                "field": "open"
+              }
+            },
+            "right": {
+              "value": -1
+            }
+          },
+          "op": "gt",
+          "right": {
+            "value": 0
+          }
+        },
+        "confirmation": {
+          "left": {
+            "field": "volume"
+          },
+          "op": "gt",
+          "right": {
+            "value": 0
+          }
+        },
+        "invalidation": {
+          "any": [
+            {
+              "left": {
+                "field": "volume"
+              },
+              "op": "le",
+              "right": {
+                "value": 0
+              }
+            },
+            {
+              "left": {
+                "field": "peer_quote"
+              },
+              "op": "le",
+              "right": {
+                "value": 0
+              }
+            },
+            {
+              "left": {
+                "field": "peer_close"
+              },
+              "op": "le",
+              "right": {
+                "value": 0
+              }
+            }
+          ]
+        },
+        "entry": {
+          "latency_bars": 0,
+          "max_receipt_delay_seconds": 60
+        },
+        "exit": {
+          "horizon_bars": 6,
+          "mode": "open"
+        }
+      },
+      "program_hash": "ef952ac0855786db24ff28f10445f0c6033d6ad0c8afc8b7b943712a904d605f"
+    }
+  ],
+  "component_priority": [
+    "OI_REPAIR",
+    "REGIME_COUNTERFLOW",
+    "BTC_SHORT_TRANSFER"
+  ],
+  "conflict_policy": "registered_component_priority_one_net_position"
+}

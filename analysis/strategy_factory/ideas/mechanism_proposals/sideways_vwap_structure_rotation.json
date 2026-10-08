@@ -1,0 +1,21 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_vwap_structure_rotation",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "VWAP and structure rotation",
+  "hypothesis": "Upper-range price accepted above the rolling volume proxy can continue when EMA structure and flow remain positive.",
+  "expected_path": "Price stays above the volume proxy, volume is normal or higher, and the peer basket does not weaken.",
+  "falsification": "Reject if the VWAP proxy fails out of sample or is not better than the simpler structure candidate.",
+  "setup": {"all": [
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": 0.5},
+    {"left": {"feature": "vwap_gap_24", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "ema_gap_24", "lag": 0}, "op": "ge", "right": 0}
+  ]},
+  "trigger": {"left": {"feature": "flow_delta", "lag": 0}, "op": "ge", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "return_3", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "peer_return_24", "lag": 0}, "op": "ge", "right": 0}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 72
+}

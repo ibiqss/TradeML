@@ -1,0 +1,219 @@
+{
+  "schema_version": "tradebotu_rule_program_v2",
+  "side": "SHORT",
+  "timeframe": "1h",
+  "fields": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "flow_delta",
+    "flow_quote"
+  ],
+  "context": {
+    "flow_delta": {
+      "input_kind": "aggtrades_1h",
+      "symbol": "SELF",
+      "column": "agg_delta_quote_volume",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "flow_quote": {
+      "input_kind": "aggtrades_1h",
+      "symbol": "SELF",
+      "column": "agg_trade_quote_volume",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    }
+  },
+  "features": {
+    "prev_ratio": {
+      "op": "lag",
+      "arg": {
+        "op": "divide",
+        "left": {
+          "field": "flow_delta"
+        },
+        "right": {
+          "field": "flow_quote"
+        }
+      },
+      "bars": 1
+    },
+    "prev_quote": {
+      "op": "lag",
+      "arg": {
+        "field": "flow_quote"
+      },
+      "bars": 1
+    },
+    "quote_mean24": {
+      "op": "lag",
+      "arg": {
+        "op": "rolling_mean",
+        "arg": {
+          "field": "flow_quote"
+        },
+        "bars": 24
+      },
+      "bars": 2
+    },
+    "prev_abs_return": {
+      "op": "lag",
+      "arg": {
+        "op": "abs",
+        "arg": {
+          "op": "pct_change",
+          "arg": {
+            "field": "close"
+          },
+          "bars": 1
+        }
+      },
+      "bars": 1
+    },
+    "mean_abs_return24": {
+      "op": "lag",
+      "arg": {
+        "op": "rolling_mean",
+        "arg": {
+          "op": "abs",
+          "arg": {
+            "op": "pct_change",
+            "arg": {
+              "field": "close"
+            },
+            "bars": 1
+          }
+        },
+        "bars": 24
+      },
+      "bars": 2
+    },
+    "prev_body": {
+      "op": "lag",
+      "arg": {
+        "op": "subtract",
+        "left": {
+          "field": "close"
+        },
+        "right": {
+          "field": "open"
+        }
+      },
+      "bars": 1
+    }
+  },
+  "setup": {
+    "all": [
+      {
+        "left": {
+          "feature": "prev_quote"
+        },
+        "op": "ge",
+        "right": {
+          "op": "multiply",
+          "left": {
+            "feature": "quote_mean24"
+          },
+          "right": {
+            "value": 1.5
+          }
+        }
+      },
+      {
+        "left": {
+          "feature": "prev_abs_return"
+        },
+        "op": "le",
+        "right": {
+          "op": "multiply",
+          "left": {
+            "feature": "mean_abs_return24"
+          },
+          "right": {
+            "value": 0.5
+          }
+        }
+      },
+      {
+        "left": {
+          "op": "multiply",
+          "left": {
+            "feature": "prev_body"
+          },
+          "right": {
+            "value": -1
+          }
+        },
+        "op": "lt",
+        "right": {
+          "value": 0
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "left": {
+      "op": "multiply",
+      "left": {
+        "op": "subtract",
+        "left": {
+          "field": "close"
+        },
+        "right": {
+          "field": "open"
+        }
+      },
+      "right": {
+        "value": -1
+      }
+    },
+    "op": "gt",
+    "right": {
+      "value": 0
+    }
+  },
+  "confirmation": {
+    "left": {
+      "field": "volume"
+    },
+    "op": "gt",
+    "right": {
+      "value": 0
+    }
+  },
+  "invalidation": {
+    "any": [
+      {
+        "left": {
+          "field": "volume"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "field": "flow_quote"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      }
+    ]
+  },
+  "entry": {
+    "latency_bars": 0,
+    "max_receipt_delay_seconds": 60
+  },
+  "exit": {
+    "horizon_bars": 3,
+    "mode": "open"
+  }
+}

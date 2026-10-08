@@ -491,6 +491,9 @@ def _verify_validation_snapshot(
             gate = gates.get(key)
             if not isinstance(gate, dict) or gate.get("status") != "PASS":
                 raise ShadowBundleError(f"validation snapshot {key} is not an explicit PASS")
+        for key, gate in gates.items():
+            if not isinstance(gate, dict) or gate.get("status") != "PASS":
+                raise ShadowBundleError(f"validation snapshot {key} is not an explicit PASS")
     return snapshot
 
 
@@ -602,9 +605,11 @@ def load_shadow_bundle(
         errors.append("live_execution_enabled_true")
     if payload.get("live_eligibility") != "LIVE_INELIGIBLE":
         errors.append("live_eligibility_not_blocked")
-    if payload.get("research_scope") not in {None, "full", "recent_270d", "recent_180d", "recent_120d", "holdout"}:
+    if payload.get("research_scope") not in {None, "registered", "full", "recent_270d", "recent_180d", "recent_120d", "holdout"}:
         errors.append("research_scope_invalid")
     profile = payload.get("execution_profile") or {}
+    if isinstance(profile, dict) and profile.get("schema_version") == "registered_native_diagnostic_profile_v1":
+        raise ShadowBundleError("native diagnostic profile cannot be consumed by runtime")
     symbols = payload.get("symbols")
     if (
         not isinstance(symbols, list)
@@ -613,14 +618,33 @@ def load_shadow_bundle(
         or len(set(symbols)) != len(symbols)
     ):
         errors.append("symbols_invalid")
-    if payload.get("side") not in {"LONG", "SHORT"}:
+    if payload.get("side") not in {"LONG", "SHORT", "MIXED"}:
         errors.append("side_invalid")
+    if payload.get("side") == "MIXED":
+        from research.execution.rule_release import validate_portfolio_binding
+        try:
+            if profile.get("schema_version") != "registered_rule_execution_profile_v2":
+                raise ValueError("mixed runtime requires v2 registered shared-wallet profile")
+            parameters = payload.get("strategy_parameters") or {}
+            validate_portfolio_binding(parameters.get("rule_portfolio"),symbols)
+            if parameters.get("execution_contract", {}).get("side") != "MIXED":
+                raise ValueError("mixed bundle differs from registered execution direction")
+        except (ValueError,TypeError,KeyError) as exc:
+            errors.append("mixed_portfolio_invalid:"+str(exc))
     bundle_timeframe = payload.get("timeframe")
     if not isinstance(bundle_timeframe, str) or bundle_timeframe.lower().strip() not in {"1h", "5m"}:
         errors.append("timeframe_unsupported")
     if not isinstance(profile, dict):
         errors.append("execution_profile_invalid")
         profile = {}
+    if profile.get("schema_version") in {"registered_rule_execution_profile_v1", "registered_rule_execution_profile_v2"}:
+        from research.execution.economic_backtrader import validate_profile
+        try:
+            validate_profile(profile)
+            if (payload.get("strategy_parameters") or {}).get("economic_profile") != profile:
+                errors.append("rule_registered_financial_profile_mismatch")
+        except (ValueError, TypeError, KeyError) as exc:
+            errors.append("rule_financial_profile_invalid:" + str(exc))
     profile_hash = profile.get("profile_hash")
     profile_without_hash = {key: value for key, value in profile.items() if key != "profile_hash"}
     if not isinstance(profile_hash, str) or profile_hash != canonical_hash(profile_without_hash):

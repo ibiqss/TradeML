@@ -1,0 +1,21 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_lower_range_turn",
+  "regime": "TRANSITION",
+  "title": "Lower-range turn with peer support",
+  "hypothesis": "A transition long can begin from a lower range location after a rejection, provided the peer basket is not simultaneously weakening.",
+  "expected_path": "The target recovers from a lower position, peers remain supportive, and the first positive short return confirms the turn.",
+  "falsification": "Reject if the lower-range turn is only a symbol-specific artifact or is not positive under S3 costs.",
+  "setup": {"all": [
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "lower_wick", "lag": 0}, "op": "ge", "right": {"feature": "lower_wick", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "peer_return_24", "lag": 0}, "op": "ge", "right": 0}
+  ]},
+  "trigger": {"left": {"feature": "return_3", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "oi_change_24", "lag": 0}, "op": "le", "right": {"feature": "oi_change_24", "lag": 0, "quantile": 0.5}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 3},
+  "horizon_bars": 48
+}

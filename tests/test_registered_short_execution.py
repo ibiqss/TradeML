@@ -79,7 +79,7 @@ def _canonical_source(regime: str) -> bytes:
     return json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
 
-def _identity(candidate_id: str, source_hashes: dict[str, str]) -> dict:
+def _identity(candidate_id: str, source_hashes: dict[str, str], source_hash: str) -> dict:
     value = {
         "schema_version": STRATEGY_IDENTITY_SCHEMA_VERSION,
         "candidate_id": candidate_id,
@@ -88,6 +88,7 @@ def _identity(candidate_id: str, source_hashes: dict[str, str]) -> dict:
         "execution_profile_hash": "b" * 64,
         "parameter_hash": "c" * 64,
         "executable_sources": dict(source_hashes),
+        "definition_inputs": {_QUANTILE_SOURCE_KIND: source_hash},
     }
     value["identity_hash"] = canonical_hash(value)
     return value
@@ -163,7 +164,7 @@ def _fixture(candidate_id: str = IDS[1], rows: int = 110):
         role: path_hashes[relative]
         for role, relative in _IDENTITY_SOURCE_PATHS.items()
     }
-    identity = _identity(candidate_id, source_hashes)
+    identity = _identity(candidate_id, source_hashes, source_hash)
     parameters = {"execution_contract": dict(SHORT_EXECUTION_CONTRACT)}
     seed = 20260901
     trial_spec = {

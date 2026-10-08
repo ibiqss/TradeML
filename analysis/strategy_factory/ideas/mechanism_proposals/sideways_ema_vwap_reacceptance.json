@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_ema_vwap_reacceptance",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "EMA/VWAP double reacceptance",
+  "hypothesis": "A range long improves when price repairs both its medium EMA gap and VWAP proxy after a shallow pullback, indicating acceptance rather than a one-indicator bounce.",
+  "expected_path": "Price begins below or near the EMA/VWAP reference, short return recovers, and both reference gaps cross into positive territory with moderate participation.",
+  "falsification": "Reject if the double reacceptance is not stable across symbols, holdout, timing controls, and S1–S4 costs.",
+  "setup": {"all": [
+    {"within": 16, "rule": {"left": {"feature": "ema_gap_24", "lag": 0}, "op": "le", "right": {"feature": "ema_gap_24", "lag": 0, "quantile": 0.45}}},
+    {"within": 16, "rule": {"left": {"feature": "vwap_gap_24", "lag": 0}, "op": "le", "right": {"feature": "vwap_gap_24", "lag": 0, "quantile": 0.45}}},
+    {"left": {"feature": "return_48", "lag": 0}, "op": "ge", "right": {"feature": "return_48", "lag": 0, "quantile": 0.5}}
+  ]},
+  "trigger": {"left": {"feature": "ema_gap_24", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "vwap_gap_24", "lag": 0}, "op": "cross_above", "right": 0},
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "close_location", "lag": 0}, "op": "ge", "right": {"feature": "close_location", "lag": 0, "quantile": 0.55}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 72
+}

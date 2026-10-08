@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_slow_drift_relative_lead",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Slow drift with relative leadership",
+  "hypothesis": "A low-volatility long is more credible when its 48-hour return is positive and its relative performance leads peers without requiring an extreme range position.",
+  "expected_path": "The coin establishes a medium-horizon drift, briefly loses relative leadership, then reclaims relative strength with breadth and flow support.",
+  "falsification": "Reject if relative leadership does not add stable expectancy beyond the core drift condition in later folds and stress scenarios.",
+  "setup": {"all": [
+    {"left": {"feature": "return_48", "lag": 0}, "op": "ge", "right": {"feature": "return_48", "lag": 0, "quantile": 0.6}},
+    {"within": 12, "rule": {"left": {"feature": "relative_return_24", "lag": 0}, "op": "le", "right": {"feature": "relative_return_24", "lag": 0, "quantile": 0.45}}},
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.75}}
+  ]},
+  "trigger": {"left": {"feature": "relative_return_24", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "breadth_24", "lag": 0}, "op": "ge", "right": {"feature": "breadth_24", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "flow_delta", "lag": 0}, "op": "ge", "right": {"feature": "flow_delta", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "return_3", "lag": 0}, "op": "ge", "right": {"feature": "return_3", "lag": 0, "quantile": 0.55}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 72
+}

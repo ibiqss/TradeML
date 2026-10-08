@@ -1,0 +1,178 @@
+# CORE rehabilitation: maintained lifecycle extension under construction
+
+Status as of 2026-10-06: **hourly diagnostic v8 research execution implemented;
+faithful CORE migration and release/runtime/observed-event integration unfinished**.
+Human authorization covers central capability maintenance only. The maintained
+entry point is still `rule_program`; program v1/v2 and adapter v6/v7 semantics
+must not silently change. There is no new engine or acceptance lane.
+
+## Scope and preserved semantics
+
+The intended opt-in extension is program/portfolio v3 with adapter v8, a new
+source closure and immutable strategy identity. Source changes do not upgrade
+old receipts, reports or registrations. Historical selection used development
+and validation returns; those periods remain seen. A faithful migration is a
+new candidate, not an independent rediscovery or a fresh holdout.
+
+The old CORE contract must retain:
+
+- Signal at the closed candle; registered latency 4, entry at the fifth next
+  open in the legacy diagnostic clock. Receipt-aware entry can miss that open
+  and must report the difference rather than fill in the past.
+- Base timed exit after 48 held bars. At that closed checkpoint, BTC/SOL may
+  extend to 96 according to the preserved conditions. ETH has no extension.
+  The canonical prepared CORE shock is **true range / previous ATR14**, because
+  regime preparation overwrites the earlier high-minus-low shock feature.
+- Shared loss pause: two cash-net closed losses whose outcome availability is
+  within an inclusive 48-hour window; pause until the qualifying endpoint plus
+  48 hours. A decision exactly at expiry is allowed. Stops and funding are part
+  of the actual closed cash outcome, not an unrealized winner/loser label.
+- The original recorded recipe/exclusion thresholds. A later ablation or
+  improvement requires its own preregistered version/trial, not a migration fix.
+
+Risk profiles, admission thresholds, campaign history and the live/server
+boundary are unchanged. The archived 200-USDT/single-position profile and the
+10,000-USDT research/three-position profile are not like-for-like economics.
+
+## New primitives and their exact meaning
+
+`research/strategies/rule_primitives.py` supplies bounded, past-only primitives.
+Its scalar counterpart is `research/validation/rule_primitives_reference.py`.
+They are wired into the central v3 syntax/mask and diagnostic execution path:
+
+- Explicit rolling `min_periods`, with 1 <= min_periods <= bars <= 10,000.
+- `rolling_rank`: the current value's ascending average-tie rank, divided by
+  the finite count of its trailing window. An unknown current value has no rank.
+- Rolling median and existing rolling statistics with an explicit finite-count
+  warmup. Standard deviation is sample standard deviation (ddof=1).
+- Row min/max/median with an explicit minimum finite operand count. This can
+  express true range and a peer median without an implicit forward fill.
+- Clip with pinned finite constants. Unknown values stay unknown.
+- Ordered `coalesce` chooses the first finite same-row operand, never an older
+  row. Each v3 context alias explicitly pins `required_for_decision`: a required
+  alias blocks even when an alternative expression is finite; an optional alias
+  may only use a declared available fallback. It remains in the source/receipt
+  audit. V1/v2 reject this extension. Canonical candle `delta_ratio` is signed
+  BASE-volume taker delta, not quote delta; its valid range is [-1,1].
+
+Finite history requirements use the **full window**, not only warmup length.
+Nested windows add their history; an EMA ancestor still requires the complete
+anchored prefix. A feature cannot create a missing receipt or confer PIT PASS.
+
+`rule_expression_graph.py` and the separate `rule_expression_reference.py`
+compose these primitives with existing past-only expressions. They have bounded
+expanded graphs and detached frame/definition snapshots. Nested true-range,
+ATR-rank, EMA slope and peer median are tested on synthetic data; the authoritative
+program parser opts into the graph only for v3. True-range's prior-close
+dependency makes ATR14 + rank240 require 253 prior bars, not 252.
+
+`research/execution/rule_lifecycle.py` supplies opt-in closed-observation
+policies/state. The independent oracle lives in
+`research/validation/rule_lifecycle_reference.py`:
+
+- Loss state consumes unique immutable closed-trade envelopes. Observation time
+  is monotonic and cannot precede outcome availability. Redelivery is idempotent;
+  changing the same trade's return/time is rejected. Snapshot restoration
+  recomputes its pause and rejects inconsistent/duplicated state. Restoration
+  requires the independently supplied registered policy; state cannot upgrade it.
+- Late outcomes only affect decisions from their receipt onward. Their old
+  outcome time is not replaced by receipt time to manufacture a new pause.
+  A query before the state's clock is rejected, not rewritten retrospectively.
+- A checkpoint consumes value/available_at envelopes. Missing, non-finite or
+  late measurements cannot extend. Its fallback remains the base timed exit.
+  `NOT_DUE` carries no replacement horizon: later bars cannot accidentally reset
+  an already extended position. Only the fixed checkpoint changes the horizon.
+- `position_return_bps` comes from the actual owned position and current
+  closed executable price, direction signed; a future exit/PnL/label is forbidden.
+
+## Required integration before claiming capability completion
+
+1. Implemented/tested: exact v3 program/portfolio validation, bounded graph
+   traversal and unchanged rejection by older schema versions; explicitly
+   equal portfolio loss policy. Central and separate scalar masks are compared.
+2. Implemented/tested: raw features and measurement availability compiled by the central interpreter
+   into the existing funded Backtrader strategy. Preserve every bar's setup,
+   eligibility, suppression, checkpoint and actual order/fill/cash ownership.
+3. Implemented/tested for diagnostic research: lifecycle policies/measurements
+   are in engine/economic hashes and the opt-in v3 safe ZIP/JSON codec. Transitive
+   helper hashes enter locked parameters and therefore strategy identity, as
+   well as the captured code roster. Purge, runoff and label horizon reserve the
+   **extended** horizon. Runtime verification remains unfinished.
+4. Implemented/tested: the separate scalar producer compares whole signal masks
+   and every checkpoint measurement envelope. Causality independently compares
+   actual closed cash-net outcomes, their availability/observation clocks,
+   checkpoint owner/status and every bar's loss-pause state. It does not claim
+   an independent exchange fill simulator.
+5. Implemented/tested in synthetic control runs: random, timing, stress and calendar-block MC execute the same lifecycle.
+   MC regenerates features at synthetic joins; it may not transport a prior
+   checkpoint result or loss pause. Counterfactual losses come from its own cash
+   ledger. Forward reporting still uses the existing governance boundary.
+6. Runtime/observer restart state and event identity must retain pending entries,
+   active extended horizon, consumed closed outcomes and pause state, without
+   duplicate positions or a changed source/profile hash.
+7. Repair portfolio no-selection NaN at the authoritative representation and
+   test strict JSON serialization through execution, reference and runtime;
+   preserve AS9's consumed error receipts. Do not allow NaN JSON or hide rows.
+
+The authoritative no-selection representation was repaired on 2026-10-06 after
+AS14 reached 12/12 terminal publications and its summary was reconciled. A scalar
+None constructor produced float NaN; explicit object-list None now gives JSON
+null and runtime's correct absent-component branch. Old AS9 error receipts were
+not retried/rewritten. This source change requires fresh registration/identity
+for subsequent execution; it does not revalidate any old research result.
+
+Helpers passing software tests do not complete this list or admit CORE. Actual
+new registered raw trials and all required gates remain necessary afterwards.
+Unknown historical receipts, funding schedule and exchange-event facts remain
+NOT_VALIDATED; no shadow/live approval can be inferred from these helpers.
+
+`validate_rule_plan` allows v8 only with the exact diagnostic hourly profile,
+new source identity and full extended-horizon binding. The separately supplied
+engine contract must match the hashed measurement inputs. A bare/unfunded replay
+rejects them instead of dropping policies. Native synthetic registration/claim,
+isolated worker, codec, ledger, independent evidence and governance passed.
+Runtime adapter, direct observer construction, release parameters and observed
+event v8 execution explicitly reject with CAPABILITY_REQUIRED. The actual CORE
+recipe/feature/fallback migration now has three explicit component programs and
+a hash-bound basket under `ideas/long_core_rehabilitation_20261006`; synthetic
+old-equation/independent-oracle comparisons passed. Its market results and
+admission remain unproven.
+
+During this integration a pre-existing timed-close defect was reproduced:
+the funded broker's close-on-close flag was disabled, so `exit_mode=close`
+executed at the following open and overstated its held horizon. It is enabled
+now; entries/risk exits explicitly opt out. Tests distinguish the actual close
+price and funding exactly at/beyond the exit boundary. CORE's next-open exit
+rule is unchanged. This source repair does not rewrite any old result.
+
+## Source-isolation constraint for the current work
+
+AS14 finished all 12 raw trials and its reconciled summary before common edits.
+Its receipts/results/identities remain intact. The following changes are not
+silently transferred to it; subsequent confirmation needs a new source identity
+or an explicitly maintained captured-source replay. AS15 is proposed/unrun.
+
+The pre-integration 82-file registered code closure is preserved for audit in
+`work/verification/core_maintenance_pre_integration_sources_20261006_v1.json`
+(SHA256 8045ac6aa23a2a34f7876c928612f0c10479106765343bdaf31ee4b29088b473).
+It is an archival byte snapshot, not runtime code, a new execution registry,
+gate evidence or authorization to import archived implementations.
+
+## Explicit original single-wallet diagnostic compatibility (2026-10-07)
+
+A diagnostic **portfolio v3** may opt into
+`execution.portfolio_wallet_policy = explicit_single_position_v1_compatibility`
+with an exact `fixed_margin_mark_stop_cash_funding_v1` profile. Plan validation
+and the funded engine both require the explicit policy; default portfolio
+admission still requires v2. The original v1 total position limit stays one,
+even when distinct components cover several symbols/directions. No v2 aggregate
+mark-to-stop cap is inferred. The compatibility contract, original profile hash,
+engine policy and source identity are pinned before claim; raw controls use
+the identical wallet policy. Scalar programs, other profiles/policies and
+release/runtime cannot use this diagnostic compatibility flag.
+
+This corrects CORE migration, not an economic improvement: an entry-cost bound
+does not preserve original v1 lifecycle semantics when mark-to-stop exposure
+also includes unrealized-profit giveback. Prior v1/v2 failed binding trials and
+their reports are retained. A new version/registration is mandatory. Missing
+PIT/exchange facts, all scientific gates and v8 runtime limitations remain.

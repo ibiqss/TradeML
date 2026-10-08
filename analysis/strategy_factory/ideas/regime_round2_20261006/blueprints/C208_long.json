@@ -1,0 +1,17 @@
+{
+  "id": "RG2_20261006_C208_LONG",
+  "status": "RESEARCH_ONLY",
+  "idea_id": "C208",
+  "version": "native_regime_v1",
+  "market_mechanism": "Nötr-geçişte hacim artışı ve eski bandın dışında yönlü kapanış hareketin kalıcılığına işaret eder mi?",
+  "setup": "Tam setup/context koşulları analysis/strategy_factory/ideas/regime_round2_20261006/programs/C208_long.json içinde; BTC/ETH/SOL, aynı sabit eşikler ve native fixed_price_regime_v1. Altı rejim için sonuca göre eşik/coin seçilmez.",
+  "trigger": "Exact program.trigger; yalnız kapanmış ve karar anında varsayılan erişilebilir ham mumlar. Yön LONG.",
+  "confirmation": "Exact yönlü kapanış gövdesi. Bütün mumlarda SIGNAL/NO_SIGNAL/BLOCKED ve pozisyon baskılama kaydı.",
+  "invalidation": "Eksik/bozuk/sırasız/bayat kaynak veya warmup giriş uygunluğunu bloke eder. Açık pozisyonda %2 girişe göre MARK_PRICE stop; saatlik adverse trade-range fill modeli.",
+  "exit_model": "Next available hourly open; sabit24h next-open süreli çıkış ve %2 mark stop. Son sinyal cutoff2026-09-19T14:00:00Z, tam50h runoff; sentetik final kapatma yok.",
+  "risk_model": "Onaylı araştırma profili:10000USDT, sabit10USDT teminat×5=50USDT nominal; ortak cüzdanda max3 pozisyon / sembol başına1; yüzde risk sınırları, maliyet ve funding korunur. Gerçek200USDT profil ayrı kayıt ister.",
+  "validation_gates": "İlk aşama train-only >=80 kapalı train işlem, sonlu net PF>=1.10 ve net_bps>0, tam lifecycle. En fazla2 farklı aile; sum_net_bps ve candidate_id deterministik eşitlik. Tüm evaluation/holdout görülmüş; başarısız teyitten sonra holdout üzerinden başka aday seçilmez. Her adayın1000random+1000MC protokolü koşudan önce kilitlenir; taramadan sonra yalnız shortlist tam kapı incelemesine girer.16gate+PIT/operational ekonomik kabul ayrıca gerekli.",
+  "candidate_family": "RANGE_ACCEPTANCE",
+  "prior_trials_exposure": "Prior48 trials preserved; price/trend/range/shock families were inspected. These are new exact context-conditioned versions, not independent unseen holdout evidence.",
+  "research_role": "complete_context_fixed_rule_blueprint"
+}

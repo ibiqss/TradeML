@@ -431,6 +431,7 @@ def test_short_raw_replay_runs_captured_market_adapter_and_engine(tmp_path, monk
         "execution_profile_hash": "2" * 64,
         "parameter_hash": "3" * 64,
         "executable_sources": source_hashes,
+        "definition_inputs": {"short_signal_source": next(ref["sha256"] for ref in refs if ref.get("input_kind") == "short_signal_source")},
     }
     identity["identity_hash"] = canonical_hash(identity)
     plan["strategy_identity"] = identity

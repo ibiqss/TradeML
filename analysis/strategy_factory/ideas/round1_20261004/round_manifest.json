@@ -1,0 +1,616 @@
+{
+  "schema_version": "round1_research_manifest_v1",
+  "round_id": "r1_20261004",
+  "status": "LOCK_BEFORE_EXECUTION",
+  "hypothesis_count": 12,
+  "raw_trial_budget": 24,
+  "roster": [
+    {
+      "idea_id": "M001",
+      "name": "Mutlak momentum",
+      "side": "LONG",
+      "candidate_id": "R1_20261004_M001_LONG",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_TREND",
+      "experiment_id": "r1_20261004_m001_long",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M001_long.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M001_long.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M001_long.json",
+        "sha256": "902252784e7c3136e2b53ac81cf270c22cd1bbe49a265f092d7780ecadc87dbc"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M001_long.json",
+        "sha256": "1f1b327745ce2b92c384679811c69786be9da685e4c995a0a9bd6fd025d93207"
+      }
+    },
+    {
+      "idea_id": "M001",
+      "name": "Mutlak momentum",
+      "side": "SHORT",
+      "candidate_id": "R1_20261004_M001_SHORT",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_TREND",
+      "experiment_id": "r1_20261004_m001_short",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M001_short.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M001_short.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M001_short.json",
+        "sha256": "3a96586fd630ff93cff9893bdd35d5b854fc0dcfc3ea174ac7af8ab8d6bad684"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M001_short.json",
+        "sha256": "408bee43eb0db2de1f278ca5ba4d34fe583b057166aff9c49760774dfe16d124"
+      }
+    },
+    {
+      "idea_id": "M002",
+      "name": "Hareketin yön verimliliği",
+      "side": "LONG",
+      "candidate_id": "R1_20261004_M002_LONG",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_TREND",
+      "experiment_id": "r1_20261004_m002_long",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M002_long.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M002_long.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M002_long.json",
+        "sha256": "5d091f549093eacf7882d6537d62dec0cc613e2ef24a4b6da157bdae0697be3f"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M002_long.json",
+        "sha256": "495de32c5e757d46114f7a294261836c34062f3aa370d4dd7484d9e204e84bdb"
+      }
+    },
+    {
+      "idea_id": "M002",
+      "name": "Hareketin yön verimliliği",
+      "side": "SHORT",
+      "candidate_id": "R1_20261004_M002_SHORT",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_TREND",
+      "experiment_id": "r1_20261004_m002_short",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M002_short.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M002_short.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M002_short.json",
+        "sha256": "61d2b367d69f4ac3a4ca092249b280553518df6e823f9685bc5d8a4a8aed4627"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M002_short.json",
+        "sha256": "996a62ef1ae05aff1bdb9cf3335a24cbd19680d46973498671cec052c19bdaa0"
+      }
+    },
+    {
+      "idea_id": "M009",
+      "name": "Oynaklığı azalan geri çekilme",
+      "side": "LONG",
+      "candidate_id": "R1_20261004_M009_LONG",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_PULLBACK",
+      "experiment_id": "r1_20261004_m009_long",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M009_long.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M009_long.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M009_long.json",
+        "sha256": "b7d9c396d5402134583b8dd6126104efa3908599dd1c3ac64e34345e3618d95d"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M009_long.json",
+        "sha256": "a2ec976d8059ae589f9b04f8d73541c516f7817967090a40fed6746e6ad4d677"
+      }
+    },
+    {
+      "idea_id": "M009",
+      "name": "Oynaklığı azalan geri çekilme",
+      "side": "SHORT",
+      "candidate_id": "R1_20261004_M009_SHORT",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_PULLBACK",
+      "experiment_id": "r1_20261004_m009_short",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M009_short.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M009_short.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M009_short.json",
+        "sha256": "b2507b41fd5f06ecc84f7c8f9a5d35f80abc1e4095e048fb725619f7352a3c57"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M009_short.json",
+        "sha256": "ce46e2f211d97e2c7b269d7d4f6e70deb02137d695945b55460b2d93a36c21fc"
+      }
+    },
+    {
+      "idea_id": "M010",
+      "name": "Hacmi azalan geri çekilme",
+      "side": "LONG",
+      "candidate_id": "R1_20261004_M010_LONG",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_PULLBACK",
+      "experiment_id": "r1_20261004_m010_long",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M010_long.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M010_long.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M010_long.json",
+        "sha256": "95095541326c6c998704bf2d45a1b951aa61c38c81e3c67caca5393d20a3cb83"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M010_long.json",
+        "sha256": "eddbfc6c04c22a852d17a043daeb6540c06f9db0fe92d51b3fbc71b5a3939378"
+      }
+    },
+    {
+      "idea_id": "M010",
+      "name": "Hacmi azalan geri çekilme",
+      "side": "SHORT",
+      "candidate_id": "R1_20261004_M010_SHORT",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_PULLBACK",
+      "experiment_id": "r1_20261004_m010_short",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M010_short.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M010_short.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M010_short.json",
+        "sha256": "769bfaa2bebe02276adf0e96982501846b55ffe3833ece5b671a39683f5c8a88"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M010_short.json",
+        "sha256": "ede1fbcb54f07248045e14bda9d50646dbac8dd25989985024cfce56ebf1f725"
+      }
+    },
+    {
+      "idea_id": "M017",
+      "name": "Geçmiş kanal kırılımı",
+      "side": "LONG",
+      "candidate_id": "R1_20261004_M017_LONG",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_BREAKOUT",
+      "experiment_id": "r1_20261004_m017_long",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M017_long.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M017_long.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M017_long.json",
+        "sha256": "2fe39665da30f9b5c6a0343ff834f376c8917819b63c6c48ed572ff08646557c"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M017_long.json",
+        "sha256": "db67857c35b80fae427c75f979a294c2657ac23c99e0ba218eece578d9b4ca2c"
+      }
+    },
+    {
+      "idea_id": "M017",
+      "name": "Geçmiş kanal kırılımı",
+      "side": "SHORT",
+      "candidate_id": "R1_20261004_M017_SHORT",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_BREAKOUT",
+      "experiment_id": "r1_20261004_m017_short",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M017_short.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M017_short.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M017_short.json",
+        "sha256": "3635db997087dd9160af64d4bd702d6f07a1adfa3893f0a494e8f031e13b346e"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M017_short.json",
+        "sha256": "13c3ee586bdf27c6c7f4994b364f62906971df54beb20207f57a929c868770ef"
+      }
+    },
+    {
+      "idea_id": "M018",
+      "name": "Sıkışmış banttan çıkış",
+      "side": "LONG",
+      "candidate_id": "R1_20261004_M018_LONG",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_BREAKOUT",
+      "experiment_id": "r1_20261004_m018_long",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M018_long.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M018_long.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M018_long.json",
+        "sha256": "d2563d68ee76561d7733400658d514be30e85a6b45cf6346327fc3959d6ad022"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M018_long.json",
+        "sha256": "69a61e92ce547bc83cf6c66f530acc66cd3446303168340a7e1c94ccb1f5a423"
+      }
+    },
+    {
+      "idea_id": "M018",
+      "name": "Sıkışmış banttan çıkış",
+      "side": "SHORT",
+      "candidate_id": "R1_20261004_M018_SHORT",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_BREAKOUT",
+      "experiment_id": "r1_20261004_m018_short",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M018_short.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M018_short.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M018_short.json",
+        "sha256": "93d7c9d0e14c7053228cba2ade3d0c452d00d139d5db98649d0ff4bfe7e26c2d"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M018_short.json",
+        "sha256": "a27dae0b5c7f2787b4a394a140b873da3a0306d58c6e38ca13e1a48055b249ee"
+      }
+    },
+    {
+      "idea_id": "M025",
+      "name": "Fitille aşılan bandın reddi",
+      "side": "LONG",
+      "candidate_id": "R1_20261004_M025_LONG",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_FAILED_BREAKOUT",
+      "experiment_id": "r1_20261004_m025_long",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M025_long.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M025_long.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M025_long.json",
+        "sha256": "f2ede1088ca8dba53dcbc774926070a013ab315ce57836abb1ea05c9e34842a7"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M025_long.json",
+        "sha256": "59c9fa98f226303adb89518e195e4854080d7222e57f46593141dbba1a9671bc"
+      }
+    },
+    {
+      "idea_id": "M025",
+      "name": "Fitille aşılan bandın reddi",
+      "side": "SHORT",
+      "candidate_id": "R1_20261004_M025_SHORT",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_FAILED_BREAKOUT",
+      "experiment_id": "r1_20261004_m025_short",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M025_short.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M025_short.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M025_short.json",
+        "sha256": "f51354140e1115d04fdb8fc72caca2fb1d2a320088eee74bfb03a5d08419f18b"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M025_short.json",
+        "sha256": "345e3dfda19c775410a79886e698f324392c0e0cc58facab7b1fbcb3e3847aab"
+      }
+    },
+    {
+      "idea_id": "M026",
+      "name": "Kırılım kapanışının geri alınması",
+      "side": "LONG",
+      "candidate_id": "R1_20261004_M026_LONG",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_FAILED_BREAKOUT",
+      "experiment_id": "r1_20261004_m026_long",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M026_long.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M026_long.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M026_long.json",
+        "sha256": "a20c7655004fe6c50107a7b8635c2cecc51ef8cba00899c6ed3b4fb27389f0db"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M026_long.json",
+        "sha256": "b3f9f97518a8e09dc24f57a303b7a137e1bdea0b7e2486d69705dbd723fa5f91"
+      }
+    },
+    {
+      "idea_id": "M026",
+      "name": "Kırılım kapanışının geri alınması",
+      "side": "SHORT",
+      "candidate_id": "R1_20261004_M026_SHORT",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_FAILED_BREAKOUT",
+      "experiment_id": "r1_20261004_m026_short",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M026_short.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M026_short.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M026_short.json",
+        "sha256": "06d1f0ac2c6f44734a035841c5fb0bf6239d0e4c754838b146afe09c6fc55bdb"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M026_short.json",
+        "sha256": "a45f4be09acef7bdc49b36129fc16b0d96fd0c46e70591225ee62109615b5ff3"
+      }
+    },
+    {
+      "idea_id": "M033",
+      "name": "Standartlaştırılmış fiyat uzaklığı",
+      "side": "LONG",
+      "candidate_id": "R1_20261004_M033_LONG",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_REVERSION",
+      "experiment_id": "r1_20261004_m033_long",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M033_long.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M033_long.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M033_long.json",
+        "sha256": "7bbbdb5d85d12701b90bd47e3b81b4e08be3aecf58099ed5ed4172b70cb6c9d2"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M033_long.json",
+        "sha256": "e33d7241d40fbea4fba6c0eb0d0934d471fed9caef13a4a8f1fee59623e158fd"
+      }
+    },
+    {
+      "idea_id": "M033",
+      "name": "Standartlaştırılmış fiyat uzaklığı",
+      "side": "SHORT",
+      "candidate_id": "R1_20261004_M033_SHORT",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_REVERSION",
+      "experiment_id": "r1_20261004_m033_short",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M033_short.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M033_short.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M033_short.json",
+        "sha256": "9eb92320b250f3267f23c056e00cab7ddc077b17b62791c43a9f9f733c48aed5"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M033_short.json",
+        "sha256": "c5dff638365906debca37745bec897c938f9d4acb03e205e8511b90754366198"
+      }
+    },
+    {
+      "idea_id": "M040",
+      "name": "Hacim ağırlıklı fiyat merkezine dönüş",
+      "side": "LONG",
+      "candidate_id": "R1_20261004_M040_LONG",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_REVERSION",
+      "experiment_id": "r1_20261004_m040_long",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M040_long.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M040_long.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M040_long.json",
+        "sha256": "ce04ab8b89d6ed034ad3e16b4c96a08778062101cf236c98496a4be5af7f52a2"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M040_long.json",
+        "sha256": "fcc859bc49c3383c199ffb85dd98f8241cbf4d235210e5a76869569f93bf6e51"
+      }
+    },
+    {
+      "idea_id": "M040",
+      "name": "Hacim ağırlıklı fiyat merkezine dönüş",
+      "side": "SHORT",
+      "candidate_id": "R1_20261004_M040_SHORT",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_REVERSION",
+      "experiment_id": "r1_20261004_m040_short",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M040_short.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M040_short.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M040_short.json",
+        "sha256": "029fe67d4cd9531437a5aaaeb5901e357332dd230ff2be765603285b6c19e5de"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M040_short.json",
+        "sha256": "7f203051c2e795d64bc4aecc79f276b1faf07d02e2d82f59f3ff66b25645cf74"
+      }
+    },
+    {
+      "idea_id": "M049",
+      "name": "Büyük hacim, zayıf ilerleme",
+      "side": "LONG",
+      "candidate_id": "R1_20261004_M049_LONG",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_VOLUME_REJECTION",
+      "experiment_id": "r1_20261004_m049_long",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M049_long.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M049_long.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M049_long.json",
+        "sha256": "5c297aa2faa1974001ae66b3e60658d8aac4e257aee2157d9105d3f714d8b3bf"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M049_long.json",
+        "sha256": "f01298b2c971652bc0584b98b9feebd65623f11b3bfbef158d74007089bb13ce"
+      }
+    },
+    {
+      "idea_id": "M049",
+      "name": "Büyük hacim, zayıf ilerleme",
+      "side": "SHORT",
+      "candidate_id": "R1_20261004_M049_SHORT",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_VOLUME_REJECTION",
+      "experiment_id": "r1_20261004_m049_short",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M049_short.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M049_short.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M049_short.json",
+        "sha256": "86344cf21bcc38c27cbffe56786d7ac5b6d7a434371264273b9e8287b3be6756"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M049_short.json",
+        "sha256": "1e66fff3e710a04ac9da298a5a110159c8af18ed605d8959616217785fe2f3cc"
+      }
+    },
+    {
+      "idea_id": "M051",
+      "name": "Hacim zirvesi sonrası reddedilen itki",
+      "side": "LONG",
+      "candidate_id": "R1_20261004_M051_LONG",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_VOLUME_REJECTION",
+      "experiment_id": "r1_20261004_m051_long",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M051_long.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M051_long.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M051_long.json",
+        "sha256": "3cb2d65b083708c88bf50d8266ade6e9f20bd278d0813bd5c07805e1d73a6135"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M051_long.json",
+        "sha256": "966cedf86be05756c93cddf962250c8987ea71ecf7e2d30fa23dc31641a874f2"
+      }
+    },
+    {
+      "idea_id": "M051",
+      "name": "Hacim zirvesi sonrası reddedilen itki",
+      "side": "SHORT",
+      "candidate_id": "R1_20261004_M051_SHORT",
+      "candidate_version": "r1_fixed_v1",
+      "candidate_family": "R1_VOLUME_REJECTION",
+      "experiment_id": "r1_20261004_m051_short",
+      "program_path": "analysis/strategy_factory/ideas/round1_20261004/programs/M051_short.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M051_short.json",
+      "trial_id": "fixed_rules",
+      "program_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/programs/M051_short.json",
+        "sha256": "8f0b4874b7e71554b590f19aa5ce700bd5fb98f97e5e66050c5a6479197e851b"
+      },
+      "blueprint_artifact": {
+        "path": "analysis/strategy_factory/ideas/round1_20261004/blueprints/M051_short.json",
+        "sha256": "c53b9e43f91624ea5712a3c3a87ddb3887d8479f49c5a6059bbb68a9cd612de0"
+      }
+    }
+  ],
+  "scope": {
+    "symbols": [
+      "BTC",
+      "ETH",
+      "SOL"
+    ],
+    "regimes": [
+      "ALL"
+    ],
+    "timeframe": "1h",
+    "start": "2024-09-21T16:00:00Z",
+    "end": "2026-09-21T16:00:00Z"
+  },
+  "split": {
+    "train_end": "2025-09-21T16:00:00Z",
+    "evaluation_start": "2025-09-23T16:00:00Z",
+    "holdout_start": "2026-06-04T16:00:00Z",
+    "purge_bars": 48,
+    "embargo_bars": 24,
+    "holdout_previously_seen": true
+  },
+  "study_window": {
+    "schema_version": "closed_lifecycle_study_v1",
+    "signal_end": "2026-09-20T14:00:00Z"
+  },
+  "selection": {
+    "source": "train_only",
+    "score_formula": "sum_net_bps",
+    "minimum_train_trades": 80,
+    "minimum_train_pf": 1.1,
+    "minimum_train_net_bps": 0,
+    "maximum_shortlisted_ideas": 2,
+    "tie_breaker": "lexicographic_candidate_id",
+    "deduplicate_by": "idea_id",
+    "evaluation_failure_policy": "reject_confirmation; no holdout-driven fallback within this round"
+  },
+  "controls": {
+    "random_runs": 1000,
+    "monte_carlo_runs": 1000,
+    "execution_stage": "deferred_until_locked_train_shortlist",
+    "no_lower_run_count_pass": true
+  },
+  "previously_seen_periods": [
+    {
+      "period_id": "seen_history_2024_2026",
+      "start": "2024-09-21T16:00:00Z",
+      "end": "2026-09-21T16:00:00Z",
+      "previously_seen": true
+    }
+  ],
+  "notes": [
+    "Source time is historical UTC naive explicitly adapted, receipts are not invented.",
+    "This screen uses actual recorded funding events; completeness/PIT/observed book/dated rules/tiers remain unresolved.",
+    "Fixed risk may halt before the full scope; mask coverage and actual trading exposure are reported separately.",
+    "Candidate registration has one frozen raw program; the round roster records all 24 related trials, not 24 fresh research budgets."
+  ],
+  "economic_profile_path": "analysis/strategy_factory/ideas/round1_20261004/economic_profile.json",
+  "baseline_path": "analysis/strategy_factory/ideas/round1_20261004/baseline.json",
+  "release_profile_artifact": {
+    "path": "analysis/strategy_factory/ideas/round1_20261004/release_profile.json",
+    "sha256": "e1a2025c31a83c5611e29797e0eb3c1b04f2593d172fc77c9419b6c65d979c15"
+  },
+  "registered_market_inputs": [
+    {
+      "path": "data/historical/BTCUSDT_1h.parquet",
+      "sha256": "c7557c1215cb43f6456f2b67b332dc2d80fb60eb87cca23e70302770a943ef49",
+      "role": "data",
+      "input_kind": "ohlcv_1h",
+      "symbol": "BTC"
+    },
+    {
+      "path": "data/futures_context/BTCUSDT_mark_price_1h.parquet",
+      "sha256": "07bb21bfe5347e26653093a55c7477d6dd0d98946d6432f44174e8d4a822cb88",
+      "role": "data",
+      "input_kind": "mark_price_1h",
+      "symbol": "BTC"
+    },
+    {
+      "path": "data/futures_context/BTCUSDT_funding.parquet",
+      "sha256": "e5c4614469cb1a49a5319e46be499dd60f087734d7ac9a7a94729e97e1838b7a",
+      "role": "context",
+      "input_kind": "funding",
+      "symbol": "BTC"
+    },
+    {
+      "path": "data/historical/ETHUSDT_1h.parquet",
+      "sha256": "7cd670ab292e9c2654ce498776ae43c0166048897e52091017dc3e095bb564dd",
+      "role": "data",
+      "input_kind": "ohlcv_1h",
+      "symbol": "ETH"
+    },
+    {
+      "path": "data/futures_context/ETHUSDT_mark_price_1h.parquet",
+      "sha256": "ed9ef06827263066ffe0002cd3d209c313ed8ddd7d6fe28cc99247a10078bcbc",
+      "role": "data",
+      "input_kind": "mark_price_1h",
+      "symbol": "ETH"
+    },
+    {
+      "path": "data/futures_context/ETHUSDT_funding.parquet",
+      "sha256": "80bc1dc064c9ab4ec3e6a1e36bbb17a0d3b4e39e3c0402b4317addc63a2f621c",
+      "role": "context",
+      "input_kind": "funding",
+      "symbol": "ETH"
+    },
+    {
+      "path": "data/historical/SOLUSDT_1h.parquet",
+      "sha256": "5cdde09b90fd586d0078e2e8ef7aef53825294827639c9ec8405797e8ef68262",
+      "role": "data",
+      "input_kind": "ohlcv_1h",
+      "symbol": "SOL"
+    },
+    {
+      "path": "data/futures_context/SOLUSDT_mark_price_1h.parquet",
+      "sha256": "83a2cb0e0c406f33dde9789321793ce2aaddfc9b76753b73db26c76543f0bb5b",
+      "role": "data",
+      "input_kind": "mark_price_1h",
+      "symbol": "SOL"
+    },
+    {
+      "path": "data/futures_context/SOLUSDT_funding.parquet",
+      "sha256": "b0fc9f8e16a6ad69e41cc95d135307ddf6958586f252abbe0188f8dad11bcbeb",
+      "role": "context",
+      "input_kind": "funding",
+      "symbol": "SOL"
+    }
+  ]
+}

@@ -83,6 +83,12 @@ def test_registered_short_captured_raw_to_backtrader_ledger_e2e(tmp_path, tail_b
             "rolling_final_inference_policy": "score_observed_prefix",
         }
     plan["inputs"] = [*raw_refs, *code_refs]
+    from analysis.pipeline_contracts import strategy_definition_inputs
+    identity = dict(plan["strategy_identity"])
+    identity["definition_inputs"] = strategy_definition_inputs(plan["inputs"])
+    identity["identity_hash"] = gov.digest({key: value for key, value in identity.items() if key != "identity_hash"})
+    plan["strategy_identity"] = identity
+    receipt = {**receipt, "strategy_identity_hash": identity["identity_hash"]}
     plan["split"] = {**plan["split"], "evaluation_start": index[395 * 24].isoformat()}
     oracle_entry = VerifiedRegisteredInput(
         json.dumps(oracle_ref, ensure_ascii=False, sort_keys=True, separators=(",", ":")),
@@ -124,6 +130,19 @@ def test_registered_short_captured_raw_to_backtrader_ledger_e2e(tmp_path, tail_b
     assert set(trace_by_key) == expected_keys
 
     first_inference = index[365 * 24 + 30 * 24]
+    if tail_bars:
+        from research.execution.short_inputs import prepare_registered_short_prefix_inputs
+        from research.validation.causality import _PrefixInputs
+        # Real fitted production SHORT prefixes straddle the first model
+        # boundary: neither a future model nor a precomputed mask is supplied.
+        for cutoff in (first_inference, first_inference + pd.Timedelta(hours=5)):
+            prefix_plan = json.loads(json.dumps(plan))
+            prefix_plan["scope"]["end"] = cutoff.isoformat()
+            prefix = prepare_registered_short_prefix_inputs(prefix_plan, _PrefixInputs(inputs._entries, cutoff))
+            for symbol, frame in prefix.engine_frames.items():
+                expected = prepared.engine_frames[symbol].loc[prepared.engine_frames[symbol].index < cutoff]
+                assert frame.equals(expected)
+            assert bool(prefix.rolling_evidence) is (cutoff > first_inference)
     assert len(prepared.rolling_evidence) == len(SYMBOLS) * 3
     for symbol in SYMBOLS:
         frame = prepared.engine_frames[symbol]

@@ -1,0 +1,15 @@
+{
+  "id": "R1_20261004_M010_LONG",
+  "status": "RESEARCH_ONLY",
+  "idea_id": "M010",
+  "version": "r1_capital_neutral_v2",
+  "market_mechanism": "Hacmi azalan geri çekilme: aynı dondurulmuş sinyal tarifinin maliyet sonrası yönlü avantaj hipotezi. Bu sürümde yalnız teşhis cüzdanı değişir; yeni alpha hipotezi veya bağımsız yeni deneme ailesi değildir.",
+  "setup": "Program JSON'undaki setup, yalnız mevcut kapanmış mum ve geçmiş OHLCV. Aynı sabit parametreler BTC/ETH/SOL'da; tüm rejimler. Eşik veya coin seçimi sonuca göre değişmez.",
+  "trigger": "Program JSON'undaki exact trigger; karar mum kapanışında. Program path: analysis/strategy_factory/ideas/round1_20261004/programs/M010_long.json. Yön: LONG. Program baytları r1_fixed_v1 ile aynıdır.",
+  "confirmation": "Kapanış gövdesi işlem yönünde; volume>0. Tam program maskesi SIGNAL/NO_SIGNAL/BLOCKED kaydına girer.",
+  "invalidation": "Eksik/sırasız/bayat veya sayısal olarak geçersiz veri sinyali bloke eder. İşlem açıldıktan sonra giriş fiyatına göre %2 MARK_PRICE koruyucu stop. Saatlik adverse trade-range fill modeli; kesin stop fiyatı garantisi yok.",
+  "exit_model": "Next available hourly open entry; max declared receipt delay 60s; 24 saat sonra next-open zamanlı çıkış; %2 mark stop önce. TP/trailing yok. Ön-kayıtlı son sinyal cutoff'u 26 saat gerçek runoff bırakır; sentetik final kapatma yok.",
+  "risk_model": "Yalnız araştırma için 10.000 USDT teşhis cüzdanı; 10 USDT sabit teminat ×5 =50 USDT sabit nominal, compounding yok. BTC/ETH/SOL ortak cüzdanında en fazla3 pozisyon / sembol başına1. %2 stop, fee5+slippage5 bps/side, funding, tüm yüzde risk sınırları ve kalıcı halt davranışı aynen korunur. Yalnız başlangıç sermayesi200→10000 değişmiştir. Bu büyük cüzdan gerçek sermaye önerisi değildir; 200 USDT ekonomik/portföy kabulü ayrı kayıtta tekrar ölçülmelidir.",
+  "validation_gates": "Kullanıcı tarafından onaylanan ek24 sabit teşhis koşusu; önceki24 korunur, toplam48 deneme açık kayıtta. Train-only >=80 kapalı işlem, sonlu net PF>=1.10, net_bps>0, tam yaşam döngüsü; en fazla2 farklı fikir, sum_net_bps skoru ve candidate_id eşitlik kuralı. Evaluation/holdout önceden görülmüştür; doğrulama başarısızsa başka adayla fallback yok. 1000random+1000MC protokolü önceden kilitli fakat bu taramanın kapsamı değil. Gevşek-capital ekran hiçbir shadow izni vermez; gerçek200 profil ve tüm16 kapı ayrıca gereklidir.",
+  "research_role": "complete_fixed_rule_capital_neutral_blueprint"
+}

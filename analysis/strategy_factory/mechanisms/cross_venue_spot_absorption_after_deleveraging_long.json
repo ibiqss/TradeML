@@ -1,0 +1,119 @@
+{
+  "id": "cross_venue_spot_absorption_after_deleveraging_long",
+  "family": "external_spot_inventory_transfer",
+  "market_mechanism": "A Binance futures sell shock can exhaust leveraged sellers without creating durable LONG alpha by itself. A separate LONG opportunity may exist only when unlevered USD spot buyers on both Coinbase and Kraken absorb the released inventory and lead the Binance recovery.",
+  "why_edge_should_exist": "External spot demand is a different causal source from Binance futures flow, target bar patterns, or market breadth. When two independent USD venues show buyer-initiated absorption while Binance futures positioning remains weak, arbitrage and inventory transfer can propagate the external demand into the Binance execution venue.",
+  "trapped_actor": "Leveraged Binance futures sellers who entered or capitulated during a downside shock while external USD spot buyers absorb available inventory.",
+  "pressure_source": "A closed Binance 1h downside shock with abnormally negative futures taker flow and non-positive premium creates a bounded candidate set. This setup is context only and is not sufficient for LONG.",
+  "observable_pressure": "For each target coin, Binance 4h return is below its causal trailing-720h 10th percentile, large 10k futures delta ratio is below its causal trailing-720h 20th percentile, and premium z-score is non-positive.",
+  "observable_pressure_features": [
+    "ret4_bps",
+    "ret4_bps_causal_p10_720",
+    "large_delta_ratio_10k",
+    "large_delta_ratio_10k_causal_p20_720",
+    "premium_z96"
+  ],
+  "release_trigger": "During the closed candidate hour, both Coinbase USD and Kraken USD spot trades have positive taker delta ratio, both venues close above their first trade, and the equal-weight external spot return exceeds the Binance futures return. Enter the target LONG at the next Binance 1h open.",
+  "release_trigger_features": [
+    "coinbase_taker_delta_ratio",
+    "kraken_taker_delta_ratio",
+    "coinbase_event_return_bps",
+    "kraken_event_return_bps",
+    "external_minus_binance_event_return_bps",
+    "next_binance_1h_open"
+  ],
+  "our_trade": "Evaluate separate unlevered LONG sleeves for SOL, BTC, and ETH. No target shares thresholds, evidence counts, or promotion status with another coin. The mechanism is not an inverse of any SHORT strategy.",
+  "why_now": "The event is released only after external spot demand is observed on two venues using their exchange timestamps. Binance data defines the stress candidate; external USD spot agreement is the proposed alpha source.",
+  "autopsy_plan": {
+    "primary_failure_questions": [
+      "Does two-venue external agreement add positive beta-neutral return beyond the Binance-only shock candidate?",
+      "Does the effect remain positive when Coinbase or Kraken is removed?",
+      "Does the final chronological holdout remain positive after next-open costs?"
+    ],
+    "allowed_breakdowns": [
+      "target_coin",
+      "macro_event_cluster",
+      "final_30_percent_holdout",
+      "venue_dropout"
+    ],
+    "timing_sensitive": true,
+    "refinement_requires_new_review": true
+  },
+  "required_data": [
+    "SOL_1H_OHLCV",
+    "BTC_1H_OHLCV",
+    "ETH_1H_OHLCV",
+    "MICROSTRUCTURE",
+    "PREMIUM_INDEX",
+    "COINBASE_USD_EVENT_TRADES",
+    "KRAKEN_USD_EVENT_TRADES"
+  ],
+  "observable_event": {
+    "type": "binance_deleveraging_candidate_plus_two_venue_spot_absorption",
+    "pilot_window": "2026-01-01T00:00:00Z_to_2026-06-30T23:59:59Z",
+    "event_cluster_cooldown_hours": 12,
+    "coinbase_side_semantics": "API side is maker side; taker side is the inverse",
+    "kraken_side_semantics": "Trades API b/s is taker side",
+    "oi_required": false,
+    "liquidation_history_required": false
+  },
+  "expected_forward_behavior": {
+    "horizons": [
+      4,
+      8,
+      16,
+      24,
+      48
+    ],
+    "direction": "Positive cost-adjusted and causal-beta-neutral next-open return after two-venue spot absorption, with the primary pilot horizon frozen at 24 hours."
+  },
+  "eligible_regimes": [
+    "H1_2026_bounded_pilot_only",
+    "closed_binance_1h_candidate",
+    "complete_coinbase_event_window",
+    "complete_kraken_event_window",
+    "two_venue_agreement"
+  ],
+  "falsification_tests": [
+    "Require at least 30 de-clustered pilot events per target before any positive claim.",
+    "Compare against the same Binance shock candidates without external spot agreement.",
+    "Compare against shifted and volatility/beta-matched random controls.",
+    "Require positive causal beta-neutral return.",
+    "Require positive final 30 percent chronological holdout after costs.",
+    "Require Coinbase-removal and Kraken-removal variants to remain positive.",
+    "Count overlapping SOL, BTC, and ETH shocks as one macro episode in pooled evidence."
+  ],
+  "kill_criteria": {
+    "sample": "Fewer than 30 independent pilot event clusters for a target kills that target in the pilot.",
+    "holdout": "Non-positive final 30 percent holdout beta-neutral return after costs kills the target.",
+    "incremental": "Failure to improve over the Binance-only shock candidate kills the mechanism.",
+    "venue": "If Coinbase-removal or Kraken-removal makes the effect non-positive, kill the mechanism.",
+    "timing": "If a shifted event beats the closed decision hour, kill timing identity.",
+    "scope": "A failed Q1 pilot may not be rescued by threshold or horizon tuning."
+  },
+  "promotion_criteria": {
+    "pilot": "At least 30 independent events, positive cost-adjusted and beta-neutral holdout, incremental value over Binance-only candidates, and both venue-dropout controls positive.",
+    "next_stage": "Only a passing pilot may justify acquisition of a longer external-venue history. The pilot cannot create a strategy blueprint."
+  },
+  "research_budget": {
+    "max_pilot_variants": 1,
+    "max_event_definitions": 1,
+    "max_primary_horizons": 1,
+    "primary_horizon_hours": 24,
+    "no_parameter_search_until": "PILOT_PASS",
+    "allowed_next_work": [
+      "timestamp_audited_event_window_fetcher",
+      "H1_2026_frozen_pilot_diagnostics"
+    ],
+    "forbidden_next_work": [
+      "inverse_short_rules",
+      "binance_only_long_feature_mining",
+      "oi_29_day_reintroduction",
+      "full_tick_warehouse_before_pilot",
+      "threshold_optimization",
+      "strategy_blueprint",
+      "live_promotion",
+      "strategy_candidate_generation"
+    ]
+  }
+}

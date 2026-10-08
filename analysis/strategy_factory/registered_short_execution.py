@@ -35,7 +35,7 @@ from analysis.strategy_factory.decision_trace import (
     bind_decision_trace,
     deserialize_decision_trace,
 )
-from analysis.strategy_factory.three_reference_strategy_backtrader import IDS, SYMBOLS
+from research.strategies.identities import IDS, SYMBOLS
 from analysis.strategy_factory.registered_trial_inputs import RegisteredTrialInputs
 from analysis.strategy_factory.registered_short_signal_generator import MODEL_SEED
 
@@ -81,79 +81,26 @@ _QUANTILE_SOURCE_KIND = "short_signal_source"
 _RAW_CONTROL_FRAMES_SERIALIZER_PATH = "analysis/strategy_factory/registered_control_frames.py"
 _REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 _IDENTITY_SOURCE_PATHS = {
-    "signal": "analysis/strategy_factory/registered_short_signal_generator.py",
+    "signal": "research/strategies/short_ranker.py",
     "entry": "analysis/strategy_factory/backtrader_reference_strategy.py",
     "suppression": "analysis/strategy_factory/backtrader_reference_strategy.py",
     "exit": "analysis/strategy_factory/backtrader_reference_strategy.py",
     "sizing": "analysis/strategy_factory/backtrader_reference_strategy.py",
     "risk": "analysis/strategy_factory/backtrader_reference_strategy.py",
 }
-_REQUIRED_RUNTIME_SOURCE_PATHS = frozenset(
-    {
-        "analysis/__init__.py",
-        "analysis/strategy_factory/__init__.py",
-        "data/__init__.py",
-        "data/candle_clock.py",
-        "data/historical_loader.py",
-        "data/historical_schema.py",
-        "data/historical_snapshot_store.py",
-        "analysis/pipeline_contracts.py",
-        "analysis/strategy_factory/alpha_allocator.py",
-        "analysis/strategy_factory/alpha_contracts.py",
-        "analysis/strategy_factory/alpha_families.py",
-        "analysis/strategy_factory/blueprint.py",
-        "analysis/strategy_factory/context_contracts.py",
-        "analysis/strategy_factory/contextual_regime_research.py",
-        "analysis/strategy_factory/cross_asset_sniper_validation.py",
-        "analysis/strategy_factory/discovery/proposal_builder.py",
-        "analysis/strategy_factory/discovery_contracts.py",
-        "analysis/strategy_factory/discovery_controller.py",
-        "analysis/strategy_factory/event_study_core.py",
-        "analysis/strategy_factory/forced_flow_edge_discovery.py",
-        "analysis/strategy_factory/ledger_reconciliation.py",
-        "analysis/strategy_factory/long_50k_combo_extension_mix_search.py",
-        "analysis/strategy_factory/long_50k_combo_extension_probe.py",
-        "analysis/strategy_factory/long_50k_combo_extension_validation.py",
-        "analysis/strategy_factory/long_50k_composed_candidate_validation.py",
-        "analysis/strategy_factory/long_50k_continuation_grid.py",
-        "analysis/strategy_factory/long_50k_dynamic_horizon_search.py",
-        "analysis/strategy_factory/long_50k_extension_guard_grid.py",
-        "analysis/strategy_factory/long_50k_gate_extension_full_composition.py",
-        "analysis/strategy_factory/long_50k_loss_gate_combo_search.py",
-        "analysis/strategy_factory/long_50k_loss_separator_deep_search.py",
-        "analysis/strategy_factory/long_50k_multiscope_extension_search.py",
-        "analysis/strategy_factory/long_50k_trade_autopsy.py",
-        "analysis/strategy_factory/long_alpha_mechanism_grid_research.py",
-        "analysis/strategy_factory/long_broad_temporal_search.py",
-        "analysis/strategy_factory/long_per_symbol_temporal_search.py",
-        "analysis/strategy_factory/long_temporal_context_research.py",
-        "analysis/strategy_factory/mechanism.py",
-        "analysis/strategy_factory/recent_regime_edge_search.py",
-        "analysis/strategy_factory/regime_contract.py",
-        "analysis/strategy_factory/regime_mechanism_search.py",
-        "analysis/strategy_factory/research_contracts.py",
-        "analysis/strategy_factory/research_experiment.py",
-        "analysis/strategy_factory/research_governance.py",
-        "analysis/strategy_factory/research_window.py",
-        "analysis/strategy_factory/risk_contract.py",
-        "analysis/strategy_factory/short_70k_active_mechanism_expansion.py",
-        "analysis/strategy_factory/short_70k_causal_ranker.py",
-        "analysis/strategy_factory/short_regime_scope.py",
-        "analysis/strategy_factory/three_reference_forward_evidence.py",
-        "analysis/strategy_factory/three_reference_source_lineage.py",
-        "analysis/strategy_factory/registered_long_execution.py",
-        "analysis/strategy_factory/registered_trial_runner.py",
-        "analysis/strategy_factory/trial_receipts.py",
-        "analysis/strategy_factory/registered_trial_inputs.py",
-        "analysis/strategy_factory/registered_short_execution.py",
-        "analysis/strategy_factory/registered_short_input_adapter.py",
-        "analysis/strategy_factory/registered_long_input_adapter.py",
-        "analysis/strategy_factory/registered_short_signal_generator.py",
-        "analysis/strategy_factory/three_reference_strategy_backtrader.py",
-        "analysis/strategy_factory/backtrader_reference_strategy.py",
-        "analysis/strategy_factory/decision_trace.py",
-    }
-)
+# The SHORT worker consumes the same captured market/clock/engine core as
+# LONG, plus its own adapter and rolling model. Exploratory search modules
+# are not executable dependencies and must not be pulled into this roster.
+from analysis.strategy_factory.registered_long_execution import _REQUIRED_RUNTIME_SOURCE_PATHS as _MARKET_CORE_SOURCE_PATHS
+
+_REQUIRED_RUNTIME_SOURCE_PATHS = _MARKET_CORE_SOURCE_PATHS | frozenset({
+    "research/execution/short_inputs.py",
+    "research/strategies/short_ranker.py",
+    "research/strategies/short_features.py",
+    "analysis/strategy_factory/registered_short_execution.py",
+    "analysis/strategy_factory/registered_short_input_adapter.py",
+    "analysis/strategy_factory/registered_short_signal_generator.py",
+})
 
 
 class RegisteredShortInputsProtocol(Protocol):
@@ -433,6 +380,8 @@ def _verify_trial_claim(
 def _verify_executable_source_bindings(
     plan: Mapping[str, Any], inputs: RegisteredTrialInputs
 ) -> None:
+    from analysis.pipeline_contracts import validate_strategy_definition_binding
+    validate_strategy_definition_binding(plan)
     identity = StrategyIdentity.from_dict(plan["strategy_identity"])
     source_artifacts = plan.get("executable_source_artifacts")
     refs = plan.get("inputs")

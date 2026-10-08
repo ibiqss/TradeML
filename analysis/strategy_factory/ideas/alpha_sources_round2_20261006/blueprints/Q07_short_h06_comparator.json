@@ -1,0 +1,20 @@
+{
+  "id": "AS2_20261006_Q07_SHORT_H06_COMPARATOR",
+  "version": "source_first_v1",
+  "status": "RESEARCH_ONLY",
+  "market_mechanism": "Spot-flow conditioned concurrence adds net directional information beyond identically eligible perp-flow concurrence, on the actual 267-day spot-flow intersection; no observed lead/lag claim.",
+  "setup": "Exact immutable program at analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q07_short_h06_comparator.json. Spot price 3h return>=0.5% in trade direction, volume>=1.2x past24h mean, spot/perp signed flow3>=10%, local body confirmation. Matched comparator replaces spot flow with perp flow; not two-year or true lead/lag evidence.",
+  "trigger": "Exact closed-bar raw trigger, every SIGNAL/NO_SIGNAL/BLOCKED decision retained.",
+  "confirmation": "Exact preregistered context/price confirmation; no future returns, labels, MFE or MAE.",
+  "invalidation": "Newest missing/stale/invalid context and incomplete finite warmup block. 2% protective mark stop; hourly adverse-trade-range gap fill is not an exchange guarantee.",
+  "exit_model": "Next available hourly open, fixed 6h next-open timed exit plus 2% mark stop. Preregistered signal cutoff 2026-08-18T22:00:00Z, full original runoff to 2026-08-21T00:00:00Z. No dynamic exit or two-leg hedge implication.",
+  "risk_model": "Unchanged authorized diagnostic 10000 USDT wallet; fixed10 USDT margin x5=50 notional, max3 positions/one per symbol, original DD/exposure/funding/open-stop-risk limits. Not200 USDT economic approval or20k income forecast.",
+  "validation_gates": "32 raw cases; mechanism-only train shortlist: >=80 closed trades, finite netPF>=1.10, netbps>0, complete lifecycle and netbps above exact comparator. Max2 distinct source families; descending netbps then candidateID. All history seen; no holdout fallback. 1000 random+1000 MC locked per registration, executed only for shortlist; all16 gates required for shadow.",
+  "candidate_family": "F06_SPOT_DERIVATIVE_PRICE_DISCOVERY",
+  "prior_exposure_note": "Prior76 claims preserved and32 AS1 recipes already registered; AS1 still running when this batch was authored. No family-wide alpha/rejection, no reset or independent-source claim for side/peer swaps.",
+  "source_question": "Q07",
+  "prior_idea_links": [
+    "M082"
+  ],
+  "ablation": true
+}

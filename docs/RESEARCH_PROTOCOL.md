@@ -1,6 +1,30 @@
 # TradeBOTU — Tek araştırma ve raporlama protokolü
 
-Durum: **v2 aşamalı geçiş / 2026-10-01.** Bu belge yeni bir alpha veya beş stratejinin yeniden onayı değildir. Her agent strateji çalışmasından önce bu belgeyi, `AGENTS.md` ve ilgili kayıtlı deney planını okumalıdır.
+Durum: **v2 genel kural hattı / 2026-10-05.** Aktif aday yoktur; eski üçlü
+2026-10-02 tarihinde emekliye ayrılmıştır. Bu belge yeni alpha veya eski
+stratejilerin yeniden onayı değildir. Her agent strateji çalışmasından önce bu
+belgeyi, `AGENTS.md` ve ilgili kayıtlı deney planını okumalıdır.
+
+Güncel bakımcı sırası `RULE_PIPELINE_RUNBOOK.md`, tam yetenek/veri/model sınırı
+`DECLARATIVE_PIPELINE.md` içindedir. Yeni genel hat 1h ham OHLCV, kayıtlı v2
+finansal profil kullanır. OHLCV program v1/v6 korunur; kayıtlı geniş piyasa
+bağlamı program/sepet v2 ve v7 adapter ile eklenir: `MARKET_CONTEXT_V7.md`.
+Unknown tarihsel receipt teşhistir, PIT veya shadow PASS'i değildir.
+2026-10-08 bakımında yeni declarative `mechanism` kaydı öncesi train-only
+güç/maliyet fizibilitesi zorunludur: `research_feasibility`, kalibrasyon girdisi
+ve uygulama hash'leri şablonda/plan girdilerinde kilitlenir. MDE hedeflenen
+power, hata bütçesi, tüm hipotez bütçesi ve açık bağımlılık varsayımını içerir;
+yetersiz plan claim almadan durur. Bu ek araştırma kapısı veya alpha PASS'i
+değildir; eski immutable kayıtlar yeniden yazılmaz. Bakım/validation-only
+etiketi yeni mekanizma aramasını saklamak için kullanılamaz. Ekonomi/stop
+modelleri ve gerçek tamamlanma sınırı: [EXECUTION_ASSUMPTIONS](EXECUTION_ASSUMPTIONS.md).
+Çoklu sembol pozisyonları ve ham alt
+programların karma LONG/SHORT sepeti ortak önkayıtlı saat/çıkış ve risk
+sözleşmesiyle tek cüzdanda desteklenir. Bileşen önceliği/kimliği/hash'i tam karar
+izine bağlanır; sepet yeni adaydır ve eski alt-program PASS'lerini devralmaz.
+Aynı sembolde hedge veya farklı bileşen saat/çıkışları bu kapsamda değildir.
+Tarihsel gövde ve tarihli eklerdeki eski
+aday/gate sonuçları güncel hattın yetenek eksikliği ya da yeni onay değildir.
 
 v1 kayıtları tarihsel ve salt okunurdur: mevcut kayıtlar doğrulanıp incelenebilir,
 ancak yeni v1 deney kaydı açılamaz. Yeni deneylerde
@@ -14,7 +38,7 @@ desteklenen adaylar için ham veri → karar → ortak motor → ledger yürütm
 kapsar. Yetkili giriş `research_governance execute`, terminal raporlama
 `registered_trial_reporting` modülüdür. Kalıcı kayıtlar
 `analysis/research_protocol/` altındadır; `analysis/runs/` aşağı akış paketleme
-alanıdır. Güncel üçlünün ham yürütme kanıtı
+alanıdır. Emekliye ayrılmış üçlünün tarihsel ham yürütme kanıtı
 [2026-10-01 indeksinde](../analysis/reports/three_reference_raw_migration_20261001_diag13.md)
 ayrılmıştır. Bu yapısal yetenek tamamlanmış bilimsel WF/MC/bağımsız-sinyal veya
 shadow kabulü değildir; contract doğrulaması tek başına gözlem izni vermez.
@@ -24,8 +48,10 @@ ve bağlı emirlerin sinyal zamanını artık kaydeder. `decision_trace.py` bu i
 motorun tükettiği girdi hash'ine ve `StrategyIdentity` kimliğine bağlar; zaman
 temeli açıkça `bar-close-assumed` kalır. Bu yapısal iz, ham veriden bağımsız
 üretici, gözlenen context erişilebilirliği, koruyucu çıkış/sizing/risk ve tam
-uçtan uca kanıtın yerine geçmez; `canonical_decision_trace` kapısı bu nedenle
-`NOT_VALIDATED` kalır.
+uçtan uca kanıtın yerine geçmez; eski nominal-close iz tek başına
+`canonical_decision_trace` kapısını geçirmez. Yeni genel hat ham receipt/sinyal/
+finansal motor izini içerikçe doğrular; gerçek receipt kaydı yoksa point-in-time
+PASS yine üretilemez.
 
 ### Debug düzeltmesi: eksik kanıt başarı değildir
 
@@ -77,6 +103,15 @@ Mevcut baseline + denetim bulgusu
 
 Ortak kayıt ve doğrulama sınırı `analysis/strategy_factory/research_governance.py`; paketleme sınırı `research_orchestrator.py`. Yeni backtest motoru eklenmedi. Eski lab'lar henüz tek tek adapter'a taşınmış değildir: çıktılarını analiz etmek mümkündür, ancak kayıtlı rapor olmadan yeni shadow bundle üretemezler.
 
+2026-10-01 kaynak ayrımı: ham input/decision adaptörleri `research/execution/`,
+ortak saf feature hesapları `research/features/`, LONG kuralı ve SHORT rolling
+üreticisi `research/strategies/`, yöntem bazlı gate hesapları
+`research/validation/` altındadır. Eski import girişleri aynı modül nesnesine
+yönlenir; eski lablar yeni ham yürütmenin bağımlılığı değildir. Merkezi kayıt,
+kalıcı `analysis/research_protocol/` store'u ve admission politikası değişmez.
+Yeni yetkili koşu yeni kaynak yollarını/hash'lerini önkayıtlamalıdır; eski
+registration/claim/seal/raporlar değiştirilmez.
+
 ## Koşudan önce zorunlu plan — v2 yeni deney standardı
 
 Yeni deney için `analysis/strategy_factory/templates/research_plan_v2.template.json`
@@ -97,6 +132,12 @@ Plan şunları kilitler:
   `signal`, `entry`, `suppression`, `exit`, `sizing`, `risk`. Her rolün SHA-256
   değeri kayıtlı `code` veya `execution` girdilerinden biriyle eşleşir; bu bir
   içerik kimliğidir, decision trace değildir.
+- Güncel `tradebotu_strategy_identity_v2`, yürütmede tüketilen kural girdilerini
+  `definition_inputs` içinde tür→SHA-256 olarak ayrıca bağlar: LONG sinyal/
+  exclusion tarifleri ve SHORT quantile kaynağı. Kayıt ve yürütme bu eşleşmeyi
+  zorunlu denetler. Eski identity v1 aynen okunur; bağlanmamış kural girdileriyle
+  yeni yetkili koşu başlatamaz. Kural veya kaynak değişimi eski kaydı yeniden
+  hash'leme izni değildir; yeni değişmez kimlik/kayıt gerektirir.
 - `candidate_family` ve `evaluated_periods`; her dönem `period_id`, `start`,
   `end`, `previously_seen` taşır. Önceden görülmüş dönem untouched holdout
   olarak sunulamaz.
@@ -235,11 +276,21 @@ Zorunlu içerik:
 - Her PASS, aynı aday/version/registration'a bağlı doğru yöntemde evidence dosyasına dayanır. Bilinmeyen kontrol yok, missing = PASS yok. `accepted`, `research_only`, `live_promotion` gibi metadata kalite kapısı değildir.
 - Monte Carlo `PASS`, yalnız yeniden üretilebilir bir bootstrap hesabı demek değildir: terminal p05 pozitif ve p95 drawdown kayıtlı `execution.monte_carlo_max_drawdown_p95_bps` limitinin içinde olmalıdır. Limit plan kaydında önceden bulunmalıdır; ölçüm geçerli ama eşik başarısızsa `FAIL`, eşik yoksa `NOT_VALIDATED` kalır.
 - Monte Carlo sermayesi de önkayıtlı olmalıdır: `execution.portfolio_initial_equity_usd` pozitif/finite olmalı ve MTM başlangıç equity'siyle aynı olmalıdır. MTM her zaman kayıtlı zaman damgalı funding olay artifact'ı ister; net funding sıfır olsa bile ara nakit akışları korunur.
-- Walk-forward `PASS` için fold OOS net getirisi kaynak trade satırlarından yeniden hesaplanır ve kayıt sırasında belirlenen `execution.walk_forward_min_net_bps` eşiğini aşmalıdır. Yalnız prediction/refit metadata'sı bu kapıyı geçirmez; gerçek fresh-fit ve fold ekonomi bağı ayrıca gerekir. SHORT selected-trial raw fold replay'i çalışmıştır, fakat flat başlatılan dilimlerde açık lifecycle taşınmadığından güncel üçlü için tamamlanmış WF kabulü değildir. Sabit-kural LONG için model-refit yolu `CAPABILITY_REQUIRED` kalır.
+- Forward `PASS` için fold OOS net getirisi kayıtlı eşikle karşılaştırılır ve
+  pozisyon/emir/cüzdan yaşam döngüsü dilimlerde sıfırlanmaz. Eğitilen model için
+  gerçek purged rolling refit gerekir. Sabit kural için takvim bazlı continuous
+  forward kullanılır; sıfır model fit'i açıkça yazılır, model WF diye etiketlenmez.
 - Timing kontrolünde gecikmiş/random senaryoların fill, exit ve getirisi ham candle fiyatlarından yeniden yürütülmelidir; yalnızca saat kaydırmak ve senaryo PnL'si beyan etmek yeterli değildir. Ayrı sinyal implementasyonu da kayıtlı ham barlarda gerçekten çalıştırılıp tam karar maskesi kıyaslanana kadar `independent_signal=PASS` kabul edilmez.
-- Random-control `PASS` için seeded event-return örneklemesi yeterli değildir: null sinyaller kayıtlı ham barlardan üretilip gerçek fill/exit/PnL ile yürütülmelidir. Registered control replay helper'ının bulunması veya sentetik testi bu seçilen trial'ın kayıtlı null koşularının tamamlandığını göstermez; güncel üçlünün bu kanıtı `NOT_VALIDATED` kalır.
+- Random-control `PASS` için seeded event-return örneklemesi yeterli değildir:
+  null sinyaller kayıtlı ham barlardan üretilip aynı ortak cüzdanın model
+  fill/exit/funding yaşam döngüsünde yürütülmelidir. Helper'ın veya sentetik
+  testin geçmesi seçilmiş gerçek adayın koşularının tamamlandığını göstermez.
 - Random-control `PASS` için yalnız `first_signal_wins_non_overlapping` metadata'sı yetmez: kayıtlı ledger ve her seeded null-run örneğinin gerçek entry/exit aralıkları aynı sembolde yeniden kontrol edilir. Olay-havuzu örneklemesi tek başına raw candle random-signal üretimi veya independent-signal kanıtı değildir; bu iddialar `NOT_VALIDATED` kalır.
-- `portfolio_risk` mevcut doğrulayıcıda ledger PnL'si ve MTM equity bağlanır; fakat margin, açık stop riski, exposure ve maintenance/liquidation sonuçları fill'lerden yeniden hesaplanıp deney öncesi kilitlenmiş risk limitleriyle karşılaştırılmaz. Bu nedenle bu rapor sözleşmesiyle `portfolio_risk=PASS` reddedilir; tam sized-fill risk replay'i eklenene kadar `NOT_VALIDATED` kalır.
+- Genel `portfolio_risk` kanıtı sized fill'lerden ortak nakit, toplam teminat,
+  exposure, açık stop riski, nakit-zamanlı funding ve toplam tarihli maintenance/
+  cross-wallet tasfiyeyi yeniden hesaplar. Eksik book/receipt/funding/filter/tier
+  gerçeği varsa `NOT_VALIDATED`; yarım yaşam döngüsü `NON_COMPARABLE`, limit
+  ihlali `FAIL` kalır. Modelde PASS gerçek borsa fill garantisi değildir.
 - Olumsuz sonuçlar, eksik kanıtlar, veri sınırlamaları ve bir sonraki tek adım.
 
 ```text
@@ -287,7 +338,7 @@ Her teslimde tek bir özet:
 4. Net ekonomik sonuç hangi birimde ve hangi dönemde?
 5. Sonuç: hata düzeltildi / hipotez reddedildi / araştırma sürüyor / ayrı gözlem incelemesi. “Hepsi tamam” ancak gerçek kapsamdaki tüm işleri bitirince.
 
-## Mevcut migration sırası
+## Tarihsel migration kaydı (2026-10-01)
 
 Bu aşamadaki doğrulama `scripts/run_test_matrix.ps1` içindeki `smoke`,
 `research`, `runtime`, `mechanism` ve `governance` paketleriyle tekrarlanır.
@@ -297,7 +348,9 @@ canlı sistemin doğrulandığı anlamına gelmez.
 1. Bu protokol + v2 kayıt/rapor/receipt contract'ı; migration kapsamı yapısal ve kademelidir.
 2. Beş mevcut aday için v2 **validation-only** önkayıtlar ve ortak adapter'lar; yeni alpha araması değil. Yeni v1 kayıt açılmaz.
 3. Rolling refit ve ayrı sinyal implementasyonu adapter'ları vardır; aday bazında yaşam döngüsünü tamamlayan ekonomi/bağımsızlık kanıtı ve gerçek point-in-time veri denetimi ayrıca gereklidir. Yapısal helper testi bu kanıt değildir.
-4. Tek semantikte execution timestamps; synchronous MTM, funding, liquidation ve portfolio bootstrap hâlâ tamamlanması gereken işlerdir.
+4. O gün eksik olan synchronous MTM/funding/liquidation/portfolio bootstrap
+   genel v5 olay motoru ve ortak cüzdanında uygulanmıştır; gerçek adayın veri
+   kanıtı ve tamamlanmış koşusu ayrıca gerekir. Eski sealed sonuç değişmez.
 5. Yeni sonuçlara dayalı bağımsız kanıt incelemesi; ancak tüm zorunlu gate'ler geçtikten sonra observation bundle değerlendirilebilir.
 
 ### Kesintisiz forward doğrulaması — 2026-10-01
@@ -317,3 +370,90 @@ kullanılır; request `source_report={path,sha256}` referansını içerir. Seçi
 train-only trial yeniden bağlanır, ham yürütme ve hesap doğrulanır, ayrı
 successor rapor yayınlanır. Parent rapor ve başka gate'lerin durumu değişmez.
 Bu işlem yeni alpha araması, kampanya reseal'i veya shadow/live izni değildir.
+
+### Bağımsız LONG ve tek-kapı rapor zinciri — 2026-10-01
+
+`registered_trial_reporting --independent <request.json>` kayıtlı seçilmiş
+LONG'un ayrı raw feature/sinyal hesabını gerçek ortak motora verir. Bütün mum
+maskesi, context blokları, emir/event/unfinished lifecycle, engine input hash'i
+ve ledger karşılaştırılır. Üretim feature/kural fonksiyonları veya hazır trade
+zamanları referans üreticisinin girdisi değildir. Tarihsel gözlenen erişim
+zamanı eksikse NOT_VALIDATED kalır; eski LONG raporu yeni aday kanıtı değildir.
+
+Yeni kapı çıktıları (WF, independent, Monte Carlo ve diğer zorunlu kapılar)
+`single_gate_evidence_successor_v1` biçiminde
+immutable parent rapora bağlanır. Yalnız belirtilen kapı ve okunabilir özeti
+değişebilir. Önceki parent ve bütün diğer kanıtlar tekrar doğrulanır; kapılar
+bir zincirde birikebilir. Eski forward/root-only successor biçimleri yalnız
+uyumluluk için okunmaya devam eder. Tek kapının PASS'i shadow/live izni değildir.
+
+Raw-control kanıt referansı aynı parent/delta sınırındaki
+`single_artifact_evidence_successor_v1` ile `artifacts.selected_raw_control_successor`
+altına eklenir; bilimsel kapı durumlarını değiştirmez. Sonraki kapı güncellemeleri
+bu kanıtı korur. Eski root-marker kanıtı yeni child'da taşınır, parent yeniden
+yazılmaz. Rapor güncelleme sırası bilimsel sonuçları veya kanıtın korunmasını
+değiştiremez. Detay: `docs/ARCHITECTURE_REPAIR_20261001.md`.
+
+### Aday-adından bağımsız kural yürütmesi — 2026-10-03
+
+Yeni sabit-kural mekanizmaları `tradebotu_rule_program_v1` ile ifade edilebilir;
+`declarative_shared_engine_v1` dispatch'i aday adıyla denklem seçmez. Ayrıntılı
+sözleşme ve gerçek tamamlanma sınırları `docs/DECLARATIVE_PIPELINE.md` içindedir.
+Tam blueprint, immutable program/profile/source pin'leri, v2 trial roster ve
+koşu öncesi claim hâlâ zorunludur. Eski katalog/rapor kimlikleri eşlenmez.
+
+Gözlenen receipt saatleri yeni, ayrı `observed_receipt_next_open_v1` sözleşmesini
+kullanır; geç veri geçmiş açılıştan fill alamaz. Eski nominal-close kanıtları
+yeni saate sessizce yükseltilmez. Funding/mark/stop/ortak cüzdan yürütmesi vardır;
+bu, intrabar fill/depth/liquidation gerçeklerinin bulunduğu anlamına gelmez.
+
+Yeni generic random/timing/stress/ham-blok MC hesapları kayıtlı ve kesinti-hesaplı
+kontrol artefaktlarıdır. Nakit-increment bootstrap ile aynı yöntem değildir;
+ham fiyatlarda sinyal yeniden hesaplanır ve blok birleşiminde motor resetlenmez.
+Sabit-kural forward'a model refit/WF denmez. Rapor bilimsel kabul durumunu sayısal
+karşılaştırmadan ayırır; eksik yöntem/veri kanıtı için otomatik PASS yoktur.
+Generic finansal kabul/runtime bağlantıları v5'te vardır; bunların bulunması
+yeni bir mekanizmanın shadow'a hazırlanmış olduğu anlamına gelmez. Mevcut 16
+zorunlu kapı ve gerçek aday/veri kanıtı gerekliliği değişmedi.
+
+### Genel kapı kanıtı ve koşullu finansal iz — 2026-10-04
+
+`research_governance rule-gates` aynı immutable rapor zincirine bütün genel
+ölçümleri bağlar. `gate_evidence_batch_successor_v1` yalnız sıralı/benzersiz ilan
+edilen kapıları ve insan özetini değiştirir; kimlik, seçim, canonical metrikler,
+önceki rapor ve ilgisiz kanıtlar korunur. Validator ham yürütmeyi, kontrol
+claim/outcome'larını ve hesap içeriğini tekrar doğrular. Sabit kuralların forward
+kapısı kayıtlı takvim dilimlerini kullanır; sıfır fit/refit açıkça yazılır.
+
+Yeni koşularda `registered_rule_execution_profile_v2` ve tam işletim parametreleri koşudan
+önce kilitlenir; araştırma/paketleme arasında profile/parametre hash'i çevrilmez.
+Giriş gecikmesi ve receipt nedeniyle kaçırılan açılış, maksimum label/purge ve
+kontrol runoff'una dahildir. Legacy finansal/paper sözleşmesi sessizce kullanılmaz.
+
+SQLite mum gözlemleri ve `RuleEconomicObserver` restart sonrası gerçek alınma
+saatini/ham snapshot'ı ve tekil funded işlem yayınını korur. Tüketilmiş veri
+düzeltmesi veya geçmiş settlement eklenmesi eski kararları değiştirmek yerine
+kanıtı durdurur. EMA tam anchored geçmiş olmadan sinyal üretemez. Saatlik koşullu
+replay, gerçek quote/fill/partial-fill/liquidation kanıtı değildir. Bu yürütme
+yeteneklerindeki açıklar ve eksik piyasa gerçekleri ayrı raporlanır; bütün
+zorunlu kapılar PASS olmadan shadow gözlem/aktivasyon hâlâ yasaktır.
+
+Saat sütunu tek başına observation kanıtı değildir. Generic raw girdisinin
+`receipt_artifact` referansı aynı sembolün `observed_closed_candle_receipts`
+girdisi olmalıdır; validator collector SQLite snapshot'ının revision zincirini,
+ham mum hash'lerini ve kapanış-sonrası saatleri kontrol eder. Aktif yazılan DB
+yerine yeni/üzerine yazılmayan committed snapshot kaydedilir. Gerçek kaydı
+olmayan tarihsel saatler varsayılarak PASS üretilemez.
+
+Son işlemleri sentetik fiyattan kapatmak yasaktır. Tam yaşam döngüsü ölçümü için
+isteğe bağlı `execution.study_window` denemeden önce kilitlenebilir:
+`schema_version=closed_lifecycle_study_v1`, `signal_end=<UTC>`. Tam horizon,
+gecikme ve son execution mumu için runoff bırakılır; sonraki ham sinyaller
+izden silinmeden research-window tarafından bloke edilir. Runtime strateji
+kuralı/stopu değişmez; cutoff yoksa yarım yaşam döngüsü NON_COMPARABLE kalır.
+
+Paketleme CLI'si registered generic release profilini tam olarak kullanır;
+diagnostic profili legacy varsayılana çevirmez. Generic scope varsayılanı
+`registered` olup ayrıca `--scope` belirtilebilir. Explicit timeframe/horizon
+kilitli profile aykırıysa paketleme durur. V2 raporda aday adının eski
+`MECH_LONG_` öneki olması legacy mekanizma runner'ına yönlendirmez.

@@ -1,0 +1,151 @@
+{
+  "schema_version": "tradebotu_rule_program_v2",
+  "side": "SHORT",
+  "timeframe": "1h",
+  "fields": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "top_accounts",
+    "top_positions"
+  ],
+  "context": {
+    "top_accounts": {
+      "input_kind": "metrics_5m",
+      "symbol": "SELF",
+      "column": "count_toptrader_long_short_ratio",
+      "max_age_seconds": 600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "top_positions": {
+      "input_kind": "metrics_5m",
+      "symbol": "SELF",
+      "column": "sum_toptrader_long_short_ratio",
+      "max_age_seconds": 600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    }
+  },
+  "features": {
+    "ret3": {
+      "op": "pct_change",
+      "arg": {
+        "field": "close"
+      },
+      "bars": 3
+    },
+    "contrast3": {
+      "op": "rolling_mean",
+      "arg": {
+        "op": "divide",
+        "left": {
+          "field": "top_positions"
+        },
+        "right": {
+          "field": "top_accounts"
+        }
+      },
+      "bars": 3
+    }
+  },
+  "setup": {
+    "all": [
+      {
+        "left": {
+          "op": "multiply",
+          "left": {
+            "feature": "ret3"
+          },
+          "right": {
+            "value": -1
+          }
+        },
+        "op": "ge",
+        "right": {
+          "value": 0.003
+        }
+      },
+      {
+        "left": {
+          "feature": "contrast3"
+        },
+        "op": "le",
+        "right": {
+          "value": 0.8
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "left": {
+      "op": "multiply",
+      "left": {
+        "op": "subtract",
+        "left": {
+          "field": "close"
+        },
+        "right": {
+          "field": "open"
+        }
+      },
+      "right": {
+        "value": -1
+      }
+    },
+    "op": "gt",
+    "right": {
+      "value": 0
+    }
+  },
+  "confirmation": {
+    "left": {
+      "field": "volume"
+    },
+    "op": "gt",
+    "right": {
+      "value": 0
+    }
+  },
+  "invalidation": {
+    "any": [
+      {
+        "left": {
+          "field": "volume"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "field": "top_accounts"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "field": "top_positions"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      }
+    ]
+  },
+  "entry": {
+    "latency_bars": 0,
+    "max_receipt_delay_seconds": 60
+  },
+  "exit": {
+    "horizon_bars": 6,
+    "mode": "open"
+  }
+}

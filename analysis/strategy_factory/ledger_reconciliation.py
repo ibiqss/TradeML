@@ -72,7 +72,7 @@ def reconcile_ledger(
             if verified_bytes is not None
             else json.loads(path.read_text(encoding="utf-8"))
         )
-        rows = payload.get("trades") if isinstance(payload, dict) else payload
+        rows = payload.get("trades", payload.get("rows")) if isinstance(payload, dict) else payload
     else:
         raise ValueError("reconciliation needs JSON trades or parquet adapter")
     if not isinstance(rows, list):
@@ -82,6 +82,9 @@ def reconcile_ledger(
     evaluation = timestamp(plan["split"]["evaluation_start"])
     holdout = timestamp(plan["split"]["holdout_start"])
     groups = {key: [] for key in ("train_diagnostic", "evaluation", "holdout", "recent_120d")}
+    continuous = (plan.get("execution", {}).get("adapter") == "declarative_shared_engine_v1"
+                  and plan["execution"].get("cohort_policy") == "continuous_wallet_signal_cohorts_v1")
+    excluded_boundary_rows = 0
     ids = set()
     for row in rows:
         identity = row.get("trade_id")
@@ -114,9 +117,15 @@ def reconcile_ledger(
             raise ValueError("ledger price/cost/net arithmetic mismatch")
         if signal < train_end:
             if outcome > train_end:
+                if continuous:
+                    excluded_boundary_rows += 1
+                    continue
                 raise ValueError("training outcome crosses split")
             groups["train_diagnostic"].append(row)
         elif signal < evaluation:
+            if continuous:
+                excluded_boundary_rows += 1
+                continue
             raise ValueError("trade in purge/embargo gap")
         else:
             groups["evaluation"].append(row)
@@ -134,5 +143,8 @@ def reconcile_ledger(
                 equal = math.isclose(number(claimed), value, rel_tol=1e-10, abs_tol=1e-6)
             if not equal:
                 raise ValueError(f"report/ledger metric mismatch: {window}.{key}")
-    return {"status": "PASS", "method": "independent_price_cost_window_recalculation_v1", "metrics": computed,
-            "drawdown_basis": "simultaneous_realized_fixed_notional_bps_not_wallet_mtm", "row_count": len(rows)}
+    result = {"status": "PASS", "method": "independent_price_cost_window_recalculation_v1", "metrics": computed,
+              "drawdown_basis": "simultaneous_realized_fixed_notional_bps_not_wallet_mtm", "row_count": len(rows)}
+    if continuous:
+        result.update(cohort_policy="continuous_wallet_signal_cohorts_v1", excluded_boundary_rows=excluded_boundary_rows)
+    return result

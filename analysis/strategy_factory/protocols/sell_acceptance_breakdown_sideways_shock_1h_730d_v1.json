@@ -1,0 +1,42 @@
+{
+  "schema_version": "frozen_edge_life_protocol_v1",
+  "protocol_id": "sell_acceptance_breakdown_sideways_shock_1h_730d_v1",
+  "research_only": true,
+  "live_promotion": false,
+  "strategy_candidate_generation": false,
+  "symbols": ["BTC", "ETH", "SOL"],
+  "timeframe": "1h",
+  "scope_policy": "latest_common_730d",
+  "family": "sell_acceptance_breakdown_short",
+  "regime": "SIDEWAYS_SHOCK",
+  "economic_mechanism": "Large sell pressure is accepted below the local low during a shock-like sideways auction; weak taker-buy participation confirms continuation rather than a failed breakdown.",
+  "event_definition": {
+    "signal_candle": "closed 1h candle",
+    "large_sell_quote_50k": "greater than prior rolling 240h p95",
+    "structure": "close < prior 20h low",
+    "range_expansion": "current high-low / prior rolling 20h mean range >= 1.05",
+    "taker_buy_ratio": "<= 0.48",
+    "close_location": "<= 0.40",
+    "regime_partition": "SIDEWAYS_SHOCK from the causal regime classifier",
+    "entry": "next 1h candle open",
+    "side": "SHORT"
+  },
+  "lineage": {
+    "ohlcv": "data/historical/{SYMBOL}USDT_1h.parquet",
+    "large_flow": "data/microstructure/{SYMBOL}USDT_aggtrades_1h.parquet",
+    "oi": "not used by event definition",
+    "future_data": "not allowed"
+  },
+  "independence": {"policy": "first-event-wins", "minimum_spacing_bars": 48, "overlap_horizon_bars": 48},
+  "edge_life": {"fixed_horizons_bars": [1, 2, 4, 8, 12, 16, 24, 32, 48], "mfe_mae": true, "cost_bands_bps": [0, 20, 30]},
+  "triple_barrier": {
+    "upper_atr_multipliers": [0.5, 1.0, 1.5, 2.0],
+    "lower_atr_multipliers": [0.5, 1.0, 1.5, 2.0],
+    "time_bars": [8, 16, 24, 32, 48],
+    "primary": {"target_atr": 1.0, "stop_atr": 1.0, "time_bars": 16},
+    "same_bar_priority": "STOP_BEFORE_TARGET"
+  },
+  "controls": {"shift_bars": [-4, -2, -1, 1, 2, 4], "random_runs": 300, "random_seed": 20260825, "primary_cost_bps": 20, "stress_cost_bps": 30},
+  "post_result_policy": "Do not change event definition, regime, threshold, delay or barrier after observing this report. Any change requires a new protocol id.",
+  "promotion_gate": "NO_PROMOTION; this diagnostic cannot write active registry, approved strategy, shadow bundle or live configuration."
+}

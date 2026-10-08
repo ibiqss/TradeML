@@ -1,0 +1,70 @@
+{
+  "schema_version": "three_reference_forward_source_contract_v1",
+  "artifact_kind": "three_reference_forward_source_contract",
+  "contract_id": "three_reference_runtime_sqlite_forward_v1",
+  "candidate_version": "three_reference_runtime_prepare_v1",
+  "candidates": [
+    {
+      "candidate_id": "LONG_FROZEN_CORE_69K",
+      "component": "reference::long_frozen_core_69k::h48",
+      "symbol_scope": ["BTCUSDT", "ETHUSDT", "SOLUSDT"]
+    },
+    {
+      "candidate_id": "SHORT_CAUSAL_RANKER_SIDEWAYS_H96",
+      "component": "reference::short_causal_ranker_sideways_h96::h96",
+      "symbol_scope": ["BTCUSDT", "ETHUSDT", "SOLUSDT"]
+    },
+    {
+      "candidate_id": "SHORT_CAUSAL_RANKER_TRANSITION_H96",
+      "component": "reference::short_causal_ranker_transition_h96::h96",
+      "symbol_scope": ["BTCUSDT", "ETHUSDT", "SOLUSDT"]
+    }
+  ],
+  "sqlite_source": {
+    "required_store_schema_version": "runtime_store_v3",
+    "open_mode": "ro",
+    "query_only": true,
+    "snapshot_method": "sqlite3.Connection.backup",
+    "snapshot_integrity_pragma": "integrity_check",
+    "required_tables": [
+      "candle_input_snapshots",
+      "lifecycle_state",
+      "parity_snapshots",
+      "recovery_checkpoints",
+      "runtime_events",
+      "runtime_health",
+      "runtime_locks",
+      "runtime_meta",
+      "runtime_runs"
+    ],
+    "required_columns": {
+      "runtime_meta": ["key", "value"],
+      "candle_input_snapshots": ["snapshot_id", "runtime_id", "symbol", "candle_time", "input_hash", "payload_json", "created_at"],
+      "runtime_events": ["event_id", "runtime_id", "candidate_version", "sleeve", "symbol", "event_type", "event_time", "ingested_at", "monotonic_sequence", "payload_hash", "payload_json", "signal_candle_time"]
+    }
+  },
+  "shared_complete_cutoff": {
+    "runtime_id": "worker",
+    "timeframe": "1h",
+    "bar_seconds": 3600,
+    "snapshot_table": "candle_input_snapshots",
+    "snapshot_time_column": "candle_time",
+    "snapshot_hash_column": "input_hash",
+    "decision_table": "runtime_events",
+    "decision_type": "reference_setup_decision",
+    "decision_time_column": "signal_candle_time",
+    "decision_component_column": "sleeve",
+    "decision_candidate_version_column": "candidate_version",
+    "completeness_rule": "At one UTC hourly boundary require exactly one input snapshot for each of BTCUSDT, ETHUSDT, SOLUSDT and exactly one reference_setup_decision for every candidate-component by symbol pair (nine decisions total).",
+    "continuity_rule": "Report the latest common complete boundary and the contiguous hourly run ending at that boundary; never label an incomplete later boundary complete."
+  },
+  "forward_capture_policy": {
+    "pre_registration_snapshot_role": "baseline_context_only",
+    "future_capture_hashes_in_registration": false,
+    "future_capture_hashes_role": "post_registration_evidence_only",
+    "data_coverage_status_until_forward_window_complete": "NOT_VALIDATED",
+    "missing_source_policy": "UNKNOWN_NOT_ZERO",
+    "do_not_backdate_recovered_events": true,
+    "do_not_rewrite_registered_plan": true
+  }
+}

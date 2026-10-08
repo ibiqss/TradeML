@@ -1,0 +1,21 @@
+{
+  "schema_version": "tradebotu_rule_program_v2",
+  "side": "LONG",
+  "timeframe": "1h",
+  "fields": ["open", "high", "low", "close", "volume", "btc_close"],
+  "context": {
+    "btc_close": {
+      "input_kind": "ohlcv_1h", "symbol": "BTC", "column": "close",
+      "max_age_seconds": 7200, "availability": "observed", "diagnostic_delay_seconds": 0
+    }
+  },
+  "features": {
+    "btc_return": {"op": "pct_change", "bars": 24, "arg": {"field": "btc_close"}}
+  },
+  "setup": {"left": {"feature": "btc_return"}, "op": "gt", "right": {"value": 0}},
+  "trigger": {"left": {"field": "close"}, "op": "gt", "right": {"field": "open"}},
+  "confirmation": {"left": {"field": "volume"}, "op": "gt", "right": {"value": 0}},
+  "invalidation": {"left": {"field": "volume"}, "op": "le", "right": {"value": 0}},
+  "entry": {"latency_bars": 0, "max_receipt_delay_seconds": 60},
+  "exit": {"horizon_bars": 24, "mode": "open"}
+}

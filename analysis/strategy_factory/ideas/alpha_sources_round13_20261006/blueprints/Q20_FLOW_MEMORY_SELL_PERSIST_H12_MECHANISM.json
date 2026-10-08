@@ -1,0 +1,30 @@
+{
+  "id": "AS13_20261006_Q20_FLOW_MEMORY_SELL_PERSIST_H12_MECHANISM",
+  "version": "nonoverlap_flow_memory_v1",
+  "status": "RESEARCH_ONLY",
+  "candidate_family": "F03_AGGRESSIVE_FLOW",
+  "market_mechanism": "After three preceding closed hours of directional price and aggressor pressure with increased participation, the next completed hour's continuation or withdrawal of pressure may condition subsequent net returns. Use nonoverlapping past3h and current1h windows; WITHDRAW allows neutral/opposite pressure and requires counter-directional closed-price confirmation. No identified metaorder, informed actor, causal impact or exact flow termination.",
+  "setup": "Exact program analysis/strategy_factory/ideas/alpha_sources_round13_20261006/programs/Q20_FLOW_MEMORY_SELL_PERSIST_H12_MECHANISM.json. Past event window t-3 through t-1: signedclose3 return>=0.003, quote3>=3 times prior24-hour hourlyquote mean ending t-4, signedweighted pressure3>=0.10. Current closed t hour signedpressure >=0.10.",
+  "trigger": "Current closed body in SHORT direction; after declared close availability, next available hourly open, no retrospective fill.",
+  "confirmation": "Positive current volume and trade-directional one-hour close return. All roles retain identical finite feature graph/history and pressure ratios in[-1,1]. Past and current windows do not overlap.",
+  "invalidation": "Missing/nonfinite/stale/gapped input/history blocks under the existing engine. Nonpositive current volume/quote, past3 quote or priorquote mean invalidates. No backward fill, clipping or fabricated receipt.",
+  "exit_model": "Fixed12h open-clock timed exit and pinned original2%mark stop; no dynamic exit or exact intrabar claim.",
+  "risk_model": "Original10000USDT diagnostic shared wallet,10margin x5=50notional,max3positions/onepersymbol,5bpsfee+5bpsslip per side,actual cashfunding and unchanged original limits. Not200USDT admission or20kUSD forecast.",
+  "validation_gates": "16raw cases:8mechanisms(2pastflow signs x2current states x2holds) and8unique current-pressure-ablated comparators. Allterminal first;TRAIN>=80closed,finite netPF>=1.10,positive netbps,complete lifecycle,netbps above exact pair,max1candidate/family bynetbps thenlexID. No OOS fallback.1000random/1000MC locked,not computed. All16scientific/economic gates separately required.",
+  "prior_exposure_note": "246durable claims at the pinned16:57UTC snapshot preserved:76historical+144completed+4AS9ERROR+12AS7+8AS11+2AS12. Related F03 aliases/earlier TRAIN/cost diagnostics alreadyseen, not independent ideas or budget reset. All confirmation periods previouslyseen; thresholds/horizons locked without new flow-memory count/return scan.",
+  "source_question": "Q20_FLOW_MEMORY",
+  "prior_idea_links": [
+    "F03_AGGRESSIVE_FLOW",
+    "AS1_Q01_CONTINUATION",
+    "AS11_Q18_FLOW_RESPONSE",
+    "AS12_Q19_FLOW_COMPOSITION",
+    "LMF_FLOW_MEMORY"
+  ],
+  "ablation": false,
+  "measurement_limitations": "Weighted hourly aggressor quote imbalance is not order-sign event-time long-memory, fullOFI, external inflow, actor IDs/metaorders or proven exhaustion. WITHDRAW is signedpressure<=0.02, possibly reversed, not proof all buying/selling ceased. Same-hour price/flow response cannot establish causal direction. Historical availability diagnostic; missing receipts block admission.",
+  "scientific_background": [
+    "https://arxiv.org/abs/cond-mat/0311053",
+    "https://arxiv.org/abs/cond-mat/0412708"
+  ],
+  "provider_docs": "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data"
+}

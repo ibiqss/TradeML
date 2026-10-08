@@ -1,0 +1,11 @@
+{
+  "schema_version": "research_diagnostic_baseline_v1",
+  "baseline_id": "CORE_V8_FLAT_CASH_200",
+  "starting_equity_usdt": 200,
+  "position_policy": "no_positions",
+  "old_reference_only": true,
+  "parent_candidate_id": "LONG_FROZEN_CORE_69K",
+  "parent_candidate_version": "long_69k_risk_overlay_v3",
+  "parent_identity": "15a98a359f85f5f8736d30c0ce64df0cf5bc61f548d84041acc144e16fede91b",
+  "note": "Old+66.31USDT is seen diagnostic reference only; new fullscope wallet and strict context semantics are explicitly non-identical. Never transfer old approval."
+}

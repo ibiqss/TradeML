@@ -1,0 +1,23 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_funding_oi_recovery",
+  "regime": "TRANSITION",
+  "title": "Positioning reset and efficiency recovery",
+  "hypothesis": "A transition long can emerge after funding and short-horizon OI reset while price movement is inefficient; flow recovery and relative strength must arrive before a long is admitted.",
+  "expected_path": "The market first sheds crowded leverage and directional efficiency, then buyer flow transfers control without requiring a high-range breakout.",
+  "falsification": "Reject if the reset signature is sparse or random-like, or if evaluation, holdout, rolling WF, and S3 stress are not jointly positive.",
+  "setup": {"all": [
+    {"within": 12, "rule": {"left": {"feature": "funding_rate", "lag": 0}, "op": "le", "right": {"feature": "funding_rate", "lag": 0, "quantile": 0.4}}},
+    {"within": 8, "rule": {"left": {"feature": "oi_change_6", "lag": 0}, "op": "le", "right": {"feature": "oi_change_6", "lag": 0, "quantile": 0.4}}},
+    {"within": 12, "rule": {"left": {"feature": "efficiency_96", "lag": 0}, "op": "le", "right": {"feature": "efficiency_96", "lag": 0, "quantile": 0.5}}},
+    {"left": {"feature": "atr_rank_240", "lag": 0}, "op": "ge", "right": {"feature": "atr_rank_240", "lag": 0, "quantile": 0.5}}
+  ]},
+  "trigger": {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "return_6", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "relative_return_24", "lag": 0}, "op": "ge", "right": {"feature": "relative_return_24", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "lower_wick", "lag": 0}, "op": "ge", "right": {"feature": "lower_wick", "lag": 0, "quantile": 0.5}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 5},
+  "horizon_bars": 96
+}

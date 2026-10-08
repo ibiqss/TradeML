@@ -1,0 +1,16 @@
+{
+  "candidate_family": "LONG_FROZEN_CORE_69K",
+  "candidate_version": "strict_raw_v8_r1_no_flow_20261008_v1",
+  "confirmation": "Unchanged peer median, volume, ATR-rank/TR-shock, flow with same-row canonical delta fallback and completed OI metrics.",
+  "exit_model": "2% mark protective stop; base H48 next-open timed exit; original BTC/SOL H96 checkpoints retained; actual funding and original closed-loss pause retained.",
+  "id": "LONG_CORE_REHABILITATION_RAW_V8",
+  "invalidation": "Unknown/stale/gapped required operands block. Historical receipt time remains diagnostic, not proven point-in-time availability.",
+  "market_mechanism": "Frozen CORE LONG family; bounded diagnostic intervention: Ablating only the existing flow>=threshold predicate tests its contribution. Feature equations, declared context, receipt audits, other predicates and execution remain identical; this is not a new flow mechanism.",
+  "prior_exposure_note": "The parent was originally selected using development and validation outcomes. All scope/holdout history is already inspected. The variants are return-informed diagnostic interventions; five trials add to the existing family history, not five independent alpha hypotheses or a reset budget. Errors/interruption consume their claim. No untouched OOS, deflated-Sharpe significance or shadow readiness is claimed.",
+  "risk_model": "User requested removing risk-profile interruptions. Existing maintained profile has no literal risk-off mode: all seven percentage risk ceilings are explicitly100%, its supported maximum. Initial200USDT,margin10USDT,leverage5,notional50USDT,costreserve1USDT,one shared-wallet position and symbol priority unchanged. Solvency, finite cash and structural position checks remain. If any ceiling still blocks, disclose it; never claim an exact unchecked strategy simulation.",
+  "setup": "Exact raw program analysis/strategy_factory/ideas/long_core_variants_20261008/program_no_flow.json. Only flow setup predicate removed; all other setup/context equations unchanged.",
+  "status": "RESEARCH_ONLY",
+  "trigger": "Receipt-aware closed-hour decision and next-open execution; registered latency 4. No retroactive fill.",
+  "validation_gates": "One frozen native trial, complete raw decision-to-wallet lifecycle. All historical data previously seen. Random1000/calendarMC1000 and timing/stress roster locked, not run by this descriptive comparison. No acceptance transfer.",
+  "version": "strict_raw_v8_r1_no_flow_20261008_v1"
+}

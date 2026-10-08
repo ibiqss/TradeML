@@ -1,0 +1,56 @@
+{
+  "schema_version": "strategy_risk_profile_v1",
+  "id": "regime_500_return_upper_reversion_portfolio_1h_risk",
+  "blueprint_id": "regime_500_return_upper_reversion_portfolio_1h",
+  "research_only": true,
+  "live_promotion": false,
+  "strategy_candidate_generation": false,
+  "status": "LIVE_BLOCKED_RISK_HARDENING_REQUIRED",
+  "risk_summary": {
+    "aggressive_research_profile": "7.25x reaches the 500% research target but fails liquidation-buffer safety because recent MAE touched the approximate liquidation distance.",
+    "paper_profile": "Use 3.0x gross exposure with a 900 bps catastrophic stop, explicit per-symbol exposure caps, daily/weekly kill switches, and paper-only incubation.",
+    "live_readiness": "not_ready"
+  },
+  "profiles": {
+    "aggressive_research_7p25x": {
+      "purpose": "historical research only",
+      "gross_leverage": 7.25,
+      "catastrophic_stop_bps": null,
+      "approx_liquidation_distance_bps": 1379.31,
+      "observed_recent_max_mae_bps": 1416.0,
+      "min_observed_liquidation_buffer_pct": -2.66,
+      "live_allowed": false,
+      "block_reason": "observed MAE can reach or exceed approximate liquidation distance"
+    },
+    "paper_hardened_3x": {
+      "purpose": "paper/incubation only",
+      "gross_leverage": 3.0,
+      "catastrophic_stop_bps": 900.0,
+      "stop_type": "catastrophic_price_stop",
+      "stop_scope": "per_position",
+      "stop_reason": "exit before liquidation-risk zone, not alpha take-profit logic",
+      "approx_liquidation_distance_bps": 3333.33,
+      "min_required_liquidation_buffer_pct": 60.0,
+      "estimated_liquidation_buffer_pct": 73.0,
+      "per_symbol_gross_exposure_cap": {
+        "SOLUSDT": 1.0,
+        "ETHUSDT": 2.0
+      },
+      "per_variant_gross_exposure_cap": 1.0,
+      "max_total_gross_exposure": 3.0,
+      "max_concurrent_positions": 3,
+      "daily_loss_limit_pct": 5.0,
+      "weekly_loss_limit_pct": 10.0,
+      "ath_drawdown_kill_pct": 10.0,
+      "three_loss_pause_hours": 2,
+      "paper_incubation_min_days": 21,
+      "live_allowed": false
+    }
+  },
+  "promotion_blockers": [
+    "No live adapter for this blueprint.",
+    "Paper/live parity has not been observed.",
+    "7.25x research profile has insufficient liquidation buffer.",
+    "Catastrophic stop overlay changes return distribution and must be incubated separately."
+  ]
+}

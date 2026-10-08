@@ -1,0 +1,31 @@
+{
+  "id": "AS10_20261006_Q17_NATIVE_VOL_REPAIR_LONG_N3_H06_COMPARATOR",
+  "version": "pre_shock_native_vol_v1",
+  "status": "RESEARCH_ONLY",
+  "candidate_family": "F02_NATIVE_NORMALIZED_REPAIR",
+  "market_mechanism": "A directionally adverse return that is unusually large relative to a pre-shock native historical mean/volatility, followed by current closed-price repair, may predict short-horizon continuation of that repair beyond an identically warmed-up unscaled price-repair rule. This is a temporary-pressure price hypothesis, not observed liquidation, actor inventory or a proven normal distribution.",
+  "setup": "Previous 3h return must oppose the trade direction. Mechanism additionally requires signed centered score <= -2 using a 72-observation mean/std ending 4 bars before the current decision. Comparator removes only this anomaly condition; all features/warmup retained.",
+  "trigger": "Current closed candle body aligned with trade direction; all-bar SIGNAL/NO_SIGNAL/BLOCKED trace. Entry at maintained next available open with 0 latency bars and 60s receipt tolerance.",
+  "confirmation": "Current closed one-hour price return aligned with trade direction and positive volume. No future/predicted funding or trade outcomes as features.",
+  "invalidation": "Nonpositive or missing pre-shock std, nonpositive volume, incomplete/nonfinite warmup, stale/missing/gapped raw facts block. Same registered 2% protective mark stop.",
+  "exit_model": "Fixed 6h next-open timed exit plus original protective mark stop, actual cash funding and execution costs. No fitted/dynamic exit.",
+  "risk_model": "Unchanged common 10000USDT diagnostic wallet,10USDT margin x5=50USDT notional,2%mark stop,5bps fee+5bps slip each per side,max3 positions/one net per symbol and original reserve/DD/exposure/aggregate-stop-risk limits.",
+  "validation_gates": "16raw cases:8mechanisms+8exact warmed-up price comparators. TRAIN-only80closed,finite netPF>=1.10,positive netbps,finished/reconciled lifecycle,above paired comparator,max1family by TRAINnetbps then ID. All16scientific/economic gates separate,1000random/1000calendarMC locked and unexecuted until selection.",
+  "prior_exposure_note": "All prior historical and AS1-AS9 trials/claims/errors retained. At2026-10-06T15:19:08Z212actual claims known:76historical+112AS1-AS6+6AS7+16AS8+2AS9;AS7/AS9 continue under pinned rosters. AS8all8mechanisms failed TRAIN. Existing price-shock reversal ancestry explicit; no later-window outcomes used to define this new trial grid. Prior comparisons do not transfer approval.",
+  "source_question": "Q17_NATIVE_VOL_REPAIR",
+  "prior_idea_links": [
+    "AS1_Q02_PRESSURE_REVERSAL",
+    "AS1_Q03_PRICE_SHOCK_ABLATION",
+    "RG2_C207_EXHAUSTION",
+    "AS8_Q15_RELATIVE_RANK_TRAIN_REJECTION"
+  ],
+  "ablation": true,
+  "measurement_limitations": [
+    "TRAIN-adaptive source agenda after prior price/flow failures, not an independent family, reset or untouched historical test.",
+    "Two historical standard deviations is a fixed anomaly threshold, not a Gaussian tail probability. Three-hour return windows overlap; no iid statistical claim.",
+    "Both roles require the same finite pre-shock volatility warmup; volatility estimation ends before the shock interval, never after its outcome.",
+    "Pure OHLCV uses the maintained tradebotu_rule_program_v1 grammar and economic_v6 source binding inside central research v2 registration; it is not the obsolete mechanism-v1 CLI or an implicit context-v7 capability upgrade.",
+    "All historical evaluation/holdout periods are seen. Unknown actual receipts, funding completeness, intrabar paths and exchange execution facts remain unproved.",
+    "No stop/DD/capital/concurrency or cost relaxation, code/engine/gate/provider/data change, server or live permission."
+  ]
+}

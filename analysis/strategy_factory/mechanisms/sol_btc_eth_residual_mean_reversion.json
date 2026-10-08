@@ -1,0 +1,59 @@
+{
+  "id": "sol_btc_eth_residual_mean_reversion",
+  "family": "cross_asset_residual",
+  "market_mechanism": "SOL can temporarily overreact or underreact versus the shared BTC/ETH crypto market factor. If the SOL-specific residual becomes extreme and starts reverting while BTC/ETH are not in a shock move, short-horizon SOL direction should lean back toward the beta model.",
+  "why_edge_should_exist": "SOL is a high-beta asset, but short-term local flow can push it away from the BTC/ETH factor. When that residual displacement stalls, mean reversion can occur before the broader market factor changes. The edge is not an indicator crossover; it is temporary cross-asset mispricing.",
+  "trapped_actor": "Short-term SOL directional traders leaning into an idiosyncratic move that is not confirmed by BTC/ETH beta.",
+  "pressure_source": "If the idiosyncratic SOL move stalls, local momentum holders may unwind while broader BTC/ETH factor remains stable.",
+  "observable_pressure": "Causal rolling BTC/ETH residual z-score extreme plus first turn back toward zero with BTC/ETH shock veto.",
+  "observable_pressure_features": ["residual_z", "btc_ret_4_bps", "eth_ret_4_bps"],
+  "release_trigger": "Residual z-score delta turns toward zero after reaching an extreme.",
+  "release_trigger_features": ["residual_z_delta", "close_location_pct", "atr_regime_bucket"],
+  "our_trade": "Take a SOL-only directional mean-reversion trade back toward the beta model; this is not a hedged market-neutral pair.",
+  "why_now": "The trade is only considered after the residual turns, avoiding blind entry while displacement is still expanding.",
+  "autopsy_plan": {
+    "primary_failure_questions": [
+      "Does mean reversion fail by long versus short residual side?",
+      "Does trend/range context explain residual failure?",
+      "Does anti-signal imply residual momentum instead of reversion?"
+    ],
+    "allowed_breakdowns": ["side", "market_type", "session"],
+    "timing_sensitive": true,
+    "refinement_requires_new_review": true
+  },
+  "required_data": ["SOL_1H_OHLCV", "BTC_1H_OHLCV", "ETH_1H_OHLCV", "FEATURE_LAYER"],
+  "observable_event": {
+    "type": "rolling_two_factor_residual_extreme_turn",
+    "description": "Causal rolling BTC/ETH beta residual z-score reaches an extreme and then turns back toward zero on a closed 1h decision candle."
+  },
+  "expected_forward_behavior": {
+    "horizons": [1, 2, 4, 8, 16, 32],
+    "direction": "Negative residual turn should favor LONG SOL; positive residual turn should favor SHORT SOL."
+  },
+  "eligible_regimes": [
+    "btc_eth_non_shock",
+    "sol_non_extreme_volatility",
+    "residual_model_ready",
+    "closed_1h_candle_only"
+  ],
+  "falsification_tests": [
+    "Forward residual events fail shifted timing controls.",
+    "Forward residual events fail matched random controls inside similar SOL regimes.",
+    "Performance is only broad market beta, not SOL residual timing.",
+    "Effect disappears after realistic fee/slippage stress."
+  ],
+  "kill_criteria": {
+    "global": "sample >= 80 and 16-bar forward behavior does not beat matched-null p90",
+    "path": "MFE/MAE <= 1.0 or hit_rate < 0.53",
+    "validation": "backtest fails holdout, stress, shifted/random controls, or recent 120d gate"
+  },
+  "promotion_criteria": {
+    "diagnostic": "sample >= 80, mean 16-bar forward bps > global-null p90 and matched-null p90, hit_rate >= 0.53, MFE/MAE >= 1.10",
+    "validation": "standard_1h_v1 gates pass without live promotion"
+  },
+  "research_budget": {
+    "max_diagnostic_variants": 1,
+    "max_blueprint_variants_after_pass": 1,
+    "no_parameter_search_until": "BLUEPRINT_READY or REGIME_CONDITIONAL"
+  }
+}

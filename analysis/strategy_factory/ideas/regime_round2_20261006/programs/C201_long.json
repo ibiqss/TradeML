@@ -1,0 +1,140 @@
+{
+  "schema_version": "tradebotu_rule_program_v2",
+  "side": "LONG",
+  "timeframe": "1h",
+  "fields": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "local_direction",
+    "local_volatility"
+  ],
+  "context": {
+    "local_direction": {
+      "input_kind": "price_regime_1h",
+      "symbol": "SELF",
+      "column": "direction_code",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "local_volatility": {
+      "input_kind": "price_regime_1h",
+      "symbol": "SELF",
+      "column": "volatility_code",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    }
+  },
+  "features": {
+    "sma24": {
+      "op": "rolling_mean",
+      "arg": {
+        "field": "close"
+      },
+      "bars": 24
+    },
+    "pullback": {
+      "op": "lag",
+      "arg": {
+        "op": "pct_change",
+        "arg": {
+          "field": "close"
+        },
+        "bars": 6
+      },
+      "bars": 1
+    }
+  },
+  "setup": {
+    "all": [
+      {
+        "all": [
+          {
+            "left": {
+              "field": "local_direction"
+            },
+            "op": "eq",
+            "right": {
+              "value": 1
+            }
+          },
+          {
+            "left": {
+              "field": "local_volatility"
+            },
+            "op": "eq",
+            "right": {
+              "value": 0
+            }
+          }
+        ]
+      },
+      {
+        "left": {
+          "op": "multiply",
+          "left": {
+            "feature": "pullback"
+          },
+          "right": {
+            "value": 1
+          }
+        },
+        "op": "le",
+        "right": {
+          "value": -0.003
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "left": {
+      "field": "close"
+    },
+    "op": "cross_above",
+    "right": {
+      "feature": "sma24"
+    }
+  },
+  "confirmation": {
+    "left": {
+      "op": "multiply",
+      "left": {
+        "op": "subtract",
+        "left": {
+          "field": "close"
+        },
+        "right": {
+          "field": "open"
+        }
+      },
+      "right": {
+        "value": 1
+      }
+    },
+    "op": "gt",
+    "right": {
+      "value": 0
+    }
+  },
+  "invalidation": {
+    "left": {
+      "field": "volume"
+    },
+    "op": "le",
+    "right": {
+      "value": 0
+    }
+  },
+  "entry": {
+    "latency_bars": 0,
+    "max_receipt_delay_seconds": 60
+  },
+  "exit": {
+    "horizon_bars": 24,
+    "mode": "open"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "schema_version": "research_diagnostic_baseline_v1",
+  "baseline_id": "ALPHA_SOURCE_R15_FLAT_CASH",
+  "position_policy": "no_positions",
+  "historical_trials_preserved": 282,
+  "starting_equity_usdt": 10000,
+  "paired_ablation_policy": "Same lagged BTC price/localstate event,later trigger,fullsource/features/four-bar history/clock/exit/profile; only pastpressure>=0.10 removed.8separate comparators,no syntheticPnL subtraction.",
+  "prior_summaries": [
+    {
+      "path": "analysis/research_protocol/rounds/as2_20261006/raw_screen_summary_v1.json",
+      "sha256": "1284f4ca5b2cde273dd4b63b4295ab20ad7524079ca231f5afe3c516d9270d29"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as8_20261006/raw_screen_summary_v1.json",
+      "sha256": "c78ce0e5ca36e8238c76f3ab6daa2b70bb16f16b50b6362d6af2b221a270b68a"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as11_20261006/raw_screen_summary_v1.json",
+      "sha256": "6420d5025904e210048445453699504177b296caf9691887a0ae7bb45453cf29"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as12_20261006/raw_screen_summary_v1.json",
+      "sha256": "53672b47a66d87c08ca73e7a483758da1750c81b3e98fd8248524f282053ed37"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as13_20261006/raw_screen_summary_v1.json",
+      "sha256": "d1fc2880287c4a100fc85a35246b67b87e1e9caee4bec9438400571b362a64fb"
+    }
+  ]
+}

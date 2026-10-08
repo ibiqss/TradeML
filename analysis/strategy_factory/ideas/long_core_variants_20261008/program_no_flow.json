@@ -1,0 +1,2175 @@
+{
+  "component_priority": [
+    "core-btc",
+    "core-eth",
+    "core-sol"
+  ],
+  "components": [
+    {
+      "candidate_id": "LONG_CORE_REHABILITATION_BTC",
+      "candidate_version": "strict_raw_v8_r1_no_flow_20261008_v1",
+      "component_id": "core-btc",
+      "program": {
+        "confirmation": {
+          "left": {
+            "value": 1
+          },
+          "op": "eq",
+          "right": {
+            "value": 1
+          }
+        },
+        "context": {
+          "candle_delta": {
+            "availability": "diagnostic",
+            "column": "delta_ratio",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "ohlcv_1h",
+            "max_age_seconds": 1,
+            "required_for_decision": false,
+            "symbol": "SELF"
+          },
+          "large_delta": {
+            "availability": "diagnostic",
+            "column": "agg_large_delta_quote_10k",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "aggtrades_1h",
+            "max_age_seconds": 1,
+            "required_for_decision": false,
+            "symbol": "SELF"
+          },
+          "large_quote": {
+            "availability": "diagnostic",
+            "column": "agg_trade_quote_volume",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "aggtrades_1h",
+            "max_age_seconds": 1,
+            "required_for_decision": false,
+            "symbol": "SELF"
+          },
+          "oi_level": {
+            "availability": "diagnostic",
+            "column": "sum_open_interest",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "metrics_5m",
+            "max_age_seconds": 300,
+            "required_for_decision": false,
+            "symbol": "SELF"
+          },
+          "peer_btc_close": {
+            "availability": "diagnostic",
+            "column": "close",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "ohlcv_1h",
+            "max_age_seconds": 1,
+            "required_for_decision": false,
+            "symbol": "BTC"
+          },
+          "peer_eth_close": {
+            "availability": "diagnostic",
+            "column": "close",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "ohlcv_1h",
+            "max_age_seconds": 1,
+            "required_for_decision": false,
+            "symbol": "ETH"
+          },
+          "peer_sol_close": {
+            "availability": "diagnostic",
+            "column": "close",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "ohlcv_1h",
+            "max_age_seconds": 1,
+            "required_for_decision": false,
+            "symbol": "SOL"
+          }
+        },
+        "entry": {
+          "latency_bars": 4,
+          "max_receipt_delay_seconds": 60
+        },
+        "exit": {
+          "horizon_bars": 48,
+          "mode": "open"
+        },
+        "features": {
+          "atr14": {
+            "arg": {
+              "feature": "true_range"
+            },
+            "bars": 14,
+            "min_periods": 14,
+            "op": "rolling_mean"
+          },
+          "atr_pct": {
+            "left": {
+              "feature": "atr14"
+            },
+            "op": "divide",
+            "right": {
+              "field": "close"
+            }
+          },
+          "atr_rank": {
+            "arg": {
+              "feature": "atr_pct"
+            },
+            "bars": 240,
+            "min_periods": 120,
+            "op": "rolling_rank"
+          },
+          "btc_ret24": {
+            "arg": {
+              "field": "peer_btc_close"
+            },
+            "bars": 24,
+            "op": "pct_change"
+          },
+          "candle_range": {
+            "left": {
+              "field": "high"
+            },
+            "op": "subtract",
+            "right": {
+              "field": "low"
+            }
+          },
+          "close_ema": {
+            "left": {
+              "left": {
+                "field": "close"
+              },
+              "op": "divide",
+              "right": {
+                "feature": "ema24"
+              }
+            },
+            "op": "subtract",
+            "right": {
+              "value": 1
+            }
+          },
+          "ema24": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 24,
+            "op": "ema"
+          },
+          "eth_ret24": {
+            "arg": {
+              "field": "peer_eth_close"
+            },
+            "bars": 24,
+            "op": "pct_change"
+          },
+          "flow": {
+            "args": [
+              {
+                "feature": "large_flow"
+              },
+              {
+                "field": "candle_delta"
+              }
+            ],
+            "op": "coalesce"
+          },
+          "high48_prev": {
+            "arg": {
+              "arg": {
+                "field": "high"
+              },
+              "bars": 48,
+              "min_periods": 48,
+              "op": "rolling_max"
+            },
+            "bars": 1,
+            "op": "lag"
+          },
+          "large_flow": {
+            "left": {
+              "field": "large_delta"
+            },
+            "op": "divide",
+            "right": {
+              "field": "large_quote"
+            }
+          },
+          "location": {
+            "args": [
+              {
+                "feature": "location_raw"
+              },
+              {
+                "value": 0.5
+              }
+            ],
+            "op": "coalesce"
+          },
+          "location_raw": {
+            "arg": {
+              "left": {
+                "left": {
+                  "field": "close"
+                },
+                "op": "subtract",
+                "right": {
+                  "field": "low"
+                }
+              },
+              "op": "divide",
+              "right": {
+                "feature": "candle_range"
+              }
+            },
+            "lower": 0,
+            "op": "clip",
+            "upper": 1
+          },
+          "low48_prev": {
+            "arg": {
+              "arg": {
+                "field": "low"
+              },
+              "bars": 48,
+              "min_periods": 48,
+              "op": "rolling_min"
+            },
+            "bars": 1,
+            "op": "lag"
+          },
+          "oi6": {
+            "arg": {
+              "field": "oi_level"
+            },
+            "bars": 6,
+            "op": "pct_change"
+          },
+          "peer24": {
+            "args": [
+              {
+                "feature": "btc_ret24"
+              },
+              {
+                "feature": "eth_ret24"
+              },
+              {
+                "feature": "sol_ret24"
+              }
+            ],
+            "min_count": 1,
+            "op": "row_median"
+          },
+          "previous_close": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 1,
+            "op": "lag"
+          },
+          "prior_range48": {
+            "arg": {
+              "feature": "range48"
+            },
+            "bars": 1,
+            "op": "lag"
+          },
+          "range48": {
+            "arg": {
+              "left": {
+                "left": {
+                  "field": "close"
+                },
+                "op": "subtract",
+                "right": {
+                  "feature": "low48_prev"
+                }
+              },
+              "op": "divide",
+              "right": {
+                "left": {
+                  "feature": "high48_prev"
+                },
+                "op": "subtract",
+                "right": {
+                  "feature": "low48_prev"
+                }
+              }
+            },
+            "lower": 0,
+            "op": "clip",
+            "upper": 1
+          },
+          "return168": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 168,
+            "op": "pct_change"
+          },
+          "return24": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 24,
+            "op": "pct_change"
+          },
+          "return48": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 48,
+            "op": "pct_change"
+          },
+          "return6": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 6,
+            "op": "pct_change"
+          },
+          "return72": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 72,
+            "op": "pct_change"
+          },
+          "return96": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 96,
+            "op": "pct_change"
+          },
+          "rvol": {
+            "args": [
+              {
+                "feature": "rvol_raw"
+              },
+              {
+                "value": 0
+              }
+            ],
+            "op": "coalesce"
+          },
+          "rvol_raw": {
+            "left": {
+              "field": "volume"
+            },
+            "op": "divide",
+            "right": {
+              "arg": {
+                "field": "volume"
+              },
+              "bars": 20,
+              "min_periods": 5,
+              "op": "rolling_mean"
+            }
+          },
+          "shock": {
+            "left": {
+              "feature": "true_range"
+            },
+            "op": "divide",
+            "right": {
+              "arg": {
+                "feature": "atr14"
+              },
+              "bars": 1,
+              "op": "lag"
+            }
+          },
+          "slope": {
+            "left": {
+              "left": {
+                "feature": "ema24"
+              },
+              "op": "divide",
+              "right": {
+                "arg": {
+                  "feature": "ema24"
+                },
+                "bars": 12,
+                "op": "lag"
+              }
+            },
+            "op": "subtract",
+            "right": {
+              "value": 1
+            }
+          },
+          "sol_ret24": {
+            "arg": {
+              "field": "peer_sol_close"
+            },
+            "bars": 24,
+            "op": "pct_change"
+          },
+          "true_range": {
+            "args": [
+              {
+                "feature": "candle_range"
+              },
+              {
+                "arg": {
+                  "left": {
+                    "field": "high"
+                  },
+                  "op": "subtract",
+                  "right": {
+                    "feature": "previous_close"
+                  }
+                },
+                "op": "abs"
+              },
+              {
+                "arg": {
+                  "left": {
+                    "field": "low"
+                  },
+                  "op": "subtract",
+                  "right": {
+                    "feature": "previous_close"
+                  }
+                },
+                "op": "abs"
+              }
+            ],
+            "min_count": 1,
+            "op": "row_max"
+          },
+          "upper": {
+            "left": {
+              "left": {
+                "field": "high"
+              },
+              "op": "subtract",
+              "right": {
+                "args": [
+                  {
+                    "field": "open"
+                  },
+                  {
+                    "field": "close"
+                  }
+                ],
+                "min_count": 1,
+                "op": "row_max"
+              }
+            },
+            "op": "divide",
+            "right": {
+              "feature": "candle_range"
+            }
+          }
+        },
+        "fields": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "volume",
+          "large_delta",
+          "large_quote",
+          "candle_delta",
+          "peer_btc_close",
+          "peer_eth_close",
+          "peer_sol_close",
+          "oi_level"
+        ],
+        "invalidation": {
+          "any": [
+            {
+              "all": [
+                {
+                  "left": {
+                    "feature": "oi6"
+                  },
+                  "op": "ge",
+                  "right": {
+                    "value": -0.0005919793028375847
+                  }
+                },
+                {
+                  "left": {
+                    "feature": "flow"
+                  },
+                  "op": "le",
+                  "right": {
+                    "value": 0.0409545196365269
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "lifecycle": {
+          "checkpoint_extension": {
+            "checkpoint_bars": 48,
+            "conditions": [
+              {
+                "feature": "shock",
+                "op": "ge",
+                "threshold": 0.912894314738893
+              }
+            ],
+            "horizon_bars": 96,
+            "schema_version": "closed_checkpoint_extension_v1"
+          },
+          "checkpoint_features": {
+            "shock": {
+              "feature": "shock"
+            }
+          },
+          "loss_pause": {
+            "loss_count": 2,
+            "pause_hours": 48,
+            "schema_version": "closed_trade_loss_pause_v1",
+            "window_hours": 48
+          },
+          "schema_version": "registered_rule_lifecycle_v1"
+        },
+        "schema_version": "tradebotu_rule_program_v3",
+        "setup": {
+          "all": [
+            {
+              "left": {
+                "feature": "range48"
+              },
+              "op": "ge",
+              "right": {
+                "value": 0.5
+              }
+            },
+            {
+              "left": {
+                "feature": "return24"
+              },
+              "op": "ge",
+              "right": {
+                "value": 0
+              }
+            },
+            {
+              "left": {
+                "feature": "close_ema"
+              },
+              "op": "gt",
+              "right": {
+                "value": 0
+              }
+            },
+            {
+              "left": {
+                "feature": "slope"
+              },
+              "op": "ge",
+              "right": {
+                "value": 0
+              }
+            },
+            {
+              "left": {
+                "feature": "rvol"
+              },
+              "op": "ge",
+              "right": {
+                "value": 1
+              }
+            },
+            {
+              "left": {
+                "feature": "peer24"
+              },
+              "op": "ge",
+              "right": {
+                "value": 0
+              }
+            },
+            {
+              "any": [
+                {
+                  "left": {
+                    "feature": "upper"
+                  },
+                  "op": "ge",
+                  "right": {
+                    "value": 0.25
+                  }
+                },
+                {
+                  "left": {
+                    "feature": "location"
+                  },
+                  "op": "le",
+                  "right": {
+                    "value": 0.75
+                  }
+                }
+              ]
+            },
+            {
+              "any": [
+                {
+                  "left": {
+                    "feature": "atr_rank"
+                  },
+                  "op": "ge",
+                  "right": {
+                    "value": 0.65
+                  }
+                },
+                {
+                  "left": {
+                    "feature": "shock"
+                  },
+                  "op": "ge",
+                  "right": {
+                    "value": 1.2
+                  }
+                }
+              ]
+            },
+            {
+              "left": {
+                "feature": "return48"
+              },
+              "op": "le",
+              "right": {
+                "value": 0.05
+              }
+            },
+            {
+              "left": {
+                "feature": "return72"
+              },
+              "op": "le",
+              "right": {
+                "value": 0.03
+              }
+            },
+            {
+              "left": {
+                "feature": "return96"
+              },
+              "op": "le",
+              "right": {
+                "value": 0.06
+              }
+            },
+            {
+              "left": {
+                "feature": "prior_range48"
+              },
+              "op": "le",
+              "right": {
+                "value": 0.9
+              }
+            }
+          ]
+        },
+        "side": "LONG",
+        "timeframe": "1h",
+        "trigger": {
+          "left": {
+            "value": 1
+          },
+          "op": "eq",
+          "right": {
+            "value": 1
+          }
+        }
+      },
+      "program_hash": "890f44ceddf547a947103dd8349204050e96460b5ecad3b28dc64aaf5b7116e9",
+      "symbols": [
+        "BTC"
+      ]
+    },
+    {
+      "candidate_id": "LONG_CORE_REHABILITATION_ETH",
+      "candidate_version": "strict_raw_v8_r1_no_flow_20261008_v1",
+      "component_id": "core-eth",
+      "program": {
+        "confirmation": {
+          "left": {
+            "value": 1
+          },
+          "op": "eq",
+          "right": {
+            "value": 1
+          }
+        },
+        "context": {
+          "candle_delta": {
+            "availability": "diagnostic",
+            "column": "delta_ratio",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "ohlcv_1h",
+            "max_age_seconds": 1,
+            "required_for_decision": false,
+            "symbol": "SELF"
+          },
+          "large_delta": {
+            "availability": "diagnostic",
+            "column": "agg_large_delta_quote_10k",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "aggtrades_1h",
+            "max_age_seconds": 1,
+            "required_for_decision": false,
+            "symbol": "SELF"
+          },
+          "large_quote": {
+            "availability": "diagnostic",
+            "column": "agg_trade_quote_volume",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "aggtrades_1h",
+            "max_age_seconds": 1,
+            "required_for_decision": false,
+            "symbol": "SELF"
+          },
+          "oi_level": {
+            "availability": "diagnostic",
+            "column": "sum_open_interest",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "metrics_5m",
+            "max_age_seconds": 300,
+            "required_for_decision": false,
+            "symbol": "SELF"
+          },
+          "peer_btc_close": {
+            "availability": "diagnostic",
+            "column": "close",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "ohlcv_1h",
+            "max_age_seconds": 1,
+            "required_for_decision": false,
+            "symbol": "BTC"
+          },
+          "peer_eth_close": {
+            "availability": "diagnostic",
+            "column": "close",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "ohlcv_1h",
+            "max_age_seconds": 1,
+            "required_for_decision": false,
+            "symbol": "ETH"
+          },
+          "peer_sol_close": {
+            "availability": "diagnostic",
+            "column": "close",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "ohlcv_1h",
+            "max_age_seconds": 1,
+            "required_for_decision": false,
+            "symbol": "SOL"
+          }
+        },
+        "entry": {
+          "latency_bars": 4,
+          "max_receipt_delay_seconds": 60
+        },
+        "exit": {
+          "horizon_bars": 48,
+          "mode": "open"
+        },
+        "features": {
+          "atr14": {
+            "arg": {
+              "feature": "true_range"
+            },
+            "bars": 14,
+            "min_periods": 14,
+            "op": "rolling_mean"
+          },
+          "atr_pct": {
+            "left": {
+              "feature": "atr14"
+            },
+            "op": "divide",
+            "right": {
+              "field": "close"
+            }
+          },
+          "atr_rank": {
+            "arg": {
+              "feature": "atr_pct"
+            },
+            "bars": 240,
+            "min_periods": 120,
+            "op": "rolling_rank"
+          },
+          "btc_ret24": {
+            "arg": {
+              "field": "peer_btc_close"
+            },
+            "bars": 24,
+            "op": "pct_change"
+          },
+          "candle_range": {
+            "left": {
+              "field": "high"
+            },
+            "op": "subtract",
+            "right": {
+              "field": "low"
+            }
+          },
+          "close_ema": {
+            "left": {
+              "left": {
+                "field": "close"
+              },
+              "op": "divide",
+              "right": {
+                "feature": "ema24"
+              }
+            },
+            "op": "subtract",
+            "right": {
+              "value": 1
+            }
+          },
+          "ema24": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 24,
+            "op": "ema"
+          },
+          "eth_ret24": {
+            "arg": {
+              "field": "peer_eth_close"
+            },
+            "bars": 24,
+            "op": "pct_change"
+          },
+          "flow": {
+            "args": [
+              {
+                "feature": "large_flow"
+              },
+              {
+                "field": "candle_delta"
+              }
+            ],
+            "op": "coalesce"
+          },
+          "high48_prev": {
+            "arg": {
+              "arg": {
+                "field": "high"
+              },
+              "bars": 48,
+              "min_periods": 48,
+              "op": "rolling_max"
+            },
+            "bars": 1,
+            "op": "lag"
+          },
+          "large_flow": {
+            "left": {
+              "field": "large_delta"
+            },
+            "op": "divide",
+            "right": {
+              "field": "large_quote"
+            }
+          },
+          "location": {
+            "args": [
+              {
+                "feature": "location_raw"
+              },
+              {
+                "value": 0.5
+              }
+            ],
+            "op": "coalesce"
+          },
+          "location_raw": {
+            "arg": {
+              "left": {
+                "left": {
+                  "field": "close"
+                },
+                "op": "subtract",
+                "right": {
+                  "field": "low"
+                }
+              },
+              "op": "divide",
+              "right": {
+                "feature": "candle_range"
+              }
+            },
+            "lower": 0,
+            "op": "clip",
+            "upper": 1
+          },
+          "low48_prev": {
+            "arg": {
+              "arg": {
+                "field": "low"
+              },
+              "bars": 48,
+              "min_periods": 48,
+              "op": "rolling_min"
+            },
+            "bars": 1,
+            "op": "lag"
+          },
+          "oi6": {
+            "arg": {
+              "field": "oi_level"
+            },
+            "bars": 6,
+            "op": "pct_change"
+          },
+          "peer24": {
+            "args": [
+              {
+                "feature": "btc_ret24"
+              },
+              {
+                "feature": "eth_ret24"
+              },
+              {
+                "feature": "sol_ret24"
+              }
+            ],
+            "min_count": 1,
+            "op": "row_median"
+          },
+          "previous_close": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 1,
+            "op": "lag"
+          },
+          "prior_range48": {
+            "arg": {
+              "feature": "range48"
+            },
+            "bars": 2,
+            "op": "lag"
+          },
+          "range48": {
+            "arg": {
+              "left": {
+                "left": {
+                  "field": "close"
+                },
+                "op": "subtract",
+                "right": {
+                  "feature": "low48_prev"
+                }
+              },
+              "op": "divide",
+              "right": {
+                "left": {
+                  "feature": "high48_prev"
+                },
+                "op": "subtract",
+                "right": {
+                  "feature": "low48_prev"
+                }
+              }
+            },
+            "lower": 0,
+            "op": "clip",
+            "upper": 1
+          },
+          "return168": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 168,
+            "op": "pct_change"
+          },
+          "return24": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 24,
+            "op": "pct_change"
+          },
+          "return48": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 48,
+            "op": "pct_change"
+          },
+          "return6": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 6,
+            "op": "pct_change"
+          },
+          "return72": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 72,
+            "op": "pct_change"
+          },
+          "return96": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 96,
+            "op": "pct_change"
+          },
+          "rvol": {
+            "args": [
+              {
+                "feature": "rvol_raw"
+              },
+              {
+                "value": 0
+              }
+            ],
+            "op": "coalesce"
+          },
+          "rvol_raw": {
+            "left": {
+              "field": "volume"
+            },
+            "op": "divide",
+            "right": {
+              "arg": {
+                "field": "volume"
+              },
+              "bars": 20,
+              "min_periods": 5,
+              "op": "rolling_mean"
+            }
+          },
+          "shock": {
+            "left": {
+              "feature": "true_range"
+            },
+            "op": "divide",
+            "right": {
+              "arg": {
+                "feature": "atr14"
+              },
+              "bars": 1,
+              "op": "lag"
+            }
+          },
+          "slope": {
+            "left": {
+              "left": {
+                "feature": "ema24"
+              },
+              "op": "divide",
+              "right": {
+                "arg": {
+                  "feature": "ema24"
+                },
+                "bars": 12,
+                "op": "lag"
+              }
+            },
+            "op": "subtract",
+            "right": {
+              "value": 1
+            }
+          },
+          "sol_ret24": {
+            "arg": {
+              "field": "peer_sol_close"
+            },
+            "bars": 24,
+            "op": "pct_change"
+          },
+          "true_range": {
+            "args": [
+              {
+                "feature": "candle_range"
+              },
+              {
+                "arg": {
+                  "left": {
+                    "field": "high"
+                  },
+                  "op": "subtract",
+                  "right": {
+                    "feature": "previous_close"
+                  }
+                },
+                "op": "abs"
+              },
+              {
+                "arg": {
+                  "left": {
+                    "field": "low"
+                  },
+                  "op": "subtract",
+                  "right": {
+                    "feature": "previous_close"
+                  }
+                },
+                "op": "abs"
+              }
+            ],
+            "min_count": 1,
+            "op": "row_max"
+          },
+          "upper": {
+            "left": {
+              "left": {
+                "field": "high"
+              },
+              "op": "subtract",
+              "right": {
+                "args": [
+                  {
+                    "field": "open"
+                  },
+                  {
+                    "field": "close"
+                  }
+                ],
+                "min_count": 1,
+                "op": "row_max"
+              }
+            },
+            "op": "divide",
+            "right": {
+              "feature": "candle_range"
+            }
+          }
+        },
+        "fields": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "volume",
+          "large_delta",
+          "large_quote",
+          "candle_delta",
+          "peer_btc_close",
+          "peer_eth_close",
+          "peer_sol_close",
+          "oi_level"
+        ],
+        "invalidation": {
+          "any": [
+            {
+              "all": [
+                {
+                  "left": {
+                    "feature": "return24"
+                  },
+                  "op": "le",
+                  "right": {
+                    "value": 0.026170612680254494
+                  }
+                },
+                {
+                  "left": {
+                    "feature": "slope"
+                  },
+                  "op": "ge",
+                  "right": {
+                    "value": 0.00630162665603735
+                  }
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "left": {
+                    "feature": "upper"
+                  },
+                  "op": "le",
+                  "right": {
+                    "value": 0.3411246711893847
+                  }
+                },
+                {
+                  "left": {
+                    "feature": "return6"
+                  },
+                  "op": "ge",
+                  "right": {
+                    "value": 0.014357199223431594
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "lifecycle": {
+          "checkpoint_extension": null,
+          "checkpoint_features": {},
+          "loss_pause": {
+            "loss_count": 2,
+            "pause_hours": 48,
+            "schema_version": "closed_trade_loss_pause_v1",
+            "window_hours": 48
+          },
+          "schema_version": "registered_rule_lifecycle_v1"
+        },
+        "schema_version": "tradebotu_rule_program_v3",
+        "setup": {
+          "all": [
+            {
+              "left": {
+                "feature": "range48"
+              },
+              "op": "ge",
+              "right": {
+                "value": 0.5
+              }
+            },
+            {
+              "left": {
+                "feature": "return24"
+              },
+              "op": "ge",
+              "right": {
+                "value": 0
+              }
+            },
+            {
+              "left": {
+                "feature": "close_ema"
+              },
+              "op": "gt",
+              "right": {
+                "value": 0
+              }
+            },
+            {
+              "left": {
+                "feature": "slope"
+              },
+              "op": "ge",
+              "right": {
+                "value": 0
+              }
+            },
+            {
+              "left": {
+                "feature": "rvol"
+              },
+              "op": "ge",
+              "right": {
+                "value": 1
+              }
+            },
+            {
+              "left": {
+                "feature": "peer24"
+              },
+              "op": "ge",
+              "right": {
+                "value": 0
+              }
+            },
+            {
+              "any": [
+                {
+                  "left": {
+                    "feature": "upper"
+                  },
+                  "op": "ge",
+                  "right": {
+                    "value": 0.25
+                  }
+                },
+                {
+                  "left": {
+                    "feature": "location"
+                  },
+                  "op": "le",
+                  "right": {
+                    "value": 0.75
+                  }
+                }
+              ]
+            },
+            {
+              "any": [
+                {
+                  "left": {
+                    "feature": "atr_rank"
+                  },
+                  "op": "ge",
+                  "right": {
+                    "value": 0.65
+                  }
+                },
+                {
+                  "left": {
+                    "feature": "shock"
+                  },
+                  "op": "ge",
+                  "right": {
+                    "value": 1.2
+                  }
+                }
+              ]
+            },
+            {
+              "left": {
+                "feature": "return48"
+              },
+              "op": "le",
+              "right": {
+                "value": 0.05
+              }
+            },
+            {
+              "left": {
+                "feature": "return72"
+              },
+              "op": "le",
+              "right": {
+                "value": 0.05
+              }
+            },
+            {
+              "left": {
+                "feature": "return96"
+              },
+              "op": "le",
+              "right": {
+                "value": 0.05
+              }
+            },
+            {
+              "left": {
+                "feature": "prior_range48"
+              },
+              "op": "le",
+              "right": {
+                "value": 0.9
+              }
+            },
+            {
+              "left": {
+                "feature": "return168"
+              },
+              "op": "le",
+              "right": {
+                "value": 0.1
+              }
+            }
+          ]
+        },
+        "side": "LONG",
+        "timeframe": "1h",
+        "trigger": {
+          "left": {
+            "value": 1
+          },
+          "op": "eq",
+          "right": {
+            "value": 1
+          }
+        }
+      },
+      "program_hash": "32ecdca847f3a2e894d6eebd463a8dabe886e1e021e2aa9a48a7d1d90dee9ada",
+      "symbols": [
+        "ETH"
+      ]
+    },
+    {
+      "candidate_id": "LONG_CORE_REHABILITATION_SOL",
+      "candidate_version": "strict_raw_v8_r1_no_flow_20261008_v1",
+      "component_id": "core-sol",
+      "program": {
+        "confirmation": {
+          "left": {
+            "value": 1
+          },
+          "op": "eq",
+          "right": {
+            "value": 1
+          }
+        },
+        "context": {
+          "candle_delta": {
+            "availability": "diagnostic",
+            "column": "delta_ratio",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "ohlcv_1h",
+            "max_age_seconds": 1,
+            "required_for_decision": false,
+            "symbol": "SELF"
+          },
+          "large_delta": {
+            "availability": "diagnostic",
+            "column": "agg_large_delta_quote_10k",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "aggtrades_1h",
+            "max_age_seconds": 1,
+            "required_for_decision": false,
+            "symbol": "SELF"
+          },
+          "large_quote": {
+            "availability": "diagnostic",
+            "column": "agg_trade_quote_volume",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "aggtrades_1h",
+            "max_age_seconds": 1,
+            "required_for_decision": false,
+            "symbol": "SELF"
+          },
+          "oi_level": {
+            "availability": "diagnostic",
+            "column": "sum_open_interest",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "metrics_5m",
+            "max_age_seconds": 300,
+            "required_for_decision": false,
+            "symbol": "SELF"
+          },
+          "peer_btc_close": {
+            "availability": "diagnostic",
+            "column": "close",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "ohlcv_1h",
+            "max_age_seconds": 1,
+            "required_for_decision": false,
+            "symbol": "BTC"
+          },
+          "peer_eth_close": {
+            "availability": "diagnostic",
+            "column": "close",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "ohlcv_1h",
+            "max_age_seconds": 1,
+            "required_for_decision": false,
+            "symbol": "ETH"
+          },
+          "peer_sol_close": {
+            "availability": "diagnostic",
+            "column": "close",
+            "diagnostic_delay_seconds": 0,
+            "input_kind": "ohlcv_1h",
+            "max_age_seconds": 1,
+            "required_for_decision": false,
+            "symbol": "SOL"
+          }
+        },
+        "entry": {
+          "latency_bars": 4,
+          "max_receipt_delay_seconds": 60
+        },
+        "exit": {
+          "horizon_bars": 48,
+          "mode": "open"
+        },
+        "features": {
+          "atr14": {
+            "arg": {
+              "feature": "true_range"
+            },
+            "bars": 14,
+            "min_periods": 14,
+            "op": "rolling_mean"
+          },
+          "atr_pct": {
+            "left": {
+              "feature": "atr14"
+            },
+            "op": "divide",
+            "right": {
+              "field": "close"
+            }
+          },
+          "atr_rank": {
+            "arg": {
+              "feature": "atr_pct"
+            },
+            "bars": 240,
+            "min_periods": 120,
+            "op": "rolling_rank"
+          },
+          "btc_ret24": {
+            "arg": {
+              "field": "peer_btc_close"
+            },
+            "bars": 24,
+            "op": "pct_change"
+          },
+          "candle_range": {
+            "left": {
+              "field": "high"
+            },
+            "op": "subtract",
+            "right": {
+              "field": "low"
+            }
+          },
+          "close_ema": {
+            "left": {
+              "left": {
+                "field": "close"
+              },
+              "op": "divide",
+              "right": {
+                "feature": "ema24"
+              }
+            },
+            "op": "subtract",
+            "right": {
+              "value": 1
+            }
+          },
+          "ema24": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 24,
+            "op": "ema"
+          },
+          "eth_ret24": {
+            "arg": {
+              "field": "peer_eth_close"
+            },
+            "bars": 24,
+            "op": "pct_change"
+          },
+          "flow": {
+            "args": [
+              {
+                "feature": "large_flow"
+              },
+              {
+                "field": "candle_delta"
+              }
+            ],
+            "op": "coalesce"
+          },
+          "high48_prev": {
+            "arg": {
+              "arg": {
+                "field": "high"
+              },
+              "bars": 48,
+              "min_periods": 48,
+              "op": "rolling_max"
+            },
+            "bars": 1,
+            "op": "lag"
+          },
+          "large_flow": {
+            "left": {
+              "field": "large_delta"
+            },
+            "op": "divide",
+            "right": {
+              "field": "large_quote"
+            }
+          },
+          "location": {
+            "args": [
+              {
+                "feature": "location_raw"
+              },
+              {
+                "value": 0.5
+              }
+            ],
+            "op": "coalesce"
+          },
+          "location_raw": {
+            "arg": {
+              "left": {
+                "left": {
+                  "field": "close"
+                },
+                "op": "subtract",
+                "right": {
+                  "field": "low"
+                }
+              },
+              "op": "divide",
+              "right": {
+                "feature": "candle_range"
+              }
+            },
+            "lower": 0,
+            "op": "clip",
+            "upper": 1
+          },
+          "low48_prev": {
+            "arg": {
+              "arg": {
+                "field": "low"
+              },
+              "bars": 48,
+              "min_periods": 48,
+              "op": "rolling_min"
+            },
+            "bars": 1,
+            "op": "lag"
+          },
+          "oi6": {
+            "arg": {
+              "field": "oi_level"
+            },
+            "bars": 6,
+            "op": "pct_change"
+          },
+          "peer24": {
+            "args": [
+              {
+                "feature": "btc_ret24"
+              },
+              {
+                "feature": "eth_ret24"
+              },
+              {
+                "feature": "sol_ret24"
+              }
+            ],
+            "min_count": 1,
+            "op": "row_median"
+          },
+          "previous_close": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 1,
+            "op": "lag"
+          },
+          "prior_range48": {
+            "arg": {
+              "feature": "range48"
+            },
+            "bars": 6,
+            "op": "lag"
+          },
+          "range48": {
+            "arg": {
+              "left": {
+                "left": {
+                  "field": "close"
+                },
+                "op": "subtract",
+                "right": {
+                  "feature": "low48_prev"
+                }
+              },
+              "op": "divide",
+              "right": {
+                "left": {
+                  "feature": "high48_prev"
+                },
+                "op": "subtract",
+                "right": {
+                  "feature": "low48_prev"
+                }
+              }
+            },
+            "lower": 0,
+            "op": "clip",
+            "upper": 1
+          },
+          "return168": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 168,
+            "op": "pct_change"
+          },
+          "return24": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 24,
+            "op": "pct_change"
+          },
+          "return48": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 48,
+            "op": "pct_change"
+          },
+          "return6": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 6,
+            "op": "pct_change"
+          },
+          "return72": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 72,
+            "op": "pct_change"
+          },
+          "return96": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 96,
+            "op": "pct_change"
+          },
+          "rvol": {
+            "args": [
+              {
+                "feature": "rvol_raw"
+              },
+              {
+                "value": 0
+              }
+            ],
+            "op": "coalesce"
+          },
+          "rvol_raw": {
+            "left": {
+              "field": "volume"
+            },
+            "op": "divide",
+            "right": {
+              "arg": {
+                "field": "volume"
+              },
+              "bars": 20,
+              "min_periods": 5,
+              "op": "rolling_mean"
+            }
+          },
+          "shock": {
+            "left": {
+              "feature": "true_range"
+            },
+            "op": "divide",
+            "right": {
+              "arg": {
+                "feature": "atr14"
+              },
+              "bars": 1,
+              "op": "lag"
+            }
+          },
+          "slope": {
+            "left": {
+              "left": {
+                "feature": "ema24"
+              },
+              "op": "divide",
+              "right": {
+                "arg": {
+                  "feature": "ema24"
+                },
+                "bars": 12,
+                "op": "lag"
+              }
+            },
+            "op": "subtract",
+            "right": {
+              "value": 1
+            }
+          },
+          "sol_ret24": {
+            "arg": {
+              "field": "peer_sol_close"
+            },
+            "bars": 24,
+            "op": "pct_change"
+          },
+          "true_range": {
+            "args": [
+              {
+                "feature": "candle_range"
+              },
+              {
+                "arg": {
+                  "left": {
+                    "field": "high"
+                  },
+                  "op": "subtract",
+                  "right": {
+                    "feature": "previous_close"
+                  }
+                },
+                "op": "abs"
+              },
+              {
+                "arg": {
+                  "left": {
+                    "field": "low"
+                  },
+                  "op": "subtract",
+                  "right": {
+                    "feature": "previous_close"
+                  }
+                },
+                "op": "abs"
+              }
+            ],
+            "min_count": 1,
+            "op": "row_max"
+          },
+          "upper": {
+            "left": {
+              "left": {
+                "field": "high"
+              },
+              "op": "subtract",
+              "right": {
+                "args": [
+                  {
+                    "field": "open"
+                  },
+                  {
+                    "field": "close"
+                  }
+                ],
+                "min_count": 1,
+                "op": "row_max"
+              }
+            },
+            "op": "divide",
+            "right": {
+              "feature": "candle_range"
+            }
+          }
+        },
+        "fields": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "volume",
+          "large_delta",
+          "large_quote",
+          "candle_delta",
+          "peer_btc_close",
+          "peer_eth_close",
+          "peer_sol_close",
+          "oi_level"
+        ],
+        "invalidation": {
+          "left": {
+            "value": 0
+          },
+          "op": "eq",
+          "right": {
+            "value": 1
+          }
+        },
+        "lifecycle": {
+          "checkpoint_extension": {
+            "checkpoint_bars": 48,
+            "conditions": [
+              {
+                "feature": "oi6",
+                "op": "ge",
+                "threshold": 0.0010801461861917883
+              },
+              {
+                "feature": "shock",
+                "op": "ge",
+                "threshold": 0.7290683712425301
+              },
+              {
+                "feature": "position_return_bps",
+                "op": "ge",
+                "threshold": -100
+              }
+            ],
+            "horizon_bars": 96,
+            "schema_version": "closed_checkpoint_extension_v1"
+          },
+          "checkpoint_features": {
+            "oi6": {
+              "feature": "oi6"
+            },
+            "shock": {
+              "feature": "shock"
+            }
+          },
+          "loss_pause": {
+            "loss_count": 2,
+            "pause_hours": 48,
+            "schema_version": "closed_trade_loss_pause_v1",
+            "window_hours": 48
+          },
+          "schema_version": "registered_rule_lifecycle_v1"
+        },
+        "schema_version": "tradebotu_rule_program_v3",
+        "setup": {
+          "all": [
+            {
+              "left": {
+                "feature": "range48"
+              },
+              "op": "ge",
+              "right": {
+                "value": 0.5
+              }
+            },
+            {
+              "left": {
+                "feature": "return24"
+              },
+              "op": "ge",
+              "right": {
+                "value": 0
+              }
+            },
+            {
+              "left": {
+                "feature": "close_ema"
+              },
+              "op": "gt",
+              "right": {
+                "value": 0
+              }
+            },
+            {
+              "left": {
+                "feature": "slope"
+              },
+              "op": "ge",
+              "right": {
+                "value": 0
+              }
+            },
+            {
+              "left": {
+                "feature": "rvol"
+              },
+              "op": "ge",
+              "right": {
+                "value": 1
+              }
+            },
+            {
+              "left": {
+                "feature": "peer24"
+              },
+              "op": "ge",
+              "right": {
+                "value": 0
+              }
+            },
+            {
+              "any": [
+                {
+                  "left": {
+                    "feature": "upper"
+                  },
+                  "op": "ge",
+                  "right": {
+                    "value": 0.25
+                  }
+                },
+                {
+                  "left": {
+                    "feature": "location"
+                  },
+                  "op": "le",
+                  "right": {
+                    "value": 0.75
+                  }
+                }
+              ]
+            },
+            {
+              "any": [
+                {
+                  "left": {
+                    "feature": "atr_rank"
+                  },
+                  "op": "ge",
+                  "right": {
+                    "value": 0.65
+                  }
+                },
+                {
+                  "left": {
+                    "feature": "shock"
+                  },
+                  "op": "ge",
+                  "right": {
+                    "value": 1.2
+                  }
+                }
+              ]
+            },
+            {
+              "left": {
+                "feature": "return48"
+              },
+              "op": "le",
+              "right": {
+                "value": 0.05
+              }
+            },
+            {
+              "left": {
+                "feature": "return72"
+              },
+              "op": "le",
+              "right": {
+                "value": 0.03
+              }
+            },
+            {
+              "left": {
+                "feature": "return96"
+              },
+              "op": "le",
+              "right": {
+                "value": 0.05
+              }
+            },
+            {
+              "left": {
+                "feature": "prior_range48"
+              },
+              "op": "le",
+              "right": {
+                "value": 0.8
+              }
+            },
+            {
+              "left": {
+                "feature": "oi6"
+              },
+              "op": "le",
+              "right": {
+                "value": 0.02
+              }
+            }
+          ]
+        },
+        "side": "LONG",
+        "timeframe": "1h",
+        "trigger": {
+          "left": {
+            "value": 1
+          },
+          "op": "eq",
+          "right": {
+            "value": 1
+          }
+        }
+      },
+      "program_hash": "0017445c42695795f66356e91144a55ef519856b81cc684880c8108a6481651a",
+      "symbols": [
+        "SOL"
+      ]
+    }
+  ],
+  "conflict_policy": "registered_component_priority_one_net_position",
+  "context": {
+    "candle_delta": {
+      "availability": "diagnostic",
+      "column": "delta_ratio",
+      "diagnostic_delay_seconds": 0,
+      "input_kind": "ohlcv_1h",
+      "max_age_seconds": 1,
+      "required_for_decision": false,
+      "symbol": "SELF"
+    },
+    "large_delta": {
+      "availability": "diagnostic",
+      "column": "agg_large_delta_quote_10k",
+      "diagnostic_delay_seconds": 0,
+      "input_kind": "aggtrades_1h",
+      "max_age_seconds": 1,
+      "required_for_decision": false,
+      "symbol": "SELF"
+    },
+    "large_quote": {
+      "availability": "diagnostic",
+      "column": "agg_trade_quote_volume",
+      "diagnostic_delay_seconds": 0,
+      "input_kind": "aggtrades_1h",
+      "max_age_seconds": 1,
+      "required_for_decision": false,
+      "symbol": "SELF"
+    },
+    "oi_level": {
+      "availability": "diagnostic",
+      "column": "sum_open_interest",
+      "diagnostic_delay_seconds": 0,
+      "input_kind": "metrics_5m",
+      "max_age_seconds": 300,
+      "required_for_decision": false,
+      "symbol": "SELF"
+    },
+    "peer_btc_close": {
+      "availability": "diagnostic",
+      "column": "close",
+      "diagnostic_delay_seconds": 0,
+      "input_kind": "ohlcv_1h",
+      "max_age_seconds": 1,
+      "required_for_decision": false,
+      "symbol": "BTC"
+    },
+    "peer_eth_close": {
+      "availability": "diagnostic",
+      "column": "close",
+      "diagnostic_delay_seconds": 0,
+      "input_kind": "ohlcv_1h",
+      "max_age_seconds": 1,
+      "required_for_decision": false,
+      "symbol": "ETH"
+    },
+    "peer_sol_close": {
+      "availability": "diagnostic",
+      "column": "close",
+      "diagnostic_delay_seconds": 0,
+      "input_kind": "ohlcv_1h",
+      "max_age_seconds": 1,
+      "required_for_decision": false,
+      "symbol": "SOL"
+    }
+  },
+  "entry": {
+    "latency_bars": 4,
+    "max_receipt_delay_seconds": 60
+  },
+  "exit": {
+    "horizon_bars": 48,
+    "mode": "open"
+  },
+  "fields": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "large_delta",
+    "large_quote",
+    "candle_delta",
+    "peer_btc_close",
+    "peer_eth_close",
+    "peer_sol_close",
+    "oi_level"
+  ],
+  "lifecycle": {
+    "checkpoint_extension": null,
+    "checkpoint_features": {},
+    "loss_pause": {
+      "loss_count": 2,
+      "pause_hours": 48,
+      "schema_version": "closed_trade_loss_pause_v1",
+      "window_hours": 48
+    },
+    "schema_version": "registered_rule_lifecycle_v1"
+  },
+  "schema_version": "tradebotu_rule_portfolio_v3",
+  "side": "MIXED",
+  "timeframe": "1h"
+}

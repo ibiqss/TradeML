@@ -1,0 +1,159 @@
+{
+  "schema_version": "tradebotu_rule_program_v2",
+  "side": "SHORT",
+  "timeframe": "1h",
+  "fields": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "book_imbalance",
+    "flow_delta",
+    "flow_quote"
+  ],
+  "context": {
+    "book_imbalance": {
+      "input_kind": "bookdepth_1h",
+      "symbol": "SELF",
+      "column": "book_imbalance_1_0_mean",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "flow_delta": {
+      "input_kind": "aggtrades_1h",
+      "symbol": "SELF",
+      "column": "agg_delta_quote_volume",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "flow_quote": {
+      "input_kind": "aggtrades_1h",
+      "symbol": "SELF",
+      "column": "agg_trade_quote_volume",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    }
+  },
+  "features": {
+    "previous_book3": {
+      "op": "lag",
+      "arg": {
+        "op": "rolling_mean",
+        "arg": {
+          "field": "book_imbalance"
+        },
+        "bars": 3
+      },
+      "bars": 1
+    },
+    "previous_ret3": {
+      "op": "lag",
+      "arg": {
+        "op": "pct_change",
+        "arg": {
+          "field": "close"
+        },
+        "bars": 3
+      },
+      "bars": 1
+    },
+    "flow_ratio": {
+      "op": "divide",
+      "left": {
+        "field": "flow_delta"
+      },
+      "right": {
+        "field": "flow_quote"
+      }
+    }
+  },
+  "setup": {
+    "all": [
+      {
+        "left": {
+          "op": "multiply",
+          "left": {
+            "feature": "previous_ret3"
+          },
+          "right": {
+            "value": -1
+          }
+        },
+        "op": "le",
+        "right": {
+          "value": -0.01
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "left": {
+      "op": "multiply",
+      "left": {
+        "op": "subtract",
+        "left": {
+          "field": "close"
+        },
+        "right": {
+          "field": "open"
+        }
+      },
+      "right": {
+        "value": -1
+      }
+    },
+    "op": "gt",
+    "right": {
+      "value": 0
+    }
+  },
+  "confirmation": {
+    "left": {
+      "op": "multiply",
+      "left": {
+        "feature": "flow_ratio"
+      },
+      "right": {
+        "value": -1
+      }
+    },
+    "op": "ge",
+    "right": {
+      "value": 0
+    }
+  },
+  "invalidation": {
+    "any": [
+      {
+        "left": {
+          "field": "volume"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "field": "flow_quote"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      }
+    ]
+  },
+  "entry": {
+    "latency_bars": 0,
+    "max_receipt_delay_seconds": 60
+  },
+  "exit": {
+    "horizon_bars": 6,
+    "mode": "open"
+  }
+}

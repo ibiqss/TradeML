@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_core_structure_h72",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Core structure with longer rotation",
+  "hypothesis": "The same accepted upper-range and positive-flow mechanism can carry a longer sideways rotation when participation remains healthy.",
+  "expected_path": "A positive structure/flow state continues for multiple days without a shock invalidation.",
+  "falsification": "Reject if the longer horizon adds drawdown without stable net improvement across folds and cost scenarios.",
+  "setup": {"all": [
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": 0.5},
+    {"left": {"feature": "ema_gap_24", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "ema_slope_12", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "volume_ratio_24", "lag": 0}, "op": "ge", "right": 1}
+  ]},
+  "trigger": {"left": {"feature": "flow_delta", "lag": 0}, "op": "ge", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "peer_return_24", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "return_3", "lag": 0}, "op": "ge", "right": 0}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 72
+}

@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_ema_pullback_reclaim",
+  "regime": "TRANSITION",
+  "title": "EMA pullback and lower-wick reclaim",
+  "hypothesis": "During transition, a lower-range pullback that spends time below its EMA baseline can recover into a long only after a fresh EMA reclaim with lower-wick, flow, and peer confirmation.",
+  "expected_path": "The coin resets below its short baseline, rejects lower prices, then crosses back above the baseline while remaining below an exhausted upper-range state.",
+  "falsification": "Reject if the reclaim does not beat its timing controls and does not remain positive in holdout, walk-forward, and S3 stress.",
+  "setup": {"all": [
+    {"within": 12, "rule": {"left": {"feature": "ema_gap_24", "lag": 0}, "op": "le", "right": {"feature": "ema_gap_24", "lag": 0, "quantile": 0.5}}},
+    {"within": 12, "rule": {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.65}}},
+    {"within": 8, "rule": {"left": {"feature": "lower_wick", "lag": 0}, "op": "ge", "right": {"feature": "lower_wick", "lag": 0, "quantile": 0.5}}}
+  ]},
+  "trigger": {"left": {"feature": "ema_gap_24", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "peer_return_24", "lag": 0}, "op": "ge", "right": {"feature": "peer_return_24", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.8}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 72
+}

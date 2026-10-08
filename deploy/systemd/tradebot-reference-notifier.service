@@ -1,0 +1,34 @@
+[Unit]
+Description=TradeBOTU independent Telegram delivery outbox
+After=network-online.target
+Wants=network-online.target
+OnFailure=tradebot-reference-notifier-failure.service
+
+[Service]
+Type=simple
+User=tradebot
+Group=tradebot
+EnvironmentFile=/etc/tradebot/reference-runtime.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/tradebot/shadow.env
+WorkingDirectory=/opt/tradebot/reference-current
+ExecStart=/bin/sh -c 'exec "$REFERENCE_PYTHON" -m live_trading.reference_notifier --state-dir "$REFERENCE_STATE"'
+Restart=on-failure
+RestartSec=15
+TimeoutStopSec=30
+KillSignal=SIGINT
+MemoryMax=40M
+TasksMax=20
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/tradebot/reference-shadow
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+StandardOutput=journal
+StandardError=journal
+LogNamespace=tradebot-reference
+
+[Install]
+WantedBy=multi-user.target

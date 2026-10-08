@@ -1,0 +1,126 @@
+{
+  "schema_version": "tradebotu_rule_program_v2",
+  "side": "SHORT",
+  "timeframe": "1h",
+  "fields": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "oi",
+    "premium",
+    "last_funding"
+  ],
+  "context": {
+    "oi": {
+      "input_kind": "metrics_5m",
+      "symbol": "SELF",
+      "column": "sum_open_interest",
+      "max_age_seconds": 600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "premium": {
+      "input_kind": "premium_index_1h",
+      "symbol": "SELF",
+      "column": "premium_index_close",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "last_funding": {
+      "input_kind": "funding",
+      "symbol": "SELF",
+      "column": "funding_rate",
+      "max_age_seconds": 43200,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    }
+  },
+  "features": {
+    "oi6": {
+      "op": "pct_change",
+      "arg": {
+        "field": "oi"
+      },
+      "bars": 6
+    },
+    "sma12": {
+      "op": "rolling_mean",
+      "arg": {
+        "field": "close"
+      },
+      "bars": 12
+    }
+  },
+  "setup": {
+    "left": {
+      "field": "volume"
+    },
+    "op": "gt",
+    "right": {
+      "value": 0
+    }
+  },
+  "trigger": {
+    "left": {
+      "field": "close"
+    },
+    "op": "cross_below",
+    "right": {
+      "feature": "sma12"
+    }
+  },
+  "confirmation": {
+    "left": {
+      "op": "multiply",
+      "left": {
+        "op": "subtract",
+        "left": {
+          "field": "close"
+        },
+        "right": {
+          "field": "open"
+        }
+      },
+      "right": {
+        "value": -1
+      }
+    },
+    "op": "gt",
+    "right": {
+      "value": 0
+    }
+  },
+  "invalidation": {
+    "any": [
+      {
+        "left": {
+          "field": "volume"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "field": "oi"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      }
+    ]
+  },
+  "entry": {
+    "latency_bars": 0,
+    "max_receipt_delay_seconds": 60
+  },
+  "exit": {
+    "horizon_bars": 12,
+    "mode": "open"
+  }
+}

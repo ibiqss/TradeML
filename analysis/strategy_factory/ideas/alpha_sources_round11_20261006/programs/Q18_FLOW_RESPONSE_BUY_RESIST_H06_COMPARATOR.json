@@ -1,0 +1,255 @@
+{
+  "schema_version": "tradebotu_rule_program_v2",
+  "side": "SHORT",
+  "timeframe": "1h",
+  "fields": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "oi",
+    "flow_delta",
+    "flow_quote"
+  ],
+  "context": {
+    "oi": {
+      "input_kind": "metrics_5m",
+      "symbol": "SELF",
+      "column": "sum_open_interest",
+      "max_age_seconds": 600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "flow_delta": {
+      "input_kind": "aggtrades_1h",
+      "symbol": "SELF",
+      "column": "agg_delta_quote_volume",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "flow_quote": {
+      "input_kind": "aggtrades_1h",
+      "symbol": "SELF",
+      "column": "agg_trade_quote_volume",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    }
+  },
+  "features": {
+    "ret3": {
+      "op": "pct_change",
+      "arg": {
+        "field": "close"
+      },
+      "bars": 3
+    },
+    "pre_std3": {
+      "op": "lag",
+      "arg": {
+        "op": "rolling_std",
+        "arg": {
+          "feature": "ret3"
+        },
+        "bars": 72
+      },
+      "bars": 3
+    },
+    "quote3": {
+      "op": "rolling_sum",
+      "arg": {
+        "field": "flow_quote"
+      },
+      "bars": 3
+    },
+    "pressure3": {
+      "op": "divide",
+      "left": {
+        "op": "rolling_sum",
+        "arg": {
+          "field": "flow_delta"
+        },
+        "bars": 3
+      },
+      "right": {
+        "feature": "quote3"
+      }
+    },
+    "prior_quote_mean24": {
+      "op": "lag",
+      "arg": {
+        "op": "rolling_mean",
+        "arg": {
+          "field": "flow_quote"
+        },
+        "bars": 24
+      },
+      "bars": 3
+    },
+    "oi3": {
+      "op": "pct_change",
+      "arg": {
+        "field": "oi"
+      },
+      "bars": 3
+    },
+    "ret1": {
+      "op": "pct_change",
+      "arg": {
+        "field": "close"
+      },
+      "bars": 1
+    }
+  },
+  "setup": {
+    "all": [
+      {
+        "left": {
+          "feature": "quote3"
+        },
+        "op": "ge",
+        "right": {
+          "op": "multiply",
+          "left": {
+            "feature": "prior_quote_mean24"
+          },
+          "right": {
+            "value": 3
+          }
+        }
+      },
+      {
+        "left": {
+          "op": "multiply",
+          "left": {
+            "feature": "ret3"
+          },
+          "right": {
+            "value": 1
+          }
+        },
+        "op": "lt",
+        "right": {
+          "op": "multiply",
+          "left": {
+            "feature": "pre_std3"
+          },
+          "right": {
+            "value": 0.5
+          }
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "left": {
+      "op": "multiply",
+      "left": {
+        "op": "subtract",
+        "left": {
+          "field": "close"
+        },
+        "right": {
+          "field": "open"
+        }
+      },
+      "right": {
+        "value": -1
+      }
+    },
+    "op": "gt",
+    "right": {
+      "value": 0
+    }
+  },
+  "confirmation": {
+    "all": [
+      {
+        "left": {
+          "op": "multiply",
+          "left": {
+            "feature": "ret1"
+          },
+          "right": {
+            "value": -1
+          }
+        },
+        "op": "gt",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "field": "volume"
+        },
+        "op": "gt",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "op": "abs",
+          "arg": {
+            "feature": "oi3"
+          }
+        },
+        "op": "ge",
+        "right": {
+          "value": 0
+        }
+      }
+    ]
+  },
+  "invalidation": {
+    "any": [
+      {
+        "left": {
+          "field": "volume"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "field": "flow_quote"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "field": "oi"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "feature": "pre_std3"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      }
+    ]
+  },
+  "entry": {
+    "latency_bars": 0,
+    "max_receipt_delay_seconds": 60
+  },
+  "exit": {
+    "horizon_bars": 6,
+    "mode": "open"
+  }
+}

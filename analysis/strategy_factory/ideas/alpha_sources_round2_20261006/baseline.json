@@ -1,0 +1,10 @@
+{
+  "schema_version": "research_diagnostic_baseline_v1",
+  "baseline_id": "ALPHA_SOURCE_R2_FLAT_CASH",
+  "position_policy": "no_positions",
+  "historical_claims_preserved": 76,
+  "preceding_registered_raw_trials": 32,
+  "preceding_round": "as1_20261006",
+  "starting_equity_usdt": 10000,
+  "paired_ablation_policy": "Each mechanism has an exact same side/horizon/scope/context-eligibility comparator executed through the unchanged funded engine. Q05 local price shock; Q06 peer price without directional flow; Q07 perp flow instead of spot flow."
+}

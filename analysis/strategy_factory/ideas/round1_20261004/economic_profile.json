@@ -1,0 +1,28 @@
+{
+  "schema_version": "fixed_margin_mark_stop_cash_funding_v2",
+  "initial_equity_usdt": 200,
+  "margin_per_trade_usdt": 10,
+  "leverage": 5,
+  "stop_fraction": 0.02,
+  "fee_bps_per_side": 5,
+  "slippage_bps_per_side": 5,
+  "cost_reserve_usdt": 0.25,
+  "max_total_drawdown_pct": 10,
+  "max_daily_drawdown_pct": 3,
+  "max_weekly_drawdown_pct": 6,
+  "max_gross_exposure_pct": 80,
+  "max_margin_pct": 20,
+  "max_maintenance_utilization_pct": 50,
+  "max_funding_debit_pct": 2,
+  "exchange_rules_mode": "continuous_quantity_diagnostic_only",
+  "stop_fill_model": "mark_cross_adverse_trade_range_v1",
+  "symbol_priority": [
+    "BTC",
+    "ETH",
+    "SOL"
+  ],
+  "portfolio_start": null,
+  "max_positions": 3,
+  "max_positions_per_symbol": 1,
+  "max_open_stop_risk_pct": 2.5
+}

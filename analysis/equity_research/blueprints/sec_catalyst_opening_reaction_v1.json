@@ -1,0 +1,102 @@
+{
+  "schema_version": "equity_catalyst_blueprint_v1",
+  "id": "sec_catalyst_opening_reaction_v1",
+  "research_stage": "BLUEPRINT_READY",
+  "title": "SEC catalyst opening reaction in liquid $5-$50 U.S. stocks",
+  "hypothesis": "A verified premarket or postmarket SEC catalyst, combined with the market's first regular-session 15-minute reaction, may identify conditional continuation or fade over the next 15 to 120 minutes.",
+  "market_mechanism": {
+    "claimed_edge": "conditional information diffusion or opening overreaction after a timestamped corporate catalyst",
+    "continuation_mechanism": "slower participants continue repricing after the opening auction",
+    "fade_mechanism": "the opening auction overreacts or exhausts urgent catalyst-driven demand",
+    "falsifier": "future intraday paths do not differ by catalyst class and opening reaction after market and sector adjustment"
+  },
+  "universe": {
+    "asset_class": "us_common_stock",
+    "selection_timing": "point_in_time_before_event",
+    "minimum_prior_close_usd": 5.0,
+    "maximum_prior_close_usd": 50.0,
+    "minimum_trailing_20d_median_dollar_volume_usd": 20000000,
+    "minimum_listing_sessions": 60,
+    "exchanges": ["XNYS", "XNAS", "XASE"],
+    "excluded": [
+      "otc",
+      "adr",
+      "etf",
+      "etn",
+      "preferred",
+      "warrant",
+      "unit",
+      "closed_end_fund",
+      "unresolved_identity_or_corporate_action"
+    ]
+  },
+  "event_definition": {
+    "family": "verified_sec_corporate_catalyst",
+    "source": "SEC_EDGAR",
+    "candidate_classes": {
+      "earnings_or_guidance": ["8-K Item 2.02"],
+      "material_agreement": ["8-K Item 1.01"],
+      "acquisition_or_disposition": ["8-K Item 2.01"],
+      "capital_raise_or_dilution": ["8-K Item 3.02", "S-3", "424B5"],
+      "other_material_update": ["8-K Item 7.01", "8-K Item 8.01"]
+    },
+    "preferred_exhibit": "99.1",
+    "eligible_publication_window": "previous_regular_close_through_09:15_ET",
+    "in_session_events_in_v1": false,
+    "source_timestamp_and_document_hash_required": true,
+    "candidate_generation_is_deterministic": true,
+    "llm_price_prediction_used": false
+  },
+  "timeframes": {
+    "free_discovery_market_bars": "provider_native_15m",
+    "targeted_execution_validation_bars": "1m_only_after_a_promising_subgroup_exists",
+    "decision": "15m",
+    "intraday_context": "1h",
+    "daily_context": "1D",
+    "first_observation_window_et": "09:30-09:45",
+    "first_decision_time_et": "09:45",
+    "path_horizons_after_decision_minutes": [15, 30, 60, 120],
+    "auxiliary_horizon": "D0_regular_close"
+  },
+  "opening_reaction_features": [
+    "premarket_gap_pct",
+    "premarket_dollar_volume",
+    "first_15m_relative_volume_20d",
+    "first_15m_return",
+    "opening_range_pct",
+    "close_location_in_opening_range",
+    "distance_from_session_vwap",
+    "distance_extended_in_daily_atr20",
+    "spy_relative_return",
+    "sector_relative_return"
+  ],
+  "research_rules": {
+    "gap_is_an_explanatory_feature_not_an_eligibility_filter": true,
+    "relative_volume_is_an_explanatory_feature_not_an_eligibility_filter": true,
+    "continuation_and_fade_are_measured_symmetrically": true,
+    "first_stage_output_is_path_study_not_trade_backtest": true,
+    "same_bar_signal_and_fill_forbidden": true,
+    "no_single_best_threshold_selection": true,
+    "gross_price_paths_are_not_presented_as_executable_pnl": true
+  },
+  "llm_policy": {
+    "initial_mode": "disabled_until_deterministic_event_dataset_exists",
+    "future_allowed_role": "structured catalyst extraction and document classification",
+    "may_predict_price_directly": false,
+    "may_place_orders": false,
+    "may_override_risk": false
+  },
+  "free_phase": {
+    "monthly_data_budget_usd": 0,
+    "market_data": "Massive Stocks Basic",
+    "event_data": "SEC public data",
+    "quotes_or_nbbo_available": false,
+    "short_borrow_data_available": false,
+    "maximum_result": "PROMISING_NEEDS_MORE_DATA"
+  },
+  "promotion": {
+    "promotion_allowed": false,
+    "portfolio_backtest_allowed_in_first_stage": false,
+    "paper_or_live_allowed": false
+  }
+}

@@ -1,12 +1,13 @@
 # TradeBOTU — Project Guide
 
-## Mechanism-only agent lane (2026-09-07)
+## Mechanism proposals and maintained capability (2026-10-04)
 
-For the two missing LONG mechanisms, read `docs/MECHANISM_AGENT_HANDOFF.md`.
-Research agents may author proposal JSON only and invoke the central
-`analysis.strategy_factory.mechanism_pipeline` CLI. Do not write/edit Python,
-features, backtests, gates, campaign policy or generated reports. Unsupported
-mechanisms require a maintainer capability change, not a new ad-hoc lab.
+New proposals use the v2 process in `docs/RESEARCH_PROTOCOL.md` and the current
+capability in `docs/DECLARATIVE_PIPELINE.md`. The old mechanism-v1 CLI is
+historical, not the new authoritative runner. Research agents may author
+proposal JSON only; do not write/edit Python, features, backtests, gates,
+campaign policy or generated reports. Unsupported mechanisms require a
+maintainer capability change, not a new ad-hoc lab.
 Do not reseal/reset campaigns, alter historical identities or claim raw gate
 success is leveraged economic/shadow acceptance. Existing references stay intact.
 
@@ -35,8 +36,11 @@ the previous five-strategy acceptance. Do not repeat old PASS/ready claims.
 
 ## Project Overview
 
-Binance Futures uzerinde SOL/ETH/BTC odakli 1h/5m strategy research ve shadow
-observation workspace.
+Binance Futures uzerinde SOL/ETH/BTC odakli strategy research ve shadow
+observation workspace. Yeni genel kural hattı 1h ham OHLCV ve v7/program-v2
+kayıtlı piyasa bağlamı kullanır (`docs/MARKET_CONTEXT_V7.md`); legacy
+5m kodu yeni genel 5m kabul yeteneği değildir. Aktif aday yoktur; eski üçlü
+2026-10-02 tarihinde emekliye ayrılmıştır.
 
 Eski GA/combo merkezli strateji uretim akisi aktif alandan kaldirildi. Bundan
 sonra research akisi once eksiksiz bir strategy blueprint ister:
@@ -55,6 +59,12 @@ Eksik blueprint backtest'e alinmaz. Eski probe ve failed-research dosyalari
 
 ## Active Core
 
+Candidate-independent raw-rule execution capability and its exact admission
+limitations are documented in `docs/DECLARATIVE_PIPELINE.md`. Use the central
+governance boundary; a generic execution/control result is not shadow readiness.
+Research agents still may not add Python/engines or alter policies. Maintainer
+binding of proposal JSON into a complete v2 program/plan is a separate step.
+
 - Historical data: `data/update_historical.py`, `data/historical_loader.py`,
   `data/historical_schema.py`
 - Feature layer: `analysis/feature_layer.py`
@@ -62,7 +72,18 @@ Eksik blueprint backtest'e alinmaz. Eski probe ve failed-research dosyalari
   `analysis/backtest_contract.md`
 - Audits/evidence: `analysis/backtest_data_audit.py`,
   `analysis/evidence_ledger.py`
-- Strategy factory: `analysis/strategy_factory/`
+- Registered research implementation: `research/features/`,
+  `research/strategies/`, `research/execution/`, `research/validation/`
+- Strategy factory/governance CLI and stable execution engine:
+  `analysis/strategy_factory/`
+
+For the current source ownership map read `PROJECT_STRUCTURE.md` and
+`research/README.md`. The old adapter/decision/generator import paths are
+compatibility aliases, not separate implementations. Pure production builders
+must not import historical search/autopsy/lab modules. Source-path/hash changes
+require a new immutable registration; never rewrite an old receipt or evidence
+to make it fit the new layout. Gate implementations delegate through the same
+`research_governance` acceptance boundary, not a second approval system.
 
 ## Strategy Factory Flow
 
@@ -76,7 +97,7 @@ Eksik blueprint backtest'e alinmaz. Eski probe ve failed-research dosyalari
 Validation gates are intentionally strict:
 
 - minimum 80 closed trades
-- full sample PF >= 1.20
+- evaluation (training excluded) PF >= 1.20
 - last 120 days positive
 - last 30 percent holdout positive
 - fee/slippage stress positive
@@ -85,11 +106,27 @@ Validation gates are intentionally strict:
 
 These are validation/reporting gates and shadow admission gates. Contract and
 safety checks alone never permit **shadow observation**: all required research
-checks, including rolling walk-forward, calendar-block Monte Carlo, random
+checks, including method-correct forward validation, calendar-block Monte Carlo, random
 control, timing controls, independent signal, and portfolio risk, must be
 explicitly `PASS`. Missing/failed evidence produces a `SHADOW_PAUSED` audit
 artifact. Observation permission is never a quality pass and never promotes a
 strategy to live.
+
+The current registered v2 financial profile explicitly pins concurrency and
+aggregate stop-risk limits: multiple symbols share cash/margin/funding and
+cross-wallet liquidation, with one net position per symbol. V1 remains
+single-position and is never silently upgraded. Fixed rules use continuous
+calendar forward evaluation, not model refit. Trained models require their
+own maintained purged rolling-refit capability. Shared versus coin-specific
+mechanisms are research hypotheses; neither six strategies nor a strategy in
+every regime is mandatory. `tradebotu_rule_portfolio_v1` composes distinct raw
+programs/directions with a common registered clock/exit/risk contract, exact
+component identities/hashes and deterministic conflict priority. The basket
+is a new candidate and must pass all gates; individual approvals do not
+transfer. Same-symbol hedging, different component clocks/exits,
+model/dynamic exits and other cadences are not implied by this support.
+Registered context is an explicit v7/program-v2 extension, not an implicit v1
+upgrade. Unknown historical availability is diagnostic and cannot admit shadow.
 
 ## Live Architecture
 

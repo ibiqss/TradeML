@@ -1,5 +1,11 @@
 # Az aile, ortak bağlam — araştırma sözleşmesi
 
+Tarihsel aile teşhisi. 2026-10-05 itibarıyla yeni candidate-independent
+context join'i `research/features/market_context.py` ve
+`research/execution/context_inputs.py` ile ortak hatta bağlanmıştır;
+güncel sözleşme [MARKET_CONTEXT_V7](MARKET_CONTEXT_V7.md).
+Bu dosyanın aşağıdaki eski aday haritası/onayları yeni programa taşınmaz.
+
 Bu belge yeni alpha veya eski beş adayın onayı değildir. RESEARCH_PROTOCOL.md
 üst süreçtir. Mevcut kimlikler, rejimler, parametreler ve ledger'lar değişmez.
 

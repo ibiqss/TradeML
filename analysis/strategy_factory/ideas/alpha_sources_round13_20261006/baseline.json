@@ -1,0 +1,22 @@
+{
+  "schema_version": "research_diagnostic_baseline_v1",
+  "baseline_id": "ALPHA_SOURCE_R13_FLAT_CASH",
+  "position_policy": "no_positions",
+  "historical_trials_preserved": 246,
+  "starting_equity_usdt": 10000,
+  "paired_ablation_policy": "Same past3hour price/aggressor/activity event, current price trigger, fields/features/finite27bar history, direction,clock,exit and pinnedfinancialprofile. Only latest-hour signedpressure state threshold removed.8separatelyexecuted comparators,no synthetic PnL subtraction.",
+  "prior_summaries": [
+    {
+      "path": "analysis/research_protocol/rounds/as1_20261006/raw_screen_summary_v1.json",
+      "sha256": "f34f2f1ee2d60c7e7c9bc6251286ea8ebd0c6e76825bc3f7842b81d9d024372c"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as6_20261006/raw_screen_summary_v2.json",
+      "sha256": "a6ca284cd9953e356263603aad0c69f8bd18b30f8188416af84c85eab13ebc24"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as10_20261006/raw_screen_summary_v1.json",
+      "sha256": "96cc052c7daf12538281d2e45f9fc1c8172da2f28b9b835fad994ac3920860d1"
+    }
+  ]
+}

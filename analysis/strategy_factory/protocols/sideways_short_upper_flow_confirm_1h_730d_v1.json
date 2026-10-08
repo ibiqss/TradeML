@@ -1,0 +1,75 @@
+{
+  "schema_version": "research_protocol_v1",
+  "protocol_id": "sideways_short_upper_flow_confirm_1h_730d_v1",
+  "status": "FROZEN_RESEARCH_ONLY",
+  "research_only": true,
+  "live_promotion": false,
+  "mechanism": "Sideways upper failed auction followed by next-candle positive-flow confirmation.",
+  "scope": {
+    "symbols": ["BTC", "ETH", "SOL"],
+    "primary_timeframe": "1h",
+    "execution_timeframe": "1h",
+    "window": "latest common 730d available at run time",
+    "recent_window_days": 120,
+    "holdout_fraction": 0.30,
+    "holdout_window_days": 219
+  },
+  "frozen_candidate": {
+    "candidate_id": "SIDEWAYS_SHORT_UPPER_FLOW_CONFIRM_H48",
+    "signal_candle": "closed 1h candle N",
+    "entry": "N+1 open",
+    "side": "SHORT",
+    "regime": "SIDEWAYS_LOWVOL",
+    "setup": [
+      "previous 48-hour high is swept",
+      "close returns below the previous 48-hour high",
+      "close_location <= 0.40",
+      "causal z48 >= 0.50",
+      "flow_delta >= 0 on the setup candle"
+    ],
+    "confirmation": "setup shifted one closed 1h candle; next closed candle flow_delta >= 0",
+    "invalidation": "existing frozen risk-engine protective stop; stale/gap/regime loss blocks entry",
+    "exit": {
+      "type": "atr_break_even_trailing_time",
+      "stop_atr_mult": 2.0,
+      "break_even_rr": 1.5,
+      "trailing_activation_rr": 2.0,
+      "trailing_atr_mult": 2.0,
+      "max_horizon_bars": 24,
+      "same_bar_priority": "stop_before_target"
+    },
+    "risk": {
+      "leverage": 10.0,
+      "risk_budget_pct": 0.05,
+      "wallet_utilization": 0.85,
+      "cost_buffer_pct": 0.004,
+      "fee_bps_per_side": 5.0,
+      "slippage_bps_per_side": 5.0,
+      "stress_extra_bps": 30.0
+    }
+  },
+  "controls": {
+    "shifted_bars": [-4, -2, -1, 1, 2, 4],
+    "random_timing": true,
+    "leave_one_coin_out": true,
+    "independent_event_rule": "one event per symbol while the 24-bar maximum-horizon position is open"
+  },
+  "prohibited_changes": [
+    "threshold changes",
+    "feature additions or removals",
+    "5m signal generation",
+    "dynamic-exit retuning",
+    "registry/live/shadow pointer mutation",
+    "promotion from a positive report"
+  ],
+  "gates": {
+    "minimum_independent_trades": 80,
+    "full_profit_factor": 1.20,
+    "recent_120d_positive": true,
+    "last_30pct_holdout_positive": true,
+    "stress_positive": true,
+    "shifted_random_controls_beaten": true,
+    "max_drawdown_reported": true,
+    "multi_coin_contribution": true
+  }
+}

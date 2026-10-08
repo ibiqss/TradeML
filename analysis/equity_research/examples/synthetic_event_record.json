@@ -1,0 +1,25 @@
+{
+  "schema_version": "equity_event_record_v1",
+  "event_id": "SYNTHETIC_SECURITY_2026Q1_EARNINGS",
+  "event_version": 1,
+  "event_type": "sec_8k",
+  "security_id": "SYNTHETIC_SECURITY_ID",
+  "symbol_as_of_event": "DEMO",
+  "published_at_utc": "2026-04-21T20:05:00+00:00",
+  "received_at_utc": "2026-04-21T20:05:02+00:00",
+  "ingested_at_utc": "2026-04-21T20:05:03+00:00",
+  "effective_session_date": "2026-04-22",
+  "source": {
+    "provider": "synthetic_test_fixture",
+    "document_id": "SYNTHETIC-NOT-A-REAL-FILING",
+    "source_url": "synthetic://equity-research/example",
+    "content_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "payload": {
+    "fiscal_period": "2026Q1",
+    "timing_bucket": "postmarket",
+    "is_amendment": false,
+    "filing_item": "2.02",
+    "exhibit": "99.1"
+  }
+}

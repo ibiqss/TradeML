@@ -1,0 +1,25 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_lower_range_reclaim",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Lower range reclaim with persistent flow",
+  "hypothesis": "In a low-volatility range, a lower-half rejection followed by flow and relative-strength confirmation produces an upside expansion.",
+  "expected_path": "Price is accepted near the lower range, momentum reclaims after the closed-bar rejection, and peers/flow remain supportive through the holding horizon.",
+  "falsification": "Reject if the evaluation, cost stress, or rolling recalibration loses positive expectancy, or if controls match the signal path.",
+  "setup": {"all": [
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.4}},
+    {"left": {"feature": "compression_24_96", "lag": 0}, "op": "le", "right": {"feature": "compression_24_96", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "atr_rank_240", "lag": 0}, "op": "ge", "right": {"feature": "atr_rank_240", "lag": 0, "quantile": 0.2}}
+  ]},
+  "trigger": {"left": {"feature": "return_3", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "relative_return_24", "lag": 0}, "op": "ge", "right": {"feature": "relative_return_24", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "breadth_24", "lag": 0}, "op": "ge", "right": 0.5}
+  ]},
+  "invalidation": {"any": [
+    {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 3},
+    {"left": {"feature": "return_6", "lag": 0}, "op": "lt", "right": {"feature": "return_6", "lag": 0, "quantile": 0.05}}
+  ]},
+  "horizon_bars": 48
+}

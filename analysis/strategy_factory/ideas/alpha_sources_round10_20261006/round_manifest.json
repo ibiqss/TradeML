@@ -1,0 +1,842 @@
+{
+  "purpose": "PREREGISTRATION_BATCH_DESIGN_NOT_RESULT",
+  "round_id": "as10_20261006",
+  "status": "PLANNED_UNRUN",
+  "prior_claimed_trials_preserved": 212,
+  "prior_claim_count_at_design": {
+    "verified_at_utc": "2026-10-06T15:19:08Z",
+    "original_historical": 76,
+    "completed_AS1_AS6": 112,
+    "AS7": 6,
+    "AS8": 16,
+    "AS9": 2,
+    "dated_nontransactional_snapshot_not_live_count": true
+  },
+  "other_preserved_raw_registrations": [
+    {
+      "round_id": "as7_20261006",
+      "count": 12,
+      "roster": {
+        "path": "analysis/research_protocol/plans/alpha_sources_round7_20261006/registered_roster.json",
+        "sha256": "666ea5b7c5dadc7680b7e361822ce02d7dadda14f67dd867e764931b24774d55"
+      }
+    },
+    {
+      "round_id": "as9_20261006",
+      "count": 4,
+      "roster": {
+        "path": "analysis/research_protocol/plans/alpha_sources_round9_20261006/registered_roster.json",
+        "sha256": "de2c17dc427a8c62b5769fd53a4a06d67d06359c22a4bd1eeb3833de30ed380a"
+      }
+    }
+  ],
+  "raw_trial_budget": 16,
+  "mechanism_trials": 8,
+  "unique_comparator_trials": 8,
+  "source_families": 1,
+  "source_questions": 1,
+  "train_informed_within_family_revision": true,
+  "parent_summaries": [
+    {
+      "path": "analysis/research_protocol/rounds/as1_20261006/raw_screen_summary_v1.json",
+      "sha256": "f34f2f1ee2d60c7e7c9bc6251286ea8ebd0c6e76825bc3f7842b81d9d024372c"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as8_20261006/raw_screen_summary_v1.json",
+      "sha256": "c78ce0e5ca36e8238c76f3ab6daa2b70bb16f16b50b6362d6af2b221a270b68a"
+    }
+  ],
+  "selection_rationale": "Use native pre-shock normalization instead of repeatedly loosening failed absolute price/flow thresholds. Generic reversal ancestry and all seen TRAIN results disclosed. 1/3h shocks and 3/6h fixed holds are all separately budgeted; two-standard-deviation cutoff fixed before raw computation. No fresh alpha or iid tail-frequency claim.",
+  "shortlist": {
+    "minimum_closed_train_trades": 80,
+    "minimum_train_net_pf": 1.1,
+    "minimum_train_net_bps_exclusive": 0,
+    "require_train_net_bps_above_paired_price_ablation": true,
+    "max_distinct_families": 1,
+    "metric": "sum_net_bps",
+    "tie_breaker": "lexicographic_candidate_id",
+    "require_finished_lifecycle": true,
+    "allow_holdout_fallback": false
+  },
+  "financial_profile_artifact": {
+    "path": "analysis/strategy_factory/ideas/regime_round2_20261006/economic_profile.json",
+    "sha256": "19fc1ea182915ed783bb0eaef205b4cae790c2d08789e860260e41cc743f46ed"
+  },
+  "all_historical_periods_previously_seen": true,
+  "point_in_time_status": "NOT_VALIDATED",
+  "controls": {
+    "random_runs": 1000,
+    "monte_carlo_runs": 1000,
+    "execute_only_after_train_shortlist": true
+  },
+  "authorization": {
+    "source": "human_user_current_chat",
+    "research": "sinir yok alpha bulana kadar caliss",
+    "new_finite_batches_preserve_all_prior_trials": true,
+    "risk_limits_changed": false,
+    "server_activation_authorized": false
+  },
+  "source_review": "analysis/strategy_factory/ideas/alpha_source_review_20261006/README.md",
+  "definition_limitations": [
+    "TRAIN-adaptive source agenda after prior price/flow failures, not an independent family, reset or untouched historical test.",
+    "Two historical standard deviations is a fixed anomaly threshold, not a Gaussian tail probability. Three-hour return windows overlap; no iid statistical claim.",
+    "Both roles require the same finite pre-shock volatility warmup; volatility estimation ends before the shock interval, never after its outcome.",
+    "Pure OHLCV uses the maintained tradebotu_rule_program_v1 grammar and economic_v6 source binding inside central research v2 registration; it is not the obsolete mechanism-v1 CLI or an implicit context-v7 capability upgrade.",
+    "All historical evaluation/holdout periods are seen. Unknown actual receipts, funding completeness, intrabar paths and exchange execution facts remain unproved.",
+    "No stop/DD/capital/concurrency or cost relaxation, code/engine/gate/provider/data change, server or live permission."
+  ],
+  "roster": [
+    {
+      "tag": "Q17_NATIVE_VOL_REPAIR_LONG_N1_H03_MECHANISM",
+      "candidate_id": "AS10_20261006_Q17_NATIVE_VOL_REPAIR_LONG_N1_H03_MECHANISM",
+      "candidate_version": "pre_shock_native_vol_v1",
+      "candidate_family": "F02_NATIVE_NORMALIZED_REPAIR",
+      "question_id": "Q17_NATIVE_VOL_REPAIR",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "shock_bars": 1,
+      "volatility_window_bars": 72,
+      "anomaly_threshold_standard_deviations": 2,
+      "horizon_bars": 3,
+      "paired_comparator_tag": "Q17_NATIVE_VOL_REPAIR_LONG_N1_H03_COMPARATOR",
+      "experiment_id": "as10_20261006_q17_native_vol_repair_long_n1_h03_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/programs/Q17_NATIVE_VOL_REPAIR_LONG_N1_H03_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/blueprints/Q17_NATIVE_VOL_REPAIR_LONG_N1_H03_MECHANISM.json",
+      "hypothesis": "A directionally adverse return that is unusually large relative to a pre-shock native historical mean/volatility, followed by current closed-price repair, may predict short-horizon continuation of that repair beyond an identically warmed-up unscaled price-repair rule. This is a temporary-pressure price hypothesis, not observed liquidation, actor inventory or a proven normal distribution.",
+      "prior_idea_links": [
+        "AS1_Q02_PRESSURE_REVERSAL",
+        "AS1_Q03_PRICE_SHOCK_ABLATION",
+        "RG2_C207_EXHAUSTION",
+        "AS8_Q15_RELATIVE_RANK_TRAIN_REJECTION"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q17_NATIVE_VOL_REPAIR_LONG_N1_H03_COMPARATOR",
+      "candidate_id": "AS10_20261006_Q17_NATIVE_VOL_REPAIR_LONG_N1_H03_COMPARATOR",
+      "candidate_version": "pre_shock_native_vol_v1",
+      "candidate_family": "F02_NATIVE_NORMALIZED_REPAIR",
+      "question_id": "Q17_NATIVE_VOL_REPAIR",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "shock_bars": 1,
+      "volatility_window_bars": 72,
+      "anomaly_threshold_standard_deviations": 2,
+      "horizon_bars": 3,
+      "paired_comparator_tag": "Q17_NATIVE_VOL_REPAIR_LONG_N1_H03_COMPARATOR",
+      "experiment_id": "as10_20261006_q17_native_vol_repair_long_n1_h03_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/programs/Q17_NATIVE_VOL_REPAIR_LONG_N1_H03_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/blueprints/Q17_NATIVE_VOL_REPAIR_LONG_N1_H03_COMPARATOR.json",
+      "hypothesis": "A directionally adverse return that is unusually large relative to a pre-shock native historical mean/volatility, followed by current closed-price repair, may predict short-horizon continuation of that repair beyond an identically warmed-up unscaled price-repair rule. This is a temporary-pressure price hypothesis, not observed liquidation, actor inventory or a proven normal distribution.",
+      "prior_idea_links": [
+        "AS1_Q02_PRESSURE_REVERSAL",
+        "AS1_Q03_PRICE_SHOCK_ABLATION",
+        "RG2_C207_EXHAUSTION",
+        "AS8_Q15_RELATIVE_RANK_TRAIN_REJECTION"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q17_NATIVE_VOL_REPAIR_LONG_N1_H06_MECHANISM",
+      "candidate_id": "AS10_20261006_Q17_NATIVE_VOL_REPAIR_LONG_N1_H06_MECHANISM",
+      "candidate_version": "pre_shock_native_vol_v1",
+      "candidate_family": "F02_NATIVE_NORMALIZED_REPAIR",
+      "question_id": "Q17_NATIVE_VOL_REPAIR",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "shock_bars": 1,
+      "volatility_window_bars": 72,
+      "anomaly_threshold_standard_deviations": 2,
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q17_NATIVE_VOL_REPAIR_LONG_N1_H06_COMPARATOR",
+      "experiment_id": "as10_20261006_q17_native_vol_repair_long_n1_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/programs/Q17_NATIVE_VOL_REPAIR_LONG_N1_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/blueprints/Q17_NATIVE_VOL_REPAIR_LONG_N1_H06_MECHANISM.json",
+      "hypothesis": "A directionally adverse return that is unusually large relative to a pre-shock native historical mean/volatility, followed by current closed-price repair, may predict short-horizon continuation of that repair beyond an identically warmed-up unscaled price-repair rule. This is a temporary-pressure price hypothesis, not observed liquidation, actor inventory or a proven normal distribution.",
+      "prior_idea_links": [
+        "AS1_Q02_PRESSURE_REVERSAL",
+        "AS1_Q03_PRICE_SHOCK_ABLATION",
+        "RG2_C207_EXHAUSTION",
+        "AS8_Q15_RELATIVE_RANK_TRAIN_REJECTION"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q17_NATIVE_VOL_REPAIR_LONG_N1_H06_COMPARATOR",
+      "candidate_id": "AS10_20261006_Q17_NATIVE_VOL_REPAIR_LONG_N1_H06_COMPARATOR",
+      "candidate_version": "pre_shock_native_vol_v1",
+      "candidate_family": "F02_NATIVE_NORMALIZED_REPAIR",
+      "question_id": "Q17_NATIVE_VOL_REPAIR",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "shock_bars": 1,
+      "volatility_window_bars": 72,
+      "anomaly_threshold_standard_deviations": 2,
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q17_NATIVE_VOL_REPAIR_LONG_N1_H06_COMPARATOR",
+      "experiment_id": "as10_20261006_q17_native_vol_repair_long_n1_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/programs/Q17_NATIVE_VOL_REPAIR_LONG_N1_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/blueprints/Q17_NATIVE_VOL_REPAIR_LONG_N1_H06_COMPARATOR.json",
+      "hypothesis": "A directionally adverse return that is unusually large relative to a pre-shock native historical mean/volatility, followed by current closed-price repair, may predict short-horizon continuation of that repair beyond an identically warmed-up unscaled price-repair rule. This is a temporary-pressure price hypothesis, not observed liquidation, actor inventory or a proven normal distribution.",
+      "prior_idea_links": [
+        "AS1_Q02_PRESSURE_REVERSAL",
+        "AS1_Q03_PRICE_SHOCK_ABLATION",
+        "RG2_C207_EXHAUSTION",
+        "AS8_Q15_RELATIVE_RANK_TRAIN_REJECTION"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q17_NATIVE_VOL_REPAIR_LONG_N3_H03_MECHANISM",
+      "candidate_id": "AS10_20261006_Q17_NATIVE_VOL_REPAIR_LONG_N3_H03_MECHANISM",
+      "candidate_version": "pre_shock_native_vol_v1",
+      "candidate_family": "F02_NATIVE_NORMALIZED_REPAIR",
+      "question_id": "Q17_NATIVE_VOL_REPAIR",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "shock_bars": 3,
+      "volatility_window_bars": 72,
+      "anomaly_threshold_standard_deviations": 2,
+      "horizon_bars": 3,
+      "paired_comparator_tag": "Q17_NATIVE_VOL_REPAIR_LONG_N3_H03_COMPARATOR",
+      "experiment_id": "as10_20261006_q17_native_vol_repair_long_n3_h03_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/programs/Q17_NATIVE_VOL_REPAIR_LONG_N3_H03_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/blueprints/Q17_NATIVE_VOL_REPAIR_LONG_N3_H03_MECHANISM.json",
+      "hypothesis": "A directionally adverse return that is unusually large relative to a pre-shock native historical mean/volatility, followed by current closed-price repair, may predict short-horizon continuation of that repair beyond an identically warmed-up unscaled price-repair rule. This is a temporary-pressure price hypothesis, not observed liquidation, actor inventory or a proven normal distribution.",
+      "prior_idea_links": [
+        "AS1_Q02_PRESSURE_REVERSAL",
+        "AS1_Q03_PRICE_SHOCK_ABLATION",
+        "RG2_C207_EXHAUSTION",
+        "AS8_Q15_RELATIVE_RANK_TRAIN_REJECTION"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q17_NATIVE_VOL_REPAIR_LONG_N3_H03_COMPARATOR",
+      "candidate_id": "AS10_20261006_Q17_NATIVE_VOL_REPAIR_LONG_N3_H03_COMPARATOR",
+      "candidate_version": "pre_shock_native_vol_v1",
+      "candidate_family": "F02_NATIVE_NORMALIZED_REPAIR",
+      "question_id": "Q17_NATIVE_VOL_REPAIR",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "shock_bars": 3,
+      "volatility_window_bars": 72,
+      "anomaly_threshold_standard_deviations": 2,
+      "horizon_bars": 3,
+      "paired_comparator_tag": "Q17_NATIVE_VOL_REPAIR_LONG_N3_H03_COMPARATOR",
+      "experiment_id": "as10_20261006_q17_native_vol_repair_long_n3_h03_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/programs/Q17_NATIVE_VOL_REPAIR_LONG_N3_H03_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/blueprints/Q17_NATIVE_VOL_REPAIR_LONG_N3_H03_COMPARATOR.json",
+      "hypothesis": "A directionally adverse return that is unusually large relative to a pre-shock native historical mean/volatility, followed by current closed-price repair, may predict short-horizon continuation of that repair beyond an identically warmed-up unscaled price-repair rule. This is a temporary-pressure price hypothesis, not observed liquidation, actor inventory or a proven normal distribution.",
+      "prior_idea_links": [
+        "AS1_Q02_PRESSURE_REVERSAL",
+        "AS1_Q03_PRICE_SHOCK_ABLATION",
+        "RG2_C207_EXHAUSTION",
+        "AS8_Q15_RELATIVE_RANK_TRAIN_REJECTION"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q17_NATIVE_VOL_REPAIR_LONG_N3_H06_MECHANISM",
+      "candidate_id": "AS10_20261006_Q17_NATIVE_VOL_REPAIR_LONG_N3_H06_MECHANISM",
+      "candidate_version": "pre_shock_native_vol_v1",
+      "candidate_family": "F02_NATIVE_NORMALIZED_REPAIR",
+      "question_id": "Q17_NATIVE_VOL_REPAIR",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "shock_bars": 3,
+      "volatility_window_bars": 72,
+      "anomaly_threshold_standard_deviations": 2,
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q17_NATIVE_VOL_REPAIR_LONG_N3_H06_COMPARATOR",
+      "experiment_id": "as10_20261006_q17_native_vol_repair_long_n3_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/programs/Q17_NATIVE_VOL_REPAIR_LONG_N3_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/blueprints/Q17_NATIVE_VOL_REPAIR_LONG_N3_H06_MECHANISM.json",
+      "hypothesis": "A directionally adverse return that is unusually large relative to a pre-shock native historical mean/volatility, followed by current closed-price repair, may predict short-horizon continuation of that repair beyond an identically warmed-up unscaled price-repair rule. This is a temporary-pressure price hypothesis, not observed liquidation, actor inventory or a proven normal distribution.",
+      "prior_idea_links": [
+        "AS1_Q02_PRESSURE_REVERSAL",
+        "AS1_Q03_PRICE_SHOCK_ABLATION",
+        "RG2_C207_EXHAUSTION",
+        "AS8_Q15_RELATIVE_RANK_TRAIN_REJECTION"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q17_NATIVE_VOL_REPAIR_LONG_N3_H06_COMPARATOR",
+      "candidate_id": "AS10_20261006_Q17_NATIVE_VOL_REPAIR_LONG_N3_H06_COMPARATOR",
+      "candidate_version": "pre_shock_native_vol_v1",
+      "candidate_family": "F02_NATIVE_NORMALIZED_REPAIR",
+      "question_id": "Q17_NATIVE_VOL_REPAIR",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "shock_bars": 3,
+      "volatility_window_bars": 72,
+      "anomaly_threshold_standard_deviations": 2,
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q17_NATIVE_VOL_REPAIR_LONG_N3_H06_COMPARATOR",
+      "experiment_id": "as10_20261006_q17_native_vol_repair_long_n3_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/programs/Q17_NATIVE_VOL_REPAIR_LONG_N3_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/blueprints/Q17_NATIVE_VOL_REPAIR_LONG_N3_H06_COMPARATOR.json",
+      "hypothesis": "A directionally adverse return that is unusually large relative to a pre-shock native historical mean/volatility, followed by current closed-price repair, may predict short-horizon continuation of that repair beyond an identically warmed-up unscaled price-repair rule. This is a temporary-pressure price hypothesis, not observed liquidation, actor inventory or a proven normal distribution.",
+      "prior_idea_links": [
+        "AS1_Q02_PRESSURE_REVERSAL",
+        "AS1_Q03_PRICE_SHOCK_ABLATION",
+        "RG2_C207_EXHAUSTION",
+        "AS8_Q15_RELATIVE_RANK_TRAIN_REJECTION"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q17_NATIVE_VOL_REPAIR_SHORT_N1_H03_MECHANISM",
+      "candidate_id": "AS10_20261006_Q17_NATIVE_VOL_REPAIR_SHORT_N1_H03_MECHANISM",
+      "candidate_version": "pre_shock_native_vol_v1",
+      "candidate_family": "F02_NATIVE_NORMALIZED_REPAIR",
+      "question_id": "Q17_NATIVE_VOL_REPAIR",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "shock_bars": 1,
+      "volatility_window_bars": 72,
+      "anomaly_threshold_standard_deviations": 2,
+      "horizon_bars": 3,
+      "paired_comparator_tag": "Q17_NATIVE_VOL_REPAIR_SHORT_N1_H03_COMPARATOR",
+      "experiment_id": "as10_20261006_q17_native_vol_repair_short_n1_h03_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/programs/Q17_NATIVE_VOL_REPAIR_SHORT_N1_H03_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/blueprints/Q17_NATIVE_VOL_REPAIR_SHORT_N1_H03_MECHANISM.json",
+      "hypothesis": "A directionally adverse return that is unusually large relative to a pre-shock native historical mean/volatility, followed by current closed-price repair, may predict short-horizon continuation of that repair beyond an identically warmed-up unscaled price-repair rule. This is a temporary-pressure price hypothesis, not observed liquidation, actor inventory or a proven normal distribution.",
+      "prior_idea_links": [
+        "AS1_Q02_PRESSURE_REVERSAL",
+        "AS1_Q03_PRICE_SHOCK_ABLATION",
+        "RG2_C207_EXHAUSTION",
+        "AS8_Q15_RELATIVE_RANK_TRAIN_REJECTION"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q17_NATIVE_VOL_REPAIR_SHORT_N1_H03_COMPARATOR",
+      "candidate_id": "AS10_20261006_Q17_NATIVE_VOL_REPAIR_SHORT_N1_H03_COMPARATOR",
+      "candidate_version": "pre_shock_native_vol_v1",
+      "candidate_family": "F02_NATIVE_NORMALIZED_REPAIR",
+      "question_id": "Q17_NATIVE_VOL_REPAIR",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "shock_bars": 1,
+      "volatility_window_bars": 72,
+      "anomaly_threshold_standard_deviations": 2,
+      "horizon_bars": 3,
+      "paired_comparator_tag": "Q17_NATIVE_VOL_REPAIR_SHORT_N1_H03_COMPARATOR",
+      "experiment_id": "as10_20261006_q17_native_vol_repair_short_n1_h03_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/programs/Q17_NATIVE_VOL_REPAIR_SHORT_N1_H03_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/blueprints/Q17_NATIVE_VOL_REPAIR_SHORT_N1_H03_COMPARATOR.json",
+      "hypothesis": "A directionally adverse return that is unusually large relative to a pre-shock native historical mean/volatility, followed by current closed-price repair, may predict short-horizon continuation of that repair beyond an identically warmed-up unscaled price-repair rule. This is a temporary-pressure price hypothesis, not observed liquidation, actor inventory or a proven normal distribution.",
+      "prior_idea_links": [
+        "AS1_Q02_PRESSURE_REVERSAL",
+        "AS1_Q03_PRICE_SHOCK_ABLATION",
+        "RG2_C207_EXHAUSTION",
+        "AS8_Q15_RELATIVE_RANK_TRAIN_REJECTION"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q17_NATIVE_VOL_REPAIR_SHORT_N1_H06_MECHANISM",
+      "candidate_id": "AS10_20261006_Q17_NATIVE_VOL_REPAIR_SHORT_N1_H06_MECHANISM",
+      "candidate_version": "pre_shock_native_vol_v1",
+      "candidate_family": "F02_NATIVE_NORMALIZED_REPAIR",
+      "question_id": "Q17_NATIVE_VOL_REPAIR",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "shock_bars": 1,
+      "volatility_window_bars": 72,
+      "anomaly_threshold_standard_deviations": 2,
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q17_NATIVE_VOL_REPAIR_SHORT_N1_H06_COMPARATOR",
+      "experiment_id": "as10_20261006_q17_native_vol_repair_short_n1_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/programs/Q17_NATIVE_VOL_REPAIR_SHORT_N1_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/blueprints/Q17_NATIVE_VOL_REPAIR_SHORT_N1_H06_MECHANISM.json",
+      "hypothesis": "A directionally adverse return that is unusually large relative to a pre-shock native historical mean/volatility, followed by current closed-price repair, may predict short-horizon continuation of that repair beyond an identically warmed-up unscaled price-repair rule. This is a temporary-pressure price hypothesis, not observed liquidation, actor inventory or a proven normal distribution.",
+      "prior_idea_links": [
+        "AS1_Q02_PRESSURE_REVERSAL",
+        "AS1_Q03_PRICE_SHOCK_ABLATION",
+        "RG2_C207_EXHAUSTION",
+        "AS8_Q15_RELATIVE_RANK_TRAIN_REJECTION"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q17_NATIVE_VOL_REPAIR_SHORT_N1_H06_COMPARATOR",
+      "candidate_id": "AS10_20261006_Q17_NATIVE_VOL_REPAIR_SHORT_N1_H06_COMPARATOR",
+      "candidate_version": "pre_shock_native_vol_v1",
+      "candidate_family": "F02_NATIVE_NORMALIZED_REPAIR",
+      "question_id": "Q17_NATIVE_VOL_REPAIR",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "shock_bars": 1,
+      "volatility_window_bars": 72,
+      "anomaly_threshold_standard_deviations": 2,
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q17_NATIVE_VOL_REPAIR_SHORT_N1_H06_COMPARATOR",
+      "experiment_id": "as10_20261006_q17_native_vol_repair_short_n1_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/programs/Q17_NATIVE_VOL_REPAIR_SHORT_N1_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/blueprints/Q17_NATIVE_VOL_REPAIR_SHORT_N1_H06_COMPARATOR.json",
+      "hypothesis": "A directionally adverse return that is unusually large relative to a pre-shock native historical mean/volatility, followed by current closed-price repair, may predict short-horizon continuation of that repair beyond an identically warmed-up unscaled price-repair rule. This is a temporary-pressure price hypothesis, not observed liquidation, actor inventory or a proven normal distribution.",
+      "prior_idea_links": [
+        "AS1_Q02_PRESSURE_REVERSAL",
+        "AS1_Q03_PRICE_SHOCK_ABLATION",
+        "RG2_C207_EXHAUSTION",
+        "AS8_Q15_RELATIVE_RANK_TRAIN_REJECTION"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q17_NATIVE_VOL_REPAIR_SHORT_N3_H03_MECHANISM",
+      "candidate_id": "AS10_20261006_Q17_NATIVE_VOL_REPAIR_SHORT_N3_H03_MECHANISM",
+      "candidate_version": "pre_shock_native_vol_v1",
+      "candidate_family": "F02_NATIVE_NORMALIZED_REPAIR",
+      "question_id": "Q17_NATIVE_VOL_REPAIR",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "shock_bars": 3,
+      "volatility_window_bars": 72,
+      "anomaly_threshold_standard_deviations": 2,
+      "horizon_bars": 3,
+      "paired_comparator_tag": "Q17_NATIVE_VOL_REPAIR_SHORT_N3_H03_COMPARATOR",
+      "experiment_id": "as10_20261006_q17_native_vol_repair_short_n3_h03_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/programs/Q17_NATIVE_VOL_REPAIR_SHORT_N3_H03_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/blueprints/Q17_NATIVE_VOL_REPAIR_SHORT_N3_H03_MECHANISM.json",
+      "hypothesis": "A directionally adverse return that is unusually large relative to a pre-shock native historical mean/volatility, followed by current closed-price repair, may predict short-horizon continuation of that repair beyond an identically warmed-up unscaled price-repair rule. This is a temporary-pressure price hypothesis, not observed liquidation, actor inventory or a proven normal distribution.",
+      "prior_idea_links": [
+        "AS1_Q02_PRESSURE_REVERSAL",
+        "AS1_Q03_PRICE_SHOCK_ABLATION",
+        "RG2_C207_EXHAUSTION",
+        "AS8_Q15_RELATIVE_RANK_TRAIN_REJECTION"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q17_NATIVE_VOL_REPAIR_SHORT_N3_H03_COMPARATOR",
+      "candidate_id": "AS10_20261006_Q17_NATIVE_VOL_REPAIR_SHORT_N3_H03_COMPARATOR",
+      "candidate_version": "pre_shock_native_vol_v1",
+      "candidate_family": "F02_NATIVE_NORMALIZED_REPAIR",
+      "question_id": "Q17_NATIVE_VOL_REPAIR",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "shock_bars": 3,
+      "volatility_window_bars": 72,
+      "anomaly_threshold_standard_deviations": 2,
+      "horizon_bars": 3,
+      "paired_comparator_tag": "Q17_NATIVE_VOL_REPAIR_SHORT_N3_H03_COMPARATOR",
+      "experiment_id": "as10_20261006_q17_native_vol_repair_short_n3_h03_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/programs/Q17_NATIVE_VOL_REPAIR_SHORT_N3_H03_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/blueprints/Q17_NATIVE_VOL_REPAIR_SHORT_N3_H03_COMPARATOR.json",
+      "hypothesis": "A directionally adverse return that is unusually large relative to a pre-shock native historical mean/volatility, followed by current closed-price repair, may predict short-horizon continuation of that repair beyond an identically warmed-up unscaled price-repair rule. This is a temporary-pressure price hypothesis, not observed liquidation, actor inventory or a proven normal distribution.",
+      "prior_idea_links": [
+        "AS1_Q02_PRESSURE_REVERSAL",
+        "AS1_Q03_PRICE_SHOCK_ABLATION",
+        "RG2_C207_EXHAUSTION",
+        "AS8_Q15_RELATIVE_RANK_TRAIN_REJECTION"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q17_NATIVE_VOL_REPAIR_SHORT_N3_H06_MECHANISM",
+      "candidate_id": "AS10_20261006_Q17_NATIVE_VOL_REPAIR_SHORT_N3_H06_MECHANISM",
+      "candidate_version": "pre_shock_native_vol_v1",
+      "candidate_family": "F02_NATIVE_NORMALIZED_REPAIR",
+      "question_id": "Q17_NATIVE_VOL_REPAIR",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "shock_bars": 3,
+      "volatility_window_bars": 72,
+      "anomaly_threshold_standard_deviations": 2,
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q17_NATIVE_VOL_REPAIR_SHORT_N3_H06_COMPARATOR",
+      "experiment_id": "as10_20261006_q17_native_vol_repair_short_n3_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/programs/Q17_NATIVE_VOL_REPAIR_SHORT_N3_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/blueprints/Q17_NATIVE_VOL_REPAIR_SHORT_N3_H06_MECHANISM.json",
+      "hypothesis": "A directionally adverse return that is unusually large relative to a pre-shock native historical mean/volatility, followed by current closed-price repair, may predict short-horizon continuation of that repair beyond an identically warmed-up unscaled price-repair rule. This is a temporary-pressure price hypothesis, not observed liquidation, actor inventory or a proven normal distribution.",
+      "prior_idea_links": [
+        "AS1_Q02_PRESSURE_REVERSAL",
+        "AS1_Q03_PRICE_SHOCK_ABLATION",
+        "RG2_C207_EXHAUSTION",
+        "AS8_Q15_RELATIVE_RANK_TRAIN_REJECTION"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q17_NATIVE_VOL_REPAIR_SHORT_N3_H06_COMPARATOR",
+      "candidate_id": "AS10_20261006_Q17_NATIVE_VOL_REPAIR_SHORT_N3_H06_COMPARATOR",
+      "candidate_version": "pre_shock_native_vol_v1",
+      "candidate_family": "F02_NATIVE_NORMALIZED_REPAIR",
+      "question_id": "Q17_NATIVE_VOL_REPAIR",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "shock_bars": 3,
+      "volatility_window_bars": 72,
+      "anomaly_threshold_standard_deviations": 2,
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q17_NATIVE_VOL_REPAIR_SHORT_N3_H06_COMPARATOR",
+      "experiment_id": "as10_20261006_q17_native_vol_repair_short_n3_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/programs/Q17_NATIVE_VOL_REPAIR_SHORT_N3_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round10_20261006/blueprints/Q17_NATIVE_VOL_REPAIR_SHORT_N3_H06_COMPARATOR.json",
+      "hypothesis": "A directionally adverse return that is unusually large relative to a pre-shock native historical mean/volatility, followed by current closed-price repair, may predict short-horizon continuation of that repair beyond an identically warmed-up unscaled price-repair rule. This is a temporary-pressure price hypothesis, not observed liquidation, actor inventory or a proven normal distribution.",
+      "prior_idea_links": [
+        "AS1_Q02_PRESSURE_REVERSAL",
+        "AS1_Q03_PRICE_SHOCK_ABLATION",
+        "RG2_C207_EXHAUSTION",
+        "AS8_Q15_RELATIVE_RANK_TRAIN_REJECTION"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    }
+  ]
+}

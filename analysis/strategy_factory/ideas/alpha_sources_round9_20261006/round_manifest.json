@@ -1,0 +1,346 @@
+{
+  "purpose": "PREREGISTRATION_BATCH_DESIGN_NOT_RESULT",
+  "round_id": "as9_20261006",
+  "status": "PLANNED_UNRUN",
+  "prior_claimed_trials_preserved": 202,
+  "prior_claim_count_at_design": {
+    "verified_at_utc": "2026-10-06T15:02:17Z",
+    "original_historical": 76,
+    "completed_AS1_AS6": 112,
+    "running_AS7": 4,
+    "running_AS8": 10,
+    "dated_nontransactional_snapshot_not_live_count": true
+  },
+  "other_preserved_raw_registrations": [
+    {
+      "round_id": "as7_20261006",
+      "count": 12,
+      "roster": {
+        "path": "analysis/research_protocol/plans/alpha_sources_round7_20261006/registered_roster.json",
+        "sha256": "666ea5b7c5dadc7680b7e361822ce02d7dadda14f67dd867e764931b24774d55"
+      }
+    },
+    {
+      "round_id": "as8_20261006",
+      "count": 16,
+      "roster": {
+        "path": "analysis/research_protocol/plans/alpha_sources_round8_20261006_p72/registered_roster.json",
+        "sha256": "29e1ccb11853cb0ee258d7e6eced6eb34aca212c236e8be9b9e41d04947e02e0"
+      }
+    }
+  ],
+  "original_historical_claims": 76,
+  "completed_source_round_claims": 112,
+  "raw_trial_budget": 4,
+  "mechanism_trials": 2,
+  "unique_comparator_trials": 2,
+  "source_families": 1,
+  "source_questions": 1,
+  "train_informed_within_family_revision": true,
+  "parent_summaries": [
+    {
+      "path": "analysis/research_protocol/rounds/as1_20261006/raw_screen_summary_v1.json",
+      "sha256": "f34f2f1ee2d60c7e7c9bc6251286ea8ebd0c6e76825bc3f7842b81d9d024372c"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as2_20261006/raw_screen_summary_v1.json",
+      "sha256": "1284f4ca5b2cde273dd4b63b4295ab20ad7524079ca231f5afe3c516d9270d29"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as5_20261006/raw_screen_summary_v1.json",
+      "sha256": "faf44181d0425cbbf59c04992c3a95d2a78e043a0034b765a31cbacaae6e3539"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as6_20261006/raw_screen_summary_v2.json",
+      "sha256": "a6ca284cd9953e356263603aad0c69f8bd18b30f8188416af84c85eab13ebc24"
+    }
+  ],
+  "selection_rationale": "Three exact small positive TRAIN-only parent recipes all failed80trade count. Test2LONG components and optional original narrow BTC SHORT in an actual common wallet instead of loosening their failed density thresholds. Parent PF/counts are diagnostic, not approvals. No combined PnL forecast or OOS selection; union context creates new component identities and may alter eligibility.",
+  "shortlist": {
+    "minimum_closed_train_trades": 80,
+    "minimum_train_net_pf": 1.1,
+    "minimum_train_net_bps_exclusive": 0,
+    "require_train_net_bps_above_paired_price_ablation": true,
+    "max_distinct_families": 1,
+    "metric": "sum_net_bps",
+    "tie_breaker": "lexicographic_candidate_id",
+    "require_finished_lifecycle": true,
+    "allow_holdout_fallback": false
+  },
+  "financial_profile_artifact": {
+    "path": "analysis/strategy_factory/ideas/regime_round2_20261006/economic_profile.json",
+    "sha256": "19fc1ea182915ed783bb0eaef205b4cae790c2d08789e860260e41cc743f46ed"
+  },
+  "all_historical_periods_previously_seen": true,
+  "point_in_time_status": "NOT_VALIDATED",
+  "controls": {
+    "random_runs": 1000,
+    "monte_carlo_runs": 1000,
+    "execute_only_after_train_shortlist": true
+  },
+  "authorization": {
+    "source": "human_user_current_chat",
+    "research": "sinir yok alpha bulana kadar caliss",
+    "new_finite_batches_preserve_all_prior_trials": true,
+    "risk_limits_changed": false,
+    "server_activation_authorized": false
+  },
+  "source_review": "analysis/strategy_factory/ideas/alpha_source_review_20261006/README.md",
+  "component_lineage": [
+    {
+      "component_id": "OI_REPAIR",
+      "parent_candidate_id": "AS1_20261006_Q03_LONG_H06_MECHANISM",
+      "parent_version": "source_first_v1",
+      "train_closed": 48,
+      "train_net_pf": 1.395410960323739,
+      "train_net_bps": 1141.3183739984865,
+      "parent_programs": {
+        "MECHANISM": {
+          "path": "analysis/strategy_factory/ideas/alpha_sources_round1_20261006/programs/Q03_long_h06_mechanism.json",
+          "sha256": "97274d62948997ea2667d00b810c4e281d45dfe279bbc959248d5da16ad34719"
+        },
+        "COMPARATOR": {
+          "path": "analysis/strategy_factory/ideas/alpha_sources_round1_20261006/programs/Q03_long_h06_price.json",
+          "sha256": "4c609913aa00e814a4313e98d57505c579e89985b6b4ffcfa3cfc9358aeecaf1"
+        }
+      },
+      "change": "Same setup/trigger/confirmation/invalidation/6hexit equations per declared role. Allcomponents explicitly take full union fields/context; added required data blocks can change masks. New candidateIDs/version/hashes, no byte-equivalent or original PnL parity claim.",
+      "price_ablation_changed_keys": [
+        "setup",
+        "confirmation"
+      ]
+    },
+    {
+      "component_id": "REGIME_COUNTERFLOW",
+      "parent_candidate_id": "AS5_20261006_Q11_REGIME_FLOW_LONG_H06_MECHANISM",
+      "parent_version": "counterflow_regime_v1",
+      "train_closed": 38,
+      "train_net_pf": 1.1538648918177,
+      "train_net_bps": 410.6634184936984,
+      "parent_programs": {
+        "MECHANISM": {
+          "path": "analysis/strategy_factory/ideas/alpha_sources_round5_20261006/programs/Q11_REGIME_FLOW_long_h06_mechanism.json",
+          "sha256": "82aa80ec3ee2b149cd08a47f95ca5418957f6ef431bfc46cd4b4ec12f240bc81"
+        },
+        "COMPARATOR": {
+          "path": "analysis/strategy_factory/ideas/alpha_sources_round5_20261006/programs/Q11_REGIME_FLOW_long_h06_comparator.json",
+          "sha256": "2778e304f5b82829c6497a1a3b2da1861fa5e3e2776f75de7c06cf21345d37c7"
+        }
+      },
+      "change": "Same setup/trigger/confirmation/invalidation/6hexit equations per declared role. Allcomponents explicitly take full union fields/context; added required data blocks can change masks. New candidateIDs/version/hashes, no byte-equivalent or original PnL parity claim.",
+      "price_ablation_changed_keys": [
+        "setup"
+      ]
+    },
+    {
+      "component_id": "BTC_SHORT_TRANSFER",
+      "parent_candidate_id": "AS2_20261006_Q06_BTC_SHORT_H06_MECHANISM",
+      "parent_version": "source_first_v1",
+      "train_closed": 8,
+      "train_net_pf": 1.3134890438454663,
+      "train_net_bps": 122.1517680799866,
+      "parent_programs": {
+        "MECHANISM": {
+          "path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q06_BTC_short_h06_mechanism.json",
+          "sha256": "e8f9dd5d122d6c3c04e50dfd6f795855e1aa86224ddadbf6b11710c12dc21feb"
+        },
+        "COMPARATOR": {
+          "path": "analysis/strategy_factory/ideas/alpha_sources_round2_20261006/programs/Q06_BTC_short_h06_comparator.json",
+          "sha256": "a8796cdbc51cb80dac8e24db45e44d741dae7b6db63365039a1ff2c6d618536a"
+        }
+      },
+      "change": "Same setup/trigger/confirmation/invalidation/6hexit equations per declared role. Allcomponents explicitly take full union fields/context; added required data blocks can change masks. New candidateIDs/version/hashes, no byte-equivalent or original PnL parity claim.",
+      "price_ablation_changed_keys": [
+        "setup"
+      ]
+    }
+  ],
+  "conflict_priority_rationale": "Fixed before run, descending parent TRAIN net contribution:OI_REPAIR,REGIME_COUNTERFLOW,BTC_SHORT_TRANSFER. Never select a component by future trade outcome. Missing required component facts block.",
+  "definition_limitations": [
+    "Two/three component hypotheses are train-adaptive within related source families, not independently approved alphas.",
+    "Union context/745close regime prerequisites can alter parent eligibility; do not transfer old event counts or returns.",
+    "OI price ablation removes source directional setup and current-flow confirmation; other components remove source-specific setup only. Both roles retain identical inputs/features/clocks/financial contract.",
+    "Observed receipts/archive-label semantics/funding schedule/exchange rules/intrabar paths unresolved; raw positivity never admission.",
+    "No code/provider/feature/interpreter/gate/policy/data/risk-limit modifications or new execution lab."
+  ],
+  "roster": [
+    {
+      "tag": "Q16_COMPLEMENTARY_B2_MECHANISM",
+      "candidate_id": "AS9_20261006_Q16_COMPLEMENTARY_B2_MECHANISM",
+      "candidate_version": "train_complementarity_union_v1",
+      "candidate_family": "F03_F05_F07_COMPLEMENTARY_BASKET",
+      "question_id": "Q16_COMPLEMENTARITY",
+      "role": "MECHANISM",
+      "side": "MIXED",
+      "component_count": 2,
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q16_COMPLEMENTARY_B2_COMPARATOR",
+      "experiment_id": "as9_20261006_q16_complementary_b2_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round9_20261006/programs/Q16_COMPLEMENTARY_B2_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round9_20261006/blueprints/Q16_COMPLEMENTARY_B2_MECHANISM.json",
+      "hypothesis": "Small positive TRAIN-only OI-repair/regime-counterflow and optionally BTC SHORT-transfer recipes may supply complementary opportunities under the actual common cash/stop/funding lifecycle. The basket must retain net edge and enough closed observations beyond its exact source-matched raw price-ablation basket; individual results or summed PnLs do not prove this.",
+      "prior_idea_links": [
+        "AS1_Q03_LONG_H06",
+        "AS5_Q11_LONG_H06",
+        "AS6_DENSITY_FAILURE"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q16_COMPLEMENTARY_B2_COMPARATOR",
+      "candidate_id": "AS9_20261006_Q16_COMPLEMENTARY_B2_COMPARATOR",
+      "candidate_version": "train_complementarity_union_v1",
+      "candidate_family": "F03_F05_F07_COMPLEMENTARY_BASKET",
+      "question_id": "Q16_COMPLEMENTARITY",
+      "role": "COMPARATOR",
+      "side": "MIXED",
+      "component_count": 2,
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q16_COMPLEMENTARY_B2_COMPARATOR",
+      "experiment_id": "as9_20261006_q16_complementary_b2_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round9_20261006/programs/Q16_COMPLEMENTARY_B2_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round9_20261006/blueprints/Q16_COMPLEMENTARY_B2_COMPARATOR.json",
+      "hypothesis": "Small positive TRAIN-only OI-repair/regime-counterflow and optionally BTC SHORT-transfer recipes may supply complementary opportunities under the actual common cash/stop/funding lifecycle. The basket must retain net edge and enough closed observations beyond its exact source-matched raw price-ablation basket; individual results or summed PnLs do not prove this.",
+      "prior_idea_links": [
+        "AS1_Q03_LONG_H06",
+        "AS5_Q11_LONG_H06",
+        "AS6_DENSITY_FAILURE"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q16_COMPLEMENTARY_B3_MECHANISM",
+      "candidate_id": "AS9_20261006_Q16_COMPLEMENTARY_B3_MECHANISM",
+      "candidate_version": "train_complementarity_union_v1",
+      "candidate_family": "F03_F05_F07_COMPLEMENTARY_BASKET",
+      "question_id": "Q16_COMPLEMENTARITY",
+      "role": "MECHANISM",
+      "side": "MIXED",
+      "component_count": 3,
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q16_COMPLEMENTARY_B3_COMPARATOR",
+      "experiment_id": "as9_20261006_q16_complementary_b3_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round9_20261006/programs/Q16_COMPLEMENTARY_B3_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round9_20261006/blueprints/Q16_COMPLEMENTARY_B3_MECHANISM.json",
+      "hypothesis": "Small positive TRAIN-only OI-repair/regime-counterflow and optionally BTC SHORT-transfer recipes may supply complementary opportunities under the actual common cash/stop/funding lifecycle. The basket must retain net edge and enough closed observations beyond its exact source-matched raw price-ablation basket; individual results or summed PnLs do not prove this.",
+      "prior_idea_links": [
+        "AS1_Q03_LONG_H06",
+        "AS5_Q11_LONG_H06",
+        "AS2_Q06_BTC_SHORT_H06",
+        "AS6_DENSITY_FAILURE"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q16_COMPLEMENTARY_B3_COMPARATOR",
+      "candidate_id": "AS9_20261006_Q16_COMPLEMENTARY_B3_COMPARATOR",
+      "candidate_version": "train_complementarity_union_v1",
+      "candidate_family": "F03_F05_F07_COMPLEMENTARY_BASKET",
+      "question_id": "Q16_COMPLEMENTARITY",
+      "role": "COMPARATOR",
+      "side": "MIXED",
+      "component_count": 3,
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q16_COMPLEMENTARY_B3_COMPARATOR",
+      "experiment_id": "as9_20261006_q16_complementary_b3_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round9_20261006/programs/Q16_COMPLEMENTARY_B3_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round9_20261006/blueprints/Q16_COMPLEMENTARY_B3_COMPARATOR.json",
+      "hypothesis": "Small positive TRAIN-only OI-repair/regime-counterflow and optionally BTC SHORT-transfer recipes may supply complementary opportunities under the actual common cash/stop/funding lifecycle. The basket must retain net edge and enough closed observations beyond its exact source-matched raw price-ablation basket; individual results or summed PnLs do not prove this.",
+      "prior_idea_links": [
+        "AS1_Q03_LONG_H06",
+        "AS5_Q11_LONG_H06",
+        "AS2_Q06_BTC_SHORT_H06",
+        "AS6_DENSITY_FAILURE"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    }
+  ]
+}

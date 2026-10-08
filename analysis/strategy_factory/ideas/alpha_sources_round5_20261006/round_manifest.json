@@ -1,0 +1,442 @@
+{
+  "purpose": "PREREGISTRATION_BATCH_DESIGN_NOT_RESULT",
+  "round_id": "as5_20261006",
+  "status": "PLANNED_UNRUN",
+  "prior_claimed_trials_preserved": 76,
+  "preceding_registered_raw_trials": 92,
+  "raw_trial_budget": 8,
+  "mechanism_trials": 4,
+  "paired_ablation_trials": 4,
+  "source_families": 1,
+  "source_questions": 1,
+  "train_informed_within_family_revision": true,
+  "shortlist": {
+    "minimum_closed_train_trades": 80,
+    "minimum_train_net_pf": 1.1,
+    "minimum_train_net_bps_exclusive": 0,
+    "require_train_net_bps_above_paired_price_ablation": true,
+    "max_distinct_families": 1,
+    "metric": "sum_net_bps",
+    "tie_breaker": "lexicographic_candidate_id",
+    "require_finished_lifecycle": true,
+    "allow_holdout_fallback": false
+  },
+  "financial_profile_artifact": {
+    "path": "analysis/strategy_factory/ideas/regime_round2_20261006/economic_profile.json",
+    "sha256": "19fc1ea182915ed783bb0eaef205b4cae790c2d08789e860260e41cc743f46ed"
+  },
+  "all_historical_periods_previously_seen": true,
+  "point_in_time_status": "NOT_VALIDATED",
+  "controls": {
+    "random_runs": 1000,
+    "monte_carlo_runs": 1000,
+    "execute_only_after_train_shortlist": true
+  },
+  "authorization": {
+    "source": "human_user_current_chat",
+    "research": "sinir yok alpha bulana kadar caliss",
+    "new_finite_batches_preserve_all_prior_trials": true,
+    "risk_limits_changed": false,
+    "server_activation_authorized": false
+  },
+  "source_review": "analysis/strategy_factory/ideas/alpha_source_review_20261006/README.md",
+  "definition_limitations": [
+    "Flow against a price trend is not necessarily temporary liquidity pressure; price acceptance must be tested rather than assumed.",
+    "Same family as prior flow/reversal/pullback recipes; variant and side counts are not independent alpha sources.",
+    "No code, feature provider, policy, source file or risk-limit change."
+  ],
+  "roster": [
+    {
+      "tag": "Q11_REGIME_FLOW_long_h06_mechanism",
+      "candidate_id": "AS5_20261006_Q11_REGIME_FLOW_LONG_H06_MECHANISM",
+      "candidate_version": "counterflow_regime_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q11_REGIME_FLOW",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q11_REGIME_FLOW_long_h06_comparator",
+      "experiment_id": "as5_20261006_q11_regime_flow_long_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round5_20261006/programs/Q11_REGIME_FLOW_long_h06_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round5_20261006/blueprints/Q11_REGIME_FLOW_long_h06_mechanism.json",
+      "hypothesis": "In a confirmed UP regime with normal volatility, aggressive selling during a local pullback followed by upward closed-price acceptance may indicate temporary sell pressure rather than a trend break.",
+      "prior_idea_links": [
+        "M005",
+        "M007",
+        "M049",
+        "M051",
+        "C201",
+        "C205",
+        "Q01_AS1",
+        "Q02_AS1",
+        "Q01_AS3"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q11_REGIME_FLOW_long_h06_comparator",
+      "candidate_id": "AS5_20261006_Q11_REGIME_FLOW_LONG_H06_COMPARATOR",
+      "candidate_version": "counterflow_regime_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q11_REGIME_FLOW",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q11_REGIME_FLOW_long_h06_comparator",
+      "experiment_id": "as5_20261006_q11_regime_flow_long_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round5_20261006/programs/Q11_REGIME_FLOW_long_h06_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round5_20261006/blueprints/Q11_REGIME_FLOW_long_h06_comparator.json",
+      "hypothesis": "In a confirmed UP regime with normal volatility, aggressive selling during a local pullback followed by upward closed-price acceptance may indicate temporary sell pressure rather than a trend break.",
+      "prior_idea_links": [
+        "M005",
+        "M007",
+        "M049",
+        "M051",
+        "C201",
+        "C205",
+        "Q01_AS1",
+        "Q02_AS1",
+        "Q01_AS3"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q11_REGIME_FLOW_long_h12_mechanism",
+      "candidate_id": "AS5_20261006_Q11_REGIME_FLOW_LONG_H12_MECHANISM",
+      "candidate_version": "counterflow_regime_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q11_REGIME_FLOW",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q11_REGIME_FLOW_long_h12_comparator",
+      "experiment_id": "as5_20261006_q11_regime_flow_long_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round5_20261006/programs/Q11_REGIME_FLOW_long_h12_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round5_20261006/blueprints/Q11_REGIME_FLOW_long_h12_mechanism.json",
+      "hypothesis": "In a confirmed UP regime with normal volatility, aggressive selling during a local pullback followed by upward closed-price acceptance may indicate temporary sell pressure rather than a trend break.",
+      "prior_idea_links": [
+        "M005",
+        "M007",
+        "M049",
+        "M051",
+        "C201",
+        "C205",
+        "Q01_AS1",
+        "Q02_AS1",
+        "Q01_AS3"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q11_REGIME_FLOW_long_h12_comparator",
+      "candidate_id": "AS5_20261006_Q11_REGIME_FLOW_LONG_H12_COMPARATOR",
+      "candidate_version": "counterflow_regime_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q11_REGIME_FLOW",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q11_REGIME_FLOW_long_h12_comparator",
+      "experiment_id": "as5_20261006_q11_regime_flow_long_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round5_20261006/programs/Q11_REGIME_FLOW_long_h12_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round5_20261006/blueprints/Q11_REGIME_FLOW_long_h12_comparator.json",
+      "hypothesis": "In a confirmed UP regime with normal volatility, aggressive selling during a local pullback followed by upward closed-price acceptance may indicate temporary sell pressure rather than a trend break.",
+      "prior_idea_links": [
+        "M005",
+        "M007",
+        "M049",
+        "M051",
+        "C201",
+        "C205",
+        "Q01_AS1",
+        "Q02_AS1",
+        "Q01_AS3"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q11_REGIME_FLOW_short_h06_mechanism",
+      "candidate_id": "AS5_20261006_Q11_REGIME_FLOW_SHORT_H06_MECHANISM",
+      "candidate_version": "counterflow_regime_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q11_REGIME_FLOW",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q11_REGIME_FLOW_short_h06_comparator",
+      "experiment_id": "as5_20261006_q11_regime_flow_short_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round5_20261006/programs/Q11_REGIME_FLOW_short_h06_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round5_20261006/blueprints/Q11_REGIME_FLOW_short_h06_mechanism.json",
+      "hypothesis": "In a confirmed DOWN regime with normal volatility, aggressive buying during a local rebound followed by downward closed-price acceptance may indicate temporary buy pressure rather than a trend break.",
+      "prior_idea_links": [
+        "M005",
+        "M007",
+        "M049",
+        "M051",
+        "C201",
+        "C205",
+        "Q01_AS1",
+        "Q02_AS1",
+        "Q01_AS3"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q11_REGIME_FLOW_short_h06_comparator",
+      "candidate_id": "AS5_20261006_Q11_REGIME_FLOW_SHORT_H06_COMPARATOR",
+      "candidate_version": "counterflow_regime_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q11_REGIME_FLOW",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q11_REGIME_FLOW_short_h06_comparator",
+      "experiment_id": "as5_20261006_q11_regime_flow_short_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round5_20261006/programs/Q11_REGIME_FLOW_short_h06_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round5_20261006/blueprints/Q11_REGIME_FLOW_short_h06_comparator.json",
+      "hypothesis": "In a confirmed DOWN regime with normal volatility, aggressive buying during a local rebound followed by downward closed-price acceptance may indicate temporary buy pressure rather than a trend break.",
+      "prior_idea_links": [
+        "M005",
+        "M007",
+        "M049",
+        "M051",
+        "C201",
+        "C205",
+        "Q01_AS1",
+        "Q02_AS1",
+        "Q01_AS3"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q11_REGIME_FLOW_short_h12_mechanism",
+      "candidate_id": "AS5_20261006_Q11_REGIME_FLOW_SHORT_H12_MECHANISM",
+      "candidate_version": "counterflow_regime_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q11_REGIME_FLOW",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q11_REGIME_FLOW_short_h12_comparator",
+      "experiment_id": "as5_20261006_q11_regime_flow_short_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round5_20261006/programs/Q11_REGIME_FLOW_short_h12_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round5_20261006/blueprints/Q11_REGIME_FLOW_short_h12_mechanism.json",
+      "hypothesis": "In a confirmed DOWN regime with normal volatility, aggressive buying during a local rebound followed by downward closed-price acceptance may indicate temporary buy pressure rather than a trend break.",
+      "prior_idea_links": [
+        "M005",
+        "M007",
+        "M049",
+        "M051",
+        "C201",
+        "C205",
+        "Q01_AS1",
+        "Q02_AS1",
+        "Q01_AS3"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q11_REGIME_FLOW_short_h12_comparator",
+      "candidate_id": "AS5_20261006_Q11_REGIME_FLOW_SHORT_H12_COMPARATOR",
+      "candidate_version": "counterflow_regime_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q11_REGIME_FLOW",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q11_REGIME_FLOW_short_h12_comparator",
+      "experiment_id": "as5_20261006_q11_regime_flow_short_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round5_20261006/programs/Q11_REGIME_FLOW_short_h12_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round5_20261006/blueprints/Q11_REGIME_FLOW_short_h12_comparator.json",
+      "hypothesis": "In a confirmed DOWN regime with normal volatility, aggressive buying during a local rebound followed by downward closed-price acceptance may indicate temporary buy pressure rather than a trend break.",
+      "prior_idea_links": [
+        "M005",
+        "M007",
+        "M049",
+        "M051",
+        "C201",
+        "C205",
+        "Q01_AS1",
+        "Q02_AS1",
+        "Q01_AS3"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    }
+  ]
+}

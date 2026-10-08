@@ -1,0 +1,42 @@
+{
+  "schema_version": "strategy_risk_profile_v1",
+  "id": "shadow_10x_risk5",
+  "version": "1.0.0",
+  "contract_version": "risk_budgeted_margin_v1",
+  "calibration_status": "PROVISIONAL_GUARDRAIL_ONLY",
+  "selection_status": "NOT_SELECTED_SEARCH_BOUNDARY",
+  "strategy_exit_selection": "PENDING_PER_CANDIDATE_RESEARCH",
+  "research_only": true,
+  "live_promotion": false,
+  "execution": {
+    "leverage_cap": 10.0,
+    "sizing_mode": "risk_budgeted_margin_paper_only",
+    "wallet_utilization": 0.85,
+    "risk_budget_pct": 0.05,
+    "risk_budget_display": "5% of entry equity per trade",
+    "cost_buffer_pct": 0.004,
+    "catastrophic_stop_pct": 0.065,
+    "max_account_drawdown_pct": 0.10,
+    "stop_required_before_fill": true,
+    "stop_policy": "candidate_specific_stop_required_plus_catastrophic_guard",
+    "exit_policy": "candidate_specific_exit_required_before_risk_replay",
+    "same_bar_priority": "stop_before_target",
+    "max_loss_pct_is_budget_not_guarantee": true,
+    "stop_gap_policy": "adverse_open_or_guard",
+    "compounding": "position size and PnL base are recalculated from realized equity"
+  },
+  "safety": {
+    "max_risk_budget_pct": 0.05,
+    "live_execution_enabled": false,
+    "unplanned_gap_loss": "report_and_halt_review",
+    "missing_stop": "block_fill",
+    "wide_stop": "block_fill"
+  },
+  "notes": [
+    "The 5% value is wallet risk, not 10x notional exposure.",
+    "5% risk and 10x leverage are maximum research boundaries, not selected production parameters.",
+    "The selected risk/leverage pair must come from the economic optimization Pareto frontier after candidate-specific stop and exit validation.",
+    "A price gap can exceed the planned stop; it is recorded as risk_budget_breach and is not clipped into a fake result.",
+    "This profile is an explicit research/shadow setting and does not promote a candidate to live execution."
+  ]
+}

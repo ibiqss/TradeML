@@ -112,6 +112,24 @@ class ReferenceMarketStore:
         with self.connect() as connection:
             connection.execute("INSERT OR REPLACE INTO collector_health VALUES (?,?,?)",(name,received_at,encoded))
 
+    def record_many(self, entries):
+        """One durable transaction for a response/fixture's actual envelopes.
+
+        First receipt remains immutable. Conflicting data aborts the entire
+        batch; this does not permit historical clock reconstruction.
+        """
+        encoded = []
+        for kind,symbol,event,received,payload in entries:
+            _validate_source_payload(kind,symbol,event,received,payload)
+            encoded.append((kind,symbol,event,received,json.dumps(payload,sort_keys=True,separators=(",",":"),allow_nan=False)))
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            for kind,symbol,event,received,payload in encoded:
+                prior = db.execute("SELECT payload FROM market_evidence WHERE kind=? AND symbol=? AND event_time=?",(kind,symbol,event)).fetchone()
+                if prior:
+                    if prior[0] != payload: raise RuntimeError("SOURCE_REVISION_REQUIRES_RECONCILIATION")
+                else: db.execute("INSERT INTO market_evidence VALUES (?,?,?,?,?)",(kind,symbol,event,received,payload))
+
     def status(self,name):
         with self.connect() as connection:
             row=connection.execute("SELECT updated_at,payload FROM collector_health WHERE name=?",(name,)).fetchone()
@@ -165,3 +183,30 @@ class ReferenceMarketStore:
             rows=connection.execute("SELECT event_time,first_received_at,payload FROM market_evidence WHERE kind=? AND symbol=? AND event_time>=? ORDER BY event_time",
                                     (kind,symbol,since)).fetchall()
         return [dict(event_time=time,first_received_at=received,payload=json.loads(payload)) for time,received,payload in rows]
+
+    def record_rule_book(self, symbol, *, exchange_at, received_at, mark_at, mark_price, bids, asks):
+        """Append a real full/top-book snapshot plus already-received mark.
+
+        A top-only book is conservatively capacity-limited to its one level;
+        no missing deeper liquidity or exchange clock is invented.
+        """
+        from research.execution.event_contract import validate_capture, SCHEMA, stamp
+        when = stamp(received_at)
+        row = dict(sequence=0,exchange_at=exchange_at,available_at=when.isoformat(),mark_at=mark_at,
+            mark_price=mark_price,bids=bids,asks=asks)
+        validate_capture(dict(schema_version=SCHEMA,start=when.floor('h').isoformat(),
+            end=(when.floor('h')+timedelta(hours=1)).isoformat(),streams={symbol:[row]}), [symbol],
+            when.floor('h'),when.floor('h')+timedelta(hours=1), dict(latency_ms=0,entry_ttl_ms=60000,exit_ttl_ms=60000,
+                max_quote_age_ms=2000,max_mark_age_ms=2000,max_observation_gap_ms=2000,liquidation_fee_bps=0.))
+        with self.connect() as connection:
+            connection.execute('BEGIN IMMEDIATE')
+            old=connection.execute("SELECT payload FROM market_evidence WHERE kind='rule_book' AND symbol=? ORDER BY event_time DESC LIMIT 1",(symbol,)).fetchone()
+            if old:
+                prior=json.loads(old[0])
+                if when <= stamp(prior['available_at']): raise ValueError('rule book receipt must advance monotonically')
+                row['sequence']=prior['sequence']+1
+            connection.execute('INSERT INTO market_evidence VALUES (?,?,?,?,?)',('rule_book',symbol,when.isoformat(),when.isoformat(),json.dumps(row,sort_keys=True,separators=(',',':'),allow_nan=False)))
+
+    def snapshot(self, destination):
+        from .durable_storage import freeze_sqlite
+        return freeze_sqlite(self.path,destination)

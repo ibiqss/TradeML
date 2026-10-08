@@ -1700,6 +1700,9 @@ def _validate_outcome(
             and (
                 gov._is_registered_long_execution_plan(plan)
                 or gov._is_registered_short_execution_plan(plan)
+                or plan.get("execution", {}).get("adapter") == "declarative_shared_engine_v1"
+                    or (plan.get("candidate_id") == "LONG_FROZEN_CORE_69K"
+                        and plan.get("candidate_version") == "long_69k_risk_overlay_v3")
             )
         )
         score = result.get("train_score")

@@ -1,0 +1,27 @@
+{
+  "id": "AS15_20261006_Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H06_COMPARATOR",
+  "version": "btc_flow_sequential_v1",
+  "status": "RESEARCH_ONLY",
+  "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+  "market_mechanism": "BTC's completed directional3h price/quote-weighted aggressor event ending one hour before the current local confirmation may precede delayed ETH/SOL repricing. Same-window local lag/opposition and subsequent directional hour are fixed before the run. Past BTC pressure is tested against its exact pressure-ablated price comparator; sequence is not causal identification, observed venue arbitrage, capital inflow or actor attribution.",
+  "setup": "Program analysis/strategy_factory/ideas/alpha_sources_round15_20261006/programs/Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H06_COMPARATOR.json. BTC signedret3 lag1>=0.003; same-window own signedret3 lag1<=half BTC. Own signedlaggedret>=0. Remove only that pressure-threshold setup clause.",
+  "trigger": "Current completed local body in LONG direction, one whole bar after past BTC event; existing next-available1h open.",
+  "confirmation": "Current own close1 return aligns,volume>0. Same finite4bar BTC-pressure history retained for comparator via abs(pastpressure)<=1; all binding/feature/history requirements identical.",
+  "invalidation": "Missing/nonfinite/stale/gapped source or warmup blocks. Nonpositive current volume/BTCclose/BTCquote or priorquote3 invalidates. No interpolation, zero-filled pressure or fabricated receipts.",
+  "exit_model": "Fixed6h open-clock timed exit; unchanged2%mark stop and actual timestamped cash funding. No dynamic/fitted exit.",
+  "risk_model": "Original10000USDT diagnostic commonwallet,10margin x5=50notional,max3positions/onepersymbol,5bpsfee+5bpsslip per side and all original reserve/DD/exposure/stop-risk limits. BTC remains registered but cannot pass positive same-window self-laggard condition; potential targets ETH/SOL. Profile unchanged.",
+  "validation_gates": "16raw:8mechanisms(2sides x2localstates x6/12h)+8exactcomparators. Whole16terminal; TRAIN>=80closed,finite netPF>=1.10,netbps>0,complete/reconciledlifecycle,netbps above pair;max1candidate/family netbps thenlexID.1000random/1000MC prelocked,uncomputed. Seen confirmation/holdout;no OOS fallback;all16scientific/economic gates separate.",
+  "prior_exposure_note": "282durableclaims at18:01:30Z:76historical+200completedraw+4AS9ERROR+2AS14running. RelatedF07/Q06/F03,not independent discovery/reset. Old Q06 TRAIN sparsity and costs/flow diagnostics known; new0.3%event and temporal sequence fixed before newQ22signalcount/return scan. AS14 outcomes not used; no archive comparison.",
+  "source_question": "Q22_BTC_FLOW_SEQUENCE",
+  "prior_idea_links": [
+    "F07_CROSS_ASSET_INFORMATION",
+    "AS2_Q06_PEER_PRICE_FLOW",
+    "AS8_RELATIVE_PRICE_RANK",
+    "F03_AGGRESSIVE_FLOW",
+    "AS13_FLOW_MEMORY"
+  ],
+  "ablation": true,
+  "measurement_limitations": "Past-before-current hourly order is not causality or cross-venue arbitrage. Common shocks confound leadership. Signed taker volume is not full OFI/investor inflow. Availability diagnostic, no PIT/shadow PASS. BTC self-exclusion requires identical declared own/peer source.",
+  "scientific_background": "https://arxiv.org/abs/2108.09750",
+  "source_claim_limit": "Primary abstract addresses Bitcoin cross-venue subsecond/500ms prediction and fees; our hourly cross-coin hypothesis is not a replication."
+}

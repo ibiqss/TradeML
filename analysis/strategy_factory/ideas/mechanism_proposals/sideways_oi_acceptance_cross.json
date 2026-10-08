@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_oi_acceptance_cross",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Open-interest sponsored range acceptance",
+  "hypothesis": "Upper-range acceptance in a quiet market is stronger when open interest changes from contraction to expansion at the decision bar and aggressive flow agrees, indicating fresh participation rather than a thin price spike.",
+  "expected_path": "The coin is already accepted above the range midpoint, OI crosses into expansion, and positive flow plus relative strength carry the move toward the range high.",
+  "falsification": "Reject if the OI transition is random-like, if the event is too sparse, or if evaluation, holdout, walk-forward, or S3 net bps is not positive.",
+  "setup": {"all": [
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "ema_gap_24", "lag": 0}, "op": "ge", "right": {"feature": "ema_gap_24", "lag": 0, "quantile": 0.5}},
+    {"within": 6, "rule": {"left": {"feature": "oi_change_24", "lag": 0}, "op": "le", "right": 0}}
+  ]},
+  "trigger": {"left": {"feature": "oi_change_24", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "flow_delta", "lag": 0}, "op": "ge", "right": {"feature": "flow_delta", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "relative_return_24", "lag": 0}, "op": "ge", "right": {"feature": "relative_return_24", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "return_3", "lag": 0}, "op": "ge", "right": 0}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 72
+}

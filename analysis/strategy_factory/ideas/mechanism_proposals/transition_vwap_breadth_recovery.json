@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_vwap_breadth_recovery",
+  "regime": "TRANSITION",
+  "title": "VWAP recovery after relative weakness",
+  "hypothesis": "In transition, relative weakness followed by a VWAP reclaim and broad peer participation can distinguish a real recovery from a transient bounce.",
+  "expected_path": "The coin underperforms peers and trades below its VWAP proxy; breadth and short return recover, then price reclaims VWAP with positive flow.",
+  "falsification": "Reject if the recovery is unstable by fold, if holdout is negative, or if shifted/random and cost controls beat the proposed timing.",
+  "setup": {"all": [
+    {"within": 16, "rule": {"left": {"feature": "relative_return_24", "lag": 0}, "op": "le", "right": {"feature": "relative_return_24", "lag": 0, "quantile": 0.4}}},
+    {"within": 16, "rule": {"left": {"feature": "vwap_gap_24", "lag": 0}, "op": "le", "right": {"feature": "vwap_gap_24", "lag": 0, "quantile": 0.4}}},
+    {"within": 16, "rule": {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.6}}}
+  ]},
+  "trigger": {"left": {"feature": "vwap_gap_24", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "breadth_24", "lag": 0}, "op": "ge", "right": {"feature": "breadth_24", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "relative_return_24", "lag": 0}, "op": "cross_above", "right": 0},
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.55}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 120
+}

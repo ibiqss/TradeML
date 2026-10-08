@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_medium_drift_acceptance",
+  "regime": "TRANSITION",
+  "title": "Transition medium-drift acceptance",
+  "hypothesis": "Some transition periods resolve as a new positive medium drift; a non-extreme range position plus improving slope and participation may identify that transition without relying on a shock.",
+  "expected_path": "The coin's 48-hour return is positive but not overextended, then short return, EMA slope, flow, and breadth align into a sustained acceptance move.",
+  "falsification": "Reject if the drift path fails holdout or rolling validation, is concentrated in one coin, or collapses under timing and cost stress.",
+  "setup": {"all": [
+    {"left": {"feature": "return_48", "lag": 0}, "op": "ge", "right": {"feature": "return_48", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.35}},
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.8}}
+  ]},
+  "trigger": {"left": {"feature": "return_6", "lag": 0}, "op": "ge", "right": {"feature": "return_6", "lag": 0, "quantile": 0.65}},
+  "confirmation": {"all": [
+    {"left": {"feature": "ema_slope_12", "lag": 0}, "op": "ge", "right": {"feature": "ema_slope_12", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "breadth_24", "lag": 0}, "op": "ge", "right": {"feature": "breadth_24", "lag": 0, "quantile": 0.55}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 72
+}

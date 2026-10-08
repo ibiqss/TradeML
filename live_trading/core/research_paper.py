@@ -143,6 +143,8 @@ class ResearchPaperBroker:
                 except ShadowBundleError as exc:
                     self.bundle_load_error = str(exc)
         if self.bundle is not None:
+            if self.bundle.get("execution_profile", {}).get("schema_version") in {"registered_rule_execution_profile_v1", "registered_rule_execution_profile_v2"}:
+                raise ValueError("generic funded profiles require RuleEconomicObserver conformance; legacy paper sizing/fills cannot consume them")
             candidate = str(self.bundle.get("candidate_id") or "")
             if candidate:
                 self.parity_indices_by_candidate[candidate] = self._parity_index_for_bundle(self.bundle)
@@ -159,6 +161,8 @@ class ResearchPaperBroker:
                 }
             )
         elif self.bundles_by_component:
+            if any(b.get("execution_profile", {}).get("schema_version") in {"registered_rule_execution_profile_v1", "registered_rule_execution_profile_v2"} for b in self.bundles_by_component.values()):
+                raise ValueError("generic funded profiles cannot use the legacy registry paper wallet")
             # RuntimeStore has one run row per worker.  The bundle identities
             # remain on every lifecycle/event; this row is the immutable
             # registry-level supervisor status, not a fabricated candidate.
@@ -1570,7 +1574,7 @@ class ResearchPaperBroker:
             pending["reference_exit"] = resolve_policy(
                 pending["reference_exit"], candidate_id=pending["candidate_id"], symbol=symbol
             )
-        if pending.get("entry_schedule_version") == ENTRY_SCHEDULE_VERSION:
+        if pending.get("entry_schedule_version") in {ENTRY_SCHEDULE_VERSION, "observed_receipt_next_open_v1"}:
             due = pd.Timestamp(pending["entry_due_at"])
             timestamp = pd.Timestamp(bar["timestamp"])
             if timestamp < due:
@@ -1939,7 +1943,7 @@ class ResearchPaperBroker:
             identity,decision_id,intent_id=self._semantic_decision_context(
                 component,symbol,candle_time,meta,shadow_decision.get('signal'))
         if self.quote_observation and bundle:
-            expected_side='LONG' if bundle.get('candidate_id')=='LONG_FROZEN_CORE_69K' else 'SHORT'
+            expected_side=bundle.get('side') or ('LONG' if bundle.get('candidate_id')=='LONG_FROZEN_CORE_69K' else 'SHORT')
             if (meta.get('candidate_id')!=bundle.get('candidate_id')
                 or meta.get('candidate_version')!=bundle.get('candidate_version')
                 or shadow_decision['signal']!=expected_side):
@@ -2109,7 +2113,12 @@ class ResearchPaperBroker:
                     ),
                 }
             )
-        if pending.get("entry_schedule_version") == ENTRY_SCHEDULE_VERSION:
+        if pending.get("entry_schedule_version") == "observed_receipt_next_open_v1":
+            if not pending.get("decision_available_at"):
+                raise ValueError("observed-receipt schedule requires actual decision availability")
+            pending["entry_due_at"] = entry_due_at(pending["signal_time"], pending["entry_timeframe"],
+                pending["entry_latency_bars"], available_at=pending["decision_available_at"])
+        elif pending.get("entry_schedule_version") == ENTRY_SCHEDULE_VERSION:
             pending["entry_due_at"] = entry_due_at(
                 pending["signal_time"], pending["entry_timeframe"], pending["entry_latency_bars"]
             )

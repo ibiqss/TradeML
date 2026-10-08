@@ -1,0 +1,34 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_regime_router_reaccept_or_rotation",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Sideways reacceptance or rotation router",
+  "hypothesis": "Sideways longs arise through more than one causal path: upper-range acceptance, relative-strength repair, or OI rotation. A regime-scoped union should preserve these distinct paths while requiring common participation confirmation.",
+  "expected_path": "At least one of the documented paths appears before a short-return recovery; the entry is accepted only when range position, flow, and breadth agree without an extreme shock.",
+  "falsification": "Reject if the union is no better than a timing-matched control, if one branch or symbol dominates, or if holdout and cost stress fail.",
+  "setup": {"any": [
+    {"all": [
+      {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.55}},
+      {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.55}},
+      {"left": {"feature": "return_3", "lag": 0}, "op": "ge", "right": {"feature": "return_3", "lag": 0, "quantile": 0.55}}
+    ]},
+    {"all": [
+      {"within": 12, "rule": {"left": {"feature": "relative_return_24", "lag": 0}, "op": "le", "right": {"feature": "relative_return_24", "lag": 0, "quantile": 0.45}}},
+      {"left": {"feature": "relative_return_24", "lag": 0}, "op": "cross_above", "right": 0},
+      {"left": {"feature": "vwap_gap_24", "lag": 0}, "op": "ge", "right": {"feature": "vwap_gap_24", "lag": 0, "quantile": 0.5}}
+    ]},
+    {"all": [
+      {"left": {"feature": "oi_change_24", "lag": 0}, "op": "ge", "right": {"feature": "oi_change_24", "lag": 0, "quantile": 0.55}},
+      {"left": {"feature": "peer_return_24", "lag": 0}, "op": "ge", "right": {"feature": "peer_return_24", "lag": 0, "quantile": 0.55}},
+      {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.45}}
+    ]}
+  ]},
+  "trigger": {"left": {"feature": "return_6", "lag": 0}, "op": "ge", "right": {"feature": "return_6", "lag": 0, "quantile": 0.6}},
+  "confirmation": {"all": [
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "breadth_24", "lag": 0}, "op": "ge", "right": {"feature": "breadth_24", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.45}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 72
+}

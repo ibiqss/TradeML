@@ -1,0 +1,110 @@
+{
+  "id": "cross_asset_sell_absorption_reclaim_delayed",
+  "family": "microstructure_absorption_portfolio",
+  "market_mechanism": "Large aggressive sell flow can sweep local downside liquidity without achieving downside acceptance. When the closed 1h candle reclaims the swept level outside the low-liquidity Asia session, urgent sellers and late shorts can become trapped. The edge is the post-absorption delayed continuation/reversion window across SOL, BTC, and ETH, not a generic bar pattern.",
+  "why_edge_should_exist": "The motif requires observable sell pressure, a local liquidity sweep, a reclaim close, and a delayed entry window that survived random and shifted controls across multiple assets. The counterparty is not an indicator; it is urgent sell flow that failed to push price into acceptance below the swept level.",
+  "trapped_actor": "Urgent sellers and late shorts who sell into a local downside sweep but fail to achieve closed-candle acceptance below the swept level.",
+  "pressure_source": "Large aggTrade sell pressure on the absorption/reclaim event. The pressure is measured through 10k+ and 50k+ aggressive trade notional, large-flow delta, and sell-dominant microstructure context.",
+  "observable_pressure": "microstructure context is ready; large sell pressure is elevated; price sweeps prior local liquidity; the event candle reclaims and closes away from the low. The current validated implementation uses the sell absorption reclaim event from sniper_timing_diagnostics, then delays entry by asset-specific closed bars.",
+  "observable_pressure_features": [
+    "agg_large_sell_quote_50k",
+    "agg_large_buy_quote_50k",
+    "agg_large_delta_quote_50k",
+    "agg_delta_ratio",
+    "agg_max_trade_quote",
+    "low",
+    "close",
+    "close_location_pct",
+    "rvol_20",
+    "atr_regime_bucket"
+  ],
+  "release_trigger": "A closed 1h lower liquidity sweep/reclaim event outside Asia is observed, then entry waits for the validated asset-specific delay: SOL +4h, BTC +1h, ETH +2h. Entry is next-bar open after the delayed decision bar.",
+  "release_trigger_features": [
+    "session_label",
+    "prior_20h_low",
+    "prior_50h_low",
+    "previous_day_low",
+    "close_location_pct",
+    "delay_bars_by_asset"
+  ],
+  "our_trade": "LONG only. Equal-weighted cross-asset research portfolio uses SOL delay 4 bars, BTC delay 1 bar, ETH delay 2 bars, fixed 16-bar exit, dynamic cost model, and no live execution.",
+  "why_now": "The base sweep/reclaim candle identifies failed downside acceptance; the delay rule avoids entering during the immediate absorption shock and was validated against shifted/random controls. The timing is asset-specific because SOL, BTC, and ETH resolve the absorption window at different speeds.",
+  "autopsy_plan": {
+    "primary_failure_questions": [
+      "Does the motif fail when the delayed entry no longer beats shifted controls?",
+      "Does ETH remain unstable in walk-forward, and should ETH be excluded or separately gated?",
+      "Does the motif fail under extra execution cost or deteriorating recent 120d performance?"
+    ],
+    "allowed_breakdowns": [
+      "asset",
+      "session_label",
+      "volatility_bucket",
+      "year"
+    ],
+    "timing_sensitive": true,
+    "refinement_requires_new_review": true
+  },
+  "required_data": [
+    "SOL_1H_OHLCV",
+    "BTC_1H_OHLCV",
+    "ETH_1H_OHLCV",
+    "FEATURE_LAYER",
+    "MICROSTRUCTURE"
+  ],
+  "observable_event": {
+    "type": "cross_asset_sell_absorption_reclaim_delayed",
+    "description": "Closed 1h lower liquidity sweep/reclaim plus large sell absorption context, outside Asia, with asset-specific delayed long entry."
+  },
+  "expected_forward_behavior": {
+    "horizons": [
+      4,
+      8,
+      16,
+      24
+    ],
+    "direction": "Upside continuation or mean-reversion after failed downside acceptance, harvested by fixed 16h exit in V1."
+  },
+  "eligible_regimes": [
+    "closed_1h_candles_only",
+    "microstructure_context_ready",
+    "non_extreme_volatility",
+    "outside_asia_session",
+    "lower_liquidity_sweep_reclaim"
+  ],
+  "falsification_tests": [
+    "Each asset and the equal-weight portfolio must beat random controls.",
+    "Shifted controls must not beat the delayed entry timing.",
+    "Recent 120d and last 30 percent holdout must stay positive.",
+    "Walk-forward must pass at portfolio level.",
+    "Monte Carlo bootstrap/permutation must pass.",
+    "Scenario stress with extra 10/20/30 bps must remain positive at portfolio level."
+  ],
+  "kill_criteria": {
+    "global": "Portfolio fails random/shifted controls or stress turns negative under realistic extra cost.",
+    "asset": "Asset-level failure does not kill portfolio automatically, but failed asset requires exclusion or separate gating before blueprint execution.",
+    "sample": "Portfolio event count below 240 or asset event count below 80 blocks blueprint validation.",
+    "timing": "If any simpler adjacent delay consistently outperforms, current delay contract is invalid and must return to mechanism review.",
+    "path": "Fixed 16h exit stops producing positive holdout or recent 120d results."
+  },
+  "promotion_criteria": {
+    "research": "Portfolio PF >= 1.20, events >= 240, recent 120d positive, holdout positive, shifted/random control lift PASS, walk-forward PASS, Monte Carlo PASS, scenario stress PASS.",
+    "blueprint": "Only after this mechanism review remains clean and the blueprint formalizes asset weights, risk, cost model, fixed exit, and paper/incubation rules."
+  },
+  "research_budget": {
+    "max_diagnostic_variants": 0,
+    "max_blueprint_variants_after_pass": 1,
+    "no_parameter_search_until": "BLUEPRINT_READY",
+    "allowed_next_work": [
+      "blueprint_contract_formalization",
+      "paper_incubation_plumbing",
+      "risk_sizing_sensitivity",
+      "ETH inclusion/exclusion validation"
+    ],
+    "forbidden_next_work": [
+      "threshold_optimization",
+      "live_promotion",
+      "strategy_candidate_generation",
+      "in_sample_delay_search"
+    ]
+  }
+}

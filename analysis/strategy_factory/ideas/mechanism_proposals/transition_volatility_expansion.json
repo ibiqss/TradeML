@@ -1,0 +1,21 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_volatility_expansion",
+  "regime": "TRANSITION",
+  "title": "Volatility expansion with directional confirmation",
+  "hypothesis": "A transition becomes tradeable when volatility expands from compression alongside positive returns, flow and market breadth.",
+  "expected_path": "The expansion is confirmed by multiple closed bars of directional pressure, reducing the chance of a single-bar fakeout.",
+  "falsification": "Reject if expansion does not beat random and shifted controls, or if S3 cost makes the edge non-positive.",
+  "setup": {"all": [
+    {"left": {"feature": "compression_24_96", "lag": 0}, "op": "ge", "right": {"feature": "compression_24_96", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "atr_rank_240", "lag": 0}, "op": "ge", "right": {"feature": "atr_rank_240", "lag": 0, "quantile": 0.6}}
+  ]},
+  "trigger": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "ge", "right": {"feature": "shock_ratio", "lag": 0, "quantile": 0.6}},
+  "confirmation": {"all": [
+    {"left": {"feature": "return_6", "lag": 0}, "op": "ge", "right": {"feature": "return_6", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "breadth_24", "lag": 0}, "op": "ge", "right": 0.5}
+  ]},
+  "invalidation": {"left": {"feature": "return_1", "lag": 0}, "op": "lt", "right": {"feature": "return_1", "lag": 0, "quantile": 0.05}},
+  "horizon_bars": 48
+}

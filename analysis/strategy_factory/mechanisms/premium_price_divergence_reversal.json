@@ -1,0 +1,51 @@
+{
+  "id": "premium_price_divergence_reversal",
+  "family": "perp_dislocation",
+  "market_mechanism": "When SOL price pushes one way but premium basis deteriorates the other way, the move may lack perp acceptance and be vulnerable to reversal.",
+  "why_edge_should_exist": "A price move that loses premium support can expose weak continuation demand. If spot price advances while perp willingness to pay weakens, late momentum traders may be leaning into a move that is already decaying.",
+  "trapped_actor": "Momentum traders following the price move while perp willingness to pay deteriorates.",
+  "pressure_source": "Continuation holders lose confirmation from perp premium and may have to exit if price stalls.",
+  "observable_pressure": "Recent SOL return and premium-basis change point in opposite directions.",
+  "observable_pressure_features": ["premium_basis_bps", "close", "atr_regime_bucket"],
+  "release_trigger": "Divergence is active when price extension and premium deterioration are both visible on a closed bar.",
+  "release_trigger_features": ["premium_basis_bps", "close_location_pct", "delta_ratio"],
+  "our_trade": "Trade reversal against the unsupported price move only while divergence is fresh.",
+  "why_now": "The signal is tied to the moment continuation loses premium support, not any arbitrary overextension.",
+  "autopsy_plan": {
+    "primary_failure_questions": [
+      "Does reversal fail by long versus short side?",
+      "Does session context explain divergence behavior?",
+      "Does trend/range context invalidate reversal?"
+    ],
+    "allowed_breakdowns": ["side", "session", "market_type"],
+    "timing_sensitive": true,
+    "refinement_requires_new_review": true
+  },
+  "required_data": ["SOL_1H_OHLCV", "FEATURE_LAYER", "PREMIUM_INDEX"],
+  "observable_event": {
+    "type": "price_premium_divergence",
+    "description": "Recent price return and recent premium-basis change point in opposite directions."
+  },
+  "expected_forward_behavior": {
+    "horizons": [1, 2, 4, 8, 16, 32],
+    "direction": "Reverse against the unsupported price move."
+  },
+  "eligible_regimes": ["non_extreme_volatility", "price_premium_divergence"],
+  "falsification_tests": [
+    "Reversal returns fail shifted and matched-null controls.",
+    "Divergence is just random noise around trend moves.",
+    "No consistent asymmetry by side."
+  ],
+  "kill_criteria": {
+    "global": "sample >= 80 and reversal fails null controls",
+    "path": "MFE/MAE <= 1.0"
+  },
+  "promotion_criteria": {
+    "global": "sample >= 80, 16-bar forward bps > matched-null p90 and global-null p90, hit_rate >= 0.53, MFE/MAE >= 1.10"
+  },
+  "research_budget": {
+    "max_diagnostic_variants": 1,
+    "max_blueprint_variants_after_pass": 1,
+    "no_parameter_search_until": "BLUEPRINT_READY or REGIME_CONDITIONAL"
+  }
+}

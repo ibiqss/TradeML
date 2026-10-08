@@ -1,0 +1,35 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_quiet_efficiency_drift",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Quiet efficient drift with non-expanding participation",
+  "hypothesis": "A sideways low-volatility long is more credible when the preceding 96-hour path is directionally efficient, the latest 24-hour return is positive, and absolute ATR remains quiet. A small positive re-acceleration with positive large-trade flow but no volume spike should continue a gradual inventory release rather than a one-bar breakout.",
+  "expected_path": "A smooth positive 96-hour path produces positive 24-hour drift without volatility expansion. The closed-bar 3-hour return crosses above zero; the close is at or above the 24-hour volume-price proxy, flow remains positive, and volume stays below an expansion extreme before the next 48-hour path.",
+  "falsification": "Reject if the event is too sparse, fails timing controls, reverses in rolling recalibration or the inspected holdout, becomes symbol-concentrated, or loses expectancy under conservative cost stress.",
+  "setup": {
+    "all": [
+      {"left": {"feature": "efficiency_96", "lag": 0}, "op": "ge", "right": {"feature": "efficiency_96", "lag": 0, "quantile": 0.65}},
+      {"left": {"feature": "return_24", "lag": 0}, "op": "ge", "right": {"feature": "return_24", "lag": 0, "quantile": 0.55}},
+      {"left": {"feature": "return_24", "lag": 0}, "op": "ge", "right": 0},
+      {"left": {"feature": "return_48", "lag": 0}, "op": "ge", "right": 0},
+      {"left": {"feature": "return_48", "lag": 48}, "op": "ge", "right": 0},
+      {"left": {"feature": "atr_pct", "lag": 0}, "op": "le", "right": {"feature": "atr_pct", "lag": 0, "quantile": 0.55}}
+    ]
+  },
+  "trigger": {"left": {"feature": "return_3", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {
+    "all": [
+      {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.55}},
+      {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": 0},
+      {"left": {"feature": "volume_ratio_24", "lag": 0}, "op": "le", "right": {"feature": "volume_ratio_24", "lag": 0, "quantile": 0.70}},
+      {"left": {"feature": "vwap_gap_24", "lag": 0}, "op": "ge", "right": 0}
+    ]
+  },
+  "invalidation": {
+    "any": [
+      {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+      {"left": {"feature": "return_1", "lag": 0}, "op": "lt", "right": {"feature": "return_1", "lag": 0, "quantile": 0.10}}
+    ]
+  },
+  "horizon_bars": 48
+}

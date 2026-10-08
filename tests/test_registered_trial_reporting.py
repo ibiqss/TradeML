@@ -65,9 +65,29 @@ def test_real_long_forward_successor_uses_raw_engine_and_preserves_immutable_par
     assert output["validation"]["status"] == "REPORT_CONTRACT_PASS"
     assert output["validation"]["research_status"] == "RESEARCH_MORE"
     assert (tmp_path / source_ref["path"]).read_bytes() == before
-    assert successor["forward_evidence_parent_report"] == source_ref
+    assert successor["gate_evidence_update"]["parent_report"] == source_ref
     assert {k: v for k, v in source["checks"].items() if k != "walk_forward"} == {
         k: v for k, v in successor["checks"].items() if k != "walk_forward"}
+    if minimum == 0.0 and not short_tail:
+        from research.validation.independent_reporting import publish_independent_successor
+        independently_checked = publish_independent_successor(tmp_path, output["report_artifact"])
+        combined = gov._read_verified_json(tmp_path, independently_checked["report_artifact"])
+        assert independently_checked["independent_signal_status"] == "PASS"
+        assert combined["checks"]["walk_forward"] == successor["checks"]["walk_forward"]
+        assert combined["gate_evidence_update"]["parent_report"] == output["report_artifact"]
+        # Gate producers must compose in either order. A subsequent real WF
+        # replay must not discard the independently reconstructed signal proof.
+        forward_again = publish_forward_successor(tmp_path, independently_checked["report_artifact"])
+        final = gov._read_verified_json(tmp_path, forward_again["report_artifact"])
+        assert final["checks"]["independent_signal"] == combined["checks"]["independent_signal"]
+        assert final["checks"]["walk_forward"]["status"] == successor["checks"]["walk_forward"]["status"]
+        repeated_evidence = gov._read_verified_json(tmp_path, final["checks"]["walk_forward"]["evidence"])
+        # The replay manifest is bound to its new parent report; only that
+        # provenance reference changes, never the fold calculations or identity.
+        assert {k: v for k, v in repeated_evidence.items() if k != "selected_trial_walk_forward_replay_artifact"} == {
+            k: v for k, v in evidence.items() if k != "selected_trial_walk_forward_replay_artifact"}
+        assert final["gate_evidence_update"]["parent_report"] == independently_checked["report_artifact"]
+        assert forward_again["validation"]["status"] == "REPORT_CONTRACT_PASS"
     assert publish_forward_successor(tmp_path, source_ref) == output
     import copy
     tampered = copy.deepcopy(successor)

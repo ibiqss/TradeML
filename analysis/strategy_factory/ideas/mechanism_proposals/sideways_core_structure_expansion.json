@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_core_structure_expansion",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Core-like structure and expansion",
+  "hypothesis": "A low-volatility long remains supported when the close is in the upper range, EMA structure is positive, and volume/flow confirm expansion.",
+  "expected_path": "The accepted upper-range state is not an isolated spike: short return, peer state and flow remain non-negative after the closed bar.",
+  "falsification": "Reject if broad core-like conditions fail evaluation, stress, and rolling checks or only duplicate the frozen core without independent value.",
+  "setup": {"all": [
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": 0.5},
+    {"left": {"feature": "ema_gap_24", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "ema_slope_12", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "volume_ratio_24", "lag": 0}, "op": "ge", "right": 1}
+  ]},
+  "trigger": {"left": {"feature": "flow_delta", "lag": 0}, "op": "ge", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "peer_return_24", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "return_3", "lag": 0}, "op": "ge", "right": 0}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 48
+}

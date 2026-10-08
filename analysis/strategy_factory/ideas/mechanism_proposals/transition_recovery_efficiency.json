@@ -1,0 +1,21 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_recovery_efficiency",
+  "regime": "TRANSITION",
+  "title": "Recovery with restored efficiency",
+  "hypothesis": "A transition recovery becomes actionable when a lower-range pullback is followed by restored directional efficiency, flow and short-term return.",
+  "expected_path": "The coin first resets rather than chases, then efficiency and flow improve as the recovery starts.",
+  "falsification": "Reject if efficiency does not improve later-fold expectancy or if the feature stack is overly concentrated by symbol.",
+  "setup": {"all": [
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "return_12", "lag": 0}, "op": "le", "right": {"feature": "return_12", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "efficiency_96", "lag": 0}, "op": "le", "right": {"feature": "efficiency_96", "lag": 0, "quantile": 0.5}}
+  ]},
+  "trigger": {"left": {"feature": "return_3", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "oi_change_6", "lag": 0}, "op": "le", "right": {"feature": "oi_change_6", "lag": 0, "quantile": 0.5}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 3},
+  "horizon_bars": 72
+}

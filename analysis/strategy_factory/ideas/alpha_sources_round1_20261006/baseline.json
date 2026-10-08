@@ -1,0 +1,12 @@
+{
+  "schema_version": "research_diagnostic_baseline_v1",
+  "baseline_id": "ALPHA_SOURCE_R1_FLAT_CASH",
+  "position_policy": "no_positions",
+  "historical_trials_preserved": 76,
+  "starting_equity_usdt": 10000,
+  "paired_ablation_policy": "Each mechanism has an exact side/horizon price-only registered counterpart with the same source eligibility and risk.",
+  "prior_summary": {
+    "path": "analysis/research_protocol/rounds/rg2b_20261006/raw_screen_summary_v1.json",
+    "sha256": "6ff4c07de81cbaf15f4740e8d02b03eabaeb477a7b441f098a7bceb0a7466147"
+  }
+}

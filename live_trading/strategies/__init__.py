@@ -1502,6 +1502,9 @@ class RegimeLiveCandidateStrategy(RegimeShadowCandidateStrategy):
 
 def build_strategy(mode: str, config):
     normalized = str(mode or "no_trade").strip().lower()
+    if normalized == "declarative_shadow":
+        from .declarative import DeclarativeShadowStrategy
+        return DeclarativeShadowStrategy(config)
     if normalized == "three_reference_shadow":
         if str(getattr(config, "strategy_mode", "no_trade")).lower() != "no_trade":
             raise RuntimeError("three-reference inference requires no_trade primary")

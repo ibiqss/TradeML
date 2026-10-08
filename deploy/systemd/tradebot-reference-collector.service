@@ -1,0 +1,37 @@
+[Unit]
+Description=TradeBOTU exact-three public market collector (no exchange orders)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=20
+
+[Service]
+Type=simple
+User=tradebot
+Group=tradebot
+EnvironmentFile=/etc/tradebot/reference-runtime.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+WorkingDirectory=/opt/tradebot/reference-current
+ExecStart=/bin/sh -c 'exec "$REFERENCE_PYTHON" -m live_trading.core.reference_collector --state-dir "$REFERENCE_STATE"'
+Restart=on-failure
+RestartSec=15
+TimeoutStopSec=30
+KillMode=control-group
+KillSignal=SIGINT
+MemoryMax=140M
+TasksMax=48
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/tradebot/reference-shadow
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+StandardOutput=journal
+StandardError=journal
+LogNamespace=tradebot-reference
+LogRateLimitIntervalSec=60
+LogRateLimitBurst=100
+
+[Install]
+WantedBy=multi-user.target

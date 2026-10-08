@@ -19,7 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from analysis.pipeline_contracts import STRATEGY_IDENTITY_SCHEMA_VERSION
+from analysis.pipeline_contracts import (
+    STRATEGY_IDENTITY_SCHEMA_VERSION, strategy_definition_inputs, NativeDiagnosticExecutionProfile,
+)
 from analysis.strategy_factory import research_governance as gov
 from analysis.strategy_factory.registered_long_execution import (
     LONG_REGISTERED_EXECUTION_VERSION,
@@ -191,6 +193,7 @@ def _identity(
     profile_hash: str,
     parameter_hash: str,
     source_refs: dict[str, dict[str, str]],
+    inputs: list[dict[str, Any]],
 ) -> dict[str, Any]:
     value = {
         "schema_version": STRATEGY_IDENTITY_SCHEMA_VERSION,
@@ -202,6 +205,7 @@ def _identity(
         "executable_sources": {
             role: reference["sha256"] for role, reference in source_refs.items()
         },
+        "definition_inputs": strategy_definition_inputs(inputs),
     }
     value["identity_hash"] = gov.digest(value)
     return value
@@ -234,15 +238,15 @@ def _common_plan(
     }[candidate_id]
     experiment_id = f"{experiment_prefix}_{suffix}"
     blueprint_path = _write_json(plan_dir / "blueprints" / f"{suffix}.json", blueprint)
+    # The old wrapper and generic runtime profile used incompatible hash
+    # domains. New plans use an explicit native diagnostic encoding; nothing
+    # is silently converted into an operational stop/sizing policy.
+    profile = NativeDiagnosticExecutionProfile.from_contract(profile_id, parameters["execution_contract"]).to_dict()
     profile_path = _write_json(plan_dir / "profiles" / f"{suffix}.json", profile)
     blueprint_ref = _ref(blueprint_path)
     profile_ref = _ref(profile_path, "execution")
     profile_hash = gov.digest(profile)
-    parameter_hash = gov.digest({"candidate_parameters": parameters, "source_inputs": [
-        {"path": item["path"], "sha256": item["sha256"]}
-        for item in plan_inputs
-        if item.get("input_kind") in {"long_signal_source", "long_exit_gates", "short_signal_source"}
-    ]})
+    parameter_hash = gov.digest(parameters)
     code_refs, source_refs = _code_inputs(source_paths, runtime_paths)
     catalog_ref = _ref(CATALOG_PATH, "catalog")
     baseline_ref = _ref(baseline_path)
@@ -260,11 +264,13 @@ def _common_plan(
         "trial_config_hash": gov.digest({"parameters": parameters, "seed": seed}),
     }
     identity = _identity(
-        candidate_id, candidate_version, blueprint, profile_hash, parameter_hash, source_refs
+        candidate_id, candidate_version, blueprint, profile_hash, parameter_hash, source_refs, inputs
     )
     execution = {
         "profile_id": profile_id,
         "profile_hash": profile_hash,
+        "profile_encoding": "registered_native_diagnostic_profile_v1",
+        "profile_artifact": profile_ref,
         "max_label_horizon_bars": 96,
         "entry_latency_bars": entry_latency_bars,
         "fee_model": fee_model,
@@ -280,6 +286,7 @@ def _common_plan(
     plan: dict[str, Any] = {
         "schema_version": "research_plan_v2",
         "experiment_id": experiment_id,
+        "shadow_admission_policy": dict(gov.SHADOW_FORWARD_POLICY),
         "candidate_id": candidate_id,
         "candidate_version": candidate_version,
         "question": (

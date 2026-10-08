@@ -1,0 +1,29 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_union_pullback_or_compression_release",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Sideways pullback or compression release",
+  "hypothesis": "Two distinct sideways long paths can be observed without forcing the same setup: a positive medium drift that repairs a pullback, or a compressed range that releases with participation.",
+  "expected_path": "Either the medium drift recovers from a short pullback or compression resolves through a VWAP/flow reclaim; both require a non-shock closed-bar entry.",
+  "falsification": "Reject if the union is dominated by a single branch, loses positive expectancy in holdout, or fails timing and cost controls.",
+  "setup": {"any": [
+    {"all": [
+      {"left": {"feature": "return_48", "lag": 0}, "op": "ge", "right": {"feature": "return_48", "lag": 0, "quantile": 0.55}},
+      {"within": 12, "rule": {"left": {"feature": "return_12", "lag": 0}, "op": "le", "right": {"feature": "return_12", "lag": 0, "quantile": 0.45}}},
+      {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.7}}
+    ]},
+    {"all": [
+      {"within": 24, "rule": {"left": {"feature": "compression_24_96", "lag": 0}, "op": "le", "right": {"feature": "compression_24_96", "lag": 0, "quantile": 0.4}}},
+      {"within": 24, "rule": {"left": {"feature": "atr_rank_240", "lag": 0}, "op": "le", "right": {"feature": "atr_rank_240", "lag": 0, "quantile": 0.5}}},
+      {"left": {"feature": "vwap_gap_24", "lag": 0}, "op": "ge", "right": {"feature": "vwap_gap_24", "lag": 0, "quantile": 0.5}}
+    ]}
+  ]},
+  "trigger": {"left": {"feature": "return_6", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "volume_ratio_24", "lag": 0}, "op": "ge", "right": {"feature": "volume_ratio_24", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "breadth_24", "lag": 0}, "op": "ge", "right": {"feature": "breadth_24", "lag": 0, "quantile": 0.5}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 96
+}

@@ -1,0 +1,112 @@
+{
+  "schema_version": "tradebotu_rule_program_v1",
+  "side": "SHORT",
+  "timeframe": "1h",
+  "fields": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "features": {
+    "mean": {
+      "op": "lag",
+      "arg": {
+        "op": "rolling_mean",
+        "arg": {
+          "field": "close"
+        },
+        "bars": 48
+      },
+      "bars": 1
+    },
+    "std": {
+      "op": "lag",
+      "arg": {
+        "op": "rolling_std",
+        "arg": {
+          "field": "close"
+        },
+        "bars": 48
+      },
+      "bars": 1
+    },
+    "z": {
+      "op": "divide",
+      "left": {
+        "op": "subtract",
+        "left": {
+          "field": "close"
+        },
+        "right": {
+          "feature": "mean"
+        }
+      },
+      "right": {
+        "feature": "std"
+      }
+    }
+  },
+  "setup": {
+    "all": [
+      {
+        "left": {
+          "field": "volume"
+        },
+        "op": "gt",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "op": "lag",
+          "arg": {
+            "feature": "z"
+          },
+          "bars": 1
+        },
+        "op": "gt",
+        "right": {
+          "value": 2
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "left": {
+      "feature": "z"
+    },
+    "op": "cross_below",
+    "right": {
+      "value": 2
+    }
+  },
+  "confirmation": {
+    "left": {
+      "field": "close"
+    },
+    "op": "lt",
+    "right": {
+      "field": "open"
+    }
+  },
+  "invalidation": {
+    "left": {
+      "field": "volume"
+    },
+    "op": "le",
+    "right": {
+      "value": 0
+    }
+  },
+  "entry": {
+    "latency_bars": 0,
+    "max_receipt_delay_seconds": 60
+  },
+  "exit": {
+    "horizon_bars": 24,
+    "mode": "open"
+  }
+}

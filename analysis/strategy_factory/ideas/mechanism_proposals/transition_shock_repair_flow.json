@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_shock_repair_flow",
+  "regime": "TRANSITION",
+  "title": "Shock repair with buyer-control transfer",
+  "hypothesis": "A transition long should wait for a high-range shock to be repaired: the shock must be followed by a lower-wick rejection, an OI flush, and a positive return/flow transfer before entry.",
+  "expected_path": "Forced movement creates a temporary dislocation, leverage falls, the low is rejected, and buyers regain control without entering the initial shock bar.",
+  "falsification": "Reject if the repaired-shock event is random-like, if S3 turns negative, or if the event count and symbol coverage are too small for a stable mechanism.",
+  "setup": {"all": [
+    {"within": 8, "rule": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "ge", "right": {"feature": "shock_ratio", "lag": 0, "quantile": 0.7}}},
+    {"within": 8, "rule": {"left": {"feature": "lower_wick", "lag": 0}, "op": "ge", "right": {"feature": "lower_wick", "lag": 0, "quantile": 0.6}}},
+    {"within": 8, "rule": {"left": {"feature": "oi_change_6", "lag": 0}, "op": "le", "right": {"feature": "oi_change_6", "lag": 0, "quantile": 0.5}}}
+  ]},
+  "trigger": {"left": {"feature": "return_3", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "flow_delta", "lag": 0}, "op": "ge", "right": {"feature": "flow_delta", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "close_location", "lag": 0}, "op": "ge", "right": {"feature": "close_location", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.75}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 5},
+  "horizon_bars": 48
+}

@@ -1,0 +1,643 @@
+{
+  "purpose": "PREREGISTRATION_BATCH_DESIGN_NOT_RESULT",
+  "round_id": "as12_20261006",
+  "status": "PLANNED_UNRUN",
+  "prior_claimed_trials_preserved": 240,
+  "prior_claim_snapshot_at": "2026-10-06T16:35:07Z",
+  "original_historical_claims": 76,
+  "completed_source_round_claims": 144,
+  "in_progress_prior_claims": {
+    "AS7": 12,
+    "AS11": 4
+  },
+  "preserved_as9_execution_error_claims": 4,
+  "raw_trial_budget": 12,
+  "mechanism_trials": 8,
+  "unique_comparator_trials": 4,
+  "source_families": 1,
+  "source_questions": 1,
+  "train_informed_within_family_revision": true,
+  "parent_summaries": [
+    {
+      "path": "analysis/research_protocol/rounds/as1_20261006/raw_screen_summary_v1.json",
+      "sha256": "f34f2f1ee2d60c7e7c9bc6251286ea8ebd0c6e76825bc3f7842b81d9d024372c"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as6_20261006/raw_screen_summary_v2.json",
+      "sha256": "a6ca284cd9953e356263603aad0c69f8bd18b30f8188416af84c85eab13ebc24"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as10_20261006/raw_screen_summary_v1.json",
+      "sha256": "96cc052c7daf12538281d2e45f9fc1c8172da2f28b9b835fad994ac3920860d1"
+    }
+  ],
+  "related_in_progress_roster": {
+    "path": "analysis/research_protocol/plans/alpha_sources_round11_20261006/registered_roster.json",
+    "sha256": "ef244e09e27080aba91e83a0904fd02ef8ed9ca66b8c0cec685009691ea1882c"
+  },
+  "prior_train_cost_diagnostic": {
+    "path": "work/verification/alpha_completed_train_cost_diagnostic_20261006_v1.json",
+    "sha256": "f2464cb84b8ac8574a2bbbb66b684ed40a3ec82c535ef4b575b0a462676b9705"
+  },
+  "selection_rationale": "Human requests broadflow/context research. Test composition of available hourly aggressor flow at the maintained10k aggregate-record threshold, conditional on unchanged total pressure/price/activity. No archived candidate comparison or restoration. Constant thresholds and6/12h horizons fixed without inspecting new composition counts/returns; signal mechanism/cost headroom not inferred from same-period price association. This remains related to earlierF03research, not independent alpha.",
+  "family_aliases": {
+    "F03_TAKER_FLOW": "F03_AGGRESSIVE_FLOW",
+    "budget_reset_allowed": false
+  },
+  "shortlist": {
+    "minimum_closed_train_trades": 80,
+    "minimum_train_net_pf": 1.1,
+    "minimum_train_net_bps_exclusive": 0,
+    "require_train_net_bps_above_paired_price_ablation": true,
+    "max_distinct_families": 1,
+    "max_selected_candidates": 1,
+    "metric": "sum_net_bps",
+    "tie_breaker": "lexicographic_candidate_id",
+    "require_finished_lifecycle": true,
+    "allow_holdout_fallback": false
+  },
+  "financial_profile_artifact": {
+    "path": "analysis/strategy_factory/ideas/regime_round2_20261006/economic_profile.json",
+    "sha256": "19fc1ea182915ed783bb0eaef205b4cae790c2d08789e860260e41cc743f46ed"
+  },
+  "all_historical_periods_previously_seen": true,
+  "point_in_time_status": "NOT_VALIDATED",
+  "controls": {
+    "random_runs": 1000,
+    "monte_carlo_runs": 1000,
+    "execute_only_after_train_shortlist": true
+  },
+  "authorization": {
+    "source": "human_user_current_chat",
+    "research": "sinir yok alpha bulana kadar caliss; broader flow/context; no old comparison requested",
+    "new_finite_batches_preserve_all_prior_trials": true,
+    "risk_limits_changed": false,
+    "source_code_changes_authorized": false,
+    "server_activation_authorized": false
+  },
+  "source_review": "analysis/strategy_factory/ideas/flow_research_20261006/README.md",
+  "measurement_review": {
+    "local_producers": [
+      "data/microstructure.py:200-233",
+      "live_trading/core/reference_flow_stream.py:85-96"
+    ],
+    "provider_docs": "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data",
+    "source_definition": "quote_qty>=10000 per aggTrade record; residual exactly total-minus-bucket. No grouping by actor/metaorder.",
+    "cached_inventory_artifact": {
+      "path": "work/verification/alpha_source_inventory_20261006_v1.json",
+      "sha256": "113748485c03e34c9f15eaa5e2f36d5d15d07d1df71a9ad71621f0ae39571917"
+    },
+    "required_columns_invalid_in_cached_window": 0,
+    "raw_signal_or_outcome_scan_before_registration": false
+  },
+  "definition_limitations": [
+    "Aggregate records merge fills; above10k is not actor order size or informed-flow label.",
+    "This tests future conditional returns, not identified causal price impact or reconstructed metaorders.",
+    "Source values/receipts diagnostic; noPIT/exchange/intrabar admission proof.",
+    "Count variants within existingF03family; naming aliases never reset trials/history.",
+    "Fixed10k is not universal relative size bycoin; nested50k bucket not summed/doublecounted.",
+    "No profile, fee/stop, engine, feature, provider, gate, policy, data, campaign or live change."
+  ],
+  "roster": [
+    {
+      "tag": "Q19_FLOW_COMPOSITION_LONG_AGREE_H06_MECHANISM",
+      "candidate_id": "AS12_20261006_Q19_FLOW_COMPOSITION_LONG_AGREE_H06_MECHANISM",
+      "candidate_version": "aggregate_record_composition_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q19_FLOW_COMPOSITION",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "composition_state": "AGREE",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q19_FLOW_COMPOSITION_LONG_H06_COMPARATOR",
+      "experiment_id": "as12_20261006_q19_flow_composition_long_agree_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/programs/Q19_FLOW_COMPOSITION_LONG_AGREE_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/blueprints/Q19_FLOW_COMPOSITION_LONG_AGREE_H06_MECHANISM.json",
+      "hypothesis": "Given the same directional price/total-aggressor-pressure and participation rule, the direction of above10k aggregate records relative to the residual below10k records may distinguish subsequent after-cost price persistence. AGREE/OPPOSE and6/12h are explicit hypotheses, not trader identity, informedness or identified market impact.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "FLOW_AGG_RECORD_10K"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q19_FLOW_COMPOSITION_LONG_OPPOSE_H06_MECHANISM",
+      "candidate_id": "AS12_20261006_Q19_FLOW_COMPOSITION_LONG_OPPOSE_H06_MECHANISM",
+      "candidate_version": "aggregate_record_composition_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q19_FLOW_COMPOSITION",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "composition_state": "OPPOSE",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q19_FLOW_COMPOSITION_LONG_H06_COMPARATOR",
+      "experiment_id": "as12_20261006_q19_flow_composition_long_oppose_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/programs/Q19_FLOW_COMPOSITION_LONG_OPPOSE_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/blueprints/Q19_FLOW_COMPOSITION_LONG_OPPOSE_H06_MECHANISM.json",
+      "hypothesis": "Given the same directional price/total-aggressor-pressure and participation rule, the direction of above10k aggregate records relative to the residual below10k records may distinguish subsequent after-cost price persistence. AGREE/OPPOSE and6/12h are explicit hypotheses, not trader identity, informedness or identified market impact.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "FLOW_AGG_RECORD_10K"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q19_FLOW_COMPOSITION_LONG_H06_COMPARATOR",
+      "candidate_id": "AS12_20261006_Q19_FLOW_COMPOSITION_LONG_H06_COMPARATOR",
+      "candidate_version": "aggregate_record_composition_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q19_FLOW_COMPOSITION",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "composition_state": "COMPARATOR",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q19_FLOW_COMPOSITION_LONG_H06_COMPARATOR",
+      "experiment_id": "as12_20261006_q19_flow_composition_long_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/programs/Q19_FLOW_COMPOSITION_LONG_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/blueprints/Q19_FLOW_COMPOSITION_LONG_H06_COMPARATOR.json",
+      "hypothesis": "Given the same directional price/total-aggressor-pressure and participation rule, the direction of above10k aggregate records relative to the residual below10k records may distinguish subsequent after-cost price persistence. AGREE/OPPOSE and6/12h are explicit hypotheses, not trader identity, informedness or identified market impact.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "FLOW_AGG_RECORD_10K"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q19_FLOW_COMPOSITION_LONG_AGREE_H12_MECHANISM",
+      "candidate_id": "AS12_20261006_Q19_FLOW_COMPOSITION_LONG_AGREE_H12_MECHANISM",
+      "candidate_version": "aggregate_record_composition_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q19_FLOW_COMPOSITION",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "composition_state": "AGREE",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q19_FLOW_COMPOSITION_LONG_H12_COMPARATOR",
+      "experiment_id": "as12_20261006_q19_flow_composition_long_agree_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/programs/Q19_FLOW_COMPOSITION_LONG_AGREE_H12_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/blueprints/Q19_FLOW_COMPOSITION_LONG_AGREE_H12_MECHANISM.json",
+      "hypothesis": "Given the same directional price/total-aggressor-pressure and participation rule, the direction of above10k aggregate records relative to the residual below10k records may distinguish subsequent after-cost price persistence. AGREE/OPPOSE and6/12h are explicit hypotheses, not trader identity, informedness or identified market impact.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "FLOW_AGG_RECORD_10K"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q19_FLOW_COMPOSITION_LONG_OPPOSE_H12_MECHANISM",
+      "candidate_id": "AS12_20261006_Q19_FLOW_COMPOSITION_LONG_OPPOSE_H12_MECHANISM",
+      "candidate_version": "aggregate_record_composition_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q19_FLOW_COMPOSITION",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "composition_state": "OPPOSE",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q19_FLOW_COMPOSITION_LONG_H12_COMPARATOR",
+      "experiment_id": "as12_20261006_q19_flow_composition_long_oppose_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/programs/Q19_FLOW_COMPOSITION_LONG_OPPOSE_H12_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/blueprints/Q19_FLOW_COMPOSITION_LONG_OPPOSE_H12_MECHANISM.json",
+      "hypothesis": "Given the same directional price/total-aggressor-pressure and participation rule, the direction of above10k aggregate records relative to the residual below10k records may distinguish subsequent after-cost price persistence. AGREE/OPPOSE and6/12h are explicit hypotheses, not trader identity, informedness or identified market impact.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "FLOW_AGG_RECORD_10K"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q19_FLOW_COMPOSITION_LONG_H12_COMPARATOR",
+      "candidate_id": "AS12_20261006_Q19_FLOW_COMPOSITION_LONG_H12_COMPARATOR",
+      "candidate_version": "aggregate_record_composition_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q19_FLOW_COMPOSITION",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "composition_state": "COMPARATOR",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q19_FLOW_COMPOSITION_LONG_H12_COMPARATOR",
+      "experiment_id": "as12_20261006_q19_flow_composition_long_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/programs/Q19_FLOW_COMPOSITION_LONG_H12_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/blueprints/Q19_FLOW_COMPOSITION_LONG_H12_COMPARATOR.json",
+      "hypothesis": "Given the same directional price/total-aggressor-pressure and participation rule, the direction of above10k aggregate records relative to the residual below10k records may distinguish subsequent after-cost price persistence. AGREE/OPPOSE and6/12h are explicit hypotheses, not trader identity, informedness or identified market impact.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "FLOW_AGG_RECORD_10K"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q19_FLOW_COMPOSITION_SHORT_AGREE_H06_MECHANISM",
+      "candidate_id": "AS12_20261006_Q19_FLOW_COMPOSITION_SHORT_AGREE_H06_MECHANISM",
+      "candidate_version": "aggregate_record_composition_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q19_FLOW_COMPOSITION",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "composition_state": "AGREE",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q19_FLOW_COMPOSITION_SHORT_H06_COMPARATOR",
+      "experiment_id": "as12_20261006_q19_flow_composition_short_agree_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/programs/Q19_FLOW_COMPOSITION_SHORT_AGREE_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/blueprints/Q19_FLOW_COMPOSITION_SHORT_AGREE_H06_MECHANISM.json",
+      "hypothesis": "Given the same directional price/total-aggressor-pressure and participation rule, the direction of above10k aggregate records relative to the residual below10k records may distinguish subsequent after-cost price persistence. AGREE/OPPOSE and6/12h are explicit hypotheses, not trader identity, informedness or identified market impact.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "FLOW_AGG_RECORD_10K"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q19_FLOW_COMPOSITION_SHORT_OPPOSE_H06_MECHANISM",
+      "candidate_id": "AS12_20261006_Q19_FLOW_COMPOSITION_SHORT_OPPOSE_H06_MECHANISM",
+      "candidate_version": "aggregate_record_composition_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q19_FLOW_COMPOSITION",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "composition_state": "OPPOSE",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q19_FLOW_COMPOSITION_SHORT_H06_COMPARATOR",
+      "experiment_id": "as12_20261006_q19_flow_composition_short_oppose_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/programs/Q19_FLOW_COMPOSITION_SHORT_OPPOSE_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/blueprints/Q19_FLOW_COMPOSITION_SHORT_OPPOSE_H06_MECHANISM.json",
+      "hypothesis": "Given the same directional price/total-aggressor-pressure and participation rule, the direction of above10k aggregate records relative to the residual below10k records may distinguish subsequent after-cost price persistence. AGREE/OPPOSE and6/12h are explicit hypotheses, not trader identity, informedness or identified market impact.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "FLOW_AGG_RECORD_10K"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q19_FLOW_COMPOSITION_SHORT_H06_COMPARATOR",
+      "candidate_id": "AS12_20261006_Q19_FLOW_COMPOSITION_SHORT_H06_COMPARATOR",
+      "candidate_version": "aggregate_record_composition_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q19_FLOW_COMPOSITION",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "composition_state": "COMPARATOR",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q19_FLOW_COMPOSITION_SHORT_H06_COMPARATOR",
+      "experiment_id": "as12_20261006_q19_flow_composition_short_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/programs/Q19_FLOW_COMPOSITION_SHORT_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/blueprints/Q19_FLOW_COMPOSITION_SHORT_H06_COMPARATOR.json",
+      "hypothesis": "Given the same directional price/total-aggressor-pressure and participation rule, the direction of above10k aggregate records relative to the residual below10k records may distinguish subsequent after-cost price persistence. AGREE/OPPOSE and6/12h are explicit hypotheses, not trader identity, informedness or identified market impact.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "FLOW_AGG_RECORD_10K"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q19_FLOW_COMPOSITION_SHORT_AGREE_H12_MECHANISM",
+      "candidate_id": "AS12_20261006_Q19_FLOW_COMPOSITION_SHORT_AGREE_H12_MECHANISM",
+      "candidate_version": "aggregate_record_composition_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q19_FLOW_COMPOSITION",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "composition_state": "AGREE",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q19_FLOW_COMPOSITION_SHORT_H12_COMPARATOR",
+      "experiment_id": "as12_20261006_q19_flow_composition_short_agree_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/programs/Q19_FLOW_COMPOSITION_SHORT_AGREE_H12_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/blueprints/Q19_FLOW_COMPOSITION_SHORT_AGREE_H12_MECHANISM.json",
+      "hypothesis": "Given the same directional price/total-aggressor-pressure and participation rule, the direction of above10k aggregate records relative to the residual below10k records may distinguish subsequent after-cost price persistence. AGREE/OPPOSE and6/12h are explicit hypotheses, not trader identity, informedness or identified market impact.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "FLOW_AGG_RECORD_10K"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q19_FLOW_COMPOSITION_SHORT_OPPOSE_H12_MECHANISM",
+      "candidate_id": "AS12_20261006_Q19_FLOW_COMPOSITION_SHORT_OPPOSE_H12_MECHANISM",
+      "candidate_version": "aggregate_record_composition_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q19_FLOW_COMPOSITION",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "composition_state": "OPPOSE",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q19_FLOW_COMPOSITION_SHORT_H12_COMPARATOR",
+      "experiment_id": "as12_20261006_q19_flow_composition_short_oppose_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/programs/Q19_FLOW_COMPOSITION_SHORT_OPPOSE_H12_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/blueprints/Q19_FLOW_COMPOSITION_SHORT_OPPOSE_H12_MECHANISM.json",
+      "hypothesis": "Given the same directional price/total-aggressor-pressure and participation rule, the direction of above10k aggregate records relative to the residual below10k records may distinguish subsequent after-cost price persistence. AGREE/OPPOSE and6/12h are explicit hypotheses, not trader identity, informedness or identified market impact.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "FLOW_AGG_RECORD_10K"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q19_FLOW_COMPOSITION_SHORT_H12_COMPARATOR",
+      "candidate_id": "AS12_20261006_Q19_FLOW_COMPOSITION_SHORT_H12_COMPARATOR",
+      "candidate_version": "aggregate_record_composition_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q19_FLOW_COMPOSITION",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "composition_state": "COMPARATOR",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q19_FLOW_COMPOSITION_SHORT_H12_COMPARATOR",
+      "experiment_id": "as12_20261006_q19_flow_composition_short_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/programs/Q19_FLOW_COMPOSITION_SHORT_H12_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round12_20261006/blueprints/Q19_FLOW_COMPOSITION_SHORT_H12_COMPARATOR.json",
+      "hypothesis": "Given the same directional price/total-aggressor-pressure and participation rule, the direction of above10k aggregate records relative to the residual below10k records may distinguish subsequent after-cost price persistence. AGREE/OPPOSE and6/12h are explicit hypotheses, not trader identity, informedness or identified market impact.",
+      "prior_idea_links": [
+        "F03_AGGRESSIVE_FLOW",
+        "AS1_Q01_CONTINUATION",
+        "AS11_Q18_FLOW_RESPONSE",
+        "FLOW_AGG_RECORD_10K"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    }
+  ]
+}

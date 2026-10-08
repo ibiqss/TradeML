@@ -1,0 +1,845 @@
+{
+  "purpose": "PREREGISTRATION_BATCH_DESIGN_NOT_RESULT",
+  "round_id": "as15_20261006",
+  "status": "PLANNED_UNRUN",
+  "prior_claimed_trials_preserved": 282,
+  "prior_claim_snapshot_at": "2026-10-06T18:01:30.190192+00:00",
+  "original_historical_claims": 76,
+  "completed_source_round_claims": 200,
+  "in_progress_prior_claims": {
+    "AS14": 2
+  },
+  "preserved_as9_execution_error_claims": 4,
+  "raw_trial_budget": 16,
+  "mechanism_trials": 8,
+  "unique_comparator_trials": 8,
+  "source_families": 1,
+  "source_questions": 1,
+  "train_informed_within_family_revision": true,
+  "parent_summaries": [
+    {
+      "path": "analysis/research_protocol/rounds/as2_20261006/raw_screen_summary_v1.json",
+      "sha256": "1284f4ca5b2cde273dd4b63b4295ab20ad7524079ca231f5afe3c516d9270d29"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as8_20261006/raw_screen_summary_v1.json",
+      "sha256": "c78ce0e5ca36e8238c76f3ab6daa2b70bb16f16b50b6362d6af2b221a270b68a"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as11_20261006/raw_screen_summary_v1.json",
+      "sha256": "6420d5025904e210048445453699504177b296caf9691887a0ae7bb45453cf29"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as12_20261006/raw_screen_summary_v1.json",
+      "sha256": "53672b47a66d87c08ca73e7a483758da1750c81b3e98fd8248524f282053ed37"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as13_20261006/raw_screen_summary_v1.json",
+      "sha256": "d1fc2880287c4a100fc85a35246b67b87e1e9caee4bec9438400571b362a64fb"
+    }
+  ],
+  "prior_train_cost_diagnostic": {
+    "path": "work/verification/alpha_completed_train_cost_diagnostic_20261006_v1.json",
+    "sha256": "f2464cb84b8ac8574a2bbbb66b684ed40a3ec82c535ef4b575b0a462676b9705"
+  },
+  "selection_rationale": "Separate old simultaneousQ06 conjunction into BTC event endingt-1 and later local hourt; quote-weighted past flow versus exact price-only comparator. Broader0.3%event and local price states are fixed TRAIN-informed within-family hypotheses,not independent discovery. No Q22market/count/PnL scan;no risk/fee/stop/gate change.",
+  "shortlist": {
+    "minimum_closed_train_trades": 80,
+    "minimum_train_net_pf": 1.1,
+    "minimum_train_net_bps_exclusive": 0,
+    "require_train_net_bps_above_paired_price_ablation": true,
+    "max_distinct_families": 1,
+    "max_selected_candidates": 1,
+    "metric": "sum_net_bps",
+    "tie_breaker": "lexicographic_candidate_id",
+    "require_finished_lifecycle": true,
+    "allow_holdout_fallback": false
+  },
+  "financial_profile_artifact": {
+    "path": "analysis/strategy_factory/ideas/regime_round2_20261006/economic_profile.json",
+    "sha256": "19fc1ea182915ed783bb0eaef205b4cae790c2d08789e860260e41cc743f46ed"
+  },
+  "all_historical_periods_previously_seen": true,
+  "point_in_time_status": "NOT_VALIDATED",
+  "controls": {
+    "random_runs": 1000,
+    "monte_carlo_runs": 1000,
+    "execute_only_after_train_shortlist": true
+  },
+  "authorization": {
+    "source": "human_user_current_chat",
+    "research": "sinir yok alpha bulana kadar caliss; broader flow/context; no archived comparison",
+    "new_finite_batches_preserve_all_prior_trials": true,
+    "risk_limits_changed": false,
+    "source_code_changes_authorized": false,
+    "server_activation_authorized": false
+  },
+  "source_review": {
+    "primary_background": "https://arxiv.org/abs/2108.09750",
+    "read_scope": "Official primary abstract only; cross-venue Bitcoin subsecond results do not prove hourly cross-coin transmission.",
+    "hypothesis": "BTC's completed directional3h price/quote-weighted aggressor event ending one hour before the current local confirmation may precede delayed ETH/SOL repricing. Same-window local lag/opposition and subsequent directional hour are fixed before the run. Past BTC pressure is tested against its exact pressure-ablated price comparator; sequence is not causal identification, observed venue arbitrage, capital inflow or actor attribution."
+  },
+  "measurement_review": {
+    "btc_event": "ret3 and sumdelta3/sumquote3 lag1, ends t-1",
+    "local_state": "ownret3 at same lag1/window",
+    "local_confirmation": "directional body/close1return at later hourt",
+    "comparison": "Remove only pastpressure threshold; full source/feature/eligibility/state/clock/exit/profile same",
+    "self_leader_exclusion": "BTC ownpastret=BTCpastret>0 in signed event; own<=halfBTC is impossible. All3registered/profile unchanged.",
+    "availability": "Nativeclosed diagnostic0,age<=3600s; unknown receipts"
+  },
+  "definition_limitations": [
+    "Related F07/Q06/F03 TRAIN-informed followup,not independent discoveries",
+    "Hourly order not causality; common shocks possible",
+    "Unknown receipts/fundingcompleteness/exchange-event facts not fabricated",
+    "Fixed2%markstop6/12hholds conditional,not adaptive/model",
+    "OldQ06 0.75%currentevent/equal-hour-ratio pressure differs from new0.3%past event/quote weighting; old results unchanged"
+  ],
+  "roster": [
+    {
+      "tag": "Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H06_MECHANISM",
+      "candidate_id": "AS15_20261006_Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H06_MECHANISM",
+      "candidate_version": "btc_flow_sequential_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q22_BTC_FLOW_SEQUENCE",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "response_state": "LAG",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H06_COMPARATOR",
+      "experiment_id": "as15_20261006_q22_btc_flow_sequence_long_lag_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/programs/Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/blueprints/Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H06_MECHANISM.json",
+      "hypothesis": "BTC's completed directional3h price/quote-weighted aggressor event ending one hour before the current local confirmation may precede delayed ETH/SOL repricing. Same-window local lag/opposition and subsequent directional hour are fixed before the run. Past BTC pressure is tested against its exact pressure-ablated price comparator; sequence is not causal identification, observed venue arbitrage, capital inflow or actor attribution.",
+      "prior_idea_links": [
+        "F07_CROSS_ASSET_INFORMATION",
+        "AS2_Q06_PEER_PRICE_FLOW",
+        "AS8_RELATIVE_PRICE_RANK",
+        "F03_AGGRESSIVE_FLOW",
+        "AS13_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H06_COMPARATOR",
+      "candidate_id": "AS15_20261006_Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H06_COMPARATOR",
+      "candidate_version": "btc_flow_sequential_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q22_BTC_FLOW_SEQUENCE",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "response_state": "LAG",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H06_COMPARATOR",
+      "experiment_id": "as15_20261006_q22_btc_flow_sequence_long_lag_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/programs/Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/blueprints/Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H06_COMPARATOR.json",
+      "hypothesis": "BTC's completed directional3h price/quote-weighted aggressor event ending one hour before the current local confirmation may precede delayed ETH/SOL repricing. Same-window local lag/opposition and subsequent directional hour are fixed before the run. Past BTC pressure is tested against its exact pressure-ablated price comparator; sequence is not causal identification, observed venue arbitrage, capital inflow or actor attribution.",
+      "prior_idea_links": [
+        "F07_CROSS_ASSET_INFORMATION",
+        "AS2_Q06_PEER_PRICE_FLOW",
+        "AS8_RELATIVE_PRICE_RANK",
+        "F03_AGGRESSIVE_FLOW",
+        "AS13_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H12_MECHANISM",
+      "candidate_id": "AS15_20261006_Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H12_MECHANISM",
+      "candidate_version": "btc_flow_sequential_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q22_BTC_FLOW_SEQUENCE",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "response_state": "LAG",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H12_COMPARATOR",
+      "experiment_id": "as15_20261006_q22_btc_flow_sequence_long_lag_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/programs/Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H12_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/blueprints/Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H12_MECHANISM.json",
+      "hypothesis": "BTC's completed directional3h price/quote-weighted aggressor event ending one hour before the current local confirmation may precede delayed ETH/SOL repricing. Same-window local lag/opposition and subsequent directional hour are fixed before the run. Past BTC pressure is tested against its exact pressure-ablated price comparator; sequence is not causal identification, observed venue arbitrage, capital inflow or actor attribution.",
+      "prior_idea_links": [
+        "F07_CROSS_ASSET_INFORMATION",
+        "AS2_Q06_PEER_PRICE_FLOW",
+        "AS8_RELATIVE_PRICE_RANK",
+        "F03_AGGRESSIVE_FLOW",
+        "AS13_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H12_COMPARATOR",
+      "candidate_id": "AS15_20261006_Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H12_COMPARATOR",
+      "candidate_version": "btc_flow_sequential_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q22_BTC_FLOW_SEQUENCE",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "response_state": "LAG",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H12_COMPARATOR",
+      "experiment_id": "as15_20261006_q22_btc_flow_sequence_long_lag_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/programs/Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H12_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/blueprints/Q22_BTC_FLOW_SEQUENCE_LONG_LAG_H12_COMPARATOR.json",
+      "hypothesis": "BTC's completed directional3h price/quote-weighted aggressor event ending one hour before the current local confirmation may precede delayed ETH/SOL repricing. Same-window local lag/opposition and subsequent directional hour are fixed before the run. Past BTC pressure is tested against its exact pressure-ablated price comparator; sequence is not causal identification, observed venue arbitrage, capital inflow or actor attribution.",
+      "prior_idea_links": [
+        "F07_CROSS_ASSET_INFORMATION",
+        "AS2_Q06_PEER_PRICE_FLOW",
+        "AS8_RELATIVE_PRICE_RANK",
+        "F03_AGGRESSIVE_FLOW",
+        "AS13_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q22_BTC_FLOW_SEQUENCE_LONG_OPPOSE_H06_MECHANISM",
+      "candidate_id": "AS15_20261006_Q22_BTC_FLOW_SEQUENCE_LONG_OPPOSE_H06_MECHANISM",
+      "candidate_version": "btc_flow_sequential_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q22_BTC_FLOW_SEQUENCE",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "response_state": "OPPOSE",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q22_BTC_FLOW_SEQUENCE_LONG_OPPOSE_H06_COMPARATOR",
+      "experiment_id": "as15_20261006_q22_btc_flow_sequence_long_oppose_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/programs/Q22_BTC_FLOW_SEQUENCE_LONG_OPPOSE_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/blueprints/Q22_BTC_FLOW_SEQUENCE_LONG_OPPOSE_H06_MECHANISM.json",
+      "hypothesis": "BTC's completed directional3h price/quote-weighted aggressor event ending one hour before the current local confirmation may precede delayed ETH/SOL repricing. Same-window local lag/opposition and subsequent directional hour are fixed before the run. Past BTC pressure is tested against its exact pressure-ablated price comparator; sequence is not causal identification, observed venue arbitrage, capital inflow or actor attribution.",
+      "prior_idea_links": [
+        "F07_CROSS_ASSET_INFORMATION",
+        "AS2_Q06_PEER_PRICE_FLOW",
+        "AS8_RELATIVE_PRICE_RANK",
+        "F03_AGGRESSIVE_FLOW",
+        "AS13_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q22_BTC_FLOW_SEQUENCE_LONG_OPPOSE_H06_COMPARATOR",
+      "candidate_id": "AS15_20261006_Q22_BTC_FLOW_SEQUENCE_LONG_OPPOSE_H06_COMPARATOR",
+      "candidate_version": "btc_flow_sequential_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q22_BTC_FLOW_SEQUENCE",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "response_state": "OPPOSE",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q22_BTC_FLOW_SEQUENCE_LONG_OPPOSE_H06_COMPARATOR",
+      "experiment_id": "as15_20261006_q22_btc_flow_sequence_long_oppose_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/programs/Q22_BTC_FLOW_SEQUENCE_LONG_OPPOSE_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/blueprints/Q22_BTC_FLOW_SEQUENCE_LONG_OPPOSE_H06_COMPARATOR.json",
+      "hypothesis": "BTC's completed directional3h price/quote-weighted aggressor event ending one hour before the current local confirmation may precede delayed ETH/SOL repricing. Same-window local lag/opposition and subsequent directional hour are fixed before the run. Past BTC pressure is tested against its exact pressure-ablated price comparator; sequence is not causal identification, observed venue arbitrage, capital inflow or actor attribution.",
+      "prior_idea_links": [
+        "F07_CROSS_ASSET_INFORMATION",
+        "AS2_Q06_PEER_PRICE_FLOW",
+        "AS8_RELATIVE_PRICE_RANK",
+        "F03_AGGRESSIVE_FLOW",
+        "AS13_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q22_BTC_FLOW_SEQUENCE_LONG_OPPOSE_H12_MECHANISM",
+      "candidate_id": "AS15_20261006_Q22_BTC_FLOW_SEQUENCE_LONG_OPPOSE_H12_MECHANISM",
+      "candidate_version": "btc_flow_sequential_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q22_BTC_FLOW_SEQUENCE",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "response_state": "OPPOSE",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q22_BTC_FLOW_SEQUENCE_LONG_OPPOSE_H12_COMPARATOR",
+      "experiment_id": "as15_20261006_q22_btc_flow_sequence_long_oppose_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/programs/Q22_BTC_FLOW_SEQUENCE_LONG_OPPOSE_H12_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/blueprints/Q22_BTC_FLOW_SEQUENCE_LONG_OPPOSE_H12_MECHANISM.json",
+      "hypothesis": "BTC's completed directional3h price/quote-weighted aggressor event ending one hour before the current local confirmation may precede delayed ETH/SOL repricing. Same-window local lag/opposition and subsequent directional hour are fixed before the run. Past BTC pressure is tested against its exact pressure-ablated price comparator; sequence is not causal identification, observed venue arbitrage, capital inflow or actor attribution.",
+      "prior_idea_links": [
+        "F07_CROSS_ASSET_INFORMATION",
+        "AS2_Q06_PEER_PRICE_FLOW",
+        "AS8_RELATIVE_PRICE_RANK",
+        "F03_AGGRESSIVE_FLOW",
+        "AS13_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q22_BTC_FLOW_SEQUENCE_LONG_OPPOSE_H12_COMPARATOR",
+      "candidate_id": "AS15_20261006_Q22_BTC_FLOW_SEQUENCE_LONG_OPPOSE_H12_COMPARATOR",
+      "candidate_version": "btc_flow_sequential_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q22_BTC_FLOW_SEQUENCE",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "response_state": "OPPOSE",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q22_BTC_FLOW_SEQUENCE_LONG_OPPOSE_H12_COMPARATOR",
+      "experiment_id": "as15_20261006_q22_btc_flow_sequence_long_oppose_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/programs/Q22_BTC_FLOW_SEQUENCE_LONG_OPPOSE_H12_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/blueprints/Q22_BTC_FLOW_SEQUENCE_LONG_OPPOSE_H12_COMPARATOR.json",
+      "hypothesis": "BTC's completed directional3h price/quote-weighted aggressor event ending one hour before the current local confirmation may precede delayed ETH/SOL repricing. Same-window local lag/opposition and subsequent directional hour are fixed before the run. Past BTC pressure is tested against its exact pressure-ablated price comparator; sequence is not causal identification, observed venue arbitrage, capital inflow or actor attribution.",
+      "prior_idea_links": [
+        "F07_CROSS_ASSET_INFORMATION",
+        "AS2_Q06_PEER_PRICE_FLOW",
+        "AS8_RELATIVE_PRICE_RANK",
+        "F03_AGGRESSIVE_FLOW",
+        "AS13_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q22_BTC_FLOW_SEQUENCE_SHORT_LAG_H06_MECHANISM",
+      "candidate_id": "AS15_20261006_Q22_BTC_FLOW_SEQUENCE_SHORT_LAG_H06_MECHANISM",
+      "candidate_version": "btc_flow_sequential_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q22_BTC_FLOW_SEQUENCE",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "response_state": "LAG",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q22_BTC_FLOW_SEQUENCE_SHORT_LAG_H06_COMPARATOR",
+      "experiment_id": "as15_20261006_q22_btc_flow_sequence_short_lag_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/programs/Q22_BTC_FLOW_SEQUENCE_SHORT_LAG_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/blueprints/Q22_BTC_FLOW_SEQUENCE_SHORT_LAG_H06_MECHANISM.json",
+      "hypothesis": "BTC's completed directional3h price/quote-weighted aggressor event ending one hour before the current local confirmation may precede delayed ETH/SOL repricing. Same-window local lag/opposition and subsequent directional hour are fixed before the run. Past BTC pressure is tested against its exact pressure-ablated price comparator; sequence is not causal identification, observed venue arbitrage, capital inflow or actor attribution.",
+      "prior_idea_links": [
+        "F07_CROSS_ASSET_INFORMATION",
+        "AS2_Q06_PEER_PRICE_FLOW",
+        "AS8_RELATIVE_PRICE_RANK",
+        "F03_AGGRESSIVE_FLOW",
+        "AS13_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q22_BTC_FLOW_SEQUENCE_SHORT_LAG_H06_COMPARATOR",
+      "candidate_id": "AS15_20261006_Q22_BTC_FLOW_SEQUENCE_SHORT_LAG_H06_COMPARATOR",
+      "candidate_version": "btc_flow_sequential_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q22_BTC_FLOW_SEQUENCE",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "response_state": "LAG",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q22_BTC_FLOW_SEQUENCE_SHORT_LAG_H06_COMPARATOR",
+      "experiment_id": "as15_20261006_q22_btc_flow_sequence_short_lag_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/programs/Q22_BTC_FLOW_SEQUENCE_SHORT_LAG_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/blueprints/Q22_BTC_FLOW_SEQUENCE_SHORT_LAG_H06_COMPARATOR.json",
+      "hypothesis": "BTC's completed directional3h price/quote-weighted aggressor event ending one hour before the current local confirmation may precede delayed ETH/SOL repricing. Same-window local lag/opposition and subsequent directional hour are fixed before the run. Past BTC pressure is tested against its exact pressure-ablated price comparator; sequence is not causal identification, observed venue arbitrage, capital inflow or actor attribution.",
+      "prior_idea_links": [
+        "F07_CROSS_ASSET_INFORMATION",
+        "AS2_Q06_PEER_PRICE_FLOW",
+        "AS8_RELATIVE_PRICE_RANK",
+        "F03_AGGRESSIVE_FLOW",
+        "AS13_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q22_BTC_FLOW_SEQUENCE_SHORT_LAG_H12_MECHANISM",
+      "candidate_id": "AS15_20261006_Q22_BTC_FLOW_SEQUENCE_SHORT_LAG_H12_MECHANISM",
+      "candidate_version": "btc_flow_sequential_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q22_BTC_FLOW_SEQUENCE",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "response_state": "LAG",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q22_BTC_FLOW_SEQUENCE_SHORT_LAG_H12_COMPARATOR",
+      "experiment_id": "as15_20261006_q22_btc_flow_sequence_short_lag_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/programs/Q22_BTC_FLOW_SEQUENCE_SHORT_LAG_H12_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/blueprints/Q22_BTC_FLOW_SEQUENCE_SHORT_LAG_H12_MECHANISM.json",
+      "hypothesis": "BTC's completed directional3h price/quote-weighted aggressor event ending one hour before the current local confirmation may precede delayed ETH/SOL repricing. Same-window local lag/opposition and subsequent directional hour are fixed before the run. Past BTC pressure is tested against its exact pressure-ablated price comparator; sequence is not causal identification, observed venue arbitrage, capital inflow or actor attribution.",
+      "prior_idea_links": [
+        "F07_CROSS_ASSET_INFORMATION",
+        "AS2_Q06_PEER_PRICE_FLOW",
+        "AS8_RELATIVE_PRICE_RANK",
+        "F03_AGGRESSIVE_FLOW",
+        "AS13_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q22_BTC_FLOW_SEQUENCE_SHORT_LAG_H12_COMPARATOR",
+      "candidate_id": "AS15_20261006_Q22_BTC_FLOW_SEQUENCE_SHORT_LAG_H12_COMPARATOR",
+      "candidate_version": "btc_flow_sequential_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q22_BTC_FLOW_SEQUENCE",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "response_state": "LAG",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q22_BTC_FLOW_SEQUENCE_SHORT_LAG_H12_COMPARATOR",
+      "experiment_id": "as15_20261006_q22_btc_flow_sequence_short_lag_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/programs/Q22_BTC_FLOW_SEQUENCE_SHORT_LAG_H12_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/blueprints/Q22_BTC_FLOW_SEQUENCE_SHORT_LAG_H12_COMPARATOR.json",
+      "hypothesis": "BTC's completed directional3h price/quote-weighted aggressor event ending one hour before the current local confirmation may precede delayed ETH/SOL repricing. Same-window local lag/opposition and subsequent directional hour are fixed before the run. Past BTC pressure is tested against its exact pressure-ablated price comparator; sequence is not causal identification, observed venue arbitrage, capital inflow or actor attribution.",
+      "prior_idea_links": [
+        "F07_CROSS_ASSET_INFORMATION",
+        "AS2_Q06_PEER_PRICE_FLOW",
+        "AS8_RELATIVE_PRICE_RANK",
+        "F03_AGGRESSIVE_FLOW",
+        "AS13_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q22_BTC_FLOW_SEQUENCE_SHORT_OPPOSE_H06_MECHANISM",
+      "candidate_id": "AS15_20261006_Q22_BTC_FLOW_SEQUENCE_SHORT_OPPOSE_H06_MECHANISM",
+      "candidate_version": "btc_flow_sequential_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q22_BTC_FLOW_SEQUENCE",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "response_state": "OPPOSE",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q22_BTC_FLOW_SEQUENCE_SHORT_OPPOSE_H06_COMPARATOR",
+      "experiment_id": "as15_20261006_q22_btc_flow_sequence_short_oppose_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/programs/Q22_BTC_FLOW_SEQUENCE_SHORT_OPPOSE_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/blueprints/Q22_BTC_FLOW_SEQUENCE_SHORT_OPPOSE_H06_MECHANISM.json",
+      "hypothesis": "BTC's completed directional3h price/quote-weighted aggressor event ending one hour before the current local confirmation may precede delayed ETH/SOL repricing. Same-window local lag/opposition and subsequent directional hour are fixed before the run. Past BTC pressure is tested against its exact pressure-ablated price comparator; sequence is not causal identification, observed venue arbitrage, capital inflow or actor attribution.",
+      "prior_idea_links": [
+        "F07_CROSS_ASSET_INFORMATION",
+        "AS2_Q06_PEER_PRICE_FLOW",
+        "AS8_RELATIVE_PRICE_RANK",
+        "F03_AGGRESSIVE_FLOW",
+        "AS13_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q22_BTC_FLOW_SEQUENCE_SHORT_OPPOSE_H06_COMPARATOR",
+      "candidate_id": "AS15_20261006_Q22_BTC_FLOW_SEQUENCE_SHORT_OPPOSE_H06_COMPARATOR",
+      "candidate_version": "btc_flow_sequential_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q22_BTC_FLOW_SEQUENCE",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "response_state": "OPPOSE",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q22_BTC_FLOW_SEQUENCE_SHORT_OPPOSE_H06_COMPARATOR",
+      "experiment_id": "as15_20261006_q22_btc_flow_sequence_short_oppose_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/programs/Q22_BTC_FLOW_SEQUENCE_SHORT_OPPOSE_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/blueprints/Q22_BTC_FLOW_SEQUENCE_SHORT_OPPOSE_H06_COMPARATOR.json",
+      "hypothesis": "BTC's completed directional3h price/quote-weighted aggressor event ending one hour before the current local confirmation may precede delayed ETH/SOL repricing. Same-window local lag/opposition and subsequent directional hour are fixed before the run. Past BTC pressure is tested against its exact pressure-ablated price comparator; sequence is not causal identification, observed venue arbitrage, capital inflow or actor attribution.",
+      "prior_idea_links": [
+        "F07_CROSS_ASSET_INFORMATION",
+        "AS2_Q06_PEER_PRICE_FLOW",
+        "AS8_RELATIVE_PRICE_RANK",
+        "F03_AGGRESSIVE_FLOW",
+        "AS13_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q22_BTC_FLOW_SEQUENCE_SHORT_OPPOSE_H12_MECHANISM",
+      "candidate_id": "AS15_20261006_Q22_BTC_FLOW_SEQUENCE_SHORT_OPPOSE_H12_MECHANISM",
+      "candidate_version": "btc_flow_sequential_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q22_BTC_FLOW_SEQUENCE",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "response_state": "OPPOSE",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q22_BTC_FLOW_SEQUENCE_SHORT_OPPOSE_H12_COMPARATOR",
+      "experiment_id": "as15_20261006_q22_btc_flow_sequence_short_oppose_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/programs/Q22_BTC_FLOW_SEQUENCE_SHORT_OPPOSE_H12_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/blueprints/Q22_BTC_FLOW_SEQUENCE_SHORT_OPPOSE_H12_MECHANISM.json",
+      "hypothesis": "BTC's completed directional3h price/quote-weighted aggressor event ending one hour before the current local confirmation may precede delayed ETH/SOL repricing. Same-window local lag/opposition and subsequent directional hour are fixed before the run. Past BTC pressure is tested against its exact pressure-ablated price comparator; sequence is not causal identification, observed venue arbitrage, capital inflow or actor attribution.",
+      "prior_idea_links": [
+        "F07_CROSS_ASSET_INFORMATION",
+        "AS2_Q06_PEER_PRICE_FLOW",
+        "AS8_RELATIVE_PRICE_RANK",
+        "F03_AGGRESSIVE_FLOW",
+        "AS13_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q22_BTC_FLOW_SEQUENCE_SHORT_OPPOSE_H12_COMPARATOR",
+      "candidate_id": "AS15_20261006_Q22_BTC_FLOW_SEQUENCE_SHORT_OPPOSE_H12_COMPARATOR",
+      "candidate_version": "btc_flow_sequential_v1",
+      "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+      "question_id": "Q22_BTC_FLOW_SEQUENCE",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "response_state": "OPPOSE",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q22_BTC_FLOW_SEQUENCE_SHORT_OPPOSE_H12_COMPARATOR",
+      "experiment_id": "as15_20261006_q22_btc_flow_sequence_short_oppose_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/programs/Q22_BTC_FLOW_SEQUENCE_SHORT_OPPOSE_H12_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round15_20261006/blueprints/Q22_BTC_FLOW_SEQUENCE_SHORT_OPPOSE_H12_COMPARATOR.json",
+      "hypothesis": "BTC's completed directional3h price/quote-weighted aggressor event ending one hour before the current local confirmation may precede delayed ETH/SOL repricing. Same-window local lag/opposition and subsequent directional hour are fixed before the run. Past BTC pressure is tested against its exact pressure-ablated price comparator; sequence is not causal identification, observed venue arbitrage, capital inflow or actor attribution.",
+      "prior_idea_links": [
+        "F07_CROSS_ASSET_INFORMATION",
+        "AS2_Q06_PEER_PRICE_FLOW",
+        "AS8_RELATIVE_PRICE_RANK",
+        "F03_AGGRESSIVE_FLOW",
+        "AS13_FLOW_MEMORY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    }
+  ],
+  "related_in_progress_rosters": [
+    {
+      "path": "analysis/research_protocol/plans/alpha_sources_round14_20261006/registered_roster.json",
+      "sha256": "c64a53f6b18152202748622501af3b3685f85d742a8b1a32a1d6fa821ecdd86c"
+    }
+  ],
+  "prior_claim_snapshot_artifact": {
+    "path": "work/verification/as15_design_claim_snapshot_20261006_v1.json",
+    "sha256": "b52585264532c9335facda3b49205d59c46ddc6f6234ce54bc892a0e1d779620"
+  }
+}

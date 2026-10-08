@@ -22,6 +22,11 @@ from typing import Iterable
 ROOT = Path(__file__).resolve().parents[1]
 
 CANONICAL_DIRS = {
+    "research/features": "pure_research_features",
+    "research/execution": "registered_execution_source",
+    "research/strategies": "executable_strategy_source",
+    "research/validation": "research_validation_source",
+    "research": "research_core_source",
     "analysis/generated": "generated_research_scratch",
     "analysis": "analysis_contract_source",
     "analysis/strategy_factory": "research_source",
@@ -131,6 +136,8 @@ def _classify(relative: Path) -> str:
 
 
 _SOURCE_ROLES = {
+    "pure_research_features", "executable_strategy_source", "research_validation_source", "research_core_source",
+    "registered_execution_source",
     "analysis_contract_source", "research_source", "runtime_source", "strategy_helpers",
     "operations", "read_only_operator_tools", "maintenance_tools", "tests",
     "read_only_dashboard", "documentation", "repository_metadata", "runtime_policy",

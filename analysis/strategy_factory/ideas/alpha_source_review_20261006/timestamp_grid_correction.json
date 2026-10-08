@@ -1,0 +1,31 @@
+{
+  "purpose": "READ_ONLY_DIAGNOSTIC_CORRECTION_NOT_GATE_EVIDENCE",
+  "created_on": "2026-10-06",
+  "inventory_artifact": {
+    "path": "work/verification/alpha_source_inventory_20261006_v1.json",
+    "sha256": "113748485c03e34c9f15eaa5e2f36d5d15d07d1df71a9ad71621f0ae39571917"
+  },
+  "method": "Read parquet timestamp columns; explicit historical UTC adapter; DatetimeIndex.as_unit('ns') before cadence modulo. No values/timestamps rewritten.",
+  "scope": "Entire source files, not only the inventory's 730-day window",
+  "finding": "DatetimeIndex.asi8 follows dtype unit; inventory assumed nanoseconds for millisecond/microsecond inputs",
+  "corrected_source_groups": [
+    {"kind": "spot_ohlcv_1h", "symbols": ["BTC", "ETH", "SOL"], "timestamp_unit": "ms", "cadence_seconds": 3600, "rows_per_symbol": 22778, "offgrid_rows_per_symbol": 0},
+    {"kind": "spot_aggtrades_1h", "symbols": ["BTC", "ETH", "SOL"], "timestamp_unit": "us", "cadence_seconds": 3600, "rows_per_symbol": 6408, "offgrid_rows_per_symbol": 0},
+    {"kind": "bookdepth_1h", "symbols": ["BTC", "ETH", "SOL"], "timestamp_unit": "us", "cadence_seconds": 3600, "rows_by_symbol": {"BTC": 22777, "ETH": 22801, "SOL": 22753}, "offgrid_rows_per_symbol": 0}
+  ],
+  "unchanged_real_offgrid": {
+    "kind": "metrics_5m",
+    "scope": "Entire source files; does not replace 730-day-window counts",
+    "rows_by_symbol": {"BTC": 505293, "ETH": 505293, "SOL": 505275},
+    "offgrid_rows_by_symbol": {"BTC": 151, "ETH": 118, "SOL": 126}
+  },
+  "all_30_nonfunding_source_files_checked": true,
+  "duplicates_in_checked_files": 0,
+  "all_checked_timestamps_ordered": true,
+  "source_code_changed": false,
+  "market_data_changed": false,
+  "remaining_limitations": ["Freshness", "Metrics cadence/value gaps", "Depth field gaps", "Funding schedule completeness", "Historical receipt availability"],
+  "point_in_time_status": "NOT_VALIDATED",
+  "shadow_allowed": false,
+  "live_allowed": false
+}

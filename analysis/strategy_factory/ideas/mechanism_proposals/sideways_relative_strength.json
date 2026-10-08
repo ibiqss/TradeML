@@ -1,0 +1,18 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_relative_strength",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Relative strength with supportive basket",
+  "hypothesis": "Within a sideways market, a coin outperforming its peers while the peer basket remains positive has a distinct continuation edge.",
+  "expected_path": "The target maintains relative strength, breadth confirms shared demand, and OI/flow do not contradict the continuation.",
+  "falsification": "Reject if the result depends on a single coin, has no stable neighborhood, or fails cost and timing controls.",
+  "setup": {"all": [
+    {"left": {"feature": "relative_return_24", "lag": 0}, "op": "ge", "right": {"feature": "relative_return_24", "lag": 0, "quantile": 0.7}},
+    {"left": {"feature": "peer_return_24", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "breadth_24", "lag": 0}, "op": "ge", "right": 0.5}
+  ]},
+  "trigger": {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.6}},
+  "confirmation": {"left": {"feature": "oi_change_6", "lag": 0}, "op": "ge", "right": {"feature": "oi_change_6", "lag": 0, "quantile": 0.5}},
+  "invalidation": {"left": {"feature": "return_6", "lag": 0}, "op": "lt", "right": {"feature": "return_6", "lag": 0, "quantile": 0.05}},
+  "horizon_bars": 72
+}

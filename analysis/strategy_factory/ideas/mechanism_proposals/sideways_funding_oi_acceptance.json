@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_funding_oi_acceptance",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Funding reset into OI-sponsored acceptance",
+  "hypothesis": "In a low-volatility range, depressed funding followed by an OI expansion cross can distinguish fresh long participation from an unsupported price lift when flow and relative strength confirm.",
+  "expected_path": "Positioning resets first, OI turns positive at an accepted upper-half price, and supportive flow/peer state carries the rotation rather than a one-bar squeeze.",
+  "falsification": "Reject if the OI cross produces too few events or does not remain positive in later folds and conservative S3 costs.",
+  "setup": {"all": [
+    {"within": 8, "rule": {"left": {"feature": "funding_rate", "lag": 0}, "op": "le", "right": {"feature": "funding_rate", "lag": 0, "quantile": 0.4}}},
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "atr_rank_240", "lag": 0}, "op": "le", "right": {"feature": "atr_rank_240", "lag": 0, "quantile": 0.65}}
+  ]},
+  "trigger": {"left": {"feature": "oi_change_24", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "relative_return_24", "lag": 0}, "op": "ge", "right": {"feature": "relative_return_24", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "return_3", "lag": 0}, "op": "ge", "right": 0}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 72
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": "five_strategy_profit_guard_reference_v1",
+  "profile_id": "five_strategy_profit_guard_reference_v1",
+  "status": "FROZEN_FOR_PROFIT_RESEARCH",
+  "research_only": true,
+  "live_promotion": false,
+  "candidate_exit_engines": {
+    "LONG_FROZEN_CORE_69K": "core_hard1000",
+    "LONG_SIDEWAYS_BARRIER_PATH_CLASSIFIER": "side_long_hard650",
+    "LONG_TRANSITION_BARRIER_PATH_CLASSIFIER": "trans_long_hard650",
+    "SHORT_70K_SIDEWAYS_FEATURE_GUARD": "side_short_hard1000",
+    "SHORT_70K_TARGETED_CAUSAL_RANKER": "trans_short_hard2000_tp2000"
+  },
+  "rule": "Profit-harvest research may not modify these guards; a new guard requires a separate risk-overlay run."
+}

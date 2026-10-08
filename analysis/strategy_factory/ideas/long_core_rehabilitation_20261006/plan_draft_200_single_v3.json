@@ -1,0 +1,202 @@
+{
+  "schema_version": "research_plan_v2",
+  "scope": {
+    "start": "2023-12-08T00:00:00Z",
+    "end": "2026-08-22T09:00:00Z",
+    "symbols": [
+      "BTC",
+      "ETH",
+      "SOL"
+    ],
+    "timeframe": "1h",
+    "regimes": [
+      "ALL"
+    ]
+  },
+  "split": {
+    "train_end": "2024-08-17T18:00:00Z",
+    "evaluation_start": "2024-08-22T09:00:00Z",
+    "holdout_start": "2026-06-01T00:00:00Z",
+    "purge_bars": 105,
+    "embargo_bars": 3,
+    "holdout_previously_seen": true
+  },
+  "seed": 20261007,
+  "selection": {
+    "direction": "max",
+    "max_trials": 1,
+    "metric": "train_score",
+    "objective": "maximize_train_score",
+    "parameter_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "score_formula": "sum_net_bps",
+    "threshold_source": "train_only",
+    "tie_breaker": "lexicographic_trial_id"
+  },
+  "input_time_policy": {
+    "decision_clock_policy": "observed_receipt_next_open_v1",
+    "naive_timezone": "UTC"
+  },
+  "inputs": [
+    {
+      "input_kind": "aggtrades_1h",
+      "path": "data/microstructure/BTCUSDT_aggtrades_1h.parquet",
+      "role": "context",
+      "sha256": "32eb46b82288aa1ad251d367814c79413336b9a9b1e508ca956aa22b687ef26c",
+      "symbol": "BTC"
+    },
+    {
+      "input_kind": "aggtrades_1h",
+      "path": "data/microstructure/ETHUSDT_aggtrades_1h.parquet",
+      "role": "context",
+      "sha256": "db5f01869a1d95093cea185e6bbd90a05cfcc81edf45bd3174f12c34ca1d0235",
+      "symbol": "ETH"
+    },
+    {
+      "input_kind": "aggtrades_1h",
+      "path": "data/microstructure/SOLUSDT_aggtrades_1h.parquet",
+      "role": "context",
+      "sha256": "edc2cbe09c7fe414c3212179ec85bfffc8721a34c559bc48381e334757d7b42f",
+      "symbol": "SOL"
+    },
+    {
+      "input_kind": "funding",
+      "path": "data/futures_context/BTCUSDT_funding.parquet",
+      "role": "context",
+      "sha256": "e5c4614469cb1a49a5319e46be499dd60f087734d7ac9a7a94729e97e1838b7a",
+      "symbol": "BTC"
+    },
+    {
+      "input_kind": "funding",
+      "path": "data/futures_context/ETHUSDT_funding.parquet",
+      "role": "context",
+      "sha256": "80bc1dc064c9ab4ec3e6a1e36bbb17a0d3b4e39e3c0402b4317addc63a2f621c",
+      "symbol": "ETH"
+    },
+    {
+      "input_kind": "funding",
+      "path": "data/futures_context/SOLUSDT_funding.parquet",
+      "role": "context",
+      "sha256": "b0fc9f8e16a6ad69e41cc95d135307ddf6958586f252abbe0188f8dad11bcbeb",
+      "symbol": "SOL"
+    },
+    {
+      "input_kind": "mark_price_1h",
+      "path": "data/futures_context/BTCUSDT_mark_price_1h.parquet",
+      "role": "data",
+      "sha256": "07bb21bfe5347e26653093a55c7477d6dd0d98946d6432f44174e8d4a822cb88",
+      "symbol": "BTC"
+    },
+    {
+      "input_kind": "mark_price_1h",
+      "path": "data/futures_context/ETHUSDT_mark_price_1h.parquet",
+      "role": "data",
+      "sha256": "ed9ef06827263066ffe0002cd3d209c313ed8ddd7d6fe28cc99247a10078bcbc",
+      "symbol": "ETH"
+    },
+    {
+      "input_kind": "mark_price_1h",
+      "path": "data/futures_context/SOLUSDT_mark_price_1h.parquet",
+      "role": "data",
+      "sha256": "83a2cb0e0c406f33dde9789321793ce2aaddfc9b76753b73db26c76543f0bb5b",
+      "symbol": "SOL"
+    },
+    {
+      "input_kind": "metrics_5m",
+      "path": "data/futures_context/BTCUSDT_metrics_5m.parquet",
+      "role": "context",
+      "sha256": "e08215af0c4957966530d43712495f4b55278b1c903e14ed56cdbf4bbf2cf22a",
+      "symbol": "BTC",
+      "timestamp_column": "create_time"
+    },
+    {
+      "input_kind": "metrics_5m",
+      "path": "data/futures_context/ETHUSDT_metrics_5m.parquet",
+      "role": "context",
+      "sha256": "3a55bf4db17846a1538cf474760051a8d9dd7befcd1ae65d5db291aaabfec6bc",
+      "symbol": "ETH",
+      "timestamp_column": "create_time"
+    },
+    {
+      "input_kind": "metrics_5m",
+      "path": "data/futures_context/SOLUSDT_metrics_5m.parquet",
+      "role": "context",
+      "sha256": "791a4014856aee45a470edddf21b190111c40cb532edfd93a1fe03c6f137bd11",
+      "symbol": "SOL",
+      "timestamp_column": "create_time"
+    },
+    {
+      "input_kind": "ohlcv_1h",
+      "path": "data/historical/BTCUSDT_1h.parquet",
+      "role": "data",
+      "sha256": "c7557c1215cb43f6456f2b67b332dc2d80fb60eb87cca23e70302770a943ef49",
+      "symbol": "BTC"
+    },
+    {
+      "input_kind": "ohlcv_1h",
+      "path": "data/historical/ETHUSDT_1h.parquet",
+      "role": "data",
+      "sha256": "7cd670ab292e9c2654ce498776ae43c0166048897e52091017dc3e095bb564dd",
+      "symbol": "ETH"
+    },
+    {
+      "input_kind": "ohlcv_1h",
+      "path": "data/historical/SOLUSDT_1h.parquet",
+      "role": "data",
+      "sha256": "5cdde09b90fd586d0078e2e8ef7aef53825294827639c9ec8405797e8ef68262",
+      "symbol": "SOL"
+    },
+    {
+      "path": "analysis/research_protocol/registrations/core_v8_strict_200_single_20261007_v2/registration.json",
+      "sha256": "5c46456e203a446b95d4d11d1779457256cec56d5179b248000cbe73db5ffe67",
+      "role": "catalog"
+    }
+  ],
+  "candidate_id": "LONG_CORE_REHABILITATION_RAW_V8",
+  "candidate_version": "strict_raw_v8_200_single_legacy_v3",
+  "candidate_family": "LONG_FROZEN_CORE_69K",
+  "experiment_id": "core_v8_strict_200_single_20261007_v3",
+  "change_scope": [
+    "mechanism",
+    "entry",
+    "exit",
+    "risk",
+    "validation"
+  ],
+  "hypothesis": "Frozen per-symbol structure/trend/flow/volatility LONG continuation recipe, mechanically migrated without return-driven threshold changes. Historical selection used validation and all history remains seen.",
+  "question": "Measure preserved CORE recipe under explicit point-in-time diagnostic semantics and funded lifecycle before proposing train-only improvements; are rules complete and economic behavior robust?",
+  "falsification": "All required gates remain mandatory; nonpositive forward/recent/stress returns, low evaluationPF, timing/randomfailure, excessivewallet/MC risk or missing PIT/exchangefacts blocks admission. Single fixed recipe; no OOS optimization.",
+  "prior_exposure_note": "Retired parent LONG_FROZEN_CORE_69K long_69k_risk_overlay_v3; old source was ranked on development+validation. Old exposures/failures preserved. New source/lifecycle identity, not pristine OOS or restoration. AS14 terminalresults remain unchanged and unrelated to this scoped maintenance. Prior same-recipe CORE v8 v1 risk binding defect is retained; v2 repairs reserve-bound arithmetic before any return-dependent choice, not a profitable variant selection. V2 terminal showed 698 raw signals but a permanent open_stop_risk halt at 2023-12-22T09Z after only two trades. Its entry-derived cap was NOT full-lifecycle equivalent: mark-to-trigger includes unrealized profit giveback. V3 explicitly retains the original v1 single-position financial contract, without silently upgrading it to v2 or inventing a new cap; all original leverage/stop/DD/margin/exposure/funding values remain unchanged. Prior v1/v2 claims and outcomes are retained. This is a mechanical migration repair, not OOS threshold tuning.",
+  "evaluated_periods": [
+    {
+      "period_id": "all_seen_core_parent_and_previous_research",
+      "start": "2023-12-08T00:00:00Z",
+      "end": "2026-08-22T09:00:00Z",
+      "previously_seen": true
+    }
+  ],
+  "execution": {
+    "profile_id": "core_v8_200_single_original_financial_contract_v3",
+    "fee_model": "5bps_per_side",
+    "slippage_model": "5bps_per_side_adverse_hourly",
+    "funding_model": "actual_timestamped_events",
+    "return_basis": "unlevered_fixed_notional_bps",
+    "wallet_return_basis": "funded_cash_and_mark_equity_usdt",
+    "portfolio_initial_equity_usd": 200,
+    "monte_carlo_max_drawdown_p95_bps": 1000,
+    "walk_forward_min_net_bps": 0,
+    "stress_additional_cost_bps": 30,
+    "study_window": {
+      "schema_version": "closed_lifecycle_study_v1",
+      "signal_end": "2026-08-17T00:00:00Z"
+    },
+    "portfolio_wallet_policy": "explicit_single_position_v1_compatibility"
+  },
+  "blueprint": {
+    "path": "analysis/strategy_factory/ideas/long_core_rehabilitation_20261006/blueprint_strict_raw_v8_v3.json",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "baseline": {
+    "path": "analysis/strategy_factory/ideas/long_core_rehabilitation_20261006/baseline_200_v1.json",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

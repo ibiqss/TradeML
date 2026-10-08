@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_48h_acceptance_volume_h96",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Medium-drift acceptance with 96-hour follow-through",
+  "hypothesis": "If the sideways acceptance mechanism represents a sustained drift rather than a short bounce, its continuation should remain positive at a 96-hour fixed horizon without changing entry information.",
+  "expected_path": "A positive 48-hour drift and middle-range acceptance are followed by non-shock volume/flow participation and a sustained multi-day continuation.",
+  "falsification": "Reject if the 96-hour horizon is not positive in evaluation/holdout or fails timing, rolling, or cost controls; the horizon is not selected from holdout.",
+  "setup": {"all": [
+    {"left": {"feature": "return_48", "lag": 0}, "op": "ge", "right": {"feature": "return_48", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.35}},
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.8}}
+  ]},
+  "trigger": {"left": {"feature": "return_6", "lag": 0}, "op": "ge", "right": {"feature": "return_6", "lag": 0, "quantile": 0.65}},
+  "confirmation": {"all": [
+    {"left": {"feature": "volume_ratio_24", "lag": 0}, "op": "ge", "right": {"feature": "volume_ratio_24", "lag": 0, "quantile": 0.65}},
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.55}},
+    {"left": {"feature": "shock_ratio", "lag": 0}, "op": "le", "right": {"feature": "shock_ratio", "lag": 0, "quantile": 0.8}}
+  ]},
+  "invalidation": {"left": {"feature": "return_1", "lag": 0}, "op": "lt", "right": {"feature": "return_1", "lag": 0, "quantile": 0.1}},
+  "horizon_bars": 96
+}

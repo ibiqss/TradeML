@@ -1,0 +1,21 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_oi_flush_recovery",
+  "regime": "TRANSITION",
+  "title": "OI flush and positive recovery",
+  "hypothesis": "When a transition coin has recently flushed open interest and is not at the upper range, a positive flow recovery can precede a durable long move.",
+  "expected_path": "Leverage leaves during the dip, price reclaims short momentum, and the recovery has room because it is not an overcrowded upper-range chase.",
+  "falsification": "Reject if the recovery signal fails positive evaluation or if the edge disappears when OI is delayed or costs rise.",
+  "setup": {"all": [
+    {"left": {"feature": "oi_change_6", "lag": 0}, "op": "le", "right": {"feature": "oi_change_6", "lag": 0, "quantile": 0.4}},
+    {"left": {"feature": "oi_change_24", "lag": 0}, "op": "le", "right": {"feature": "oi_change_24", "lag": 0, "quantile": 0.4}},
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "le", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.6}}
+  ]},
+  "trigger": {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "return_3", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "lower_wick", "lag": 0}, "op": "ge", "right": {"feature": "lower_wick", "lag": 0, "quantile": 0.5}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 3},
+  "horizon_bars": 72
+}

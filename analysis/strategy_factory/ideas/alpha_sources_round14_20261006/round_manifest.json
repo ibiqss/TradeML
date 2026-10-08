@@ -1,0 +1,670 @@
+{
+  "purpose": "PREREGISTRATION_BATCH_DESIGN_NOT_RESULT",
+  "round_id": "as14_20261006",
+  "status": "PLANNED_UNRUN",
+  "prior_claimed_trials_preserved": 270,
+  "prior_claim_snapshot_at": "2026-10-06T17:32:16.944325+00:00",
+  "original_historical_claims": 76,
+  "completed_source_round_claims": 156,
+  "in_progress_prior_claims": {
+    "AS11": 16,
+    "AS12": 10,
+    "AS13": 8
+  },
+  "preserved_as9_execution_error_claims": 4,
+  "raw_trial_budget": 12,
+  "mechanism_trials": 8,
+  "unique_comparator_trials": 4,
+  "source_families": 1,
+  "source_questions": 1,
+  "train_informed_within_family_revision": true,
+  "parent_summaries": [
+    {
+      "path": "analysis/research_protocol/rounds/as1_20261006/raw_screen_summary_v1.json",
+      "sha256": "f34f2f1ee2d60c7e7c9bc6251286ea8ebd0c6e76825bc3f7842b81d9d024372c"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as6_20261006/raw_screen_summary_v2.json",
+      "sha256": "a6ca284cd9953e356263603aad0c69f8bd18b30f8188416af84c85eab13ebc24"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as10_20261006/raw_screen_summary_v1.json",
+      "sha256": "96cc052c7daf12538281d2e45f9fc1c8172da2f28b9b835fad994ac3920860d1"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as7_20261006/raw_screen_summary_v1.json",
+      "sha256": "8d797235e5618c88497aa7941b1b68e884eeb68f70b127b6e66e86c285f1e94b"
+    }
+  ],
+  "prior_train_cost_diagnostic": {
+    "path": "work/verification/alpha_completed_train_cost_diagnostic_20261006_v1.json",
+    "sha256": "f2464cb84b8ac8574a2bbbb66b684ed40a3ec82c535ef4b575b0a462676b9705"
+  },
+  "selection_rationale": "Human asks broader price-driving flow/context research. Test a separately preregistered slower positioning plus carry question using supported long-history metrics/flow/funding, without choosing quantiles or tuning to new returns. OI24=1%,price6=0.3%,pressure6=0.05,funding sign0 and12/24h holds declared independently of new Q21counts/returns. Earlier TRAIN/cost evidence known; relatedF04/F03history remains. No combined spot hedge, model or alpha guarantee.",
+  "shortlist": {
+    "minimum_closed_train_trades": 80,
+    "minimum_train_net_pf": 1.1,
+    "minimum_train_net_bps_exclusive": 0,
+    "require_train_net_bps_above_paired_price_ablation": true,
+    "max_distinct_families": 1,
+    "max_selected_candidates": 1,
+    "metric": "sum_net_bps",
+    "tie_breaker": "lexicographic_candidate_id",
+    "require_finished_lifecycle": true,
+    "allow_holdout_fallback": false
+  },
+  "financial_profile_artifact": {
+    "path": "analysis/strategy_factory/ideas/regime_round2_20261006/economic_profile.json",
+    "sha256": "19fc1ea182915ed783bb0eaef205b4cae790c2d08789e860260e41cc743f46ed"
+  },
+  "all_historical_periods_previously_seen": true,
+  "point_in_time_status": "NOT_VALIDATED",
+  "controls": {
+    "random_runs": 1000,
+    "monte_carlo_runs": 1000,
+    "execute_only_after_train_shortlist": true
+  },
+  "authorization": {
+    "source": "human_user_current_chat",
+    "research": "sinir yok alpha bulana kadar caliss; broader flow/context; no archived comparison",
+    "new_finite_batches_preserve_all_prior_trials": true,
+    "risk_limits_changed": false,
+    "source_code_changes_authorized": false,
+    "server_activation_authorized": false
+  },
+  "source_review": "analysis/strategy_factory/ideas/flow_research_20261006/README.md",
+  "measurement_review": {
+    "fields": [
+      "metrics_5m.sum_open_interest",
+      "aggtrades_1h.agg_delta_quote_volume",
+      "aggtrades_1h.agg_trade_quote_volume",
+      "funding.funding_rate"
+    ],
+    "history_bars": 24,
+    "funding_max_age_seconds": 43200,
+    "metrics_information_policy": "create_time+300s conservative existing policy, diagnosticreceipt only",
+    "provider_docs": "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data",
+    "scientific_background": "https://www.bis.org/publications/working-paper-1087-crypto-carry",
+    "background_read": "BIS officialabstract/findings and Binancefundinghistoryschema read. Futures basis paper motivates context but is not perpetual funding or strategy replication.",
+    "raw_signal_or_outcome_scan_before_registration": false
+  },
+  "definition_limitations": [
+    "OI two-sided; no actor identity, directional opening or measured crowding claim.",
+    "PAY/RECEIVE describes lastrealizedfunding sign relative to trade, not promised nextfunding.",
+    "BIS carry is futuresbasis/cash-and-carry background, not this naked directional strategy.",
+    "All historical confirmation periods seen; funding schedule/collector/intrabar/exchange evidence unresolved.",
+    "No sourcecode/features/providers/engines/gates/policy/campaign/data/risk/server/live edits."
+  ],
+  "roster": [
+    {
+      "tag": "Q21_POSITION_CARRY_LONG_PAY_H12_MECHANISM",
+      "candidate_id": "AS14_20261006_Q21_POSITION_CARRY_LONG_PAY_H12_MECHANISM",
+      "candidate_version": "position_flow_carry_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q21_POSITION_CARRY",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "carry_state": "PAY",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q21_POSITION_CARRY_LONG_H12_COMPARATOR",
+      "experiment_id": "as14_20261006_q21_position_carry_long_pay_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/programs/Q21_POSITION_CARRY_LONG_PAY_H12_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/blueprints/Q21_POSITION_CARRY_LONG_PAY_H12_MECHANISM.json",
+      "hypothesis": "When total OI has increased24h and6h price/aggressor pressure align with the trade, the sign of the latest already-realized funding relative to direction may distinguish demand continuation from costly crowding. PAY and RECEIVE are last-known sign states, not forecasts of actual future payments, directional opening of OI, riskless carry or hedged basis arbitrage.",
+      "prior_idea_links": [
+        "F04_POSITION_CROWDING",
+        "AS1_Q04_CROWDING",
+        "F03_AGGRESSIVE_FLOW",
+        "AS11_Q18_FLOW_RESPONSE",
+        "BIS_CRYPTO_CARRY_BACKGROUND"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q21_POSITION_CARRY_LONG_RECEIVE_H12_MECHANISM",
+      "candidate_id": "AS14_20261006_Q21_POSITION_CARRY_LONG_RECEIVE_H12_MECHANISM",
+      "candidate_version": "position_flow_carry_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q21_POSITION_CARRY",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "carry_state": "RECEIVE",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q21_POSITION_CARRY_LONG_H12_COMPARATOR",
+      "experiment_id": "as14_20261006_q21_position_carry_long_receive_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/programs/Q21_POSITION_CARRY_LONG_RECEIVE_H12_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/blueprints/Q21_POSITION_CARRY_LONG_RECEIVE_H12_MECHANISM.json",
+      "hypothesis": "When total OI has increased24h and6h price/aggressor pressure align with the trade, the sign of the latest already-realized funding relative to direction may distinguish demand continuation from costly crowding. PAY and RECEIVE are last-known sign states, not forecasts of actual future payments, directional opening of OI, riskless carry or hedged basis arbitrage.",
+      "prior_idea_links": [
+        "F04_POSITION_CROWDING",
+        "AS1_Q04_CROWDING",
+        "F03_AGGRESSIVE_FLOW",
+        "AS11_Q18_FLOW_RESPONSE",
+        "BIS_CRYPTO_CARRY_BACKGROUND"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q21_POSITION_CARRY_LONG_H12_COMPARATOR",
+      "candidate_id": "AS14_20261006_Q21_POSITION_CARRY_LONG_H12_COMPARATOR",
+      "candidate_version": "position_flow_carry_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q21_POSITION_CARRY",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "carry_state": "COMPARATOR",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q21_POSITION_CARRY_LONG_H12_COMPARATOR",
+      "experiment_id": "as14_20261006_q21_position_carry_long_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/programs/Q21_POSITION_CARRY_LONG_H12_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/blueprints/Q21_POSITION_CARRY_LONG_H12_COMPARATOR.json",
+      "hypothesis": "When total OI has increased24h and6h price/aggressor pressure align with the trade, the sign of the latest already-realized funding relative to direction may distinguish demand continuation from costly crowding. PAY and RECEIVE are last-known sign states, not forecasts of actual future payments, directional opening of OI, riskless carry or hedged basis arbitrage.",
+      "prior_idea_links": [
+        "F04_POSITION_CROWDING",
+        "AS1_Q04_CROWDING",
+        "F03_AGGRESSIVE_FLOW",
+        "AS11_Q18_FLOW_RESPONSE",
+        "BIS_CRYPTO_CARRY_BACKGROUND"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q21_POSITION_CARRY_LONG_PAY_H24_MECHANISM",
+      "candidate_id": "AS14_20261006_Q21_POSITION_CARRY_LONG_PAY_H24_MECHANISM",
+      "candidate_version": "position_flow_carry_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q21_POSITION_CARRY",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "carry_state": "PAY",
+      "horizon_bars": 24,
+      "paired_comparator_tag": "Q21_POSITION_CARRY_LONG_H24_COMPARATOR",
+      "experiment_id": "as14_20261006_q21_position_carry_long_pay_h24_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/programs/Q21_POSITION_CARRY_LONG_PAY_H24_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/blueprints/Q21_POSITION_CARRY_LONG_PAY_H24_MECHANISM.json",
+      "hypothesis": "When total OI has increased24h and6h price/aggressor pressure align with the trade, the sign of the latest already-realized funding relative to direction may distinguish demand continuation from costly crowding. PAY and RECEIVE are last-known sign states, not forecasts of actual future payments, directional opening of OI, riskless carry or hedged basis arbitrage.",
+      "prior_idea_links": [
+        "F04_POSITION_CROWDING",
+        "AS1_Q04_CROWDING",
+        "F03_AGGRESSIVE_FLOW",
+        "AS11_Q18_FLOW_RESPONSE",
+        "BIS_CRYPTO_CARRY_BACKGROUND"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q21_POSITION_CARRY_LONG_RECEIVE_H24_MECHANISM",
+      "candidate_id": "AS14_20261006_Q21_POSITION_CARRY_LONG_RECEIVE_H24_MECHANISM",
+      "candidate_version": "position_flow_carry_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q21_POSITION_CARRY",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "carry_state": "RECEIVE",
+      "horizon_bars": 24,
+      "paired_comparator_tag": "Q21_POSITION_CARRY_LONG_H24_COMPARATOR",
+      "experiment_id": "as14_20261006_q21_position_carry_long_receive_h24_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/programs/Q21_POSITION_CARRY_LONG_RECEIVE_H24_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/blueprints/Q21_POSITION_CARRY_LONG_RECEIVE_H24_MECHANISM.json",
+      "hypothesis": "When total OI has increased24h and6h price/aggressor pressure align with the trade, the sign of the latest already-realized funding relative to direction may distinguish demand continuation from costly crowding. PAY and RECEIVE are last-known sign states, not forecasts of actual future payments, directional opening of OI, riskless carry or hedged basis arbitrage.",
+      "prior_idea_links": [
+        "F04_POSITION_CROWDING",
+        "AS1_Q04_CROWDING",
+        "F03_AGGRESSIVE_FLOW",
+        "AS11_Q18_FLOW_RESPONSE",
+        "BIS_CRYPTO_CARRY_BACKGROUND"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q21_POSITION_CARRY_LONG_H24_COMPARATOR",
+      "candidate_id": "AS14_20261006_Q21_POSITION_CARRY_LONG_H24_COMPARATOR",
+      "candidate_version": "position_flow_carry_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q21_POSITION_CARRY",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "carry_state": "COMPARATOR",
+      "horizon_bars": 24,
+      "paired_comparator_tag": "Q21_POSITION_CARRY_LONG_H24_COMPARATOR",
+      "experiment_id": "as14_20261006_q21_position_carry_long_h24_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/programs/Q21_POSITION_CARRY_LONG_H24_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/blueprints/Q21_POSITION_CARRY_LONG_H24_COMPARATOR.json",
+      "hypothesis": "When total OI has increased24h and6h price/aggressor pressure align with the trade, the sign of the latest already-realized funding relative to direction may distinguish demand continuation from costly crowding. PAY and RECEIVE are last-known sign states, not forecasts of actual future payments, directional opening of OI, riskless carry or hedged basis arbitrage.",
+      "prior_idea_links": [
+        "F04_POSITION_CROWDING",
+        "AS1_Q04_CROWDING",
+        "F03_AGGRESSIVE_FLOW",
+        "AS11_Q18_FLOW_RESPONSE",
+        "BIS_CRYPTO_CARRY_BACKGROUND"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q21_POSITION_CARRY_SHORT_PAY_H12_MECHANISM",
+      "candidate_id": "AS14_20261006_Q21_POSITION_CARRY_SHORT_PAY_H12_MECHANISM",
+      "candidate_version": "position_flow_carry_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q21_POSITION_CARRY",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "carry_state": "PAY",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q21_POSITION_CARRY_SHORT_H12_COMPARATOR",
+      "experiment_id": "as14_20261006_q21_position_carry_short_pay_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/programs/Q21_POSITION_CARRY_SHORT_PAY_H12_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/blueprints/Q21_POSITION_CARRY_SHORT_PAY_H12_MECHANISM.json",
+      "hypothesis": "When total OI has increased24h and6h price/aggressor pressure align with the trade, the sign of the latest already-realized funding relative to direction may distinguish demand continuation from costly crowding. PAY and RECEIVE are last-known sign states, not forecasts of actual future payments, directional opening of OI, riskless carry or hedged basis arbitrage.",
+      "prior_idea_links": [
+        "F04_POSITION_CROWDING",
+        "AS1_Q04_CROWDING",
+        "F03_AGGRESSIVE_FLOW",
+        "AS11_Q18_FLOW_RESPONSE",
+        "BIS_CRYPTO_CARRY_BACKGROUND"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q21_POSITION_CARRY_SHORT_RECEIVE_H12_MECHANISM",
+      "candidate_id": "AS14_20261006_Q21_POSITION_CARRY_SHORT_RECEIVE_H12_MECHANISM",
+      "candidate_version": "position_flow_carry_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q21_POSITION_CARRY",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "carry_state": "RECEIVE",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q21_POSITION_CARRY_SHORT_H12_COMPARATOR",
+      "experiment_id": "as14_20261006_q21_position_carry_short_receive_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/programs/Q21_POSITION_CARRY_SHORT_RECEIVE_H12_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/blueprints/Q21_POSITION_CARRY_SHORT_RECEIVE_H12_MECHANISM.json",
+      "hypothesis": "When total OI has increased24h and6h price/aggressor pressure align with the trade, the sign of the latest already-realized funding relative to direction may distinguish demand continuation from costly crowding. PAY and RECEIVE are last-known sign states, not forecasts of actual future payments, directional opening of OI, riskless carry or hedged basis arbitrage.",
+      "prior_idea_links": [
+        "F04_POSITION_CROWDING",
+        "AS1_Q04_CROWDING",
+        "F03_AGGRESSIVE_FLOW",
+        "AS11_Q18_FLOW_RESPONSE",
+        "BIS_CRYPTO_CARRY_BACKGROUND"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q21_POSITION_CARRY_SHORT_H12_COMPARATOR",
+      "candidate_id": "AS14_20261006_Q21_POSITION_CARRY_SHORT_H12_COMPARATOR",
+      "candidate_version": "position_flow_carry_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q21_POSITION_CARRY",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "carry_state": "COMPARATOR",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q21_POSITION_CARRY_SHORT_H12_COMPARATOR",
+      "experiment_id": "as14_20261006_q21_position_carry_short_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/programs/Q21_POSITION_CARRY_SHORT_H12_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/blueprints/Q21_POSITION_CARRY_SHORT_H12_COMPARATOR.json",
+      "hypothesis": "When total OI has increased24h and6h price/aggressor pressure align with the trade, the sign of the latest already-realized funding relative to direction may distinguish demand continuation from costly crowding. PAY and RECEIVE are last-known sign states, not forecasts of actual future payments, directional opening of OI, riskless carry or hedged basis arbitrage.",
+      "prior_idea_links": [
+        "F04_POSITION_CROWDING",
+        "AS1_Q04_CROWDING",
+        "F03_AGGRESSIVE_FLOW",
+        "AS11_Q18_FLOW_RESPONSE",
+        "BIS_CRYPTO_CARRY_BACKGROUND"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q21_POSITION_CARRY_SHORT_PAY_H24_MECHANISM",
+      "candidate_id": "AS14_20261006_Q21_POSITION_CARRY_SHORT_PAY_H24_MECHANISM",
+      "candidate_version": "position_flow_carry_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q21_POSITION_CARRY",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "carry_state": "PAY",
+      "horizon_bars": 24,
+      "paired_comparator_tag": "Q21_POSITION_CARRY_SHORT_H24_COMPARATOR",
+      "experiment_id": "as14_20261006_q21_position_carry_short_pay_h24_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/programs/Q21_POSITION_CARRY_SHORT_PAY_H24_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/blueprints/Q21_POSITION_CARRY_SHORT_PAY_H24_MECHANISM.json",
+      "hypothesis": "When total OI has increased24h and6h price/aggressor pressure align with the trade, the sign of the latest already-realized funding relative to direction may distinguish demand continuation from costly crowding. PAY and RECEIVE are last-known sign states, not forecasts of actual future payments, directional opening of OI, riskless carry or hedged basis arbitrage.",
+      "prior_idea_links": [
+        "F04_POSITION_CROWDING",
+        "AS1_Q04_CROWDING",
+        "F03_AGGRESSIVE_FLOW",
+        "AS11_Q18_FLOW_RESPONSE",
+        "BIS_CRYPTO_CARRY_BACKGROUND"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q21_POSITION_CARRY_SHORT_RECEIVE_H24_MECHANISM",
+      "candidate_id": "AS14_20261006_Q21_POSITION_CARRY_SHORT_RECEIVE_H24_MECHANISM",
+      "candidate_version": "position_flow_carry_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q21_POSITION_CARRY",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "carry_state": "RECEIVE",
+      "horizon_bars": 24,
+      "paired_comparator_tag": "Q21_POSITION_CARRY_SHORT_H24_COMPARATOR",
+      "experiment_id": "as14_20261006_q21_position_carry_short_receive_h24_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/programs/Q21_POSITION_CARRY_SHORT_RECEIVE_H24_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/blueprints/Q21_POSITION_CARRY_SHORT_RECEIVE_H24_MECHANISM.json",
+      "hypothesis": "When total OI has increased24h and6h price/aggressor pressure align with the trade, the sign of the latest already-realized funding relative to direction may distinguish demand continuation from costly crowding. PAY and RECEIVE are last-known sign states, not forecasts of actual future payments, directional opening of OI, riskless carry or hedged basis arbitrage.",
+      "prior_idea_links": [
+        "F04_POSITION_CROWDING",
+        "AS1_Q04_CROWDING",
+        "F03_AGGRESSIVE_FLOW",
+        "AS11_Q18_FLOW_RESPONSE",
+        "BIS_CRYPTO_CARRY_BACKGROUND"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q21_POSITION_CARRY_SHORT_H24_COMPARATOR",
+      "candidate_id": "AS14_20261006_Q21_POSITION_CARRY_SHORT_H24_COMPARATOR",
+      "candidate_version": "position_flow_carry_v1",
+      "candidate_family": "F04_POSITION_CROWDING",
+      "question_id": "Q21_POSITION_CARRY",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "carry_state": "COMPARATOR",
+      "horizon_bars": 24,
+      "paired_comparator_tag": "Q21_POSITION_CARRY_SHORT_H24_COMPARATOR",
+      "experiment_id": "as14_20261006_q21_position_carry_short_h24_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/programs/Q21_POSITION_CARRY_SHORT_H24_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round14_20261006/blueprints/Q21_POSITION_CARRY_SHORT_H24_COMPARATOR.json",
+      "hypothesis": "When total OI has increased24h and6h price/aggressor pressure align with the trade, the sign of the latest already-realized funding relative to direction may distinguish demand continuation from costly crowding. PAY and RECEIVE are last-known sign states, not forecasts of actual future payments, directional opening of OI, riskless carry or hedged basis arbitrage.",
+      "prior_idea_links": [
+        "F04_POSITION_CROWDING",
+        "AS1_Q04_CROWDING",
+        "F03_AGGRESSIVE_FLOW",
+        "AS11_Q18_FLOW_RESPONSE",
+        "BIS_CRYPTO_CARRY_BACKGROUND"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    }
+  ],
+  "related_in_progress_rosters": [
+    {
+      "path": "analysis/research_protocol/plans/alpha_sources_round11_20261006/registered_roster.json",
+      "sha256": "ef244e09e27080aba91e83a0904fd02ef8ed9ca66b8c0cec685009691ea1882c"
+    },
+    {
+      "path": "analysis/research_protocol/plans/alpha_sources_round12_20261006/registered_roster.json",
+      "sha256": "bf14c074cccd28189a979a7a5f4b09c1bfe96f83cf37fbf12430c83ddb89081e"
+    },
+    {
+      "path": "analysis/research_protocol/plans/alpha_sources_round13_20261006/registered_roster.json",
+      "sha256": "60049e0b0554527fdd2faa0d5a5c8776836dda1b52681f5868ab30067a810e74"
+    }
+  ],
+  "prior_claim_snapshot_artifact": {
+    "path": "work/verification/as14_design_claim_snapshot_20261006_v1.json",
+    "sha256": "9db4be232fa70c332378bb3c077794e3737411cc67ba3d39853298df689020d4"
+  }
+}

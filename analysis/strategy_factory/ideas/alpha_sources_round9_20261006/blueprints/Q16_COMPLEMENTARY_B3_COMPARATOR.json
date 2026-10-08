@@ -1,0 +1,60 @@
+{
+  "id": "AS9_20261006_Q16_COMPLEMENTARY_B3_COMPARATOR",
+  "version": "train_complementarity_union_v1",
+  "status": "RESEARCH_ONLY",
+  "candidate_family": "F03_F05_F07_COMPLEMENTARY_BASKET",
+  "market_mechanism": "Small positive TRAIN-only OI-repair/regime-counterflow and optionally BTC SHORT-transfer recipes may supply complementary opportunities under the actual common cash/stop/funding lifecycle. The basket must retain net edge and enough closed observations beyond its exact source-matched raw price-ablation basket; individual results or summed PnLs do not prove this.",
+  "setup": "Exact program analysis/strategy_factory/ideas/alpha_sources_round9_20261006/programs/Q16_COMPLEMENTARY_B3_COMPARATOR.json:3full raw components, common union fields/context and new component identities/hashes. Corresponding raw price-ablation basket, not arithmetic subtraction. Related parent count/PF are TRAIN diagnostics only.",
+  "trigger": "Each component emits SIGNAL/NO_SIGNAL/BLOCKED on every raw bar; registered priority arbitrates same-symbol signals before the common next-available-open execution. No trade lists as input; no hedge.",
+  "confirmation": "Per-component declared raw confirmation. OI mechanism uses currentflow acceptance, its price ablation positive-volume only; all source/warmup eligibility and common context retained. Independent oracle must later compare every component and conflict mask.",
+  "invalidation": "Missing/stale/invalid/gapped required union context blocks the symbol; no bypass via lower priority. Native regime745close prerequisites remain;2%mark stop/receipt clock unchanged. New union-context versions explicitly replace no prior identity.",
+  "exit_model": "All components share fixed6hnext-open timed exit and original2%protective mark stop. Same0latency/60secondreceipt tolerance; no normalization of differing exits, fitted model or dynamic TP.",
+  "risk_model": "Same10000USDTdiagnostic common wallet,10marginx5=50notional per trade,max3positions/one net per symbol,original BTC/ETH/SOLpriority,fee/slip5bps per side,actual cash funding,original reserve/DD/exposure/open-stop-risk limits. No added capital/position size or combined-PnL inference.",
+  "validation_gates": "4raw trials:2compound mechanisms+2exact source-matched raw price-ablation baskets. Train-only80closed,finite netPF>=1.10,netbps>0,complete/reconciled lifecycle and above exact comparator. Max1basket chosen descendingtrainnetbps then candidateID, no OOSfallback. All16gates/economic/portfolio proof separate;1000random/1000calendarMC locked, not computed evidence.",
+  "prior_exposure_note": "At15:02:17UTC202actual claims known:76historical+112completeAS1-AS6+4AS7+10AS8;other28registrations retained as they continue. Parent recipes failed samplecount, not approved. This is TRAIN-adaptive aggregation with new source eligibility, not a reset, independent discovery, untouched holdout or OOS rescue.",
+  "source_question": "Q16_COMPLEMENTARITY",
+  "prior_idea_links": [
+    "AS1_Q03_LONG_H06",
+    "AS5_Q11_LONG_H06",
+    "AS2_Q06_BTC_SHORT_H06",
+    "AS6_DENSITY_FAILURE"
+  ],
+  "ablation": true,
+  "component_priority": [
+    "OI_REPAIR",
+    "REGIME_COUNTERFLOW",
+    "BTC_SHORT_TRANSFER"
+  ],
+  "measurement_limitations": [
+    "Two/three component hypotheses are train-adaptive within related source families, not independently approved alphas.",
+    "Union context/745close regime prerequisites can alter parent eligibility; do not transfer old event counts or returns.",
+    "OI price ablation removes source directional setup and current-flow confirmation; other components remove source-specific setup only. Both roles retain identical inputs/features/clocks/financial contract.",
+    "Observed receipts/archive-label semantics/funding schedule/exchange rules/intrabar paths unresolved; raw positivity never admission.",
+    "No code/provider/feature/interpreter/gate/policy/data/risk-limit modifications or new execution lab."
+  ],
+  "parent_train_diagnostics": [
+    {
+      "id": "AS1_20261006_Q03_LONG_H06_MECHANISM",
+      "version": "source_first_v1",
+      "train_closed": 48,
+      "train_net_pf": 1.395410960323739,
+      "train_net_bps": 1141.3183739984865
+    },
+    {
+      "id": "AS5_20261006_Q11_REGIME_FLOW_LONG_H06_MECHANISM",
+      "version": "counterflow_regime_v1",
+      "train_closed": 38,
+      "train_net_pf": 1.1538648918177,
+      "train_net_bps": 410.6634184936984
+    },
+    {
+      "id": "AS2_20261006_Q06_BTC_SHORT_H06_MECHANISM",
+      "version": "source_first_v1",
+      "train_closed": 8,
+      "train_net_pf": 1.3134890438454663,
+      "train_net_bps": 122.1517680799866
+    }
+  ],
+  "no_parent_approval_transfer": true,
+  "no_summed_parent_pnl_claim": true
+}

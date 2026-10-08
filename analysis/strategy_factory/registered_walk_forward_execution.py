@@ -37,7 +37,7 @@ from analysis.strategy_factory.temporal_validation import (
     validate_registered_fold_coverage,
     walk_forward_schedule_hash,
 )
-from analysis.strategy_factory.three_reference_strategy_backtrader import IDS
+from research.strategies.identities import IDS
 
 
 _HASH_RE = re.compile(r"[0-9a-f]{64}")

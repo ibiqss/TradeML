@@ -1,0 +1,37 @@
+{
+  "schema_version": "research_report_v1",
+  "experiment_id": "FILL_REGISTERED_ID",
+  "candidate_id": "FILL_EXACT_CATALOG_ID",
+  "candidate_version": "FILL_REGISTERED_VERSION",
+  "registration": {"path": "FILL", "sha256": "FILL"},
+  "started_at": "FILL_UTC",
+  "finished_at": "FILL_UTC",
+  "training_pnl_included_in_headline": false,
+  "ledger_dimensions": {"scenario_id": "FILL_EXPLICIT_SCENARIO", "engine": "FILL_EXPLICIT_ENGINE"},
+  "selected_trial_id": "FILL",
+  "trials": [{"trial_id": "FILL", "status": "RESEARCH_MORE", "artifact": {"path": "FILL", "sha256": "FILL"}}],
+  "artifacts": {
+    "ledger": {"path": "FILL", "sha256": "FILL"},
+    "baseline_comparison": {"path": "FILL", "sha256": "FILL"},
+    "environment": {"path": "FILL", "sha256": "FILL"},
+    "human_report": {"path": "FILL_MD_PATH", "sha256": "FILL"}
+  },
+  "metrics": {
+    "train_diagnostic": {"return_basis": "unlevered_fixed_notional_bps", "trade_count": null, "net_bps": null, "gross_winner_bps": null, "gross_loser_bps": null, "max_dd_bps": null},
+    "evaluation": {"return_basis": "unlevered_fixed_notional_bps", "trade_count": null, "net_bps": null, "gross_winner_bps": null, "gross_loser_bps": null, "max_dd_bps": null},
+    "holdout": {"return_basis": "unlevered_fixed_notional_bps", "trade_count": null, "net_bps": null, "gross_winner_bps": null, "gross_loser_bps": null, "max_dd_bps": null},
+    "recent_120d": {"return_basis": "unlevered_fixed_notional_bps", "trade_count": null, "net_bps": null, "gross_winner_bps": null, "gross_loser_bps": null, "max_dd_bps": null}
+  },
+  "checks": {
+    "causality": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "data_coverage": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "ledger_arithmetic": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "walk_forward": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "monte_carlo": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "timing_controls": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "cost_stress": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "independent_signal": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "portfolio_risk": {"status": "NOT_VALIDATED", "reason": "FILL"}
+  },
+  "conclusion": "FILL: sonucu, eksikleri ve sonraki tek adımı açıkla; rapor geçerliliği başarı onayı değildir."
+}

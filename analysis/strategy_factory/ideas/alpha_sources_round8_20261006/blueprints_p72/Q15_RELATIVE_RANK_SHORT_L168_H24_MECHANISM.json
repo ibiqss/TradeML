@@ -1,0 +1,25 @@
+{
+  "id": "AS8_20261006_Q15_RELATIVE_RANK_SHORT_L168_H24_MECHANISM",
+  "version": "relative_rank_days_v2_p72",
+  "status": "RESEARCH_ONLY",
+  "candidate_family": "F07_CROSS_ASSET_INFORMATION",
+  "market_mechanism": "Relative price leadership or weakness across the fixed BTC/ETH/SOL universe may persist over the next1-2days beyond local directional price selection. Unhedged relative momentum is a conditional directional hypothesis, not market-neutral arbitrage, beta-neutral alpha or proof of delayed information.",
+  "setup": "Exact program analysis/strategy_factory/ideas/alpha_sources_round8_20261006/programs/Q15_RELATIVE_RANK_SHORT_L168_H24_MECHANISM.json. 168h past signed own return>0;own signed return>=every BTC/ETH/SOL signed return. SELF peer is an inclusive equal rank, not the impossible own>own condition. Ties may signal multiple symbols and obey original priority/cash limits.",
+  "trigger": "Current closed SHORT body; existing next-available hourly open on identical registered clock, not idealized close fill. All raw decisions and suppression recorded.",
+  "confirmation": "Positive local volume; all3peer prices selected at the registered decision time and newest-observation eligibility. Comparator retains identical contexts, expressions and lookback warmup.",
+  "invalidation": "Missing/invalid/stale/gapped OHLCV/peer data and incomplete lookback block. No future rank, retrospective universe or independent-receipt inference.",
+  "exit_model": "Fixed24h open-clock exit plus unchanged2%protective mark stop. Tests1-2day persistence rather than forcing all information into6hours. Original50h terminal runoff protects48h+receiptnextopen lifecycle;no dynamic exit, fitted beta or synchronized hedge.",
+  "risk_model": "Same authorized10000USDT diagnostic wallet,10USDTmargin x5=50notional,max3positions/one net per symbol,5bpsfee+5bpsslippage per side,actual cash funding,original reserve/DD/exposure/open-stop-risk constraints. No limit changed; not200USDT economic acceptance or20kUSD income forecast.",
+  "validation_gates": "16raw cases:8mechanisms(2directions x2lookbacks x2horizons),8exact comparators. Original train-only>=80closed trades,finite netPF>=1.10,positive netbps,complete/reconciled lifecycle and greater netbps than paired comparator;max1family,descending trainnetbps then candidateID. No OOS fallback.1000random/1000calendarMC locked;16research checks and economic/execution proof separate. Static split correction before registration:72hpurge+24hembargo, evaluation starts2025-09-25T16Z. Same frozen train and seen holdout.",
+  "prior_exposure_note": "76historical+112AS1-AS6actual claims preserved. AS7has12other immutable registrations,2actual raw claims running at this design checkpoint. Relative rank is another withinF07hypothesis, not16independent sources, new unseen history or rescue using confirmation results. New outputs will not be pooled into a fake portfolio. Earlier unregistered draft was rejected statically for purge48<horizon49;no raw claim/market execution. Draft and two prepared24hplans preserved, not silently rewritten.",
+  "source_question": "Q15_RELATIVE_RANK",
+  "prior_idea_links": [
+    "F07",
+    "M061_M062_M066",
+    "RG2_C206",
+    "AS2_Q06_BTC_ETH",
+    "AS6_Q13_BTC_SHORT"
+  ],
+  "ablation": false,
+  "measurement_limitations": "Three-coin relative rank is not broad cross-sectional factor replication or beta removal. All history already seen. Price clocks, funding completeness, exchange rules and intrabar execution remain diagnostic until measured. Comparator may have more simultaneous exposure; original aggregate net-PnL selection is explicitly retained, not switched to per-trade PnL after seeing results."
+}

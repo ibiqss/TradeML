@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_efficiency_recovery_sequence",
+  "regime": "TRANSITION",
+  "title": "Low-efficiency recovery with flow transfer",
+  "hypothesis": "Transition winners tend to begin with inefficient, lower-range movement rather than a clean trend; a return cross after that state is more credible when flow recovers and the candle closes in its upper half.",
+  "expected_path": "The setup first absorbs two-sided noise and OI reduction, then directional efficiency and short return recover without requiring an already extended range position.",
+  "falsification": "Reject if the recovery sequence is not positive in later folds or if nearby fixed horizons and all cost stress are unstable, indicating a timing artifact.",
+  "setup": {"all": [
+    {"within": 12, "rule": {"left": {"feature": "efficiency_96", "lag": 0}, "op": "le", "right": {"feature": "efficiency_96", "lag": 0, "quantile": 0.5}}},
+    {"within": 12, "rule": {"left": {"feature": "return_12", "lag": 0}, "op": "le", "right": {"feature": "return_12", "lag": 0, "quantile": 0.5}}},
+    {"within": 8, "rule": {"left": {"feature": "oi_change_6", "lag": 0}, "op": "le", "right": {"feature": "oi_change_6", "lag": 0, "quantile": 0.5}}}
+  ]},
+  "trigger": {"left": {"feature": "return_6", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "close_location", "lag": 0}, "op": "ge", "right": {"feature": "close_location", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "lower_wick", "lag": 0}, "op": "ge", "right": {"feature": "lower_wick", "lag": 0, "quantile": 0.5}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 96
+}

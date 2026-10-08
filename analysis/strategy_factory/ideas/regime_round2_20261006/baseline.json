@@ -1,0 +1,9 @@
+{
+  "schema_version": "research_diagnostic_baseline_v1",
+  "baseline_id": "REGIME_ROUND2_FLAT_CASH",
+  "position_policy": "no_positions",
+  "historical_trials_preserved": 48,
+  "starting_equity_usdt": 10000,
+  "mechanism_catalog": "analysis/strategy_factory/ideas/MECHANISM_UNIVERSE_100_20261004.md",
+  "note": "Flat-cash accounting benchmark. Prior48 failed-screen records remain archived/canonical and are not zeroed or reclassified."
+}

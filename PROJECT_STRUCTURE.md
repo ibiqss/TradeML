@@ -16,8 +16,18 @@ explicit manifest and a verified reference map.
 ## Canonical layout
 
 ```text
+research/                 canonical implementation separated from historical labs
+  features/               pure in-memory hourly/context/regime builders
+                          price_regime: native-clock fixed regime tags, no alpha search
+  strategies/             generic bounded raw-rule interpreter;
+                          preserved LONG/SHORT reference implementations
+  execution/              captured inputs, adapters and typed decision traces
+                          shared funded multi-symbol wallet + observed-event broker
+  validation/             independent raw oracles and immutable gate successors
+
 analysis/
-  strategy_factory/       research code, ideas, blueprints and adapters
+  strategy_factory/       governance/CLI facade, stable engine, compatibility imports,
+                          and legacy diagnostic labs (not the raw signal core)
   research_protocol/
     plans/               preregistration plan/profile/blueprint inputs
     registrations/       immutable v2 experiment registrations
@@ -25,6 +35,7 @@ analysis/
     trial_results_v2/     receipt-bound execution, decisions and ledger
     reports_v2/           sealed reports and evidence-linked summaries
     *_replays_v2/         selected-trial gate execution evidence
+    rule_forward_feedback/ content-recomputed immutable shadow feedback
   runs/<run_id>/          downstream immutable ResearchRun/packaging manifest
   reports/                read-only exports and legacy reports
   *.py, *.md              shared analysis contracts and feature/backtest code
@@ -37,13 +48,15 @@ data/
   stream_archive/         append-only live stream inputs
 
 live_trading/             runtime implementation (never research output)
+  rule_worker.py          generic admitted-bundle observation loop, no order API
 dashboard_web/            read-only dashboard and normalized read model
 logs/
   runtime/<runtime_id>/   runtime SQLite/events/state/replay snapshots
   *.log, *.jsonl          legacy exports; do not use as new source of truth
 deploy/                   preflight, start/stop and operational scripts
 scripts/                  small operator utilities (no strategy logic)
-tools/                    read-only maintenance, inventory and migration checks
+tools/                    maintenance and legacy operator/research scripts;
+                          not every historical tool is read-only or authoritative
 work/verification/        local requests/test logs, not authoritative evidence
 tests/                    contract, integration and safety tests
 docs/                     architecture, operations and research documentation
@@ -77,6 +90,19 @@ Generated/cache boundary:
 
 ## Migration policy for the existing tree
 
+The raw input adapters, registered input reader, decision trace and rolling
+SHORT generator now live under `research/`. Their old Python import modules
+are tiny compatibility facades referring to the **same module objects**;
+there is no duplicate executor or acceptance system. Feature/rule functions
+were extracted without changing equations, while the preserved historical
+labs remain diagnostic. A new authoritative run must preregister the new
+implementation paths and hashes. Historical registrations, receipts, seals,
+reports and their paths are not edited to make a refactor appear compatible.
+
+The remaining legacy labs and immutable evidence have not been bulk-moved.
+Their pinned references require a separate verified archive/migration manifest;
+source separation alone is not a claim that the entire repository is tidy.
+
 Historical report exports are kept as **legacy evidence** under the dated
 `archive/legacy_reports_20260815/` directory. Only the small indexed report
 surface and explicitly required compatibility artifacts remain in
@@ -96,3 +122,34 @@ python tools/verify_layout.py --git --json
 
 For the human-facing report surface use `analysis/reports/INDEX.md`; for test
 execution use `tests/TEST_MATRIX.md` and `scripts/run_test_matrix.ps1`.
+
+Candidate-independent rule capability:
+
+- `research/strategies/rule_program.py`: bounded pure raw-rule interpreter.
+- `research/features/market_context.py`: registered v7/program-v2 observation /
+  receipt-time joins; explicit missing/stale/gap blocking, no I/O or acceptance.
+- `research/execution/context_inputs.py`: immutable context tables and actual
+  collector SQLite authentication; SELF is resolved only against traded scope.
+- `data/decision_schedule.py`: shared observed-receipt entry clock.
+- `research/execution/rule_execution.py`: captured raw inputs -> existing funded
+  Backtrader -> full decision/suppression/ledger trace.
+- `analysis/strategy_factory/rule_plan.py`: maintained binding/preflight helpers;
+  registration/claims/acceptance remain in `research_governance`.
+- `research/validation/rule_reference.py`, `rule_evidence.py`: separate oracle,
+  content-recomputed selected-result evidence and immutable report successors.
+- `research/validation/rule_controls.py`: durable preregistered counterfactual
+  control roster, raw-recomputed calendar MC, diagnostic JSON/Markdown.
+- `research/validation/rule_gates.py`: exact content-recomputed measurements,
+  selected-result/claim provenance and batch successors at the central validator.
+- `research/execution/rule_release.py`: a new registered financial profile and
+  complete operational policies; no old hash/identity/profile conversion.
+- `data/candle_observation_store.py`: durable final-candle receipt snapshots and
+  append-only corrections; historical unknown clocks stay unknown.
+- `live_trading/core/rule_observer.py`: common-engine funded conformance replay,
+  durable facts/trade IDs and correction invalidation; never exchange orders.
+- `live_trading/strategies/declarative.py`: verified shared-rule inference, not
+  automatic economic/runtime approval. See `docs/DECLARATIVE_PIPELINE.md` for
+  unsupported capabilities and factual/conditional financial admission limits.
+- V2 financial profiles preregister cross-symbol concurrency and aggregate
+  stop-risk limits. One net position per symbol; independently approved
+  programs are not silently combined into one accepted portfolio.

@@ -1,0 +1,6 @@
+{
+  "schema_version": "research_screening_flat_cash_baseline_v1",
+  "initial_equity_usdt": 10000,
+  "reference": "no position, no cashflows",
+  "purpose": "diagnostic fixed-50-USDT screening baseline; not a 200-USDT wallet projection"
+}

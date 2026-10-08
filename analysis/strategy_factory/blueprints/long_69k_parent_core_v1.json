@@ -1,0 +1,89 @@
+{
+  "id": "long_69k_parent_core_v1",
+  "name": "LONG 69k — canonical parent reference",
+  "status": "RESEARCH_MORE",
+  "research_only": true,
+  "strategy_candidate_generation": false,
+  "shadow_observation_allowed": false,
+  "live_promotion": false,
+  "side": "LONG",
+  "timeframe": "1h",
+  "symbols": ["BTC", "ETH", "SOL"],
+  "mechanism_id": "relaxed_structure_expansion_with_contextual_extension",
+  "market_mechanism": "A closed 1h expansion/structure setup is expected to develop into a directional long continuation. The parent remains exposed through normal early drawdown; a narrow symbol-specific H48 continuation state can retain only those parents whose prior context supports further expansion.",
+  "raw_strategy_identity": {
+    "kind": "raw_signal_plus_causal_loss_gate_plus_scheduler",
+    "manifest": "analysis/reports/long_69k_raw_strategy_manifest_20260904.json",
+    "signal_module": "analysis/strategy_factory/long_per_symbol_feature_separator_search.py",
+    "signal_report": "archive/strategy_surface_overflow_20260903/long_per_symbol_feature_separator_search_730d_20260828_mc100_top5.json",
+    "loss_gate_module": "analysis/strategy_factory/long_50k_combo_circuit_breaker_search.py",
+    "loss_gate_report": "archive/strategy_surface_overflow_20260903/long_50k_loss_gate_combo_search_730d_20260828.json",
+    "scheduler_module": "analysis/strategy_factory/long_50k_rolling_loss_window_search.py",
+    "canonical_adapter": "analysis/strategy_factory/long_69k_parent_reconstruction.py",
+    "raw_reference_report": "analysis/reports/long_69k_raw_parent_reference_20260904.json",
+    "regime_attribution_report": "analysis/reports/long_69k_parent_regime_mix_20260904.json",
+    "raw_parent_ledger": "archive/strategy_surface_overflow_20260903/long_69k_parent_reconstruction_ledger_20260831.csv",
+    "not_part_of_raw_strategy": [
+      "pyramid/add-on overlays",
+      "wallet/risk-sized replay",
+      "stop/exit overlay research",
+      "broad context sizing screen"
+    ]
+  },
+  "setup": {
+    "base_source": "archive/strategy_surface_overflow_20260903/long_per_symbol_feature_separator_search_730d_20260828_mc100_top5.json#results[0]",
+    "base_source_sha256": "048cfcf7c71cb6af77508bddea2c80c388678472d81465c5acb1716621b6f647",
+    "base_source_report_hash": "6d6aa5151c132360ab39b7e4478edb68af6b20fed4951366156e360beec70f14",
+    "base_source_experiment_hash": "4c7cb8d70a891bde8e524a5286fe68bf597b08b854bd33f6f3f81c55ce70cb01",
+    "per_symbol_structure": "Recorded rank-1 relaxed_structure_vol masks: positive return/slope, EMA gate, expansion state, mild upper-failure candle, minimum relative volume and non-negative peer state; BTC/ETH/SOL carry their recorded temporal and context bounds from the source result.",
+    "loss_gate_source": "archive/strategy_surface_overflow_20260903/long_50k_loss_gate_combo_search_730d_20260828.json#results[0].gates",
+    "scheduler": "global_loss2_window48h_pause48h; closed outcomes are released only at parent exit before later signals can be paused.",
+    "data": ["1h OHLCV", "1h aggtrade large-flow", "5m historical OI resampled to last closed hour", "published funding"],
+    "data_policy": "Missing source context is a reconstruction mismatch; it cannot silently pass a context condition."
+  },
+  "trigger": {
+    "signal": "All per-symbol rank-1 setup and selected loss-gate conditions are true on closed 1h candle N.",
+    "fill": "Enter at the executable open of N+5. The four-bar delay is part of the frozen contract, not an optimisation knob.",
+    "canonical_adapter": "analysis/strategy_factory/long_69k_parent_reconstruction.py",
+    "event_parity": "analysis/reports/long_69k_parent_reconstruction_20260904.json"
+  },
+  "confirmation": {
+    "entry": "No additional confirmation beyond the frozen source mask and N+5 delay exists in the baseline.",
+    "extension": "At the H48 checkpoint, the recorded extension adapter may keep a narrow SOL/BTC continuation subset to H96. ETH remains at its base horizon in the frozen mix.",
+    "explicit_research_gap": "A 5m price-acceptance, pullback/reclaim, flow/OI persistence or peer-breadth confirmation has not yet passed validation and is not part of this parent."
+  },
+  "invalidation": {
+    "baseline": "No accepted structural invalidation rule. The historical alpha ledger must not be altered by generic break-even, stale-high or PnL-only exits.",
+    "catastrophe_protection": "The V21 wallet replay applies a separately labelled conservative 6% parent catastrophe stop plus costs; the raw parent bps reference does not claim a structural stop.",
+    "data_fail_closed": "No data/context/source parity means NON_COMPARABLE; do not rank, bundle or shadow the result."
+  },
+  "exit_model": {
+    "base": "Vertical H48: entry index + 47 bars.",
+    "extension": "Frozen extension mix SOL_oi_shock_close_ge_neg100_h96__ETH_none__BTC_shock_h96, evaluated with closed-bar data through H48 only.",
+    "reference_observation": "The selected ledger has 188 H48 exits and 62 H96 exits; all are labelled MAX_TIME because the H48/H96 horizon is the historical exit mechanism.",
+    "not_realized": "Intrabar MFE is diagnostic only. It is never treated as a filled target."
+  },
+  "risk_model": {
+    "alpha_units": "Unlevered net return bps after the frozen base costs.",
+    "wallet_reference": "V21 replay: 10x cap, parent wallet risk 5%, independent add overlay budget 2.5%, total declared per-trade risk 7.5%, global open-risk cap 20%.",
+    "portfolio": "Coin/sleeve overlap must be scheduled under global open-risk capacity; risk-weighting is not independent alpha."
+  },
+  "validation_gates": {
+    "reconstruction_event_parity": "REQUIRED",
+    "full_sample": "REPORT_ONLY_REFERENCE",
+    "recent_120d": "REQUIRED_FOR_CHANGE",
+    "holdout": "REQUIRED_FOR_CHANGE",
+    "stress": "REQUIRED_FOR_CHANGE",
+    "shifted_random": "REQUIRED_FOR_CHANGE",
+    "walk_forward": "REQUIRED_FOR_CHANGE",
+    "independent_engine_parity": "REQUIRED_BEFORE_SHADOW",
+    "shadow_fill_reconciliation": "REQUIRED_BEFORE_LIVE"
+  },
+  "lineage": {
+    "selected_variant": "canonical_raw_parent",
+    "parent_ledger": "archive/strategy_surface_overflow_20260903/long_69k_parent_reconstruction_ledger_20260831.csv",
+    "parent_ledger_sha256": "6ba1353adaf3fdd8788fb446d42e4645f9f7e250fdc8d8b48b35cff4ba6606c9",
+    "contract_audit": "analysis/reports/long_69k_parent_contract_audit_20260904.json",
+    "path_audit": "analysis/reports/long_69k_parent_path_audit_20260904.json"
+  }
+}

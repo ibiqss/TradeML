@@ -1,0 +1,62 @@
+{
+  "schema_version": "execution_overlay_report_v1",
+  "overlay_id": "five_minute_execution_overlay_v1",
+  "run_id": "FILL_RUN_ID",
+  "parent_candidate_id": "FILL_EXACT_PARENT_ID",
+  "parent_candidate_version": "FILL_IMMUTABLE_PARENT_VERSION",
+  "registration": {
+    "path": "FILL_REGISTERED_RESEARCH_PLAN",
+    "sha256": "FILL"
+  },
+  "input_hashes": {
+    "parent_ledger": "FILL",
+    "hourly_context": "FILL",
+    "five_minute_data": "FILL",
+    "execution_profile": "FILL",
+    "code": "FILL"
+  },
+  "scope": {
+    "symbols": ["BTC", "ETH", "SOL"],
+    "signal_timeframe": "1h",
+    "execution_timeframe": "5m",
+    "window_bars": 12,
+    "timing_offsets": [0, 1, 3, 6, 12],
+    "holdout_previously_seen": true
+  },
+  "selected_trial_id": "parent_schedule_control",
+  "trials": [
+    {"trial_id": "parent_schedule_control", "status": "RESEARCH_MORE"},
+    {"trial_id": "offset_0", "status": "RESEARCH_MORE"},
+    {"trial_id": "offset_1", "status": "RESEARCH_MORE"},
+    {"trial_id": "offset_3", "status": "RESEARCH_MORE"},
+    {"trial_id": "offset_6", "status": "RESEARCH_MORE"},
+    {"trial_id": "offset_12_expired", "status": "RESEARCH_MORE"}
+  ],
+  "metrics": {
+    "BASE_1H_REFERENCE": {},
+    "5M_ATTRIBUTION_OHLC": {},
+    "5M_EXECUTABLE_QUOTE": {}
+  },
+  "checks": {
+    "parent_signal_parity": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "timing_window": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "next_open_fill": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "horizon_reanchoring": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "quote_freshness_depth": {"status": "NON_COMPARABLE", "reason": "FILL"},
+    "cost_monotonicity": {"status": "NOT_VALIDATED", "reason": "FILL"},
+    "independent_signal": {"status": "NON_COMPARABLE", "reason": "Parent signal is intentionally reused"},
+    "portfolio_risk": {"status": "NON_COMPARABLE", "reason": "Fixed-notional timing contract only"}
+  },
+  "status": {
+    "contract_status": "RESEARCH_MORE",
+    "scientific_status": "NOT_VALIDATED",
+    "economic_status": "NON_COMPARABLE",
+    "observation_eligibility": "BLOCKED",
+    "installation_status": "UNCHANGED"
+  },
+  "artifacts": {
+    "ledger": {"path": "ledger.parquet", "sha256": "FILL"},
+    "evidence": {"path": "evidence.json", "sha256": "FILL"},
+    "human_report": {"path": "report.md", "sha256": "FILL"}
+  }
+}

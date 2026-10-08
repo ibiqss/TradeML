@@ -1,0 +1,19 @@
+[Unit]
+Description=TradeBOTU shadow runtime health check
+OnFailure=tradebot-shadow-health-alert.service
+
+[Service]
+Type=oneshot
+User=tradebot
+Group=tradebot
+EnvironmentFile=-/etc/tradebot/shadow.env
+WorkingDirectory=/opt/tradebot/current
+ExecStart=/opt/tradebot/venv/bin/python deploy/shadow_healthcheck.py --root /opt/tradebot --max-age-seconds 180 --max-runtime-db-mb 512
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadOnlyPaths=/opt/tradebot/logs
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=tradebot-shadow-health

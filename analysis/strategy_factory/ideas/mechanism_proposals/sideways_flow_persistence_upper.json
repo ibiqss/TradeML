@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_flow_persistence_upper",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Persistent flow upper-range continuation",
+  "hypothesis": "The low-volatility continuation edge is not a single positive-flow print; it is a recent run of supported upper-range bars followed by a fresh short-return confirmation.",
+  "expected_path": "Positive flow and upper-range acceptance persist across the lookback, then a new short-return cross starts the next rotation while OI and breadth remain supportive.",
+  "falsification": "Reject if persistence only increases selectivity without positive later-fold expectancy, or if the result is concentrated in one symbol or one historical cluster.",
+  "setup": {"all": [
+    {"within": 6, "rule": {"left": {"feature": "flow_delta", "lag": 0}, "op": "ge", "right": {"feature": "flow_delta", "lag": 0, "quantile": 0.5}}},
+    {"within": 6, "rule": {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.55}}},
+    {"left": {"feature": "volume_ratio_24", "lag": 0}, "op": "ge", "right": {"feature": "volume_ratio_24", "lag": 0, "quantile": 0.5}}
+  ]},
+  "trigger": {"left": {"feature": "return_3", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "oi_change_24", "lag": 0}, "op": "ge", "right": {"feature": "oi_change_24", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "peer_return_24", "lag": 0}, "op": "ge", "right": {"feature": "peer_return_24", "lag": 0, "quantile": 0.5}},
+    {"left": {"feature": "breadth_24", "lag": 0}, "op": "ge", "right": 0.5}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 72
+}

@@ -1,0 +1,233 @@
+"""Versioned closed-observation lifecycle primitives, independent of alpha.
+
+Opt-in contracts only: importing this module cannot change an old registered
+engine or program. Checkpoints see closed, available observations. Loss pauses
+see completed cash outcomes, never unrealized PnL or labels from a future exit.
+"""
+from __future__ import annotations
+
+import copy
+import math
+from bisect import bisect_left, bisect_right, insort
+from datetime import timedelta
+
+import pandas as pd
+
+LOSS_SCHEMA = "closed_trade_loss_pause_v1"
+CHECKPOINT_SCHEMA = "closed_checkpoint_extension_v1"
+STATE_SCHEMA = "closed_trade_loss_pause_state_v1"
+
+
+def _exact(value, keys, label):
+    if not isinstance(value, dict) or set(value) != set(keys):
+        raise ValueError(f"{label}: exact fields required")
+
+
+def _int(value, label, minimum=1, maximum=10_000):
+    if type(value) is not int or not minimum <= value <= maximum:
+        raise ValueError(f"{label}: bounded integer required")
+
+
+def _number(value, label):
+    try:
+        valid = type(value) in (int, float) and math.isfinite(value)
+    except OverflowError:
+        valid = False
+    if not valid:
+        raise ValueError(f"{label}: finite numeric value required")
+
+
+def _utc(value, label):
+    if not isinstance(value, str):
+        raise ValueError(f"{label}: explicit UTC timestamp string required")
+    try:
+        stamp = pd.Timestamp(value)
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise ValueError(f"{label}: invalid UTC timestamp") from exc
+    if pd.isna(stamp) or stamp.tzinfo is None or stamp.utcoffset() != timedelta(0):
+        raise ValueError(f"{label}: explicit UTC timestamp required")
+    return stamp.tz_convert("UTC")
+
+
+def validate_loss_policy(policy):
+    _exact(policy, {"schema_version", "loss_count", "window_hours", "pause_hours"}, "loss pause policy")
+    if policy["schema_version"] != LOSS_SCHEMA:
+        raise ValueError("CAPABILITY_REQUIRED: unsupported loss pause policy")
+    _int(policy["loss_count"], "loss count", maximum=100)
+    for key in ("window_hours", "pause_hours"):
+        _int(policy[key], key)
+
+
+class ClosedLossPause:
+    """Deterministic replay/restart state; equality at pause expiry permits entry.
+
+Trade IDs and their exact outcome envelopes are retained for idempotence.
+Records may arrive late, but may not change an earlier decision or be consumed
+before availability. Observation time must be monotonic across notifications.
+"""
+
+    def __init__(self, policy):
+        validate_loss_policy(policy)
+        self._policy = copy.deepcopy(policy)
+        self._events = {}
+        self._loss_times = []
+        self._pause_until = None
+        self._clock = None
+
+    @property
+    def policy(self):
+        return copy.deepcopy(self._policy)
+
+    @property
+    def pause_until(self):
+        return None if self._pause_until is None else self._pause_until.isoformat()
+
+    def record(self, *, trade_id, net_return_bps, outcome_available_at, observed_at):
+        if not isinstance(trade_id, str) or not trade_id.strip() or trade_id != trade_id.strip():
+            raise ValueError("immutable closed trade ID required")
+        _number(net_return_bps, "closed net return")
+        outcome = _utc(outcome_available_at, "outcome availability")
+        observed = _utc(observed_at, "outcome observation")
+        if outcome > observed:
+            raise ValueError("future/unclosed outcome cannot update loss pause")
+        if self._clock is not None and observed < self._clock:
+            raise ValueError("outcome observation clock moved backwards")
+        event = dict(trade_id=trade_id, net_return_bps=float(net_return_bps),
+                     outcome_available_at=outcome.isoformat(), observed_at=observed.isoformat())
+        if trade_id in self._events:
+            old = self._events[trade_id]
+            # A restart may redeliver the same outcome at a later receipt time.
+            if any(old[key] != event[key] for key in ("trade_id", "net_return_bps", "outcome_available_at")):
+                raise ValueError("closed trade outcome changed for the same ID")
+            if observed < _utc(old["observed_at"], "previous observation"):
+                raise ValueError("duplicate outcome precedes its first observation")
+            self._clock = observed
+            return False
+        self._events[trade_id] = event
+        self._clock = observed
+        if net_return_bps < 0:
+            # Late outcomes count at their availability, not as a newly closed
+            # loss. Re-evaluate each observed loss endpoint so out-of-order
+            # deliveries cannot miss a qualifying window or extend it forever.
+            insort(self._loss_times, outcome)
+            span = pd.Timedelta(self._policy["window_hours"] * 3600, unit="s")
+            # Only windows containing the newly observed loss can change.
+            first = bisect_left(self._loss_times, outcome)
+            last = bisect_right(self._loss_times, outcome + span)
+            for right in range(first, last):
+                endpoint = self._loss_times[right]
+                left = bisect_left(self._loss_times, endpoint - span)
+                if right-left+1 >= self._policy["loss_count"]:
+                    until = endpoint + pd.Timedelta(self._policy["pause_hours"] * 3600, unit="s")
+                    self._pause_until = until if self._pause_until is None else max(self._pause_until, until)
+        return True
+
+    def blocked(self, decision_at):
+        when = _utc(decision_at, "entry decision")
+        if self._clock is not None and when < self._clock:
+            raise ValueError("cannot query a historical decision with future loss state")
+        self._clock = when
+        return self._pause_until is not None and when < self._pause_until
+
+    def snapshot(self):
+        return dict(schema_version=STATE_SCHEMA, policy=self.policy,
+                    events=copy.deepcopy(list(self._events.values())),
+                    pause_until=self.pause_until,
+                    clock=None if self._clock is None else self._clock.isoformat())
+
+    @classmethod
+    def restore(cls, snapshot, *, expected_policy):
+        _exact(snapshot, {"schema_version", "policy", "events", "pause_until", "clock"}, "loss pause state")
+        if snapshot["schema_version"] != STATE_SCHEMA or not isinstance(snapshot["events"], list):
+            raise ValueError("unsupported loss pause state")
+        validate_loss_policy(expected_policy)
+        if snapshot["policy"] != expected_policy:
+            raise ValueError("loss pause snapshot differs from the registered policy")
+        result = cls(snapshot["policy"])
+        for row in snapshot["events"]:
+            _exact(row, {"trade_id", "net_return_bps", "outcome_available_at", "observed_at"}, "closed outcome")
+            if not result.record(**row):
+                raise ValueError("duplicate closed outcome in snapshot")
+        if result.pause_until != snapshot["pause_until"]:
+            raise ValueError("loss pause snapshot does not reconcile with closed outcomes")
+        if snapshot["clock"] is not None:
+            clock = _utc(snapshot["clock"], "state clock")
+            if result._clock is not None and clock < result._clock:
+                raise ValueError("state clock precedes consumed outcome")
+            result._clock = clock
+        elif result._clock is not None:
+            raise ValueError("consumed outcome requires a state clock")
+        return result
+
+
+def validate_checkpoint_policy(policy, *, base_horizon, features):
+    _int(base_horizon, "base horizon")
+    if not isinstance(features, (set, frozenset, list, tuple)) or any(
+        not isinstance(name, str) or not name.isidentifier()
+        or any(token in name.lower() for token in ("future", "target", "outcome", "pnl", "label"))
+        for name in features
+    ):
+        raise ValueError("checkpoint requires declared contemporaneous market/position measurements")
+    _exact(policy, {"schema_version", "checkpoint_bars", "horizon_bars", "conditions"}, "checkpoint policy")
+    if policy["schema_version"] != CHECKPOINT_SCHEMA:
+        raise ValueError("CAPABILITY_REQUIRED: unsupported checkpoint policy")
+    _int(policy["checkpoint_bars"], "checkpoint")
+    _int(policy["horizon_bars"], "extended horizon")
+    if policy["checkpoint_bars"] != base_horizon or policy["horizon_bars"] <= base_horizon:
+        raise ValueError("extension must be decided exactly at the base exit and lengthen it")
+    conditions = policy["conditions"]
+    if not isinstance(conditions, list) or not 1 <= len(conditions) <= 16:
+        raise ValueError("bounded nonempty checkpoint conditions required")
+    for condition in conditions:
+        _exact(condition, {"feature", "op", "threshold"}, "checkpoint condition")
+        if not isinstance(condition["feature"], str) or condition["feature"] not in features:
+            raise ValueError("CAPABILITY_REQUIRED: undeclared checkpoint measurement")
+        if not isinstance(condition["op"], str) or condition["op"] not in {"ge", "le"}:
+            raise ValueError("unsupported checkpoint comparison")
+        _number(condition["threshold"], "checkpoint threshold")
+
+
+def checkpoint_decision(policy, *, base_horizon, age, decision_at, measurements):
+    """Measurements carry value/available_at; absent/late values never extend."""
+    if not isinstance(policy, dict) or not isinstance(policy.get("conditions"), list):
+        raise ValueError("checkpoint policy with explicit conditions required")
+    declared = {condition["feature"] for condition in policy["conditions"]
+                if isinstance(condition, dict) and isinstance(condition.get("feature"), str)}
+    validate_checkpoint_policy(policy, base_horizon=base_horizon, features=declared)
+    _int(age, "position age")
+    when = _utc(decision_at, "checkpoint decision")
+    result = dict(decision_at=when.isoformat(), age=age, horizon_bars=None,
+                  status="NOT_DUE", reason="outside_fixed_checkpoint", measurements={})
+    if age != policy["checkpoint_bars"]:
+        return result
+    result["horizon_bars"] = base_horizon
+    if not isinstance(measurements, dict):
+        raise ValueError("checkpoint measurement mapping required")
+    passed, unknown = True, False
+    for condition in policy["conditions"]:
+        name = condition["feature"]
+        item = measurements.get(name)
+        if item is None:
+            unknown = True
+            result["measurements"][name] = dict(status="MISSING")
+            continue
+        _exact(item, {"value", "available_at"}, "checkpoint measurement")
+        available = _utc(item["available_at"], "measurement availability")
+        value = item["value"]
+        try:
+            finite = type(value) in (int, float) and math.isfinite(value)
+        except OverflowError:
+            finite = False
+        valid = finite and available <= when
+        unknown |= not valid
+        result["measurements"][name] = dict(status="AVAILABLE" if valid else "UNAVAILABLE",
+            value=float(value) if finite else None, available_at=available.isoformat())
+        if valid:
+            passed &= value >= condition["threshold"] if condition["op"] == "ge" else value <= condition["threshold"]
+    if unknown:
+        result.update(status="BLOCKED", reason="checkpoint_measurement_unavailable")
+    elif passed:
+        result.update(status="EXTENDED", reason="checkpoint_conditions_met", horizon_bars=policy["horizon_bars"])
+    else:
+        result.update(status="KEPT", reason="checkpoint_conditions_not_met")
+    return result

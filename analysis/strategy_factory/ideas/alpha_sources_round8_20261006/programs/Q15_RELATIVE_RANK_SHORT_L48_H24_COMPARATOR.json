@@ -1,0 +1,168 @@
+{
+  "schema_version": "tradebotu_rule_program_v2",
+  "side": "SHORT",
+  "timeframe": "1h",
+  "fields": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "btc_close",
+    "eth_close",
+    "sol_close"
+  ],
+  "context": {
+    "btc_close": {
+      "input_kind": "ohlcv_1h",
+      "symbol": "BTC",
+      "column": "close",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "eth_close": {
+      "input_kind": "ohlcv_1h",
+      "symbol": "ETH",
+      "column": "close",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    },
+    "sol_close": {
+      "input_kind": "ohlcv_1h",
+      "symbol": "SOL",
+      "column": "close",
+      "max_age_seconds": 3600,
+      "availability": "diagnostic",
+      "diagnostic_delay_seconds": 0
+    }
+  },
+  "features": {
+    "own_score": {
+      "op": "pct_change",
+      "arg": {
+        "field": "close"
+      },
+      "bars": 48
+    },
+    "btc_score": {
+      "op": "pct_change",
+      "arg": {
+        "field": "btc_close"
+      },
+      "bars": 48
+    },
+    "eth_score": {
+      "op": "pct_change",
+      "arg": {
+        "field": "eth_close"
+      },
+      "bars": 48
+    },
+    "sol_score": {
+      "op": "pct_change",
+      "arg": {
+        "field": "sol_close"
+      },
+      "bars": 48
+    }
+  },
+  "setup": {
+    "all": [
+      {
+        "left": {
+          "op": "multiply",
+          "left": {
+            "feature": "own_score"
+          },
+          "right": {
+            "value": -1
+          }
+        },
+        "op": "gt",
+        "right": {
+          "value": 0
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "left": {
+      "op": "multiply",
+      "left": {
+        "op": "subtract",
+        "left": {
+          "field": "close"
+        },
+        "right": {
+          "field": "open"
+        }
+      },
+      "right": {
+        "value": -1
+      }
+    },
+    "op": "gt",
+    "right": {
+      "value": 0
+    }
+  },
+  "confirmation": {
+    "left": {
+      "field": "volume"
+    },
+    "op": "gt",
+    "right": {
+      "value": 0
+    }
+  },
+  "invalidation": {
+    "any": [
+      {
+        "left": {
+          "field": "volume"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "field": "btc_close"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "field": "eth_close"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "field": "sol_close"
+        },
+        "op": "le",
+        "right": {
+          "value": 0
+        }
+      }
+    ]
+  },
+  "entry": {
+    "latency_bars": 0,
+    "max_receipt_delay_seconds": 60
+  },
+  "exit": {
+    "horizon_bars": 24,
+    "mode": "open"
+  }
+}

@@ -1,9 +1,26 @@
 # Research workspace
 
-Research code is kept in `analysis/strategy_factory/`. The authority is
+The previous LONG and two SHORT candidates were retired on 2026-10-02.
+The [active report index](../../analysis/reports/INDEX.md) now lists no candidates;
+the [retirement archive](../../archive/strategy_retirement_20261002/README.md)
+preserves their summaries. Immutable trial histories stay at their original
+paths and must not be reset or treated as fresh, unseen evaluation data.
+
+Canonical implementation is in `research/features`, `research/strategies`,
+`research/execution` and `research/validation`; the stable governance/CLI
+facade is in `analysis/strategy_factory/`. The authority is
 [`RESEARCH_PROTOCOL.md`](../RESEARCH_PROTOCOL.md), not a legacy script's name
 or a report labelled PASS. A complete executable blueprint and v2 plan are
 required before an authoritative historical trial.
+
+The [100-hypothesis idea universe](../../analysis/strategy_factory/ideas/MECHANISM_UNIVERSE_100_20261004.md)
+collects sourced BTC/ETH/SOL research questions with signal/data capability
+labels. Twelve entries' exact LONG/SHORT recipes were tested in two registered
+rounds and [archived on 2026-10-05](../../archive/mechanism_screen_round1_20261005/README.md).
+All 48 trials remain recorded; no train shortlist or shadow/live approval
+resulted. The other entries are unrun. The idea catalogue itself is not an
+immutable experiment plan or candidate approval, and no replacement trial
+was started by this archival cleanup.
 
 ## One registered execution path
 
@@ -35,7 +52,9 @@ The downstream orchestrator binds that report in `analysis/runs/<run_id>/`.
 or a filename-selected winner. `work/verification/` is local verification
 scratch; ignoring it in Git does not delete it or relocate canonical evidence.
 
-Only statically supported candidate/version adapters can execute. The older
+The current declarative adapter is candidate-name independent within its
+registered 1h raw-rule capability. Legacy model adapters remain exact-version
+references, not a requirement to invent a new adapter for each candidate. The older
 mechanism v1 lane and legacy acceptance/search tools are not alternative v2
 runners. No new engine, strategy search, risk-profile change, shadow bundle
 or server activation is authorized by a filesystem cleanup.
@@ -45,7 +64,17 @@ not profitable, causally proven, risk-approved or shadow-ready. All required
 historical gates must explicitly pass before shadow observation; live is
 separately authorized. See the
 [2026-10-01 raw-trio evidence index](../../analysis/reports/three_reference_raw_migration_20261001_diag13.md)
-for actual executed results versus unresolved gates. It is not an approval.
+for historical executed results versus unresolved gates. It is not an approval
+or a current candidate roster. The current generic operator sequence is
+[RULE_PIPELINE_RUNBOOK](../RULE_PIPELINE_RUNBOOK.md).
+
+V2 financial profiles preregister concurrent cross-symbol positions, one net
+position per symbol and aggregate open-stop risk. A shared wallet includes
+pending reservations, actual funding, protective exits and summed maintenance.
+The same profile drives controls, raw execution and conditional observation;
+different candidate programs are not automatically a governed joint portfolio.
+Common and coin-specific mechanisms are allowed, but coin/direction/regime
+selection counts in the research budget and cannot be chosen on holdout PnL.
 
 Before a new run, validate every required source over the registered consumed
 warmup and scope, and pin the coverage evidence in the plan. A last-180-day

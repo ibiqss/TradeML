@@ -1,0 +1,31 @@
+[Unit]
+Description=TradeBOTU shadow paper runtime (%i)
+After=network-online.target
+Wants=network-online.target
+OnFailure=tradebot-shadow-alert@%i.service
+
+[Service]
+Type=simple
+User=tradebot
+Group=tradebot
+WorkingDirectory=/opt/tradebot/current
+EnvironmentFile=-/etc/tradebot/shadow.env
+ExecStartPre=/opt/tradebot/venv/bin/python -m live_trading.core.shadow_activation
+ExecStartPre=/opt/tradebot/venv/bin/python deploy/telegram_preflight.py
+ExecStart=/opt/tradebot/venv/bin/python live_trading/live_botv2.py --shadow-paper --timeframe %i
+Restart=on-failure
+RestartSec=15
+KillSignal=SIGTERM
+TimeoutStopSec=45
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/tradebot/current/logs /opt/tradebot/current/data /opt/tradebot/logs /opt/tradebot/data /opt/tradebot/run
+UMask=0077
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=tradebot-shadow-%i
+
+[Install]
+WantedBy=multi-user.target

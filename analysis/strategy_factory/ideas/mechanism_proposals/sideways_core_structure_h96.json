@@ -1,0 +1,22 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "sideways_core_structure_h96",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Core structure with extended horizon",
+  "hypothesis": "Upper-range acceptance with non-negative EMA, peer and flow structure can capture a slower extended rotation.",
+  "expected_path": "The structure survives beyond the initial two days and remains supported by participation rather than a single impulse.",
+  "falsification": "Reject if the extended horizon is not robust in evaluation, stress and rolling recalibration.",
+  "setup": {"all": [
+    {"left": {"feature": "range_position_48", "lag": 0}, "op": "ge", "right": 0.5},
+    {"left": {"feature": "ema_gap_24", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "ema_slope_12", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "volume_ratio_24", "lag": 0}, "op": "ge", "right": 1}
+  ]},
+  "trigger": {"left": {"feature": "flow_delta", "lag": 0}, "op": "ge", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "peer_return_24", "lag": 0}, "op": "ge", "right": 0},
+    {"left": {"feature": "return_3", "lag": 0}, "op": "ge", "right": 0}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 96
+}

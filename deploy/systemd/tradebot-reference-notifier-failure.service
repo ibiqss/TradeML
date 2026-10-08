@@ -1,0 +1,24 @@
+[Unit]
+Description=TradeBOTU notifier failure alert
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=tradebot
+Group=tradebot
+EnvironmentFile=/etc/tradebot/reference-runtime.env
+EnvironmentFile=/etc/tradebot/shadow.env
+WorkingDirectory=/opt/tradebot/reference-current
+ExecStart=/bin/sh -c 'exec "$REFERENCE_PYTHON" -m live_trading.reference_notifier_failure --state-dir "$REFERENCE_STATE"'
+TimeoutStartSec=30
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/tradebot/reference-shadow
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+StandardOutput=journal
+StandardError=journal
+LogNamespace=tradebot-reference

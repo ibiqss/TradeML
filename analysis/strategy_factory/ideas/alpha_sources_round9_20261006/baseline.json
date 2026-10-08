@@ -1,0 +1,26 @@
+{
+  "schema_version": "research_diagnostic_baseline_v1",
+  "baseline_id": "ALPHA_SOURCE_R9_FLAT_CASH",
+  "position_policy": "no_positions",
+  "historical_trials_preserved": 202,
+  "starting_equity_usdt": 10000,
+  "paired_ablation_policy": "Same common union-context/scope/clock/exit/risk/wallet. Corresponding component price-ablation equations executed raw before priority;no summed or subtracted parent ledgers.",
+  "prior_summaries": [
+    {
+      "path": "analysis/research_protocol/rounds/as1_20261006/raw_screen_summary_v1.json",
+      "sha256": "f34f2f1ee2d60c7e7c9bc6251286ea8ebd0c6e76825bc3f7842b81d9d024372c"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as2_20261006/raw_screen_summary_v1.json",
+      "sha256": "1284f4ca5b2cde273dd4b63b4295ab20ad7524079ca231f5afe3c516d9270d29"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as5_20261006/raw_screen_summary_v1.json",
+      "sha256": "faf44181d0425cbbf59c04992c3a95d2a78e043a0034b765a31cbacaae6e3539"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as6_20261006/raw_screen_summary_v2.json",
+      "sha256": "a6ca284cd9953e356263603aad0c69f8bd18b30f8188416af84c85eab13ebc24"
+    }
+  ]
+}

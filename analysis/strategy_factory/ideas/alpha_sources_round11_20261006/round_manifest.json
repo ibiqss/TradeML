@@ -1,0 +1,851 @@
+{
+  "purpose": "PREREGISTRATION_BATCH_DESIGN_NOT_RESULT",
+  "round_id": "as11_20261006",
+  "status": "PLANNED_UNRUN",
+  "prior_claimed_trials_preserved": 234,
+  "prior_claim_snapshot_at": "2026-10-06T16:10:00Z",
+  "original_historical_claims": 76,
+  "completed_source_round_claims": 144,
+  "in_progress_as7_claims_at_snapshot": 10,
+  "preserved_as9_execution_error_claims": 4,
+  "raw_trial_budget": 16,
+  "mechanism_trials": 12,
+  "unique_comparator_trials": 4,
+  "source_families": 1,
+  "source_questions": 1,
+  "train_informed_within_family_revision": true,
+  "parent_summaries": [
+    {
+      "path": "analysis/research_protocol/rounds/as1_20261006/raw_screen_summary_v1.json",
+      "sha256": "f34f2f1ee2d60c7e7c9bc6251286ea8ebd0c6e76825bc3f7842b81d9d024372c"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as5_20261006/raw_screen_summary_v1.json",
+      "sha256": "faf44181d0425cbbf59c04992c3a95d2a78e043a0034b765a31cbacaae6e3539"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as6_20261006/raw_screen_summary_v2.json",
+      "sha256": "a6ca284cd9953e356263603aad0c69f8bd18b30f8188416af84c85eab13ebc24"
+    },
+    {
+      "path": "analysis/research_protocol/rounds/as10_20261006/raw_screen_summary_v1.json",
+      "sha256": "96cc052c7daf12538281d2e45f9fc1c8172da2f28b9b835fad994ac3920860d1"
+    }
+  ],
+  "prior_error_summary": {
+    "path": "analysis/research_protocol/rounds/as9_20261006/raw_screen_error_summary_v1.json",
+    "sha256": "aa1edcf607b06f5353d5d4bb5b6db803d20cffdba685b4d2cc238645555fc20e"
+  },
+  "selection_rationale": "Human requested flow/context-first breadth. First bounded question tests conditional price acceptance/resistance with volume-weighted aggressor pressure and OI state. Do not crowd every context source into one conjunction; funding/spot/BTC/depth are separate hypotheses in the agenda. Fixed constants and factor cells locked before new raw compute; historical TRAIN insights already inspected. No distribution/return tuning before this registration.",
+  "shortlist": {
+    "minimum_closed_train_trades": 80,
+    "minimum_train_net_pf": 1.1,
+    "minimum_train_net_bps_exclusive": 0,
+    "require_train_net_bps_above_paired_price_ablation": true,
+    "max_distinct_families": 1,
+    "max_selected_candidates": 1,
+    "metric": "sum_net_bps",
+    "tie_breaker": "lexicographic_candidate_id",
+    "require_finished_lifecycle": true,
+    "allow_holdout_fallback": false
+  },
+  "financial_profile_artifact": {
+    "path": "analysis/strategy_factory/ideas/regime_round2_20261006/economic_profile.json",
+    "sha256": "19fc1ea182915ed783bb0eaef205b4cae790c2d08789e860260e41cc743f46ed"
+  },
+  "all_historical_periods_previously_seen": true,
+  "point_in_time_status": "NOT_VALIDATED",
+  "controls": {
+    "random_runs": 1000,
+    "monte_carlo_runs": 1000,
+    "execute_only_after_train_shortlist": true
+  },
+  "authorization": {
+    "source": "human_user_current_chat",
+    "research": "sinir yok alpha bulana kadar caliss; focus on broader flow/context",
+    "new_finite_batches_preserve_all_prior_trials": true,
+    "risk_limits_changed": false,
+    "server_activation_authorized": false,
+    "source_code_changes_authorized": false
+  },
+  "source_review": "analysis/strategy_factory/ideas/flow_research_20261006/README.md",
+  "definition_limitations": [
+    "Hourly signed traded quote is an aggressor proxy, not complete order-book OFI or observed capital inflow.",
+    "Closed-hour flow and price co-move; this tests subsequent conditional returns and cannot identify causal direction.",
+    "OI build/reduce does not uniquely label long/short opening or liquidation.",
+    "Actual source receipts and metrics label semantics unresolved; context remains diagnostic regardless of profit.",
+    "72 overlapping three-hour returns provide a causal volatility scale, not72 independent samples.",
+    "No regime/spot/BTC/funding/depth condition is silently added; these are separately testable subsequent hypotheses.",
+    "No Python, feature, provider, engine, gate, policy, risk or server changes; no old evidence replay/reset/reseal."
+  ],
+  "roster": [
+    {
+      "tag": "Q18_FLOW_RESPONSE_BUY_ACCEPT_OI_ANY_H06_MECHANISM",
+      "candidate_id": "AS11_20261006_Q18_FLOW_RESPONSE_BUY_ACCEPT_OI_ANY_H06_MECHANISM",
+      "candidate_version": "flow_response_position_v1",
+      "candidate_family": "F03_TAKER_FLOW",
+      "question_id": "Q18_FLOW_RESPONSE",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "flow_direction": "BUY",
+      "response_state": "ACCEPT",
+      "oi_state": "ANY",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q18_FLOW_RESPONSE_BUY_ACCEPT_H06_COMPARATOR",
+      "experiment_id": "as11_20261006_q18_flow_response_buy_accept_oi_any_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/programs/Q18_FLOW_RESPONSE_BUY_ACCEPT_OI_ANY_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/blueprints/Q18_FLOW_RESPONSE_BUY_ACCEPT_OI_ANY_H06_MECHANISM.json",
+      "hypothesis": "Closed-hour buy aggressor imbalance with above-prior-average participation may predict subsequent long returns differently when three-hour price response accepts that flow; test whether OI any conditioning adds net information. This is a conditional prediction hypothesis, not identified causal impact, real passive absorption or proven long/short opening.",
+      "prior_idea_links": [
+        "F03",
+        "AS1_Q01_Q02_Q03",
+        "AS5_Q11_REGIME_COUNTERFLOW",
+        "AS6_Q12_Q13_DENSITY",
+        "AS10_Q17_PRICE_ONLY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q18_FLOW_RESPONSE_BUY_ACCEPT_OI_BUILD_H06_MECHANISM",
+      "candidate_id": "AS11_20261006_Q18_FLOW_RESPONSE_BUY_ACCEPT_OI_BUILD_H06_MECHANISM",
+      "candidate_version": "flow_response_position_v1",
+      "candidate_family": "F03_TAKER_FLOW",
+      "question_id": "Q18_FLOW_RESPONSE",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "flow_direction": "BUY",
+      "response_state": "ACCEPT",
+      "oi_state": "BUILD",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q18_FLOW_RESPONSE_BUY_ACCEPT_H06_COMPARATOR",
+      "experiment_id": "as11_20261006_q18_flow_response_buy_accept_oi_build_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/programs/Q18_FLOW_RESPONSE_BUY_ACCEPT_OI_BUILD_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/blueprints/Q18_FLOW_RESPONSE_BUY_ACCEPT_OI_BUILD_H06_MECHANISM.json",
+      "hypothesis": "Closed-hour buy aggressor imbalance with above-prior-average participation may predict subsequent long returns differently when three-hour price response accepts that flow; test whether OI build conditioning adds net information. This is a conditional prediction hypothesis, not identified causal impact, real passive absorption or proven long/short opening.",
+      "prior_idea_links": [
+        "F03",
+        "AS1_Q01_Q02_Q03",
+        "AS5_Q11_REGIME_COUNTERFLOW",
+        "AS6_Q12_Q13_DENSITY",
+        "AS10_Q17_PRICE_ONLY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q18_FLOW_RESPONSE_BUY_ACCEPT_OI_REDUCE_H06_MECHANISM",
+      "candidate_id": "AS11_20261006_Q18_FLOW_RESPONSE_BUY_ACCEPT_OI_REDUCE_H06_MECHANISM",
+      "candidate_version": "flow_response_position_v1",
+      "candidate_family": "F03_TAKER_FLOW",
+      "question_id": "Q18_FLOW_RESPONSE",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "flow_direction": "BUY",
+      "response_state": "ACCEPT",
+      "oi_state": "REDUCE",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q18_FLOW_RESPONSE_BUY_ACCEPT_H06_COMPARATOR",
+      "experiment_id": "as11_20261006_q18_flow_response_buy_accept_oi_reduce_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/programs/Q18_FLOW_RESPONSE_BUY_ACCEPT_OI_REDUCE_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/blueprints/Q18_FLOW_RESPONSE_BUY_ACCEPT_OI_REDUCE_H06_MECHANISM.json",
+      "hypothesis": "Closed-hour buy aggressor imbalance with above-prior-average participation may predict subsequent long returns differently when three-hour price response accepts that flow; test whether OI reduce conditioning adds net information. This is a conditional prediction hypothesis, not identified causal impact, real passive absorption or proven long/short opening.",
+      "prior_idea_links": [
+        "F03",
+        "AS1_Q01_Q02_Q03",
+        "AS5_Q11_REGIME_COUNTERFLOW",
+        "AS6_Q12_Q13_DENSITY",
+        "AS10_Q17_PRICE_ONLY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q18_FLOW_RESPONSE_BUY_ACCEPT_H06_COMPARATOR",
+      "candidate_id": "AS11_20261006_Q18_FLOW_RESPONSE_BUY_ACCEPT_H06_COMPARATOR",
+      "candidate_version": "flow_response_position_v1",
+      "candidate_family": "F03_TAKER_FLOW",
+      "question_id": "Q18_FLOW_RESPONSE",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "flow_direction": "BUY",
+      "response_state": "ACCEPT",
+      "oi_state": "COMPARATOR",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q18_FLOW_RESPONSE_BUY_ACCEPT_H06_COMPARATOR",
+      "experiment_id": "as11_20261006_q18_flow_response_buy_accept_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/programs/Q18_FLOW_RESPONSE_BUY_ACCEPT_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/blueprints/Q18_FLOW_RESPONSE_BUY_ACCEPT_H06_COMPARATOR.json",
+      "hypothesis": "Closed-hour buy aggressor imbalance with above-prior-average participation may predict subsequent long returns differently when three-hour price response accepts that flow; test whether OI source-matched price comparator conditioning adds net information. This is a conditional prediction hypothesis, not identified causal impact, real passive absorption or proven long/short opening.",
+      "prior_idea_links": [
+        "F03",
+        "AS1_Q01_Q02_Q03",
+        "AS5_Q11_REGIME_COUNTERFLOW",
+        "AS6_Q12_Q13_DENSITY",
+        "AS10_Q17_PRICE_ONLY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q18_FLOW_RESPONSE_BUY_RESIST_OI_ANY_H06_MECHANISM",
+      "candidate_id": "AS11_20261006_Q18_FLOW_RESPONSE_BUY_RESIST_OI_ANY_H06_MECHANISM",
+      "candidate_version": "flow_response_position_v1",
+      "candidate_family": "F03_TAKER_FLOW",
+      "question_id": "Q18_FLOW_RESPONSE",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "flow_direction": "BUY",
+      "response_state": "RESIST",
+      "oi_state": "ANY",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q18_FLOW_RESPONSE_BUY_RESIST_H06_COMPARATOR",
+      "experiment_id": "as11_20261006_q18_flow_response_buy_resist_oi_any_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/programs/Q18_FLOW_RESPONSE_BUY_RESIST_OI_ANY_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/blueprints/Q18_FLOW_RESPONSE_BUY_RESIST_OI_ANY_H06_MECHANISM.json",
+      "hypothesis": "Closed-hour buy aggressor imbalance with above-prior-average participation may predict subsequent short returns differently when three-hour price response resists that flow; test whether OI any conditioning adds net information. This is a conditional prediction hypothesis, not identified causal impact, real passive absorption or proven long/short opening.",
+      "prior_idea_links": [
+        "F03",
+        "AS1_Q01_Q02_Q03",
+        "AS5_Q11_REGIME_COUNTERFLOW",
+        "AS6_Q12_Q13_DENSITY",
+        "AS10_Q17_PRICE_ONLY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q18_FLOW_RESPONSE_BUY_RESIST_OI_BUILD_H06_MECHANISM",
+      "candidate_id": "AS11_20261006_Q18_FLOW_RESPONSE_BUY_RESIST_OI_BUILD_H06_MECHANISM",
+      "candidate_version": "flow_response_position_v1",
+      "candidate_family": "F03_TAKER_FLOW",
+      "question_id": "Q18_FLOW_RESPONSE",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "flow_direction": "BUY",
+      "response_state": "RESIST",
+      "oi_state": "BUILD",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q18_FLOW_RESPONSE_BUY_RESIST_H06_COMPARATOR",
+      "experiment_id": "as11_20261006_q18_flow_response_buy_resist_oi_build_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/programs/Q18_FLOW_RESPONSE_BUY_RESIST_OI_BUILD_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/blueprints/Q18_FLOW_RESPONSE_BUY_RESIST_OI_BUILD_H06_MECHANISM.json",
+      "hypothesis": "Closed-hour buy aggressor imbalance with above-prior-average participation may predict subsequent short returns differently when three-hour price response resists that flow; test whether OI build conditioning adds net information. This is a conditional prediction hypothesis, not identified causal impact, real passive absorption or proven long/short opening.",
+      "prior_idea_links": [
+        "F03",
+        "AS1_Q01_Q02_Q03",
+        "AS5_Q11_REGIME_COUNTERFLOW",
+        "AS6_Q12_Q13_DENSITY",
+        "AS10_Q17_PRICE_ONLY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q18_FLOW_RESPONSE_BUY_RESIST_OI_REDUCE_H06_MECHANISM",
+      "candidate_id": "AS11_20261006_Q18_FLOW_RESPONSE_BUY_RESIST_OI_REDUCE_H06_MECHANISM",
+      "candidate_version": "flow_response_position_v1",
+      "candidate_family": "F03_TAKER_FLOW",
+      "question_id": "Q18_FLOW_RESPONSE",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "flow_direction": "BUY",
+      "response_state": "RESIST",
+      "oi_state": "REDUCE",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q18_FLOW_RESPONSE_BUY_RESIST_H06_COMPARATOR",
+      "experiment_id": "as11_20261006_q18_flow_response_buy_resist_oi_reduce_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/programs/Q18_FLOW_RESPONSE_BUY_RESIST_OI_REDUCE_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/blueprints/Q18_FLOW_RESPONSE_BUY_RESIST_OI_REDUCE_H06_MECHANISM.json",
+      "hypothesis": "Closed-hour buy aggressor imbalance with above-prior-average participation may predict subsequent short returns differently when three-hour price response resists that flow; test whether OI reduce conditioning adds net information. This is a conditional prediction hypothesis, not identified causal impact, real passive absorption or proven long/short opening.",
+      "prior_idea_links": [
+        "F03",
+        "AS1_Q01_Q02_Q03",
+        "AS5_Q11_REGIME_COUNTERFLOW",
+        "AS6_Q12_Q13_DENSITY",
+        "AS10_Q17_PRICE_ONLY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q18_FLOW_RESPONSE_BUY_RESIST_H06_COMPARATOR",
+      "candidate_id": "AS11_20261006_Q18_FLOW_RESPONSE_BUY_RESIST_H06_COMPARATOR",
+      "candidate_version": "flow_response_position_v1",
+      "candidate_family": "F03_TAKER_FLOW",
+      "question_id": "Q18_FLOW_RESPONSE",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "flow_direction": "BUY",
+      "response_state": "RESIST",
+      "oi_state": "COMPARATOR",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q18_FLOW_RESPONSE_BUY_RESIST_H06_COMPARATOR",
+      "experiment_id": "as11_20261006_q18_flow_response_buy_resist_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/programs/Q18_FLOW_RESPONSE_BUY_RESIST_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/blueprints/Q18_FLOW_RESPONSE_BUY_RESIST_H06_COMPARATOR.json",
+      "hypothesis": "Closed-hour buy aggressor imbalance with above-prior-average participation may predict subsequent short returns differently when three-hour price response resists that flow; test whether OI source-matched price comparator conditioning adds net information. This is a conditional prediction hypothesis, not identified causal impact, real passive absorption or proven long/short opening.",
+      "prior_idea_links": [
+        "F03",
+        "AS1_Q01_Q02_Q03",
+        "AS5_Q11_REGIME_COUNTERFLOW",
+        "AS6_Q12_Q13_DENSITY",
+        "AS10_Q17_PRICE_ONLY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q18_FLOW_RESPONSE_SELL_ACCEPT_OI_ANY_H06_MECHANISM",
+      "candidate_id": "AS11_20261006_Q18_FLOW_RESPONSE_SELL_ACCEPT_OI_ANY_H06_MECHANISM",
+      "candidate_version": "flow_response_position_v1",
+      "candidate_family": "F03_TAKER_FLOW",
+      "question_id": "Q18_FLOW_RESPONSE",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "flow_direction": "SELL",
+      "response_state": "ACCEPT",
+      "oi_state": "ANY",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q18_FLOW_RESPONSE_SELL_ACCEPT_H06_COMPARATOR",
+      "experiment_id": "as11_20261006_q18_flow_response_sell_accept_oi_any_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/programs/Q18_FLOW_RESPONSE_SELL_ACCEPT_OI_ANY_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/blueprints/Q18_FLOW_RESPONSE_SELL_ACCEPT_OI_ANY_H06_MECHANISM.json",
+      "hypothesis": "Closed-hour sell aggressor imbalance with above-prior-average participation may predict subsequent short returns differently when three-hour price response accepts that flow; test whether OI any conditioning adds net information. This is a conditional prediction hypothesis, not identified causal impact, real passive absorption or proven long/short opening.",
+      "prior_idea_links": [
+        "F03",
+        "AS1_Q01_Q02_Q03",
+        "AS5_Q11_REGIME_COUNTERFLOW",
+        "AS6_Q12_Q13_DENSITY",
+        "AS10_Q17_PRICE_ONLY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q18_FLOW_RESPONSE_SELL_ACCEPT_OI_BUILD_H06_MECHANISM",
+      "candidate_id": "AS11_20261006_Q18_FLOW_RESPONSE_SELL_ACCEPT_OI_BUILD_H06_MECHANISM",
+      "candidate_version": "flow_response_position_v1",
+      "candidate_family": "F03_TAKER_FLOW",
+      "question_id": "Q18_FLOW_RESPONSE",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "flow_direction": "SELL",
+      "response_state": "ACCEPT",
+      "oi_state": "BUILD",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q18_FLOW_RESPONSE_SELL_ACCEPT_H06_COMPARATOR",
+      "experiment_id": "as11_20261006_q18_flow_response_sell_accept_oi_build_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/programs/Q18_FLOW_RESPONSE_SELL_ACCEPT_OI_BUILD_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/blueprints/Q18_FLOW_RESPONSE_SELL_ACCEPT_OI_BUILD_H06_MECHANISM.json",
+      "hypothesis": "Closed-hour sell aggressor imbalance with above-prior-average participation may predict subsequent short returns differently when three-hour price response accepts that flow; test whether OI build conditioning adds net information. This is a conditional prediction hypothesis, not identified causal impact, real passive absorption or proven long/short opening.",
+      "prior_idea_links": [
+        "F03",
+        "AS1_Q01_Q02_Q03",
+        "AS5_Q11_REGIME_COUNTERFLOW",
+        "AS6_Q12_Q13_DENSITY",
+        "AS10_Q17_PRICE_ONLY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q18_FLOW_RESPONSE_SELL_ACCEPT_OI_REDUCE_H06_MECHANISM",
+      "candidate_id": "AS11_20261006_Q18_FLOW_RESPONSE_SELL_ACCEPT_OI_REDUCE_H06_MECHANISM",
+      "candidate_version": "flow_response_position_v1",
+      "candidate_family": "F03_TAKER_FLOW",
+      "question_id": "Q18_FLOW_RESPONSE",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "flow_direction": "SELL",
+      "response_state": "ACCEPT",
+      "oi_state": "REDUCE",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q18_FLOW_RESPONSE_SELL_ACCEPT_H06_COMPARATOR",
+      "experiment_id": "as11_20261006_q18_flow_response_sell_accept_oi_reduce_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/programs/Q18_FLOW_RESPONSE_SELL_ACCEPT_OI_REDUCE_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/blueprints/Q18_FLOW_RESPONSE_SELL_ACCEPT_OI_REDUCE_H06_MECHANISM.json",
+      "hypothesis": "Closed-hour sell aggressor imbalance with above-prior-average participation may predict subsequent short returns differently when three-hour price response accepts that flow; test whether OI reduce conditioning adds net information. This is a conditional prediction hypothesis, not identified causal impact, real passive absorption or proven long/short opening.",
+      "prior_idea_links": [
+        "F03",
+        "AS1_Q01_Q02_Q03",
+        "AS5_Q11_REGIME_COUNTERFLOW",
+        "AS6_Q12_Q13_DENSITY",
+        "AS10_Q17_PRICE_ONLY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q18_FLOW_RESPONSE_SELL_ACCEPT_H06_COMPARATOR",
+      "candidate_id": "AS11_20261006_Q18_FLOW_RESPONSE_SELL_ACCEPT_H06_COMPARATOR",
+      "candidate_version": "flow_response_position_v1",
+      "candidate_family": "F03_TAKER_FLOW",
+      "question_id": "Q18_FLOW_RESPONSE",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "flow_direction": "SELL",
+      "response_state": "ACCEPT",
+      "oi_state": "COMPARATOR",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q18_FLOW_RESPONSE_SELL_ACCEPT_H06_COMPARATOR",
+      "experiment_id": "as11_20261006_q18_flow_response_sell_accept_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/programs/Q18_FLOW_RESPONSE_SELL_ACCEPT_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/blueprints/Q18_FLOW_RESPONSE_SELL_ACCEPT_H06_COMPARATOR.json",
+      "hypothesis": "Closed-hour sell aggressor imbalance with above-prior-average participation may predict subsequent short returns differently when three-hour price response accepts that flow; test whether OI source-matched price comparator conditioning adds net information. This is a conditional prediction hypothesis, not identified causal impact, real passive absorption or proven long/short opening.",
+      "prior_idea_links": [
+        "F03",
+        "AS1_Q01_Q02_Q03",
+        "AS5_Q11_REGIME_COUNTERFLOW",
+        "AS6_Q12_Q13_DENSITY",
+        "AS10_Q17_PRICE_ONLY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q18_FLOW_RESPONSE_SELL_RESIST_OI_ANY_H06_MECHANISM",
+      "candidate_id": "AS11_20261006_Q18_FLOW_RESPONSE_SELL_RESIST_OI_ANY_H06_MECHANISM",
+      "candidate_version": "flow_response_position_v1",
+      "candidate_family": "F03_TAKER_FLOW",
+      "question_id": "Q18_FLOW_RESPONSE",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "flow_direction": "SELL",
+      "response_state": "RESIST",
+      "oi_state": "ANY",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q18_FLOW_RESPONSE_SELL_RESIST_H06_COMPARATOR",
+      "experiment_id": "as11_20261006_q18_flow_response_sell_resist_oi_any_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/programs/Q18_FLOW_RESPONSE_SELL_RESIST_OI_ANY_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/blueprints/Q18_FLOW_RESPONSE_SELL_RESIST_OI_ANY_H06_MECHANISM.json",
+      "hypothesis": "Closed-hour sell aggressor imbalance with above-prior-average participation may predict subsequent long returns differently when three-hour price response resists that flow; test whether OI any conditioning adds net information. This is a conditional prediction hypothesis, not identified causal impact, real passive absorption or proven long/short opening.",
+      "prior_idea_links": [
+        "F03",
+        "AS1_Q01_Q02_Q03",
+        "AS5_Q11_REGIME_COUNTERFLOW",
+        "AS6_Q12_Q13_DENSITY",
+        "AS10_Q17_PRICE_ONLY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q18_FLOW_RESPONSE_SELL_RESIST_OI_BUILD_H06_MECHANISM",
+      "candidate_id": "AS11_20261006_Q18_FLOW_RESPONSE_SELL_RESIST_OI_BUILD_H06_MECHANISM",
+      "candidate_version": "flow_response_position_v1",
+      "candidate_family": "F03_TAKER_FLOW",
+      "question_id": "Q18_FLOW_RESPONSE",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "flow_direction": "SELL",
+      "response_state": "RESIST",
+      "oi_state": "BUILD",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q18_FLOW_RESPONSE_SELL_RESIST_H06_COMPARATOR",
+      "experiment_id": "as11_20261006_q18_flow_response_sell_resist_oi_build_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/programs/Q18_FLOW_RESPONSE_SELL_RESIST_OI_BUILD_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/blueprints/Q18_FLOW_RESPONSE_SELL_RESIST_OI_BUILD_H06_MECHANISM.json",
+      "hypothesis": "Closed-hour sell aggressor imbalance with above-prior-average participation may predict subsequent long returns differently when three-hour price response resists that flow; test whether OI build conditioning adds net information. This is a conditional prediction hypothesis, not identified causal impact, real passive absorption or proven long/short opening.",
+      "prior_idea_links": [
+        "F03",
+        "AS1_Q01_Q02_Q03",
+        "AS5_Q11_REGIME_COUNTERFLOW",
+        "AS6_Q12_Q13_DENSITY",
+        "AS10_Q17_PRICE_ONLY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q18_FLOW_RESPONSE_SELL_RESIST_OI_REDUCE_H06_MECHANISM",
+      "candidate_id": "AS11_20261006_Q18_FLOW_RESPONSE_SELL_RESIST_OI_REDUCE_H06_MECHANISM",
+      "candidate_version": "flow_response_position_v1",
+      "candidate_family": "F03_TAKER_FLOW",
+      "question_id": "Q18_FLOW_RESPONSE",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "flow_direction": "SELL",
+      "response_state": "RESIST",
+      "oi_state": "REDUCE",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q18_FLOW_RESPONSE_SELL_RESIST_H06_COMPARATOR",
+      "experiment_id": "as11_20261006_q18_flow_response_sell_resist_oi_reduce_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/programs/Q18_FLOW_RESPONSE_SELL_RESIST_OI_REDUCE_H06_MECHANISM.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/blueprints/Q18_FLOW_RESPONSE_SELL_RESIST_OI_REDUCE_H06_MECHANISM.json",
+      "hypothesis": "Closed-hour sell aggressor imbalance with above-prior-average participation may predict subsequent long returns differently when three-hour price response resists that flow; test whether OI reduce conditioning adds net information. This is a conditional prediction hypothesis, not identified causal impact, real passive absorption or proven long/short opening.",
+      "prior_idea_links": [
+        "F03",
+        "AS1_Q01_Q02_Q03",
+        "AS5_Q11_REGIME_COUNTERFLOW",
+        "AS6_Q12_Q13_DENSITY",
+        "AS10_Q17_PRICE_ONLY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q18_FLOW_RESPONSE_SELL_RESIST_H06_COMPARATOR",
+      "candidate_id": "AS11_20261006_Q18_FLOW_RESPONSE_SELL_RESIST_H06_COMPARATOR",
+      "candidate_version": "flow_response_position_v1",
+      "candidate_family": "F03_TAKER_FLOW",
+      "question_id": "Q18_FLOW_RESPONSE",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "flow_direction": "SELL",
+      "response_state": "RESIST",
+      "oi_state": "COMPARATOR",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q18_FLOW_RESPONSE_SELL_RESIST_H06_COMPARATOR",
+      "experiment_id": "as11_20261006_q18_flow_response_sell_resist_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/programs/Q18_FLOW_RESPONSE_SELL_RESIST_H06_COMPARATOR.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round11_20261006/blueprints/Q18_FLOW_RESPONSE_SELL_RESIST_H06_COMPARATOR.json",
+      "hypothesis": "Closed-hour sell aggressor imbalance with above-prior-average participation may predict subsequent long returns differently when three-hour price response resists that flow; test whether OI source-matched price comparator conditioning adds net information. This is a conditional prediction hypothesis, not identified causal impact, real passive absorption or proven long/short opening.",
+      "prior_idea_links": [
+        "F03",
+        "AS1_Q01_Q02_Q03",
+        "AS5_Q11_REGIME_COUNTERFLOW",
+        "AS6_Q12_Q13_DENSITY",
+        "AS10_Q17_PRICE_ONLY"
+      ],
+      "scope": {
+        "start": "2024-09-21T16:00:00Z",
+        "end": "2026-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h",
+        "regimes": [
+          "ALL"
+        ]
+      },
+      "split": {
+        "train_end": "2025-09-21T16:00:00Z",
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "holdout_previously_seen": true,
+        "purge_bars": 48,
+        "embargo_bars": 24
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    }
+  ]
+}

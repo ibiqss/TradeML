@@ -1,0 +1,61 @@
+{
+  "schema_version": "edge_life_protocol_v1",
+  "protocol_id": "perp_pressure_failed_acceptance_unwind_1h_730d_v1",
+  "research_only": true,
+  "live_promotion": false,
+  "strategy_candidate_generation": false,
+  "mechanism_id": "perp_pressure_failed_acceptance_unwind",
+  "symbols": ["BTC", "ETH", "SOL"],
+  "timeframe": "1h",
+  "window": {
+    "policy": "latest_common_730_days",
+    "warmup_before_slice": true,
+    "holdout": "last_30_percent",
+    "recent_window_days": 120
+  },
+  "causal_policy": {
+    "signal": "closed_1h_decision_bar_only",
+    "entry_reference": "next_1h_open",
+    "future_context": "forbidden",
+    "execution_timeframe": "not_used",
+    "five_minute_role": "none_in_this_diagnostic"
+  },
+  "frozen_event_definition": {
+    "implementation": "analysis.strategy_factory.mechanism_diagnostics.build_perp_pressure_failed_acceptance_unwind_events",
+    "pressure": "positive or negative premium/mark-index pressure",
+    "acceptance_failure": "prior 20-bar local level pierce with failed close acceptance and wick evidence",
+    "release": "pressure contraction plus flow no longer supporting the attempted direction",
+    "context": "perp_pressure_context_ready and non-extreme volatility",
+    "threshold_search": false,
+    "threshold_changes_after_run": false,
+    "oi_or_liquidation_claim": false
+  },
+  "edge_life": {
+    "horizons_bars": [1, 2, 4, 8, 12, 16, 24, 32, 48],
+    "metrics": ["forward", "mfe", "mae", "mfe_mae_ratio", "time_to_mfe", "time_to_mae"],
+    "cost_bands_bps": [0, 20, 30],
+    "descriptive_only": true
+  },
+  "triple_barrier": {
+    "upper_atr": [0.5, 1.0, 1.5, 2.0],
+    "lower_atr": [0.5, 1.0, 1.5, 2.0],
+    "time_barrier_bars": [1, 2, 4, 8, 12, 16, 24, 32, 48],
+    "cost_bands_bps": [0, 20, 30],
+    "same_bar_priority": "STOP_BEFORE_TARGET",
+    "surface_selection": "no_cell_is_selected_for_promotion_after_seeing_results"
+  },
+  "controls": {
+    "shift_bars": [-4, -2, -1, 1, 2, 4],
+    "random_runs": 300,
+    "random_seed": 20260825,
+    "preserve_symbol_and_side_counts": true,
+    "leave_one_symbol_out": true
+  },
+  "decision_policy": {
+    "minimum_independent_events": 80,
+    "minimum_context_ready_ratio": 0.95,
+    "underpowered_action": "RESEARCH_MORE_DATA_WAIT",
+    "no_blueprint_from_edge_life": true,
+    "no_live_or_registry_mutation": true
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "schema_version": "bounded_rule_variant_proposal_v1",
+  "proposal_id": "core_v8_variants_20261008_r1",
+  "status": "AUTHORIZED_DIAGNOSTIC_ONLY",
+  "candidate_id": "LONG_CORE_REHABILITATION_RAW_V8",
+  "candidate_family": "LONG_FROZEN_CORE_69K",
+  "parent_plan": {
+    "path": "analysis/research_protocol/plans/core_v8_risk_ceiling_diagnostic_20261007_v1/plan.json",
+    "sha256": "a511e0e2cc6eb60116bfe5ce0577b3c58359b7302c872b1a78ee6bed4dd56c19"
+  },
+  "parent_registration": {
+    "path": "analysis/research_protocol/registrations/core_v8_risk_ceiling_diagnostic_20261007_v1/registration.json",
+    "sha256": "265258af60d5664869e721d1b6e375b8cf6ac06bc5f16af68d5cca386b391444"
+  },
+  "parent_program": {
+    "path": "analysis/strategy_factory/ideas/long_core_rehabilitation_20261006/portfolio_raw_program_v3.json",
+    "sha256": "9f3cc14511aa265ebf9eadb934f084c7755265dd175f3d79898240e91b6be8b8"
+  },
+  "economic_profile": {
+    "path": "analysis/strategy_factory/ideas/long_core_rehabilitation_20261006/economic_profile_200_single_risk_ceiling_diagnostic_v1.json",
+    "sha256": "4230395628a90f73fab0984d3b28f5341a0b1f04bce640885f2626ec05f616e0"
+  },
+  "authorization": "Human approved the previously proposed baseline plus four individual variants. Additional mechanism ideas are proposals only, not additional trials. No source, gate, server, runtime, campaign or risk-profile changes.",
+  "trial_budget": 5,
+  "retry_budget": 0,
+  "adaptive_additions": false,
+  "parallel_execution_limit": 2,
+  "scope": {
+    "symbols": ["BTC", "ETH", "SOL"],
+    "timeframe": "1h",
+    "start": "2023-12-08T00:00:00Z",
+    "end": "2026-08-22T09:00:00Z",
+    "signal_end": "2026-08-17T00:00:00Z"
+  },
+  "split": {
+    "train_end": "2024-08-17T18:00:00Z",
+    "evaluation_start": "2024-08-22T09:00:00Z",
+    "holdout_start": "2026-06-01T00:00:00Z",
+    "purge_bars": 105,
+    "embargo_bars": 3,
+    "holdout_previously_seen": true
+  },
+  "matched_seed": 20261007,
+  "diagnostic_ranking": {
+    "metric": "train_score",
+    "score_formula": "sum_net_bps",
+    "direction": "max",
+    "tie_breaker": "lexicographic_experiment_id",
+    "data_source": "native_terminal_train_observations",
+    "scope": "Cross-experiment descriptive ranking only. Each maintained rule plan admits one fixed program. This roster is not a second acceptance system or an authoritative cross-candidate winner seal.",
+    "evaluation_used_to_select": false,
+    "automatic_promotion": false
+  },
+  "history_disclosure": "The parent was originally selected using development and validation outcomes. All scope/holdout history is already inspected. The variants are return-informed diagnostic interventions; five trials add to the existing family history, not five independent alpha hypotheses or a reset budget. Errors/interruption consume their claim. No untouched OOS, deflated-Sharpe significance or shadow readiness is claimed.",
+  "fixed_contract": {
+    "initial_equity_usdt": 200,
+    "margin_per_trade_usdt": 10,
+    "leverage": 5,
+    "notional_usdt": 50,
+    "stop_fraction": 0.02,
+    "fee_bps_per_side": 5,
+    "slippage_bps_per_side": 5,
+    "funding": "actual_timestamped_events",
+    "wallet_policy": "explicit_single_position_v1_compatibility",
+    "loss_pause": "two cash-net closed losses within48h; pause48h",
+    "percentage_risk_ceilings": "all seven remain100%, supported diagnostic maximum, not literally absent risk checks or a safe profile",
+    "monte_carlo_admission_dd_p95_bps": 1000,
+    "historical_receipts": "diagnostic, not proven point-in-time",
+    "fill_model": "mark_cross_adverse_trade_range_v1; hourly adverse fills, not exact exchange simulation"
+  },
+  "controls": {
+    "random_runs_locked_per_plan": 1000,
+    "calendar_monte_carlo_runs_locked_per_plan": 1000,
+    "execute_controls_in_this_round": false,
+    "reason": "This authorized bounded comparison executes five complete raw strategy lifecycles, not the entire scientific gate matrix for every variant. Locked controls remain NOT_VALIDATED until actually executed and content-validated. Native reporter text alone is not evidence of Monte Carlo runs."
+  },
+  "trials": [
+    {
+      "variant_id": "baseline",
+      "experiment_id": "core_v8_variants_20261008_r1_baseline_v1",
+      "candidate_version": "strict_raw_v8_r1_baseline_20261008_v1",
+      "mutation": "none",
+      "change_scope": ["validation"],
+      "hypothesis": "A fresh baseline must reproduce the parent semantic cash ledger under identical source/data/program/profile pins; new registration and blueprint identities are explicit."
+    },
+    {
+      "variant_id": "latency1",
+      "experiment_id": "core_v8_variants_20261008_r1_latency1_v1",
+      "candidate_version": "strict_raw_v8_r1_latency1_20261008_v1",
+      "mutation": "entry_latency_4_to_1",
+      "change_scope": ["entry"],
+      "hypothesis": "One-hour registered latency instead of four may alter participation and outcomes. The entry remains receipt-aware next-open; no same-close or retroactive fill."
+    },
+    {
+      "variant_id": "h24",
+      "experiment_id": "core_v8_variants_20261008_r1_h24_v1",
+      "candidate_version": "strict_raw_v8_r1_h24_20261008_v1",
+      "mutation": "fixed_h24_without_checkpoint_extension",
+      "change_scope": ["exit"],
+      "hypothesis": "A fixed24-held-bar next-open exit may reduce stale exposure. The48-bar checkpoints and96-bar extension are explicitly absent in this variant, without changing setup or stop."
+    },
+    {
+      "variant_id": "h48_no_extension",
+      "experiment_id": "core_v8_variants_20261008_r1_h48_no_extension_v1",
+      "candidate_version": "strict_raw_v8_r1_h48_no_extension_20261008_v1",
+      "mutation": "disable_checkpoint_extension_only",
+      "change_scope": ["exit"],
+      "hypothesis": "Fixed48-held-bar exits test the contribution of BTC/SOL checkpoint extension. New cash outcomes, loss pause and later position suppression are reexecuted, not edited on a precomputed ledger."
+    },
+    {
+      "variant_id": "no_flow",
+      "experiment_id": "core_v8_variants_20261008_r1_no_flow_v1",
+      "candidate_version": "strict_raw_v8_r1_no_flow_20261008_v1",
+      "mutation": "remove_flow_setup_predicate_only",
+      "change_scope": ["mechanism"],
+      "hypothesis": "Ablating only the existing flow>=threshold predicate tests its contribution. Feature equations, declared context, receipt audits, other predicates and execution remain identical; this is not a new flow mechanism."
+    }
+  ],
+  "acceptance_boundary": "Central research_governance only. Native reports and every consumed claim are preserved. A profitable descriptive variant cannot override missing scientific/exchange/PIT/runtime evidence, fullDD or recent/holdout failures. No shadow/live bundle or server operation."
+}

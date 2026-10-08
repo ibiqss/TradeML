@@ -1,0 +1,14 @@
+{
+  "schema_version": "research_diagnostic_baseline_v1",
+  "baseline_id": "ALPHA_SOURCE_R7_FLAT_CASH",
+  "position_policy": "no_positions",
+  "historical_trials_preserved": 188,
+  "starting_equity_usdt": 10000,
+  "paired_ablation_policy": "Identical source fields/feature warmup/clock/finance. Remove only ratio-contrast setup;one shared comparator per side/horizon. Native complete raw run, not synthetic PnL subtraction.",
+  "prior_summaries": [
+    {
+      "path": "analysis/research_protocol/rounds/as6_20261006/raw_screen_summary_v2.json",
+      "sha256": "a6ca284cd9953e356263603aad0c69f8bd18b30f8188416af84c85eab13ebc24"
+    }
+  ]
+}

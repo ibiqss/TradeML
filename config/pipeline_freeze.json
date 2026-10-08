@@ -1,10 +1,10 @@
 {
   "schema_version": "pipeline_freeze_v2",
-  "status": "UNFROZEN_FOR_SHADOW_OBSERVATION",
-  "unfrozen_at": "2026-08-18T00:00:00Z",
-  "reason": "Foundation acceptance passed; shadow observation is enabled with paper execution only. Live orders remain disabled.",
-  "allow_new_shadow_signals": true,
+  "status": "FROZEN_STRATEGY_RETIREMENT",
+  "frozen_at": "2026-10-02T19:35:09Z",
+  "reason": "User retired the current LONG and two SHORT candidates. No new local shadow signals; preserve existing evidence and runtime artifacts.",
+  "allow_new_shadow_signals": false,
   "allow_live_orders": false,
   "preserve_runtime_artifacts": true,
-  "unfreeze_requires": "debug_acceptance_gates_v1"
+  "unfreeze_requires": "new_registered_candidate_all_required_gates_pass_and_explicit_shadow_authorization"
 }

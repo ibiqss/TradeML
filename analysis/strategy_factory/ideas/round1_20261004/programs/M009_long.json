@@ -1,0 +1,160 @@
+{
+  "schema_version": "tradebotu_rule_program_v1",
+  "side": "LONG",
+  "timeframe": "1h",
+  "fields": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "features": {
+    "trend": {
+      "op": "pct_change",
+      "arg": {
+        "field": "close"
+      },
+      "bars": 72
+    },
+    "pullback": {
+      "op": "lag",
+      "arg": {
+        "op": "pct_change",
+        "arg": {
+          "field": "close"
+        },
+        "bars": 3
+      },
+      "bars": 1
+    },
+    "range": {
+      "op": "subtract",
+      "left": {
+        "field": "high"
+      },
+      "right": {
+        "field": "low"
+      }
+    },
+    "short_range": {
+      "op": "lag",
+      "arg": {
+        "op": "rolling_mean",
+        "arg": {
+          "feature": "range"
+        },
+        "bars": 3
+      },
+      "bars": 1
+    },
+    "base_range": {
+      "op": "lag",
+      "arg": {
+        "op": "rolling_mean",
+        "arg": {
+          "feature": "range"
+        },
+        "bars": 12
+      },
+      "bars": 4
+    }
+  },
+  "setup": {
+    "all": [
+      {
+        "left": {
+          "field": "volume"
+        },
+        "op": "gt",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "op": "multiply",
+          "left": {
+            "feature": "trend"
+          },
+          "right": {
+            "value": 1
+          }
+        },
+        "op": "ge",
+        "right": {
+          "value": 0.01
+        }
+      },
+      {
+        "left": {
+          "op": "multiply",
+          "left": {
+            "feature": "pullback"
+          },
+          "right": {
+            "value": 1
+          }
+        },
+        "op": "lt",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "feature": "short_range"
+        },
+        "op": "le",
+        "right": {
+          "op": "multiply",
+          "left": {
+            "feature": "base_range"
+          },
+          "right": {
+            "value": 0.7
+          }
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "left": {
+      "field": "close"
+    },
+    "op": "gt",
+    "right": {
+      "op": "lag",
+      "arg": {
+        "field": "high"
+      },
+      "bars": 1
+    }
+  },
+  "confirmation": {
+    "left": {
+      "field": "close"
+    },
+    "op": "gt",
+    "right": {
+      "field": "open"
+    }
+  },
+  "invalidation": {
+    "left": {
+      "field": "volume"
+    },
+    "op": "le",
+    "right": {
+      "value": 0
+    }
+  },
+  "entry": {
+    "latency_bars": 0,
+    "max_receipt_delay_seconds": 60
+  },
+  "exit": {
+    "horizon_bars": 24,
+    "mode": "open"
+  }
+}

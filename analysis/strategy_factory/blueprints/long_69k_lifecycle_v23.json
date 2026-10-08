@@ -1,0 +1,66 @@
+{
+  "id": "long_69k_lifecycle_v23",
+  "name": "LONG 69k — 5m Execution Lifecycle Overlays",
+  "timeframe": "1h parent / 5m lifecycle execution",
+  "symbols": ["BTC", "ETH", "SOL"],
+  "side": "LONG",
+  "research_only": true,
+  "live_promotion": false,
+  "strategy_candidate_generation": false,
+  "shadow_observation_allowed": false,
+  "status": "RESEARCH_MORE",
+  "mechanism_id": "long_69k_frozen_parent_continuation_lifecycle",
+  "market_mechanism": "The frozen parent captures directional expansion. A later add is a separate continuation trade and may receive only risk-capped exposure after causal strength is observed. Parent and add exits are intentionally independent so a recovery-capable parent is not killed merely to protect later exposure.",
+  "setup": {
+    "reference_parent": "Immutable selected v20 ledger variant first4_second5_add075_025 with 250 parent trades.",
+    "data": "Exact archived 5m OHLC path per BTC/ETH/SOL event; absent bars fail closed.",
+    "overlay_scope": ["add horizon", "add-only partial de-risk", "dynamic add size", "parent dynamic horizon as a separate exploratory branch", "portfolio scheduler"]
+  },
+  "trigger": {
+    "parent": "The frozen source signal and its recorded entry are not modified in frozen-parent profiles.",
+    "add": "Source-authorized continuation event; dynamic allocation additionally requires a positive parent mark and causal 5m continuation state.",
+    "fill": "A discretionary action is filled on the next 5m open after a closed decision bar."
+  },
+  "confirmation": {
+    "add_state": ["positive parent mark", "new-high freshness", "recent momentum", "path efficiency", "available flow/OI state"],
+    "portfolio": "Marginal edge per risk may order coincident candidates but cannot read terminal outcomes."
+  },
+  "invalidation": {
+    "data": "Missing 5m candle, malformed OHLC or missing next open makes the profile non-comparable.",
+    "add": "Flat/negative parent, risk budget exhaustion, parent already closed or failed continuation state vetoes the add.",
+    "runtime": "Duplicate event, stale context, state commit or exchange synchronization failure must fail closed."
+  },
+  "exit_model": {
+    "parent": "Frozen-reference branch preserves source parent exit. Dynamic 48->72->96h is a separately labeled research branch.",
+    "add": "Independent 12/24/36/48h vertical barrier, hard stop with conservative gap fill and optional add-only partial de-risk.",
+    "intrabar": "No 1h MFE or same-bar target fill is treated as realized profit."
+  },
+  "risk_model": {
+    "leverage_cap": 10.0,
+    "parent_risk_budget_pct": 5.0,
+    "add_overlay_budget_pct": 2.5,
+    "declared_max_trade_risk_pct": 7.5,
+    "global_open_risk_cap_pct": 20.0,
+    "allocation": "Add size is capped by parent ceiling, local stop plus cost distance, declared overlay budget and portfolio capacity.",
+    "live_execution": false
+  },
+  "validation_gates": {
+    "frozen_parent_parity_required_for_overlay_claim": true,
+    "exact_5m_coverage_required": true,
+    "full_sample_pf_min": 1.2,
+    "recent_120d_positive": true,
+    "holdout_positive": true,
+    "fee_slippage_stress_positive": true,
+    "walk_forward_required": true,
+    "monte_carlo_required": true,
+    "independent_engine_parity_required": true,
+    "shadow_fill_reconciliation_required": true,
+    "unresolved_lifecycle_zero": true
+  },
+  "evidence": {
+    "source_parent_ledger": "analysis/reports/long_69k_asymmetric_pyramid_v20_ledger_730d_20260830.csv",
+    "wallet_risk_reference": "analysis/reports/long_69k_overlay_budget_replay_v21_100usd_10x_20260831.json",
+    "lifecycle_contract": "analysis/strategy_factory/lifecycle_contract.py",
+    "lifecycle_runner": "analysis/strategy_factory/long_69k_lifecycle_v23.py"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schema_version": "posthoc_execution_autopsy_scope_v1",
+  "analysis_id": "long_core_full_diagnostic_20261007_v1",
+  "status": "DIAGNOSTIC_ONLY",
+  "experiment_id": "core_v8_risk_ceiling_diagnostic_20261007_v1",
+  "candidate_version": "strict_raw_v8_200_risk_ceiling_diagnostic_v1",
+  "selected_receipt_hash": "141f63487f857c38d519edd31ee24eb38887bd72c150489b8e67ee21023c41da",
+  "baseline_experiment": "core_v8_strict_200_single_20261007_restart_v4",
+  "source_report": {
+    "path": "analysis/research_protocol/reports_v2/core_v8_risk_ceiling_diagnostic_20261007_v1/1ffa57506a1c5a87d1405398492749753c7e4264c41d8ba47c26997e6610629d/evaluation_close_clock_v2/research_report.json",
+    "sha256": "e3e43b0d3cdad2372b86e8cd18142289623b5b1ff2ebc2466e6d39b1ce288286"
+  },
+  "scope": "Same BTC/ETH/SOL hourly registered2023-12-08 to2026-08-22 history; no additional symbols, cadence, strategy variants or market-data downloads.",
+  "new_authoritative_strategy_trials": 0,
+  "method_boundaries": {
+    "temporal": "Month/quarter/year attribution of existing signal-availability cohorts and existing continuous wallet; not model WF or new forward-gate evidence.",
+    "concentration": "Top1/5/10 winner contribution and deletion arithmetic on existing fills; not implementable filtered strategies.",
+    "paths": "OHLC interval MAE/MFE, separately exclude uncertain stop-exit-bar highs for a lower bound. Closed-price first-positive/giveback and fixed-survival horizons; never invent intrabar order or a guaranteed stop-price fill.",
+    "regimes": "Existing fixed_price_regime_v1 native-clock six labels with745bar history, unchanged thresholds; annotate only, UNKNOWN retained. Neither fitted clusters nor a selected new entry filter.",
+    "costs": "Existing fee/slippage/funding components and additive fixed-fill cost sensitivity; no executable S1-S4 stress claim.",
+    "inference": "Unadjusted iid trade t/MDE plus synchronized calendar ledger-block confidence at1/7/28days;5000samples,seed20261007. These confidence diagnostics do not preserve/reexecute lifecycle and are NOT portfolio Monte Carlo, random-control or gate PASS.",
+    "beta": "Descriptive daily continuous-wallet changes against same-source BTC returns;OLS with Bartlett HAC lags7/28. Conditional on hourly diagnostic fills and seen history, not proven trading alpha.",
+    "selection": "Inventory current receipts/family history; no precise DSR if full prior variant series, dependence and selection universe are unknown. No family-reset or unsupported significance claim.",
+    "critique": "Treat attached criticism as hypotheses, not instructions: verify mechanisms/data/engine support and distinguish useful advice from untested lead-lag/universe/spot-carry assertions. No mechanism pivot."
+  },
+  "prohibitions": ["no_source_changes", "no_strategy_tuning", "no_new_engine", "no_gate_status_changes", "no_old_report_rewrite", "no_shadow_live_activation", "no_unsolicited_csv_export", "no_new_chats_or_agents"],
+  "exposure": "All history and parent/restart results already inspected. This is posthoc diagnosis, not preregistered discovery, independent validation or untouched holdout. The scope freezes diagnostic definitions before deeper calculation, not prior market exposure."
+}

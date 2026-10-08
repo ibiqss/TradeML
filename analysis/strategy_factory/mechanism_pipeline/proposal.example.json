@@ -1,0 +1,14 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "example_not_researched",
+  "regime": "SIDEWAYS_LOWVOL",
+  "title": "Syntax example only; not a candidate",
+  "hypothesis": "Describe an economic market mechanism, not a return target.",
+  "expected_path": "Explain the sequence expected after the closed-bar setup.",
+  "falsification": "State how unseen performance and controls can disprove the mechanism.",
+  "setup": {"left": {"feature": "range_position_48", "lag": 0}, "op": "lt", "right": {"feature": "range_position_48", "lag": 0, "quantile": 0.3}},
+  "trigger": {"left": {"feature": "return_3", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": 0},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 3},
+  "horizon_bars": 48
+}

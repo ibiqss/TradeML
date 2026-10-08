@@ -1,0 +1,74 @@
+{
+  "schema_version": "bist_research_blueprint_v1",
+  "blueprint_id": "kap_news_reaction_v1",
+  "status": "DATA_FOUNDATION",
+  "promotion_allowed": false,
+  "market": {
+    "exchange": "XIST",
+    "timezone": "Europe/Istanbul",
+    "universe": "POINT_IN_TIME_BIST50",
+    "benchmark": "XU100",
+    "sector_context": "BIST_SECTOR_INDEX"
+  },
+  "mechanism": "A material KAP disclosure can cause underreaction or overreaction whose direction and persistence depend on disclosure type, novelty, magnitude, liquidity and market context.",
+  "event_families_v1": [
+    "financial_results",
+    "contract_tender",
+    "buyback",
+    "capital_action"
+  ],
+  "timeframes": {
+    "decision": "15m",
+    "context": "1D",
+    "intraday_paths_minutes": [15, 30, 60, 120],
+    "session_paths": [0, 1, 3, 5, 10, 15]
+  },
+  "timing": {
+    "rule": "FIRST_CLOSED_BAR_STRICTLY_AFTER_PUBLICATION_V1",
+    "same_bar_fill_allowed": false,
+    "opening_auction_fill_allowed": false,
+    "closing_auction_fill_allowed": false
+  },
+  "research_design": {
+    "directions": ["continuation", "fade"],
+    "hard_signal_filters": [],
+    "explanatory_features": [
+      "event_type",
+      "gap",
+      "relative_volume",
+      "turnover",
+      "market_return",
+      "sector_return",
+      "prior_volatility"
+    ],
+    "controls": [
+      "same_symbol_matched_non_event",
+      "shifted_event_dates",
+      "volume_only_baseline",
+      "gap_only_baseline"
+    ],
+    "threshold_selection": "NO_BEST_COMBINATION_SELECTION"
+  },
+  "llm": {
+    "enabled": false,
+    "future_allowed_roles": [
+      "document_classification",
+      "structured_fact_extraction",
+      "novelty_tagging"
+    ],
+    "forbidden_roles": [
+      "direct_price_prediction",
+      "order_placement",
+      "position_sizing",
+      "risk_override"
+    ]
+  },
+  "missing_dependencies": [
+    "licensed_or_permitted_historical_KAP_acquisition",
+    "point_in_time_BIST50_membership",
+    "reliable_15m_and_1D_market_data",
+    "corporate_action_history",
+    "BIST_execution_cost_model"
+  ]
+}
+

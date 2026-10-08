@@ -1,0 +1,833 @@
+{
+  "purpose": "PREREGISTRATION_NEW_OBSERVABLES_NOT_RESULT",
+  "round_id": "as4_20261006",
+  "status": "PLANNED_UNRUN",
+  "prior_claimed_trials_preserved": 76,
+  "preceding_registered_raw_trials": 76,
+  "preceding_rounds": [
+    "as1_20261006",
+    "as2_20261006",
+    "as3_sol_20261006"
+  ],
+  "raw_trial_budget": 16,
+  "mechanism_trials": 8,
+  "paired_ablation_trials": 8,
+  "source_families": 2,
+  "source_questions": 2,
+  "scope": {
+    "end": "2026-09-21T16:00:00Z",
+    "regimes": [
+      "ALL"
+    ],
+    "start": "2024-09-21T16:00:00Z",
+    "symbols": [
+      "BTC",
+      "ETH",
+      "SOL"
+    ],
+    "timeframe": "1h"
+  },
+  "split": {
+    "embargo_bars": 24,
+    "evaluation_start": "2025-09-23T16:00:00Z",
+    "holdout_previously_seen": true,
+    "holdout_start": "2026-06-04T16:00:00Z",
+    "purge_bars": 48,
+    "train_end": "2025-09-21T16:00:00Z"
+  },
+  "signal_end": "2026-09-19T14:00:00Z",
+  "shortlist": {
+    "minimum_closed_train_trades": 80,
+    "minimum_train_net_pf": 1.1,
+    "minimum_train_net_bps_exclusive": 0,
+    "require_train_net_bps_above_paired_price_ablation": true,
+    "max_distinct_families": 2,
+    "metric": "sum_net_bps",
+    "tie_breaker": "lexicographic_candidate_id",
+    "require_finished_lifecycle": true,
+    "allow_holdout_fallback": false
+  },
+  "financial_profile_artifact": {
+    "path": "analysis/strategy_factory/ideas/regime_round2_20261006/economic_profile.json",
+    "sha256": "19fc1ea182915ed783bb0eaef205b4cae790c2d08789e860260e41cc743f46ed"
+  },
+  "all_historical_periods_previously_seen": true,
+  "point_in_time_status": "NOT_VALIDATED",
+  "controls": {
+    "random_runs": 1000,
+    "monte_carlo_runs": 1000,
+    "execute_only_after_train_shortlist": true
+  },
+  "authorization": {
+    "source": "human_user_current_chat",
+    "research": "sinir yok alpha bulana kadar caliss",
+    "new_finite_batches_preserve_all_prior_trials": true,
+    "risk_limits_changed": false,
+    "server_activation_authorized": false
+  },
+  "source_review": "analysis/strategy_factory/ideas/alpha_source_review_20261006/README.md",
+  "parent_diagnostic": {
+    "path": "analysis/research_protocol/rounds/as3_sol_20261006/raw_screen_summary_v1.json",
+    "sha256": "6dddd40670561b86ea705c25c8bcc97f0fe01077745b03087d8a535db22a3d8d"
+  },
+  "data_caveats": [
+    "Depth aggregates end2026-08-21, so later decisions are BLOCKED; do not claim full2-year depth observations.",
+    "Book source rows need positive snapshot count and max internal gap<=60s. Source Parquet metadata min30s/max1408s shows mixed quality, not automatic eligibility.",
+    "0.2-band fields are incomplete; use explicitly registered1%-band imbalance without repairing/replacing0.2 data.",
+    "Large10k-classified trade flow is neither actor identity nor actual limit-order OFI."
+  ],
+  "roster": [
+    {
+      "tag": "Q09_SIZE_FLOW_long_h06_mechanism",
+      "candidate_id": "AS4_20261006_Q09_SIZE_FLOW_LONG_H06_MECHANISM",
+      "candidate_version": "size_depth_source_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q09_SIZE_FLOW",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q09_SIZE_FLOW_long_h06_comparator",
+      "experiment_id": "as4_20261006_q09_size_flow_long_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/programs/Q09_SIZE_FLOW_long_h06_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/blueprints/Q09_SIZE_FLOW_long_h06_mechanism.json",
+      "hypothesis": "Large classified buy flow opposed by smaller sell flow, with price acceptance upwards, predicts persistence beyond aggregate-flow momentum.",
+      "prior_idea_links": [
+        "M048",
+        "M050",
+        "M053",
+        "M089",
+        "Q01_AS1",
+        "Q01_AS3"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q09_SIZE_FLOW_long_h06_comparator",
+      "candidate_id": "AS4_20261006_Q09_SIZE_FLOW_LONG_H06_COMPARATOR",
+      "candidate_version": "size_depth_source_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q09_SIZE_FLOW",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q09_SIZE_FLOW_long_h06_comparator",
+      "experiment_id": "as4_20261006_q09_size_flow_long_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/programs/Q09_SIZE_FLOW_long_h06_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/blueprints/Q09_SIZE_FLOW_long_h06_comparator.json",
+      "hypothesis": "Large classified buy flow opposed by smaller sell flow, with price acceptance upwards, predicts persistence beyond aggregate-flow momentum.",
+      "prior_idea_links": [
+        "M048",
+        "M050",
+        "M053",
+        "M089",
+        "Q01_AS1",
+        "Q01_AS3"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q09_SIZE_FLOW_long_h12_mechanism",
+      "candidate_id": "AS4_20261006_Q09_SIZE_FLOW_LONG_H12_MECHANISM",
+      "candidate_version": "size_depth_source_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q09_SIZE_FLOW",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q09_SIZE_FLOW_long_h12_comparator",
+      "experiment_id": "as4_20261006_q09_size_flow_long_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/programs/Q09_SIZE_FLOW_long_h12_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/blueprints/Q09_SIZE_FLOW_long_h12_mechanism.json",
+      "hypothesis": "Large classified buy flow opposed by smaller sell flow, with price acceptance upwards, predicts persistence beyond aggregate-flow momentum.",
+      "prior_idea_links": [
+        "M048",
+        "M050",
+        "M053",
+        "M089",
+        "Q01_AS1",
+        "Q01_AS3"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q09_SIZE_FLOW_long_h12_comparator",
+      "candidate_id": "AS4_20261006_Q09_SIZE_FLOW_LONG_H12_COMPARATOR",
+      "candidate_version": "size_depth_source_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q09_SIZE_FLOW",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q09_SIZE_FLOW_long_h12_comparator",
+      "experiment_id": "as4_20261006_q09_size_flow_long_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/programs/Q09_SIZE_FLOW_long_h12_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/blueprints/Q09_SIZE_FLOW_long_h12_comparator.json",
+      "hypothesis": "Large classified buy flow opposed by smaller sell flow, with price acceptance upwards, predicts persistence beyond aggregate-flow momentum.",
+      "prior_idea_links": [
+        "M048",
+        "M050",
+        "M053",
+        "M089",
+        "Q01_AS1",
+        "Q01_AS3"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q09_SIZE_FLOW_short_h06_mechanism",
+      "candidate_id": "AS4_20261006_Q09_SIZE_FLOW_SHORT_H06_MECHANISM",
+      "candidate_version": "size_depth_source_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q09_SIZE_FLOW",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q09_SIZE_FLOW_short_h06_comparator",
+      "experiment_id": "as4_20261006_q09_size_flow_short_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/programs/Q09_SIZE_FLOW_short_h06_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/blueprints/Q09_SIZE_FLOW_short_h06_mechanism.json",
+      "hypothesis": "Large classified sell flow opposed by smaller buy flow, with price acceptance downwards, predicts persistence beyond aggregate-flow momentum.",
+      "prior_idea_links": [
+        "M048",
+        "M050",
+        "M053",
+        "M089",
+        "Q01_AS1",
+        "Q01_AS3"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q09_SIZE_FLOW_short_h06_comparator",
+      "candidate_id": "AS4_20261006_Q09_SIZE_FLOW_SHORT_H06_COMPARATOR",
+      "candidate_version": "size_depth_source_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q09_SIZE_FLOW",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q09_SIZE_FLOW_short_h06_comparator",
+      "experiment_id": "as4_20261006_q09_size_flow_short_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/programs/Q09_SIZE_FLOW_short_h06_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/blueprints/Q09_SIZE_FLOW_short_h06_comparator.json",
+      "hypothesis": "Large classified sell flow opposed by smaller buy flow, with price acceptance downwards, predicts persistence beyond aggregate-flow momentum.",
+      "prior_idea_links": [
+        "M048",
+        "M050",
+        "M053",
+        "M089",
+        "Q01_AS1",
+        "Q01_AS3"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q09_SIZE_FLOW_short_h12_mechanism",
+      "candidate_id": "AS4_20261006_Q09_SIZE_FLOW_SHORT_H12_MECHANISM",
+      "candidate_version": "size_depth_source_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q09_SIZE_FLOW",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q09_SIZE_FLOW_short_h12_comparator",
+      "experiment_id": "as4_20261006_q09_size_flow_short_h12_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/programs/Q09_SIZE_FLOW_short_h12_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/blueprints/Q09_SIZE_FLOW_short_h12_mechanism.json",
+      "hypothesis": "Large classified sell flow opposed by smaller buy flow, with price acceptance downwards, predicts persistence beyond aggregate-flow momentum.",
+      "prior_idea_links": [
+        "M048",
+        "M050",
+        "M053",
+        "M089",
+        "Q01_AS1",
+        "Q01_AS3"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q09_SIZE_FLOW_short_h12_comparator",
+      "candidate_id": "AS4_20261006_Q09_SIZE_FLOW_SHORT_H12_COMPARATOR",
+      "candidate_version": "size_depth_source_v1",
+      "candidate_family": "F03_AGGRESSIVE_FLOW",
+      "question_id": "Q09_SIZE_FLOW",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 12,
+      "paired_comparator_tag": "Q09_SIZE_FLOW_short_h12_comparator",
+      "experiment_id": "as4_20261006_q09_size_flow_short_h12_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/programs/Q09_SIZE_FLOW_short_h12_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/blueprints/Q09_SIZE_FLOW_short_h12_comparator.json",
+      "hypothesis": "Large classified sell flow opposed by smaller buy flow, with price acceptance downwards, predicts persistence beyond aggregate-flow momentum.",
+      "prior_idea_links": [
+        "M048",
+        "M050",
+        "M053",
+        "M089",
+        "Q01_AS1",
+        "Q01_AS3"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q10_BOOK_REJECTION_long_h03_mechanism",
+      "candidate_id": "AS4_20261006_Q10_BOOK_REJECTION_LONG_H03_MECHANISM",
+      "candidate_version": "size_depth_source_v1",
+      "candidate_family": "F02_TRANSIENT_PRICE_PRESSURE",
+      "question_id": "Q10_BOOK_REJECTION",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 3,
+      "paired_comparator_tag": "Q10_BOOK_REJECTION_long_h03_comparator",
+      "experiment_id": "as4_20261006_q10_book_rejection_long_h03_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/programs/Q10_BOOK_REJECTION_long_h03_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/blueprints/Q10_BOOK_REJECTION_long_h03_mechanism.json",
+      "hypothesis": "After a negative price shock and prior ask-heavy1% aggregate depth, upward price/flow rejection predicts repair beyond a matched shock-reversal rule.",
+      "prior_idea_links": [
+        "M025",
+        "M036",
+        "M049",
+        "M051",
+        "M087",
+        "M091",
+        "Q02_AS1",
+        "Q03_AS1"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q10_BOOK_REJECTION_long_h03_comparator",
+      "candidate_id": "AS4_20261006_Q10_BOOK_REJECTION_LONG_H03_COMPARATOR",
+      "candidate_version": "size_depth_source_v1",
+      "candidate_family": "F02_TRANSIENT_PRICE_PRESSURE",
+      "question_id": "Q10_BOOK_REJECTION",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 3,
+      "paired_comparator_tag": "Q10_BOOK_REJECTION_long_h03_comparator",
+      "experiment_id": "as4_20261006_q10_book_rejection_long_h03_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/programs/Q10_BOOK_REJECTION_long_h03_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/blueprints/Q10_BOOK_REJECTION_long_h03_comparator.json",
+      "hypothesis": "After a negative price shock and prior ask-heavy1% aggregate depth, upward price/flow rejection predicts repair beyond a matched shock-reversal rule.",
+      "prior_idea_links": [
+        "M025",
+        "M036",
+        "M049",
+        "M051",
+        "M087",
+        "M091",
+        "Q02_AS1",
+        "Q03_AS1"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q10_BOOK_REJECTION_long_h06_mechanism",
+      "candidate_id": "AS4_20261006_Q10_BOOK_REJECTION_LONG_H06_MECHANISM",
+      "candidate_version": "size_depth_source_v1",
+      "candidate_family": "F02_TRANSIENT_PRICE_PRESSURE",
+      "question_id": "Q10_BOOK_REJECTION",
+      "role": "MECHANISM",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q10_BOOK_REJECTION_long_h06_comparator",
+      "experiment_id": "as4_20261006_q10_book_rejection_long_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/programs/Q10_BOOK_REJECTION_long_h06_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/blueprints/Q10_BOOK_REJECTION_long_h06_mechanism.json",
+      "hypothesis": "After a negative price shock and prior ask-heavy1% aggregate depth, upward price/flow rejection predicts repair beyond a matched shock-reversal rule.",
+      "prior_idea_links": [
+        "M025",
+        "M036",
+        "M049",
+        "M051",
+        "M087",
+        "M091",
+        "Q02_AS1",
+        "Q03_AS1"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q10_BOOK_REJECTION_long_h06_comparator",
+      "candidate_id": "AS4_20261006_Q10_BOOK_REJECTION_LONG_H06_COMPARATOR",
+      "candidate_version": "size_depth_source_v1",
+      "candidate_family": "F02_TRANSIENT_PRICE_PRESSURE",
+      "question_id": "Q10_BOOK_REJECTION",
+      "role": "COMPARATOR",
+      "side": "LONG",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q10_BOOK_REJECTION_long_h06_comparator",
+      "experiment_id": "as4_20261006_q10_book_rejection_long_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/programs/Q10_BOOK_REJECTION_long_h06_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/blueprints/Q10_BOOK_REJECTION_long_h06_comparator.json",
+      "hypothesis": "After a negative price shock and prior ask-heavy1% aggregate depth, upward price/flow rejection predicts repair beyond a matched shock-reversal rule.",
+      "prior_idea_links": [
+        "M025",
+        "M036",
+        "M049",
+        "M051",
+        "M087",
+        "M091",
+        "Q02_AS1",
+        "Q03_AS1"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q10_BOOK_REJECTION_short_h03_mechanism",
+      "candidate_id": "AS4_20261006_Q10_BOOK_REJECTION_SHORT_H03_MECHANISM",
+      "candidate_version": "size_depth_source_v1",
+      "candidate_family": "F02_TRANSIENT_PRICE_PRESSURE",
+      "question_id": "Q10_BOOK_REJECTION",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 3,
+      "paired_comparator_tag": "Q10_BOOK_REJECTION_short_h03_comparator",
+      "experiment_id": "as4_20261006_q10_book_rejection_short_h03_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/programs/Q10_BOOK_REJECTION_short_h03_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/blueprints/Q10_BOOK_REJECTION_short_h03_mechanism.json",
+      "hypothesis": "After a positive price shock and prior bid-heavy1% aggregate depth, downward price/flow rejection predicts repair beyond a matched shock-reversal rule.",
+      "prior_idea_links": [
+        "M025",
+        "M036",
+        "M049",
+        "M051",
+        "M087",
+        "M091",
+        "Q02_AS1",
+        "Q03_AS1"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q10_BOOK_REJECTION_short_h03_comparator",
+      "candidate_id": "AS4_20261006_Q10_BOOK_REJECTION_SHORT_H03_COMPARATOR",
+      "candidate_version": "size_depth_source_v1",
+      "candidate_family": "F02_TRANSIENT_PRICE_PRESSURE",
+      "question_id": "Q10_BOOK_REJECTION",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 3,
+      "paired_comparator_tag": "Q10_BOOK_REJECTION_short_h03_comparator",
+      "experiment_id": "as4_20261006_q10_book_rejection_short_h03_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/programs/Q10_BOOK_REJECTION_short_h03_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/blueprints/Q10_BOOK_REJECTION_short_h03_comparator.json",
+      "hypothesis": "After a positive price shock and prior bid-heavy1% aggregate depth, downward price/flow rejection predicts repair beyond a matched shock-reversal rule.",
+      "prior_idea_links": [
+        "M025",
+        "M036",
+        "M049",
+        "M051",
+        "M087",
+        "M091",
+        "Q02_AS1",
+        "Q03_AS1"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q10_BOOK_REJECTION_short_h06_mechanism",
+      "candidate_id": "AS4_20261006_Q10_BOOK_REJECTION_SHORT_H06_MECHANISM",
+      "candidate_version": "size_depth_source_v1",
+      "candidate_family": "F02_TRANSIENT_PRICE_PRESSURE",
+      "question_id": "Q10_BOOK_REJECTION",
+      "role": "MECHANISM",
+      "side": "SHORT",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q10_BOOK_REJECTION_short_h06_comparator",
+      "experiment_id": "as4_20261006_q10_book_rejection_short_h06_mechanism",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/programs/Q10_BOOK_REJECTION_short_h06_mechanism.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/blueprints/Q10_BOOK_REJECTION_short_h06_mechanism.json",
+      "hypothesis": "After a positive price shock and prior bid-heavy1% aggregate depth, downward price/flow rejection predicts repair beyond a matched shock-reversal rule.",
+      "prior_idea_links": [
+        "M025",
+        "M036",
+        "M049",
+        "M051",
+        "M087",
+        "M091",
+        "Q02_AS1",
+        "Q03_AS1"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    },
+    {
+      "tag": "Q10_BOOK_REJECTION_short_h06_comparator",
+      "candidate_id": "AS4_20261006_Q10_BOOK_REJECTION_SHORT_H06_COMPARATOR",
+      "candidate_version": "size_depth_source_v1",
+      "candidate_family": "F02_TRANSIENT_PRICE_PRESSURE",
+      "question_id": "Q10_BOOK_REJECTION",
+      "role": "COMPARATOR",
+      "side": "SHORT",
+      "horizon_bars": 6,
+      "paired_comparator_tag": "Q10_BOOK_REJECTION_short_h06_comparator",
+      "experiment_id": "as4_20261006_q10_book_rejection_short_h06_comparator",
+      "trial_id": "fixed_rules",
+      "program_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/programs/Q10_BOOK_REJECTION_short_h06_comparator.json",
+      "blueprint_path": "analysis/strategy_factory/ideas/alpha_sources_round4_20261006/blueprints/Q10_BOOK_REJECTION_short_h06_comparator.json",
+      "hypothesis": "After a positive price shock and prior bid-heavy1% aggregate depth, downward price/flow rejection predicts repair beyond a matched shock-reversal rule.",
+      "prior_idea_links": [
+        "M025",
+        "M036",
+        "M049",
+        "M051",
+        "M087",
+        "M091",
+        "Q02_AS1",
+        "Q03_AS1"
+      ],
+      "scope": {
+        "end": "2026-09-21T16:00:00Z",
+        "regimes": [
+          "ALL"
+        ],
+        "start": "2024-09-21T16:00:00Z",
+        "symbols": [
+          "BTC",
+          "ETH",
+          "SOL"
+        ],
+        "timeframe": "1h"
+      },
+      "split": {
+        "embargo_bars": 24,
+        "evaluation_start": "2025-09-23T16:00:00Z",
+        "holdout_previously_seen": true,
+        "holdout_start": "2026-06-04T16:00:00Z",
+        "purge_bars": 48,
+        "train_end": "2025-09-21T16:00:00Z"
+      },
+      "signal_end": "2026-09-19T14:00:00Z"
+    }
+  ]
+}

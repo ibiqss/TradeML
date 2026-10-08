@@ -1,0 +1,51 @@
+{
+  "id": "liquidation_cascade_followthrough",
+  "family": "liquidation_forced_flow",
+  "market_mechanism": "Liquidation cascades can create forced market orders, temporary dislocation, and short-horizon continuation or snapback after the cascade clears.",
+  "why_edge_should_exist": "Liquidations are non-discretionary flow. If a cascade exhausts one side or accelerates a move, SOL 1h may show asymmetric forward behavior after the event.",
+  "trapped_actor": "Leveraged traders whose margin is exhausted during a fast SOL move.",
+  "pressure_source": "Forced liquidation orders and follow-on stop orders remove discretion from the losing side.",
+  "observable_pressure": "Reliable liquidation prints clustered with 1h price shock, elevated range, and abnormal volume.",
+  "observable_pressure_features": ["LIQUIDATIONS", "range_expansion_ratio", "rvol_20"],
+  "release_trigger": "Liquidation cluster either continues through nearby liquidity or stops expanding and price reclaims the shock level.",
+  "release_trigger_features": ["LIQUIDATIONS", "close_location_pct", "delta_ratio"],
+  "our_trade": "Trade with cascade continuation only if forced flow persists; fade only after exhaustion/reclaim is observable.",
+  "why_now": "The signal is only valid immediately after the forced-flow burst, not on generic high-volatility candles.",
+  "autopsy_plan": {
+    "primary_failure_questions": [
+      "Does continuation/fade fail by side?",
+      "Does high-volatility context explain the failure?",
+      "Is the event blocked by missing liquidation data?"
+    ],
+    "allowed_breakdowns": ["side", "volatility"],
+    "timing_sensitive": true,
+    "refinement_requires_new_review": true
+  },
+  "required_data": ["SOL_1H_OHLCV", "FEATURE_LAYER", "LIQUIDATIONS"],
+  "observable_event": {
+    "type": "liquidation_cascade_context",
+    "description": "Large liquidation print or clustered force-order activity aligned with a 1h price shock."
+  },
+  "expected_forward_behavior": {
+    "horizons": [4, 8, 16, 32],
+    "direction": "Continuation if cascade pressure persists; reversal if exhaustion dominates."
+  },
+  "eligible_regimes": ["high_volatility", "forced_flow_event"],
+  "falsification_tests": [
+    "Liquidation data unavailable.",
+    "Forward behavior does not beat matched null controls.",
+    "No regime bucket with adequate sample survives fees."
+  ],
+  "kill_criteria": {
+    "data": "No reliable historical liquidation data source",
+    "global": "sample >= 80 and forward behavior fails random p90"
+  },
+  "promotion_criteria": {
+    "global": "sample >= 80, reliable historical liquidation data, mean 16-bar forward bps > random p90, hit_rate >= 0.53, MFE/MAE >= 1.10"
+  },
+  "research_budget": {
+    "max_diagnostic_variants": 0,
+    "max_blueprint_variants_after_pass": 0,
+    "no_parameter_search_until": "LIQUIDATIONS data exists"
+  }
+}

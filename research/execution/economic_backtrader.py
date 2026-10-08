@@ -1,0 +1,885 @@
+"""Sized/funded extension of the shared Backtrader reference lifecycle.
+
+No trade list is an input. Hourly mark stops use an explicitly adverse range
+fill, not a claim about the unknown intrabar quote sequence. Exchange rules
+are either supplied as dated facts or explicitly absent in a diagnostic model.
+"""
+from __future__ import annotations
+
+from collections import deque
+from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
+import math
+import hashlib
+import json
+
+import backtrader as bt
+import pandas as pd
+
+from analysis.strategy_factory.backtrader_reference_strategy import (
+    ReferenceStrategy, SetupFeed, _validated_engine_frame, _validate_engine_config,
+    hash_engine_inputs, utc,
+)
+
+
+PROFILE_SCHEMA = "fixed_margin_mark_stop_cash_funding_v1"
+PORTFOLIO_PROFILE_SCHEMA = "fixed_margin_mark_stop_cash_funding_v2"
+LEGACY_RELEASE_PROFILE_SCHEMA = "registered_rule_execution_profile_v1"
+RELEASE_PROFILE_SCHEMA = "registered_rule_execution_profile_v2"
+RELEASE_PROFILE_SCHEMAS = frozenset({LEGACY_RELEASE_PROFILE_SCHEMA, RELEASE_PROFILE_SCHEMA})
+SUBBAR_STOP_MODEL = "mark_cross_first_5m_close_diagnostic_v1"
+PORTFOLIO_FIELDS = {"max_positions", "max_positions_per_symbol", "max_open_stop_risk_pct"}
+RELEASE_FIELDS = {"profile_id", "timeframe", "horizon_bars", "entry_latency_bars", "entry_rule", "exit_index_rule", "pnl_units", "profile_hash"}
+PROFILE_FIELDS = {
+    "schema_version", "initial_equity_usdt", "margin_per_trade_usdt", "leverage",
+    "stop_fraction", "fee_bps_per_side", "slippage_bps_per_side", "cost_reserve_usdt",
+    "max_total_drawdown_pct", "max_daily_drawdown_pct", "max_weekly_drawdown_pct",
+    "max_gross_exposure_pct", "max_margin_pct", "max_maintenance_utilization_pct",
+    "max_funding_debit_pct", "exchange_rules_mode", "stop_fill_model", "symbol_priority", "portfolio_start",
+}
+
+
+def validate_profile(profile):
+    released = isinstance(profile, dict) and profile.get("schema_version") in RELEASE_PROFILE_SCHEMAS
+    portfolio = isinstance(profile, dict) and profile.get("schema_version") in {PORTFOLIO_PROFILE_SCHEMA, RELEASE_PROFILE_SCHEMA}
+    observed = isinstance(profile, dict) and profile.get("stop_fill_model") == "observed_depth_mark_events_v1"
+    if not isinstance(profile, dict) or set(profile) != PROFILE_FIELDS | (RELEASE_FIELDS if released else set()) | (PORTFOLIO_FIELDS if portfolio else set()) | ({"event_execution"} if observed else set()):
+        raise ValueError("economic profile requires its exact versioned fields")
+    if profile["schema_version"] not in {PROFILE_SCHEMA, PORTFOLIO_PROFILE_SCHEMA} | RELEASE_PROFILE_SCHEMAS:
+        raise ValueError("unsupported economic profile schema")
+    if released:
+        expected_hash = hashlib.sha256(json.dumps({k: v for k,v in profile.items() if k != "profile_hash"}, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+        if (profile["profile_hash"] != expected_hash or not isinstance(profile["profile_id"], str) or not profile["profile_id"].strip()
+                or profile["timeframe"] != "1h" or type(profile["horizon_bars"]) is not int or profile["horizon_bars"] <= 0
+                or type(profile["entry_latency_bars"]) is not int or not 0 <= profile["entry_latency_bars"] <= 10000
+                or profile["entry_rule"] != "observed_receipt_next_open"
+                or profile["exit_index_rule"] not in {"timed_next_open", "timed_close"}
+                or profile["pnl_units"] != "entry_notional_bps_and_wallet_usdt"):
+            raise ValueError("invalid exact rule release profile/clock/hash")
+    for key in PROFILE_FIELDS - {"schema_version", "exchange_rules_mode", "stop_fill_model", "symbol_priority", "portfolio_start"}:
+        value = profile[key]
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+            raise ValueError(f"economic profile invalid {key}")
+    for key in ("initial_equity_usdt", "margin_per_trade_usdt", "leverage", "stop_fraction"):
+        if profile[key] <= 0:
+            raise ValueError(f"economic profile positive {key} required")
+    if not 0 < profile["stop_fraction"] < 1 or profile["leverage"] < 1:
+        raise ValueError("invalid protective stop/leverage")
+    for key in ("max_total_drawdown_pct", "max_daily_drawdown_pct", "max_weekly_drawdown_pct",
+                "max_gross_exposure_pct", "max_margin_pct", "max_maintenance_utilization_pct", "max_funding_debit_pct"):
+        if not 0 < profile[key] <= 100:
+            raise ValueError(f"invalid risk limit {key}")
+    if profile["margin_per_trade_usdt"] + profile["cost_reserve_usdt"] > profile["initial_equity_usdt"]:
+        raise ValueError("initial equity cannot reserve the requested margin/cost")
+    if profile["exchange_rules_mode"] not in {"dated_rules_required", "continuous_quantity_diagnostic_only"}:
+        raise ValueError("unsupported exchange rules mode")
+    if profile["stop_fill_model"] not in {"mark_cross_adverse_trade_range_v1", "observed_depth_mark_events_v1", SUBBAR_STOP_MODEL}:
+        raise ValueError("unsupported stop fill model")
+    if profile["stop_fill_model"] == SUBBAR_STOP_MODEL and profile["schema_version"] != PROFILE_SCHEMA:
+        raise ValueError("CAPABILITY_REQUIRED: 5m delayed stop model is single-position diagnostic only")
+    if observed:
+        from research.execution.event_contract import validate_policy
+        validate_policy(profile["event_execution"])
+        if profile["exchange_rules_mode"] != "dated_rules_required":
+            raise ValueError("observed execution requires dated filters and maintenance tiers")
+    priority = profile["symbol_priority"]
+    if (not isinstance(priority, list) or not priority or any(not isinstance(s, str) or not s for s in priority)
+            or len(priority) != len(set(priority))):
+        raise ValueError("unique symbol priority required")
+    if portfolio:
+        if (type(profile["max_positions"]) is not int or not 1 <= profile["max_positions"] <= len(priority)
+                or type(profile["max_positions_per_symbol"]) is not int or profile["max_positions_per_symbol"] != 1):
+            raise ValueError("portfolio requires a bounded position count and one net position per symbol")
+        limit = profile["max_open_stop_risk_pct"]
+        if isinstance(limit, bool) or not isinstance(limit, (int, float)) or not math.isfinite(limit) or not 0 < limit <= 100:
+            raise ValueError("invalid aggregate open-stop risk limit")
+    if profile["portfolio_start"] is not None:
+        start = pd.Timestamp(profile["portfolio_start"])
+        if pd.isna(start) or start.tzinfo is None or start.utcoffset().total_seconds() != 0:
+            raise ValueError("portfolio start must be explicitly UTC")
+    return dict(profile)
+
+
+def position_limit(profile):
+    """Historical v1 is still single-position; v2 never infers a limit."""
+    return profile.get("max_positions", 1)
+
+
+def validate_exchange_rules(rules, symbols):
+    if rules is None:
+        return
+    fields = {"valid_from", "valid_until", "quantity_step", "price_tick", "minimum_quantity",
+              "maximum_quantity", "minimum_notional", "maintenance_rate"}
+    if not isinstance(rules, dict) or set(rules) - set(symbols):
+        raise ValueError("historical exchange rules contain an unregistered symbol")
+    for symbol, rows in rules.items():
+        if not isinstance(rows, list):
+            raise ValueError("historical exchange rules must be dated rows")
+        periods = []
+        for row in rows:
+            if not isinstance(row, dict) or set(row) != fields:
+                raise ValueError("historical exchange rule requires its exact fields")
+            start, end = pd.Timestamp(row["valid_from"]), pd.Timestamp(row["valid_until"])
+            if any(pd.isna(t) or t.tzinfo is None or t.utcoffset().total_seconds() != 0 for t in (start, end)) or start >= end:
+                raise ValueError("historical exchange rule interval must be positive and UTC")
+            for key in fields - {"valid_from", "valid_until"}:
+                value = row[key]
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+                    raise ValueError("invalid historical exchange rule: " + key)
+            if (row["quantity_step"] <= 0 or row["price_tick"] <= 0 or row["maximum_quantity"] <= 0
+                    or row["maximum_quantity"] < row["minimum_quantity"] or not 0 < row["maintenance_rate"] < 1):
+                raise ValueError("invalid historical exchange rule bounds")
+            periods.append((start, end))
+        periods.sort()
+        if any(right[0] < left[1] for left, right in zip(periods, periods[1:])):
+            raise ValueError("overlapping historical exchange rules")
+
+
+class EconomicFeed(SetupFeed):
+    lines = ("mark_open", "mark_high", "mark_low", "mark_close")
+    params = (("mark_open", 10), ("mark_high", 11), ("mark_low", 12), ("mark_close", 13))
+
+
+class EconomicBroker(bt.brokers.BackBroker):
+    """Mark-triggered protective orders and actual event-time funding cashflows."""
+    def __init__(self, profile, funding):
+        super().__init__()
+        self.profile = profile
+        self.funding = funding
+        self.processed_funding = set()
+        self.cash_events = []
+        self.entry_refs = {}
+        self.entry_funding = {}
+        self.inside_done = set()
+        self.exchange_rules = None
+        self.live_entries = {}
+        self.protective_orders = {}
+        self.funding_debit_multiplier = 1.
+
+    def transmit(self, order, check=True):
+        result = super().transmit(order, check=check)
+        if order.info.get("kind") == "entry": self.live_entries[order.data] = order
+        elif order.exectype == bt.Order.Stop: self.protective_orders[order.data] = order
+        return result
+
+    def portfolio_usage(self, now, *, opening=False, reserve_entries=False, exclude_entry=None):
+        """One wallet, including unfilled orders; no same-candle cash reuse.
+
+        Stop risk is mark-to-trigger plus declared closing cost/reserve, NOT
+        a guaranteed loss bound through gaps, stale quotes or liquidation.
+        """
+        gross = margin = stop_risk = mm = reserved_cash = closing_cash = 0.0
+        occupied = set()
+        rate = (self.profile["fee_bps_per_side"] + self.profile["slippage_bps_per_side"])/10000
+        for data, p in self.positions.items():
+            if not p: continue
+            occupied.add(data._name)
+            quote = getattr(self, "last_quote", {}).get(data._name)
+            mark = quote["mark_price"] if quote else float(data.mark_open[0] if opening else data.mark_close[0])
+            notional = abs(p.size)*mark
+            gross += notional
+            margin += abs(p.size)*p.price/self.profile["leverage"]
+            protection = self.protective_orders.get(data)
+            sign = 1 if p.size > 0 else -1
+            stop = protection.created.price if protection is not None and protection.alive() else p.price*(1-sign*self.profile["stop_fraction"])
+            stop_risk += abs(p.size)*max(0., sign*(mark-stop)) + notional*rate + self.profile["cost_reserve_usdt"]
+            closing_cash += notional*rate + self.profile["cost_reserve_usdt"]
+            mm += self._maintenance(data._name, now, notional)
+        if reserve_entries:
+            for order in self.live_entries.values():
+                if order is exclude_entry or not order.alive() or order.info.get("kind") != "entry": continue
+                quantity = abs(order.executed.remsize)
+                if quantity <= 1e-12: continue
+                occupied.add(order.data._name)
+                notional = quantity*order.created.price
+                gross += notional
+                margin += notional/self.profile["leverage"]
+                reserve = 0. if self.positions[order.data] else self.profile["cost_reserve_usdt"]
+                reserved_cash += notional/self.profile["leverage"] + notional*rate + reserve
+                stop_risk += notional*(self.profile["stop_fraction"]+2*rate) + reserve
+                mm += self._maintenance(order.data._name, now, notional)
+        return dict(gross_notional_usdt=gross, reserved_margin_usdt=margin, open_stop_risk_usdt=stop_risk,
+                    maintenance_usdt=mm, pending_cash_usdt=reserved_cash, closing_cost_reserve_usdt=closing_cash,
+                    occupied_symbols=occupied)
+
+    def _maintenance(self, symbol, now, notional):
+        if hasattr(self, "facts"):
+            from research.execution.event_contract import maintenance
+            return maintenance(self.facts["maintenance"], symbol, now, notional)
+        rules = [r for r in (self.exchange_rules or {}).get(symbol, []) if utc(r["valid_from"]) <= now < utc(r["valid_until"])]
+        return notional*rules[0]["maintenance_rate"] if len(rules) == 1 else 0.0
+
+    def _fund(self, *, inside, symbol=None, through=None):
+        for data in self.cerebro.datas:
+            if not len(data) or (symbol is not None and data._name != symbol):
+                continue
+            now = utc(bt.num2date(data.datetime[0]))
+            bucket = self.funding.get((data._name, now), ())
+            if through is not None and through == now + pd.Timedelta(hours=1):
+                bucket = [*bucket, *self.funding.get((data._name, through), ())]
+            for event in bucket:
+                if (event["timestamp"] > now) != inside:
+                    continue
+                if through is not None and event["timestamp"] > through:
+                    continue
+                key = (data._name, event["timestamp"])
+                if key in self.processed_funding:
+                    continue
+                self.processed_funding.add(key)
+                position = self.positions[data]
+                if not position:
+                    continue
+                # An entry exactly at settlement follows funding; an exit at
+                # settlement follows funding. Millisecond timestamps stay exact.
+                amount = -position.size * event["mark_price"] * event["funding_rate"]
+                if amount < 0: amount *= self.funding_debit_multiplier
+                self.cash += amount
+                ref = self.entry_refs[data]
+                self.entry_funding[ref] = self.entry_funding.get(ref, 0.0) + amount
+                self.cash_events.append(dict(symbol=data._name, time=event["timestamp"].isoformat(),
+                    quantity=float(position.size), rate=event["funding_rate"], mark_price=event["mark_price"],
+                    amount_usdt=amount, entry_ref=ref, availability_basis="source_event_time_not_receipt_proof"))
+
+    def next(self):
+        self._fund(inside=False)
+        super().next()
+        self._fund(inside=True)
+        self._get_value()
+
+    def _try_exec(self, order):
+        if not order.alive():
+            return
+        super()._try_exec(order)
+        if order.status == order.Completed and order.info.get("kind") == "entry":
+            self.entry_refs[order.data] = order.ref
+
+    def _bracketize(self, order, cancel=False):
+        # Shared broker normally activates bracket stops one bar late. Activate
+        # the protection immediately after entry and test the ENTRY bar too.
+        parent = order.parent is None
+        if parent and not cancel and order.info.get("kind") == "entry":
+            children = list(self._pchildren[order.ref])[1:]
+            self._pchildren[order.ref].popleft()
+            for child in children:
+                child.activate()
+                self._try_exec(child)
+            return
+        super()._bracketize(order, cancel=cancel)
+
+    def _try_exec_stop(self, order, popen, phigh, plow, pcreated, pclose):
+        if order.info.get("reason") != "PROTECTIVE_MARK_STOP":
+            return super()._try_exec_stop(order, popen, phigh, plow, pcreated, pclose)
+        data = order.data
+        if not self.positions[data]:
+            self.cancel(order)
+            return
+        long = order.issell()
+        if self.profile["stop_fill_model"] == SUBBAR_STOP_MODEL:
+            from research.execution.subbar_stops import first_stop
+            opened = utc(bt.num2date(data.datetime[0]))
+            fill = first_stop(self.stop_subbars[data._name], opened, pcreated, long=long)
+            if fill is None:
+                return
+            self._fund(inside=True, symbol=data._name, through=fill["fill_at"])
+            order.addinfo(close_fill=False, event_fill_at=fill["fill_at"].isoformat(),
+                stop_gap=fill["gap"], stop_fill_model=SUBBAR_STOP_MODEL,
+                stop_trigger_interval_start=fill["trigger_interval_start"],
+                stop_trigger_interval_end=fill["trigger_interval_end"], stop_price_basis=fill["price_basis"])
+            self._execute(order, ago=0, price=fill["price"], dtcoc=bt.date2num(fill["fill_at"].to_pydatetime()))
+            return
+        gap = data.mark_open[0] <= pcreated if long else data.mark_open[0] >= pcreated
+        cross = data.mark_low[0] <= pcreated if long else data.mark_high[0] >= pcreated
+        if not cross:
+            return
+        if not gap:
+            self._fund(inside=True)
+        # Unknown mark/trade intrabar alignment: use the adverse executable
+        # trade-candle extreme, never an invented guaranteed stop-price fill.
+        price = popen if gap else plow if long else phigh
+        order.addinfo(close_fill=not gap, stop_gap=bool(gap), stop_fill_model=self.profile["stop_fill_model"])
+        self._execute(order, ago=0, price=price)
+
+
+class EconomicStrategy(ReferenceStrategy):
+    params = dict(economic_profile=None, exchange_rules=None, rule_lifecycle=None, lifecycle_inputs=None)
+
+    def __init__(self):
+        super().__init__()
+        self.profile = self.p.economic_profile
+        self.entry_queue = {}
+        self.protections = {}
+        self.exit_pending = {}
+        self.risk_exit_requests = []
+        self.timeline = []
+        self.peak = float(self.profile["initial_equity_usdt"])
+        self.period_peaks = {}
+        self.period_halts = set()
+        self.total_halt = False
+        self.funding_halt = False
+        self.breaches = []
+        self.lifecycle_decisions = []
+        self.closed_outcomes = []
+        self.loss_state = None
+        if self.p.rule_lifecycle is not None and self.p.rule_lifecycle["loss_pause"] is not None:
+            from research.execution.rule_lifecycle import ClosedLossPause
+            self.loss_state = ClosedLossPause(self.p.rule_lifecycle["loss_pause"])
+
+    def _loss_pause_blocks(self, available):
+        if self.p.rule_lifecycle is None:
+            return super()._loss_pause_blocks(available)
+        return self.loss_state is not None and self.loss_state.blocked(available.isoformat())
+
+    def _extend_position(self, data, active, age, available):
+        if self.p.rule_lifecycle is None:
+            return super()._extend_position(data, active, age, available)
+        if age != self.p.horizon:
+            return
+        from research.execution.rule_lifecycle import checkpoint_decision
+        from research.execution.rule_lifecycle_inputs import SINGLE_OWNER, POSITION_RETURN
+        row = self.real.get(data._name)
+        if not active["real"] or row is None or not self.getposition(data):
+            raise RuntimeError("checkpoint requires actual open broker position ownership")
+        owner = row.get("component_id", SINGLE_OWNER)
+        policy = self.p.rule_lifecycle["checkpoints"][owner]
+        if policy is None:
+            return
+        # Measurement envelopes are still indexed by their ORIGINAL close,
+        # not by delayed signal ownership or a future exit's price.
+        measurements = dict(self.p.lifecycle_inputs[data._name]["measurements"][owner][self.stamp(data).isoformat()])
+        sign = 1 if row.get("side", self.p.side) == "LONG" else -1
+        measurements[POSITION_RETURN] = dict(value=sign*(float(data.close[0])/row["entry_price"]-1)*10000,
+                                             available_at=available.isoformat())
+        decision = checkpoint_decision(policy, base_horizon=self.p.horizon, age=age,
+                                       decision_at=available.isoformat(), measurements=measurements)
+        self.lifecycle_decisions.append(dict(symbol=data._name, entry_time=row["entry_time"],
+                                             owner=owner, **decision))
+        if decision["status"] == "EXTENDED":
+            active["horizon"] = decision["horizon_bars"]
+            self.log("extension", data._name, available, real=True, owner=owner,
+                     horizon=active["horizon"], context=decision["measurements"])
+
+    def _equity(self, *, opening=False):
+        # Cash already reserves leveraged margin and deducts execution costs.
+        equity = self.broker.getcash()
+        for data in self.datas:
+            position = self.getposition(data)
+            if position:
+                mark = float(data.mark_open[0] if opening else data.mark_close[0])
+                equity += abs(position.size) * position.price / self.profile["leverage"]
+                equity += position.size * (mark - position.price)
+        return float(equity)
+
+    def _periods(self, stamp):
+        return ("day:" + stamp.strftime("%Y-%m-%d"), "week:" + stamp.strftime("%G-%V"))
+
+    def _halted(self, stamp):
+        return self.total_halt or self.funding_halt or getattr(self.broker,"halted",False) or bool(set(self._periods(stamp)) & self.period_halts)
+
+    def buy(self, data=None, size=None, **kw):
+        if kw.get("kind") == "entry":
+            self.entry_queue[data._name] = dict(kw)
+            return None
+        return super().buy(data=data, size=size, **kw)
+
+    def sell(self, data=None, size=None, **kw):
+        if kw.get("kind") == "entry":
+            self.entry_queue[data._name] = dict(kw)
+            return None
+        return super().sell(data=data, size=size, **kw)
+
+    def _dated_rule(self, symbol, now):
+        matches = [row for row in (self.p.exchange_rules or {}).get(symbol, [])
+                   if utc(row["valid_from"]) <= now < utc(row["valid_until"])]
+        if len(matches) > 1:
+            raise ValueError("overlapping historical exchange rules")
+        return matches[0] if matches else None
+
+    def _reject(self, data, reason):
+        symbol = data._name
+        self.pending.pop(symbol, None)
+        self.active.pop(symbol, None)
+        self.log("entry_rejected", symbol, self.stamp(data), reason=reason)
+
+    def next_open(self):
+        for symbol in self.profile["symbol_priority"]:
+            intent = self.entry_queue.pop(symbol, None)
+            if intent is None:
+                continue
+            data = self.getdatabyname(symbol)
+            now = self.stamp(data)
+            if self.p.rule_lifecycle is not None and self._loss_pause_blocks(now):
+                self._reject(data, "loss_pause_at_entry")
+                continue
+            if self._halted(now) or getattr(self.broker, "halted", False):
+                self._reject(data, "risk_halt")
+                continue
+            usage = self.broker.portfolio_usage(now, opening=True, reserve_entries=True)
+            if symbol in usage["occupied_symbols"] or len(usage["occupied_symbols"]) >= position_limit(self.profile):
+                self._reject(data, "common_wallet_position_limit")
+                continue
+            equity = self._equity(opening=True)
+            margin = self.profile["margin_per_trade_usdt"]
+            notional = margin * self.profile["leverage"]
+            rate = (self.profile["fee_bps_per_side"]+self.profile["slippage_bps_per_side"])/10000
+            if (equity <= 0 or self.broker.getcash()-usage["pending_cash_usdt"]-usage["closing_cost_reserve_usdt"] < margin + notional*rate + self.profile["cost_reserve_usdt"]
+                    or 100 * (usage["gross_notional_usdt"]+notional) / equity > self.profile["max_gross_exposure_pct"]
+                    or 100 * (usage["reserved_margin_usdt"]+margin) / equity > self.profile["max_margin_pct"]):
+                self._reject(data, "insufficient_wallet_margin_or_exposure")
+                continue
+            if 100*(usage["open_stop_risk_usdt"]+notional*(self.profile["stop_fraction"]+2*rate)+self.profile["cost_reserve_usdt"])/equity > self.profile.get("max_open_stop_risk_pct", math.inf):
+                self._reject(data, "aggregate_open_stop_risk_limit")
+                continue
+            price = float(data.open[0])
+            quantity = notional / price
+            sign = 1 if intent.get("rule_component", {}).get("side", self.p.side) == "LONG" else -1
+            stop = price * (1 - sign * self.profile["stop_fraction"])
+            rule = self._dated_rule(symbol, now)
+            if rule is None and self.profile["exchange_rules_mode"] == "dated_rules_required":
+                self._reject(data, "historical_exchange_rules_missing")
+                continue
+            if rule is not None:
+                step, tick = Decimal(str(rule["quantity_step"])), Decimal(str(rule["price_tick"]))
+                quantity = float((Decimal(str(quantity)) / step).to_integral_value(rounding=ROUND_FLOOR) * step)
+                stop = float((Decimal(str(stop)) / tick).to_integral_value(
+                    rounding=ROUND_CEILING if sign == 1 else ROUND_FLOOR) * tick)
+                if (quantity <= 0 or quantity < rule["minimum_quantity"] or quantity > rule["maximum_quantity"]
+                        or quantity * price < rule["minimum_notional"] or sign * (price - stop) <= 0):
+                    self._reject(data, "exchange_minimum_or_invalid_stop_tick")
+                    continue
+                if self.profile["stop_fill_model"] == "observed_depth_mark_events_v1":
+                    from research.execution.event_contract import maintenance
+                    utilization = 100*(usage["maintenance_usdt"]+maintenance(self.broker.facts["maintenance"], symbol, now, quantity*price))/equity
+                else:
+                    utilization = (100*(usage["maintenance_usdt"]+quantity*price*rule["maintenance_rate"])/equity
+                        if "max_positions" in self.profile else 100*quantity*price*rule["maintenance_rate"]/margin)
+                if utilization > self.profile["max_maintenance_utilization_pct"]:
+                    self._reject(data, "maintenance_utilization")
+                    continue
+            action = super().buy if sign == 1 else super().sell
+            parent = action(data=data, size=quantity, exectype=bt.Order.Market, transmit=False, **intent)
+            child_action = super().sell if sign == 1 else super().buy
+            child = child_action(data=data, size=quantity, price=stop, exectype=bt.Order.Stop,
+                parent=parent, transmit=True, kind="exit", signal_time=intent["signal_time"],
+                reason="PROTECTIVE_MARK_STOP", close_fill=True, bars_held=0,
+                **({"rule_component": intent["rule_component"]} if "rule_component" in intent else {}))
+            self.protections[symbol] = child
+
+    def prenext_open(self):
+        self.next_open()
+
+    def nextstart_open(self):
+        self.next_open()
+
+    def close(self, data=None, size=None, **kw):
+        data = data if data is not None else self.datas[0]
+        if self.p.signal_policies is not None and data._name in self.real:
+            kw["rule_component"] = {key: self.real[data._name][key] for key in
+                ("side", "component_id", "component_candidate_id", "component_candidate_version", "component_program_hash")}
+        pending = self.exit_pending.get(data._name)
+        if pending is not None and pending.alive():
+            return pending
+        protection = self.protections.pop(data._name, None)
+        if protection is not None and protection.alive():
+            self.cancel(protection)
+        order = super().close(data=data, size=size, **kw)
+        if order is not None:
+            self.exit_pending[data._name] = order
+        return order
+
+    def notify_order(self, order):
+        if order.status == order.Canceled:
+            if order.info.get("kind") == "entry":
+                if not order.executed.size:
+                    self.pending.pop(order.data._name, None)
+                    self.active.pop(order.data._name, None)
+                self.log("entry_remainder_canceled", order.data._name, self.stamp(order.data), filled_quantity=abs(float(order.executed.size)))
+            pending = self.exit_pending.get(order.data._name)
+            if pending is not None and pending.ref == order.ref:
+                self.exit_pending.pop(order.data._name, None)
+            return
+        if order.status in (order.Submitted, order.Accepted):
+            return
+        if order.status == order.Partial and order.info.get("kind") != "entry":
+            return
+        if self.profile["stop_fill_model"] == "observed_depth_mark_events_v1" and order.info.get("kind") == "entry" and order.status in (order.Partial, order.Completed):
+            symbol = order.data._name
+            row = self.real.setdefault(symbol, dict(signal_time=order.info.signal_time,
+                entry_time=order.info.event_fill_at, entry_ref=order.ref))
+            protection = self.protections.get(symbol)
+            row.update(entry_price=float(order.executed.price), size=abs(float(order.executed.size)), entry_cost_usdt=float(order.executed.comm),
+                stop_price=float(protection.created.price) if protection else float(order.info.get("actual_stop_price", 0.0)))
+            if order.info.get("rule_component"): row.update(order.info.rule_component)
+            self.orders.append(dict(symbol=symbol, kind="entry", status=order.getstatusname(), time=order.info.event_fill_at,
+                price=float(order.executed.price), size=float(order.executed.size), signal_time=order.info.signal_time))
+            if order.info.get("rule_component"): self.orders[-1].update(order.info.rule_component)
+            return
+        if order.status != order.Completed:
+            self.errors.append(f"{order.data._name}: {order.getstatusname()}")
+            self.env.runstop()
+            return
+        if order.info.get("kind") == "entry":
+            super().notify_order(order)
+            if order.info.get("rule_component"): self.orders[-1].update(order.info.rule_component)
+            row = self.real[order.data._name]
+            row.update(entry_ref=order.ref, entry_cost_usdt=float(order.executed.comm),
+                       stop_price=float(self.protections[order.data._name].created.price))
+            return
+        symbol = order.data._name
+        row = self.real.pop(symbol)
+        self.exit_pending.pop(symbol, None)
+        self.active.pop(symbol, None)
+        self.pending.pop(symbol, None)
+        self.protections.pop(symbol, None)
+        opened = utc(order.info.event_fill_at) if order.info.get("event_fill_at") else utc(bt.num2date(order.executed.dt))
+        outcome = opened + pd.Timedelta(hours=1 if order.info.close_fill else 0)
+        side = row.get("side", self.p.side)
+        sign = 1 if side == "LONG" else -1
+        price = float(order.executed.price)
+        notional = row["size"] * row["entry_price"]
+        gross_cash = sign * row["size"] * (price - row["entry_price"])
+        cost_cash = row["entry_cost_usdt"] + float(order.executed.comm)
+        funding = self.broker.entry_funding.get(row["entry_ref"], 0.0)
+        liquidation_cost = getattr(self.broker, "liquidation_cost", {}).get(row["entry_ref"], 0.0)
+        cost_cash += liquidation_cost
+        total_rate = self.profile["fee_bps_per_side"] + self.profile["slippage_bps_per_side"]
+        fee_ratio = self.profile["fee_bps_per_side"] / total_rate if total_rate else 0.0
+        row.update(symbol=symbol, side=side, quantity=row["size"], leverage=self.profile["leverage"],
+            exit_time=outcome.isoformat(), outcome_available_at=outcome.isoformat(), exit_price=price,
+            gross_return_bps=gross_cash / notional * 10000, cost_bps=cost_cash / notional * 10000,
+            fee_bps=cost_cash * fee_ratio / notional * 10000,
+            slippage_bps=cost_cash * (1 - fee_ratio) / notional * 10000,
+            funding_status="ACTUAL_CASH_TIMED", funding_pnl_bps=funding / notional * 10000,
+            funding_pnl_usdt=funding, net_pnl_usdt=gross_cash - cost_cash + funding,
+            net_return_bps=(gross_cash - cost_cash + funding) / notional * 10000,
+            exit_reason=order.info.reason, bars_held=int((outcome - utc(row["entry_time"])) / pd.Timedelta(hours=1)),
+            stop_gap=bool(order.info.get("stop_gap", False)), stop_fill_model=order.info.get("stop_fill_model"),
+            entry_fee_usd=row["entry_cost_usdt"] * fee_ratio, exit_fee_usd=float(order.executed.comm) * fee_ratio,
+            close_cost_reserve_usd=self.profile["cost_reserve_usdt"])
+        if self.profile["stop_fill_model"] == "observed_depth_mark_events_v1":
+            row["liquidation_fee_usdt"] = liquidation_cost
+            row["fee_bps"] = ((cost_cash-liquidation_cost)*fee_ratio+liquidation_cost)/notional*10000
+            row["slippage_bps"] = (cost_cash-liquidation_cost)*(1-fee_ratio)/notional*10000
+            row["exit_fee_usd"] += liquidation_cost
+            # Spread/depth are in actual price PnL; configured residual
+            # slippage is additional cost, not a fictional stop-price fill.
+            row["actual_exchange_fill"] = False
+        if self.profile["stop_fill_model"] == SUBBAR_STOP_MODEL and order.info.reason == "PROTECTIVE_MARK_STOP":
+            row.update(stop_trigger_interval_start=order.info.stop_trigger_interval_start,
+                       stop_trigger_interval_end=order.info.stop_trigger_interval_end,
+                       stop_price_basis=order.info.stop_price_basis, actual_exchange_fill=False)
+        self.rows.append(row)
+        self.orders.append(dict(symbol=symbol, kind="exit", status="Completed", time=outcome.isoformat(),
+                                price=price, size=float(order.executed.size), signal_time=row["signal_time"]))
+        if order.info.get("rule_component"): self.orders[-1].update(order.info.rule_component)
+        if self.p.rule_lifecycle is not None:
+            from research.execution.rule_lifecycle_inputs import canonical_bytes
+            # Broker refs are global process counters, not restart-stable IDs.
+            identifier = hashlib.sha256(canonical_bytes(dict(symbol=symbol,
+                entry_time=row["entry_time"], side=side, component_id=row.get("component_id"),
+                lifecycle=self.p.rule_lifecycle))).hexdigest()
+            observed = max(self.stamp(data) for data in self.datas if len(data)) + pd.Timedelta(hours=1)
+            event = dict(trade_id=identifier, net_return_bps=row["net_return_bps"],
+                         outcome_available_at=outcome.isoformat(), observed_at=observed.isoformat())
+            if observed < outcome:
+                raise RuntimeError("broker delivered a future closed outcome")
+            self.closed_outcomes.append(event)
+            row["lifecycle_trade_id"] = identifier
+            if self.loss_state is not None:
+                self.loss_state.record(**event)
+        if self.p.loss_pause and row["net_return_bps"] < 0:
+            self.losses.append(outcome)
+            self.losses = deque(t for t in self.losses if t >= outcome - pd.Timedelta(hours=48))
+            if len(self.losses) >= 2:
+                self.pause_until = max(self.pause_until, outcome + pd.Timedelta(hours=48))
+
+    def next(self):
+        now = max(self.stamp(data) for data in self.datas if len(data)) + pd.Timedelta(hours=1)
+        equity = self._equity()
+        self.peak = max(self.peak, equity)
+        dd = 100 * (self.peak - equity) / self.peak
+        limits = [("total", dd, self.profile["max_total_drawdown_pct"])]
+        usage = self.broker.portfolio_usage(now)
+        if "max_positions" in self.profile:
+            for name, value, limit in (
+                    ("gross_exposure", usage["gross_notional_usdt"], self.profile["max_gross_exposure_pct"]),
+                    ("margin", usage["reserved_margin_usdt"], self.profile["max_margin_pct"]),
+                    ("maintenance", usage["maintenance_usdt"], self.profile["max_maintenance_utilization_pct"]),
+                    ("open_stop_risk", usage["open_stop_risk_usdt"], self.profile["max_open_stop_risk_pct"])):
+                actual = 100*value/equity if equity > 0 else math.inf
+                if actual > limit:
+                    self.total_halt = True
+                    if not any(row["period"] == name for row in self.breaches):
+                        self.breaches.append(dict(period=name,time=now.isoformat(),measured_pct=actual if math.isfinite(actual) else None,limit_pct=limit))
+        for period, limit in zip(self._periods(now - pd.Timedelta(nanoseconds=1)),
+                                 (self.profile["max_daily_drawdown_pct"], self.profile["max_weekly_drawdown_pct"])):
+            baseline = self.timeline[-1]["equity_usdt"] if self.timeline else self.profile["initial_equity_usdt"]
+            self.period_peaks[period] = max(self.period_peaks.get(period, baseline), equity)
+            peak = self.period_peaks[period]
+            limits.append((period, 100 * (peak - equity) / peak if peak > 0 else 100, limit))
+        for name, actual, limit in limits:
+            if actual >= limit:
+                if name == "total":
+                    self.total_halt = True
+                else:
+                    self.period_halts.add(name)
+                if not any(row["period"] == name for row in self.breaches):
+                    self.breaches.append(dict(period=name, time=now.isoformat(), measured_pct=actual, limit_pct=limit))
+        debits = -sum(min(0.0, row["amount_usdt"]) for row in self.broker.cash_events)
+        self.funding_halt = debits > self.profile["initial_equity_usdt"] * self.profile["max_funding_debit_pct"] / 100
+        # A breach on the last candle of a UTC day/week must still flatten;
+        # the new period permits new entries only after the old risk exit.
+        if self._halted(now) or self._halted(now - pd.Timedelta(nanoseconds=1)):
+            self.entry_queue.clear()
+            for symbol in list(self.real):
+                data = self.getdatabyname(symbol)
+                # Entry notifications establish real broker ownership BEFORE
+                # the scheduler transfers pending -> active on this candle.
+                # A risk exit must never depend on that later transfer.
+                if self.getposition(data):
+                    existing = self.exit_pending.get(symbol)
+                    order = self.close(data=data, coc=False, kind="exit", close_fill=False,
+                               reason="WALLET_RISK_HALT", bars_held=0)
+                    if order is not None and (existing is None or not existing.alive()):
+                        self.risk_exit_requests.append(dict(symbol=symbol, requested_at=now.isoformat(),
+                            entry_time=self.real[symbol]["entry_time"]))
+                    self.active.pop(symbol, None)
+            self.pending.clear()
+        occupied = set(self.real) | set(self.pending) | set(self.entry_queue)
+        occupied |= self.broker.portfolio_usage(now, reserve_entries=True)["occupied_symbols"]
+        chosen = set()
+        changed = {}
+        start = len(self.decisions)
+        for symbol in self.profile["symbol_priority"]:
+            data = self.getdatabyname(symbol)
+            if not len(data) or not bool(data.setup[0]) or not bool(data.context_available[0]):
+                continue
+            before_start = self.profile["portfolio_start"] is not None and now < pd.Timestamp(self.profile["portfolio_start"])
+            reason = ("before_preregistered_portfolio_start" if before_start else
+                      "risk_halt" if self._halted(now) else "common_wallet_position_limit" if symbol in occupied or len(occupied | chosen) >= position_limit(self.profile) else None)
+            if reason:
+                changed[symbol] = (float(data.setup[0]), reason)
+                data.setup[0] = 0
+            elif (bool(data.context_available[0]) and len(data) - 1 > self.cooldown.get(symbol, -1)
+                  and not self._loss_pause_blocks(now)):
+                chosen.add(symbol)
+        super().next()
+        for row in self.decisions[start:]:
+            if row["symbol"] in changed:
+                row.update(setup=True, decision="BLOCKED", reason=changed[row["symbol"]][1])
+            if self.p.signal_policies is not None:
+                policy = self.p.signal_policies[row["symbol"]].get(row["bar_open"])
+                if policy is not None: row.update(policy)
+            if self.p.rule_lifecycle is not None:
+                row.update(loss_pause_blocked=self._loss_pause_blocks(pd.Timestamp(row["decision_at"])),
+                           loss_pause_until=None if self.loss_state is None else self.loss_state.pause_until)
+        for symbol, (value, _) in changed.items():
+            self.getdatabyname(symbol).setup[0] = value
+        self.timeline.append(dict(time=now.isoformat(), equity_usdt=equity,
+            cash_usdt=float(self.broker.getcash()), drawdown_pct=dd, positions=len(self.real),
+            total_halt=self.total_halt, funding_halt=self.funding_halt,
+            **{k:v for k,v in usage.items() if k not in {"occupied_symbols", "pending_cash_usdt"}}))
+
+
+def run_economic_engine(frames, marks, funding_events, profile, *, exchange_rules=None, funding_debit_multiplier=1., rule_lifecycle=None, portfolio_wallet_policy=None, **config):
+    """Same shared strategy lifecycle/broker, extended before any orders execute."""
+    profile = validate_profile(profile)
+    single_compat = (portfolio_wallet_policy == "explicit_single_position_v1_compatibility"
+        and profile["schema_version"] == PROFILE_SCHEMA and config.get("side") == "MIXED"
+        and rule_lifecycle is not None)
+    if portfolio_wallet_policy is not None and not single_compat:
+        raise ValueError("explicit single-wallet compatibility requires v1 diagnostic mixed lifecycle execution")
+    lifecycle_inputs = None
+    if rule_lifecycle is not None:
+        from research.execution.rule_lifecycle_inputs import validate_contract, validate_frame_inputs, SINGLE_OWNER
+        rule_lifecycle = validate_contract(rule_lifecycle)
+        if (config.get("horizon", 96) != rule_lifecycle["base_horizon"] or config.get("extensions") is not None
+                or config.get("loss_pause", False) or config.get("legacy_reservations", False)):
+            raise ValueError("v8 lifecycle cannot mix with legacy exit/pause/reservation policies")
+        if profile["stop_fill_model"] not in {"mark_cross_adverse_trade_range_v1", SUBBAR_STOP_MODEL}:
+            raise ValueError("CAPABILITY_REQUIRED: observed event v8 lifecycle integration is not complete")
+        mixed = config.get("side") == "MIXED"
+        if (SINGLE_OWNER in rule_lifecycle["checkpoints"]) == mixed or (not mixed and set(rule_lifecycle["checkpoints"]) != {SINGLE_OWNER}):
+            raise ValueError("checkpoint owner roster differs from the execution direction contract")
+        lifecycle_inputs = {symbol: validate_frame_inputs(frame, expected_contract=rule_lifecycle)
+                            for symbol, frame in frames.items()}
+    elif any("rule_lifecycle_inputs" in frame.attrs for frame in frames.values()):
+        raise ValueError("checkpoint inputs require the separately registered lifecycle contract")
+    event_facts = None
+    stop_subbars = None
+    if profile["stop_fill_model"] == SUBBAR_STOP_MODEL:
+        from research.execution.subbar_stops import validate_subbars
+        if not isinstance(exchange_rules, dict) or set(exchange_rules) != {"filters", "stop_subbars"}:
+            raise ValueError("5m stop execution requires registered trade/mark subbar snapshots")
+        stop_subbars = validate_subbars(exchange_rules["stop_subbars"], frames, marks)
+        exchange_rules = exchange_rules["filters"]
+    if profile["stop_fill_model"] == "observed_depth_mark_events_v1":
+        from research.execution.event_contract import validate_capture, validate_tiers
+        if not isinstance(exchange_rules, dict) or set(exchange_rules) != {"filters", "maintenance", "capture"}:
+            raise ValueError("observed execution requires registered book capture, filters and dated maintenance tiers")
+        event_facts = dict(exchange_rules)
+        event_facts["capture"] = validate_capture(event_facts["capture"], frames, next(iter(frames.values())).index[0],
+            next(iter(frames.values())).index[-1]+pd.Timedelta(hours=1), profile["event_execution"])
+        validate_tiers(event_facts["maintenance"], frames)
+        exchange_rules = event_facts["filters"]
+    validate_exchange_rules(exchange_rules, frames)
+    _validate_engine_config(config)
+    if isinstance(funding_debit_multiplier, bool) or not isinstance(funding_debit_multiplier, (float, int)) or not math.isfinite(funding_debit_multiplier) or not 1 <= funding_debit_multiplier <= 10:
+        raise ValueError("bounded funding debit stress required")
+    policies = None
+    if config.get("side") == "MIXED":
+        if not single_compat and profile["schema_version"] not in {PORTFOLIO_PROFILE_SCHEMA, RELEASE_PROFILE_SCHEMA}:
+            raise ValueError("mixed portfolio requires an explicit v2 shared-wallet profile")
+        policies = {}
+        for symbol, frame in frames.items():
+            selected = frame.attrs.get("signal_policies")
+            program_hash = frame.attrs.get("portfolio_program_hash")
+            if not isinstance(selected, dict) or not isinstance(program_hash,str) or len(program_hash) != 64 or any(c not in "0123456789abcdef" for c in program_hash):
+                raise ValueError("mixed signals require their registered program and component ownership")
+            bar_keys = {t.isoformat() for t in frame.index}
+            for key, policy in selected.items():
+                if (key not in bar_keys or not isinstance(policy, dict)
+                        or set(policy) != {"side", "component_id", "component_candidate_id", "component_candidate_version", "component_program_hash"}
+                        or policy["side"] not in {"LONG", "SHORT"}
+                        or any(not isinstance(v, str) or not v for v in policy.values())
+                        or len(policy["component_program_hash"]) != 64 or any(c not in "0123456789abcdef" for c in policy["component_program_hash"])):
+                    raise ValueError("invalid mixed signal component metadata")
+            if any(t.isoformat() not in selected for t in frame.index[frame.setup.astype(bool)]):
+                raise ValueError("mixed signal has no component owner")
+            policies[symbol] = selected
+            if rule_lifecycle is not None and any(row["component_id"] not in rule_lifecycle["checkpoints"] for row in selected.values()):
+                raise ValueError("selected component is not a registered checkpoint owner")
+    elif any("signal_policies" in frame.attrs for frame in frames.values()):
+        raise ValueError("component ownership requires explicit mixed execution")
+    if not frames or set(frames) != set(marks) or set(frames) != set(profile["symbol_priority"]):
+        raise ValueError("economic inputs must cover the exact symbol universe")
+    indexes = [frame.index for frame in frames.values()]
+    if any(not index.equals(indexes[0]) for index in indexes[1:]):
+        raise ValueError("economic execution requires one synchronized symbol clock")
+    buckets = {}
+    seen = set()
+    for event in funding_events:
+        if not isinstance(event, dict) or set(event) != {"symbol", "timestamp", "funding_rate", "mark_price"}:
+            raise ValueError("actual funding event requires exact source fields")
+        symbol, stamp = event["symbol"], pd.Timestamp(event["timestamp"])
+        if symbol not in frames or pd.isna(stamp) or stamp.tzinfo is None or stamp.utcoffset().total_seconds() != 0:
+            raise ValueError("funding event requires registered symbol and UTC timestamp")
+        key = (symbol, stamp)
+        if key in seen:
+            raise ValueError("duplicate funding event")
+        seen.add(key)
+        if any(isinstance(event[k], bool) or not isinstance(event[k], (int, float))
+               or not math.isfinite(event[k]) for k in ("funding_rate", "mark_price")) or event["mark_price"] <= 0:
+            raise ValueError("funding requires finite rate and positive actual mark price")
+        if not indexes[0][0] <= stamp < indexes[0][-1] + pd.Timedelta(hours=1):
+            raise ValueError("funding event outside execution scope")
+        buckets.setdefault((symbol, stamp.floor("h")), []).append({**event, "timestamp": stamp})
+    for events in buckets.values():
+        events.sort(key=lambda row: row["timestamp"])
+    financial_source = dict(profile=profile, exchange_rules=event_facts or exchange_rules,
+        base_input_hash=hash_engine_inputs(frames), marks={symbol: dict(
+            times=[stamp.isoformat() for stamp in marks[symbol].index],
+            values=marks[symbol][["open", "high", "low", "close"]].to_numpy().tolist()) for symbol in sorted(marks)},
+        funding=[{**event, "timestamp": event["timestamp"].isoformat()} for key in sorted(buckets)
+                 for event in buckets[key]])
+    if policies is not None:
+        financial_source["rule_components"] = {s: dict(program_hash=f.attrs["portfolio_program_hash"], policies=policies[s]) for s,f in frames.items()}
+    if single_compat:
+        financial_source["portfolio_wallet_policy"] = portfolio_wallet_policy
+    if stop_subbars is not None:
+        financial_source["stop_subbars"] = {symbol: {kind: dict(
+            times=[t.isoformat() for t in table.index], values=table.to_numpy().tolist())
+            for kind, table in pair.items()} for symbol, pair in stop_subbars.items()}
+    if funding_debit_multiplier != 1: financial_source["funding_debit_multiplier"] = funding_debit_multiplier
+    if event_facts is not None:
+        from research.execution.event_contract import stamp
+        for symbol, rows in event_facts["capture"]["streams"].items():
+            mark = marks[symbol]
+            for row in rows:
+                opened = stamp(row["mark_at"]).floor("h")
+                if opened < mark.index[0]: continue  # Fresh pre-scope seed only.
+                if opened not in mark.index or not float(mark.loc[opened,"low"])-1e-9 <= row["mark_price"] <= float(mark.loc[opened,"high"])+1e-9:
+                    raise ValueError("observed mark contradicts its source-hour mark snapshot")
+    economic_input_hash = hashlib.sha256(json.dumps(financial_source, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+    cerebro = bt.Cerebro(stdstats=False, cheat_on_open=True)
+    if event_facts is not None:
+        from research.execution.event_broker import ObservedEventBroker
+        broker = ObservedEventBroker(profile, buckets, event_facts)
+    else:
+        broker = EconomicBroker(profile, buckets)
+    broker.cerebro = cerebro
+    broker.funding_debit_multiplier = funding_debit_multiplier
+    broker.exchange_rules = exchange_rules
+    cerebro.setbroker(broker)
+    if stop_subbars is not None:
+        broker.stop_subbars = stop_subbars
+    broker.setcash(profile["initial_equity_usdt"])
+    broker.set_coo(True)
+    # Timed close exits explicitly opt in via order.info.coc. Entry and risk
+    # exits explicitly opt out; enabling the broker flag must not delay them.
+    broker.set_coc(True)
+    # Futures SHORTs reserve margin; sale proceeds are not wallet cash.
+    broker.set_shortcash(False)
+    broker.setcommission(commission=(profile["fee_bps_per_side"] + profile["slippage_bps_per_side"]) / 10000,
+                         percabs=True, stocklike=True, leverage=profile["leverage"])
+    for symbol, source in sorted(frames.items()):
+        frame = _validated_engine_frame(symbol, source)
+        mark = marks[symbol]
+        if not mark.index.equals(source.index) or set(mark.columns) != {"open", "high", "low", "close"}:
+            raise ValueError("mark snapshot must cover every exact execution candle")
+        if not all(pd.api.types.is_numeric_dtype(mark[column]) and not pd.api.types.is_bool_dtype(mark[column]) for column in mark.columns):
+            raise ValueError("mark prices must be numeric")
+        if (not all(math.isfinite(float(v)) and float(v) > 0 for v in mark.to_numpy().flat)
+                or (mark.high < mark[["open", "close"]].max(axis=1)).any()
+                or (mark.low > mark[["open", "close"]].min(axis=1)).any()):
+            raise ValueError("invalid mark OHLC envelope")
+        for column in ("open", "high", "low", "close"):
+            frame["mark_" + column] = mark[column].to_numpy()
+        cerebro.adddata(EconomicFeed(dataname=frame), name=symbol)
+    cerebro.addstrategy(EconomicStrategy, **config, economic_profile=profile, exchange_rules=exchange_rules, signal_policies=policies,
+                        rule_lifecycle=rule_lifecycle, lifecycle_inputs=lifecycle_inputs)
+    result = cerebro.run(runonce=False, preload=False)[0]
+    if result.errors:
+        raise RuntimeError(str(result.errors))
+    expected = {(symbol, stamp.isoformat()) for symbol, frame in frames.items() for stamp in frame.index}
+    actual = {(row["symbol"], row["bar_open"]) for row in result.decisions}
+    if expected != actual or len(result.decisions) != len(expected):
+        raise RuntimeError("economic decision trace incomplete or duplicated")
+    cash = broker.getcash()
+    reconstructed = profile["initial_equity_usdt"] + math.fsum(row["net_pnl_usdt"] for row in result.rows)
+    flat = not result.unfinished["open"]
+    if flat and not math.isclose(cash, reconstructed, rel_tol=0, abs_tol=1e-7):
+        raise RuntimeError("cash ledger does not reconcile with broker wallet")
+    violations = []
+    max_horizon = max([config.get("horizon", 96)] + [rule["horizon"] for rule in (config.get("extensions") or {}).values() if rule])
+    if rule_lifecycle is not None:
+        max_horizon = max([max_horizon] + [rule["horizon_bars"] for rule in rule_lifecycle["checkpoints"].values() if rule])
+    for row in result.rows:
+        if row["bars_held"] > max_horizon:
+            violations.append(dict(symbol=row["symbol"], entry_time=row["entry_time"], reason="maximum_horizon_exceeded", bars_held=row["bars_held"]))
+    for request in result.risk_exit_requests:
+        closed = next((row for row in result.rows if row["symbol"] == request["symbol"] and row["entry_time"] == request["entry_time"]), None)
+        deadline = utc(request["requested_at"]) + (pd.Timedelta(milliseconds=profile["event_execution"]["exit_ttl_ms"]) if event_facts is not None else pd.Timedelta(0))
+        if closed is not None and utc(closed["exit_time"]) > deadline:
+            violations.append(dict(**request, reason="risk_exit_missed_next_open", exit_time=closed["exit_time"]))
+    if violations:
+        raise RuntimeError("economic lifecycle violates exit ownership/deadline: " + str(violations))
+    output = dict(trades=result.rows, events=result.audit, orders=result.orders, decisions=result.decisions,
+        engine_input_hash=hash_engine_inputs(frames), economic_input_hash=economic_input_hash, unfinished=result.unfinished,
+        funding_cash_events=broker.cash_events, wallet_timeline=result.timeline, risk_breaches=result.breaches,
+        risk_exit_requests=result.risk_exit_requests, lifecycle_violations=violations,
+        final_cash_usdt=cash, final_equity_usdt=result._equity(), broker_cash_match=flat,
+        exchange_rules_status="NOT_VALIDATED" if profile["exchange_rules_mode"] == "continuous_quantity_diagnostic_only" else "DATED_RULES_REQUIRED",
+        stop_fill_model=profile["stop_fill_model"])
+    if rule_lifecycle is not None:
+        output.update(rule_lifecycle=rule_lifecycle, checkpoint_decisions=result.lifecycle_decisions,
+                      closed_outcomes=result.closed_outcomes,
+                      loss_pause_state=None if result.loss_state is None else result.loss_state.snapshot(),
+                      lifecycle_open_positions={symbol:dict(row) for symbol,row in result.real.items()})
+    if event_facts is not None:
+        output["execution_realism"] = broker.realism()
+        for event in output["execution_realism"]["liquidations"]: event.pop("entry_ref", None)
+        output["wallet_timeline"] = broker.event_timeline or result.timeline
+        output["risk_breaches"] += [dict(time=r["time"], period=p) for r in broker.event_timeline for p in r["breaches"]]
+        output["final_equity_usdt"] = broker._equity()
+        output["unfinished"]["broker_orders"] = [dict(symbol=o.data._name, kind=o.info.get("kind"), remaining=abs(o.executed.remsize))
+            for o in broker.pending if o.alive() and (o.parent is None or bool(broker.positions[o.data]))]
+    return output

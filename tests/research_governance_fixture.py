@@ -160,6 +160,8 @@ def registered_report(root, blueprint, ledger, profile, parameters, candidate="C
             body.update(ledger_artifact=ref(ledger), ledger={"rows": 1}, rows=1, max_abs_price_error_bps=0.0, max_abs_cost_error_bps=0.0)
         path.write_text(json.dumps(body), encoding="utf-8")
         checks[key] = {"status": "PASS", "evidence": ref(path)}
+        if key == "causality":
+            checks[key].update(status="NOT_VALIDATED", reason="legacy supplied masks are diagnostic, not raw-prefix execution proof")
     metrics = {
         key: dict(
             return_basis="unlevered_fixed_notional_bps",

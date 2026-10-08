@@ -1,0 +1,72 @@
+{
+  "id": "perp_pressure_failed_acceptance_unwind",
+  "family": "perp_pressure_proxy",
+  "market_mechanism": "Extreme perp premium and mark-index pressure can pull late participants into a local acceptance attempt. If price pierces the local level but closes back inside while premium pressure starts contracting and flow stops supporting the attempt, the late perp side may unwind over the next few bars.",
+  "why_edge_should_exist": "The edge should exist only if the same closed bar shows three linked facts: perp pressure was extreme, price tried but failed to accept a local level, and pressure/flow began to release. This is not a generic premium mean-reversion rule; it is a failed-acceptance unwind proxy.",
+  "trapped_actor": "Late perp participants who chased an extreme premium/mark-index pressure move into a local breakout or breakdown that failed to close accepted.",
+  "pressure_source": "Perp premium and mark-index basis were stretched in the attempted direction, then began contracting as the acceptance attempt failed.",
+  "observable_pressure": "perp_pressure_context_ready is true; premium_basis_z_96 is extreme; mark_index_basis_z_96 confirms the same direction; the bar pierces the prior 20-bar high or low but fails to close accepted.",
+  "observable_pressure_features": [
+    "perp_pressure_context_ready",
+    "premium_available",
+    "premium_basis_bps",
+    "premium_basis_z_96",
+    "mark_index_basis_bps",
+    "mark_index_basis_z_96",
+    "high",
+    "low",
+    "close"
+  ],
+  "release_trigger": "On the decision close, the acceptance attempt fails, premium/mark pressure contracts versus two bars ago, and delta no longer supports the attempted direction.",
+  "release_trigger_features": [
+    "close_location_pct",
+    "upper_wick_to_range",
+    "lower_wick_to_range",
+    "delta_ratio",
+    "participation_score",
+    "atr_regime_bucket"
+  ],
+  "our_trade": "Trade opposite the failed pressure attempt: SHORT after positive perp pressure fails upside acceptance; LONG after negative perp pressure fails downside acceptance.",
+  "why_now": "The event is triggered only on the closed rejection/release bar, not on the original premium extreme and not on a later arbitrary reversal.",
+  "autopsy_plan": {
+    "primary_failure_questions": [
+      "Does failed acceptance fail by long versus short side?",
+      "Does trend/range context explain whether unwind follows through?",
+      "Does session timing explain whether pressure release is already stale?"
+    ],
+    "allowed_breakdowns": ["side", "market_type", "session"],
+    "timing_sensitive": true,
+    "refinement_requires_new_review": true
+  },
+  "required_data": ["SOL_1H_OHLCV", "FEATURE_LAYER", "PREMIUM_INDEX", "FUTURES_CONTEXT"],
+  "observable_event": {
+    "type": "perp_pressure_failed_acceptance_unwind_proxy",
+    "description": "Extreme premium plus mark-index pressure, local level pierce, failed close acceptance, pressure contraction, and flow rejection on a closed 1h decision bar."
+  },
+  "expected_forward_behavior": {
+    "horizons": [1, 2, 4, 8, 16, 32],
+    "direction": "Move opposite the failed perp-pressure acceptance attempt."
+  },
+  "eligible_regimes": ["perp_pressure_context_ready", "non_extreme_volatility", "failed_acceptance"],
+  "falsification_tests": [
+    "Forward behavior fails global, matched-null, and shifted controls.",
+    "Event count is too broad, implying pattern mining rather than a specific unwind proxy.",
+    "Anti-signal or shifted timing beats the base event.",
+    "Path quality shows MAE dominates MFE."
+  ],
+  "kill_criteria": {
+    "global": "sample >= 80 and event fails null/shifted controls",
+    "sample": "sample < 80 means DATA_WAIT or insufficient mechanism frequency; do not widen thresholds to rescue it",
+    "broad": "sample > 1000 means event definition is too broad for blueprint consideration",
+    "path": "MFE/MAE <= 1.0 or hit_rate below coinflip"
+  },
+  "promotion_criteria": {
+    "global": "sample between 80 and 1000, 16-bar forward bps > matched-null p90 and global-null p90, shifted controls not better, hit_rate >= 0.53, MFE/MAE >= 1.10"
+  },
+  "research_budget": {
+    "max_diagnostic_variants": 1,
+    "max_blueprint_variants_after_pass": 0,
+    "no_parameter_search_until": "BLUEPRINT_READY",
+    "if_failed_next_step": "Do not refine in-place; create a new MechanismSpec or require aggTrade/liquidation data."
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "id": "cross_sectional_breadth_thrust_long",
+  "family": "cross_asset_capital_diffusion",
+  "market_mechanism": "A synchronized shift from defensive to broad risk-on participation across an established liquid perpetual cohort can reveal systematic beta allocation and short covering before the full move diffuses into each target coin.",
+  "why_edge_should_exist": "The signal is built only from peer assets and never from the traded target. Broad participation, median peer return, and volume breadth distinguish a market-wide capital wave from a single-asset price pattern. The target may respond with a lag to a peer-driven risk-on regime change.",
+  "trapped_actor": "Broad-market shorts and under-positioned beta traders who remain defensive while most liquid peer contracts transition into synchronized positive participation.",
+  "pressure_source": "Target-excluded peer breadth moves rapidly from defensive participation to broad positive 24-hour returns with expanding quote-volume participation.",
+  "observable_pressure": "Within the target-excluded peer cohort, positive 24h return breadth was <=0.40 during the prior 24h, current breadth is >=0.80, breadth rose >=0.40 in six hours, median peer 24h return is >=0.02, and >=0.70 of peers have current 24h quote volume above their own trailing-30d median.",
+  "observable_pressure_features": [
+    "peer_positive_return_breadth_24h",
+    "peer_breadth_prior24h_min",
+    "peer_breadth_change_6h",
+    "peer_median_return_24h",
+    "peer_volume_participation_24h",
+    "peer_contributor_count"
+  ],
+  "release_trigger": "The frozen breadth-thrust event is observed at a closed 1h timestamp using peer data only. Enter the target LONG at the next 1h open.",
+  "release_trigger_features": [
+    "closed_1h_timestamp",
+    "target_excluded_breadth_event",
+    "next_bar_open"
+  ],
+  "our_trade": "Evaluate separate unlevered LONG sleeves for SOL, BTC, and ETH. The target coin is excluded from every signal input. Simultaneous target signals share one macro event cluster and are not counted as independent evidence.",
+  "why_now": "The event measures a rapid cross-sectional regime transition rather than target momentum. Next-open entry preserves closed-bar causality.",
+  "autopsy_plan": {
+    "primary_failure_questions": [
+      "Does breadth add value beyond a BTC-only or equal-weight market-return control?",
+      "Does the event remain positive in the final 30 percent holdout and last 120 days?",
+      "Are results carried by one peer or one macro episode?"
+    ],
+    "allowed_breakdowns": [
+      "target",
+      "event_cluster",
+      "chronological_holdout",
+      "last_120_days"
+    ],
+    "timing_sensitive": true,
+    "refinement_requires_new_review": true
+  },
+  "required_data": [
+    "SOL_1H_OHLCV",
+    "BTC_1H_OHLCV",
+    "ETH_1H_OHLCV",
+    "BNB_1H_OHLCV",
+    "XRP_1H_OHLCV",
+    "ADA_1H_OHLCV",
+    "DOGE_1H_OHLCV",
+    "AVAX_1H_OHLCV",
+    "LINK_1H_OHLCV",
+    "DOT_1H_OHLCV",
+    "LTC_1H_OHLCV"
+  ],
+  "observable_event": {
+    "type": "fixed_cohort_target_excluded_breadth_thrust",
+    "cohort": [
+      "BTC",
+      "ETH",
+      "BNB",
+      "XRP",
+      "ADA",
+      "DOGE",
+      "AVAX",
+      "LINK",
+      "DOT",
+      "LTC"
+    ],
+    "targets": [
+      "SOL",
+      "BTC",
+      "ETH"
+    ],
+    "target_exclusion_required": true,
+    "scope": "fixed established-liquidity cohort proof of concept; not historical market-wide breadth"
+  },
+  "expected_forward_behavior": {
+    "horizons": [
+      8,
+      16,
+      24,
+      48,
+      72
+    ],
+    "direction": "Positive next-open forward target returns after peer-only breadth transitions into synchronized risk-on participation."
+  },
+  "eligible_regimes": [
+    "900_day_common_1h_history",
+    "closed_1h_peer_data_only",
+    "complete_peer_inputs_at_candidate_timestamp",
+    "target_excluded_from_signal"
+  ],
+  "falsification_tests": [
+    "Each target must beat target-only momentum, BTC-only, and equal-weight peer-return controls.",
+    "Each target must beat shifted and volatility-matched random event controls.",
+    "Leave-one-peer-out results must not collapse when a single contributor is removed.",
+    "The final 30 percent holdout and last 120 days must remain positive after costs.",
+    "At least 80 de-clustered macro event timestamps are required.",
+    "No target-specific threshold or holding-period tuning is allowed."
+  ],
+  "kill_criteria": {
+    "sample": "Fewer than 80 independent event clusters blocks the family.",
+    "quality": "PF below 1.20 or non-positive stress expectancy kills the target sleeve.",
+    "holdout": "Non-positive final 30 percent holdout or last-120-day result kills the target sleeve.",
+    "incremental": "Failure to beat BTC/shared-beta, target-momentum, shifted, and random controls kills the family.",
+    "integrity": "If the fixed cohort lacks a continuous common history or target exclusion leaks, stop before returns are calculated."
+  },
+  "promotion_criteria": {
+    "diagnostics": "At least 80 event clusters, PF >=1.20, positive final 30 percent holdout, positive last 120 days, positive stress expectancy, and all shared-beta/shift/random controls beaten.",
+    "next_stage": "Only passing targets may advance to a separately preregistered 30-50 asset point-in-time universe test."
+  },
+  "research_budget": {
+    "max_diagnostic_variants": 1,
+    "max_blueprint_variants_after_pass": 1,
+    "no_parameter_search_until": "BLUEPRINT_READY",
+    "allowed_next_work": [
+      "fixed_cohort_data_integrity_audit",
+      "frozen_breadth_event_diagnostics",
+      "mandatory_shared_beta_controls"
+    ],
+    "forbidden_next_work": [
+      "universe_optimization",
+      "target_specific_thresholds",
+      "holding_period_search",
+      "open_interest_proxies",
+      "live_promotion",
+      "strategy_candidate_generation"
+    ]
+  }
+}

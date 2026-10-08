@@ -1,0 +1,21 @@
+{
+  "schema_version": "mechanism_proposal_v1",
+  "proposal_id": "transition_compression_slope_release",
+  "regime": "TRANSITION",
+  "title": "Compression release with directional slope",
+  "hypothesis": "A transition can resolve upward when a compressed/inefficient state is followed by a directional slope turn and participation expansion, rather than by a one-bar shock.",
+  "expected_path": "Efficiency and compression remain subdued, then EMA slope turns positive with volume and flow confirmation while the coin stays away from an extreme shock state.",
+  "falsification": "Reject if the release is not robust across symbols, holdout, walk-forward, timing controls, and cost stress.",
+  "setup": {"all": [
+    {"within": 24, "rule": {"left": {"feature": "efficiency_96", "lag": 0}, "op": "le", "right": {"feature": "efficiency_96", "lag": 0, "quantile": 0.45}}},
+    {"within": 24, "rule": {"left": {"feature": "compression_24_96", "lag": 0}, "op": "le", "right": {"feature": "compression_24_96", "lag": 0, "quantile": 0.45}}}
+  ]},
+  "trigger": {"left": {"feature": "ema_slope_12", "lag": 0}, "op": "cross_above", "right": 0},
+  "confirmation": {"all": [
+    {"left": {"feature": "flow_mean_6", "lag": 0}, "op": "ge", "right": {"feature": "flow_mean_6", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "volume_ratio_24", "lag": 0}, "op": "ge", "right": {"feature": "volume_ratio_24", "lag": 0, "quantile": 0.6}},
+    {"left": {"feature": "return_3", "lag": 0}, "op": "ge", "right": {"feature": "return_3", "lag": 0, "quantile": 0.55}}
+  ]},
+  "invalidation": {"left": {"feature": "shock_ratio", "lag": 0}, "op": "gt", "right": 4},
+  "horizon_bars": 72
+}
