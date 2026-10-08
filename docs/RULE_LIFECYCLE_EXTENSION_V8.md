@@ -176,3 +176,32 @@ does not preserve original v1 lifecycle semantics when mark-to-stop exposure
 also includes unrealized-profit giveback. Prior v1/v2 failed binding trials and
 their reports are retained. A new version/registration is mandatory. Missing
 PIT/exchange facts, all scientific gates and v8 runtime limitations remain.
+
+## Lifecycle v2: closed-signal exit and signal continuation (2026-10-08)
+
+Opt-in `registered_rule_lifecycle_v2` for v3 programs/components adds two
+policies; `registered_rule_lifecycle_v1` and every existing registration are
+unchanged.
+
+- `signal_exit = {schema_version: closed_signal_exit_v1, min_hold_bars, condition}`.
+  `condition` is an ordinary program rule. From `min_hold_bars` up to the
+  current horizon, a true closed-bar value exits at the NEXT open with reason
+  `SIGNAL_EXIT`, in both timed exit modes (a rule known at a close cannot fill
+  at that close). The timed entry reservation is released, so a new setup can
+  be evaluated from the following bar.
+- `continuation = {schema_version: closed_signal_continuation_v1, max_horizon_bars}`.
+  At the current horizon, while the program's own final entry signal is still
+  true, the position is held for another base horizon (no exit/re-entry cost),
+  capped at `max_horizon_bars`; exits then report `MAX_TIME_EXTENDED`.
+- Same-bar order: exit, then continuation, then a v1 checkpoint, then the timed
+  exit. Continuation and checkpoint extension cannot share an owner. Portfolio
+  level lifecycles stay v1; signal policies belong to component programs.
+- Values travel as closed envelopes `{value: bool|null, available_at}` on the
+  decision receipt clock (engine contract/inputs v2). Unknown, ineligible or
+  late values never exit and never continue.
+- `rule_reference.reference_lifecycle_signals` recomputes the envelopes with the
+  separate scalar interpreter; `compare_funded_lifecycle` replays every actual
+  position bar by bar, checks each recorded decision, the decision roster and
+  the realized exit age/reason; the independent-signal evidence compares every
+  envelope. The oracle now also accepts the 5m stop model.
+- Release/runtime profiles remain unsupported for v3 lifecycles.

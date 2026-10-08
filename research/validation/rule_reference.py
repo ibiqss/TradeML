@@ -9,7 +9,8 @@ import numpy as np
 import pandas as pd
 
 
-def reference_masks(program, frame):
+def reference_masks(program, frame, *, extra_rule=None):
+    """Setup/eligibility masks; with ``extra_rule`` also that rule's truth/known."""
     if program.get("schema_version") in {"tradebotu_rule_portfolio_v1", "tradebotu_rule_portfolio_v2", "tradebotu_rule_portfolio_v3"}:
         raise ValueError("portfolio oracle requires explicit symbol")
     n = len(frame)
@@ -111,7 +112,38 @@ def reference_masks(program, frame):
         required = [key for key,value in program["context"].items() if not advanced or value["required_for_decision"]]
         eligible &= np.isfinite(frame[required].to_numpy(dtype=float)).all(axis=1)
     setup = parts[0][0] & parts[1][0] & parts[2][0] & ~parts[3][0] & eligible
-    return pd.Series(setup, index=frame.index), pd.Series(eligible, index=frame.index)
+    masks = pd.Series(setup, index=frame.index), pd.Series(eligible, index=frame.index)
+    if extra_rule is None:
+        return masks
+    truth, known = rule(extra_rule)
+    return masks + (pd.Series(truth, index=frame.index), pd.Series(known, index=frame.index))
+
+
+def reference_lifecycle_signals(program, frame, receipts):
+    """Independent closed exit/continuation envelopes for a v2 lifecycle.
+
+    Exit value: the exit rule, when the bar was eligible and the rule known.
+    Continuation value: the program's own final entry signal. Availability is
+    the cumulative receipt clock; a late receipt makes the value unknown.
+    """
+    lifecycle = program["lifecycle"]
+    exit_rule, continuation = lifecycle.get("signal_exit"), lifecycle.get("continuation")
+    if exit_rule is not None:
+        setup, eligible, truth, known = reference_masks(program, frame, extra_rule=exit_rule["condition"])
+    else:
+        (setup, eligible), truth, known = reference_masks(program, frame), None, None
+    exits, continues, previous = {}, {}, None
+    for opened in frame.index:
+        receipt = pd.Timestamp(receipts.loc[opened])
+        previous = receipt if previous is None else max(previous, receipt)
+        ready = bool(eligible.loc[opened]) and previous <= opened+pd.Timedelta(hours=1,seconds=program["entry"]["max_receipt_delay_seconds"])
+        if exit_rule is not None:
+            exits[opened.isoformat()] = dict(value=bool(truth.loc[opened]) if ready and bool(known.loc[opened]) else None,
+                                             available_at=previous.isoformat())
+        if continuation is not None:
+            continues[opened.isoformat()] = dict(value=bool(setup.loc[opened]) if ready else None, available_at=previous.isoformat())
+    return dict(signal_exit=exits if exit_rule is not None else None,
+                continuation=continues if continuation is not None else None)
 
 
 def reference_components(program, frame, symbol):

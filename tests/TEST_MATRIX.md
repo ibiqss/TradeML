@@ -92,6 +92,13 @@ v3 syntax, central-versus-scalar whole masks, checkpoint history, version
 isolation, exact funded-engine policy binding, and rejection of release/runtime
 and even direct observer construction until that integration is complete.
 
+`test_rule_signal_lifecycle.py` is in research/governance. It covers the v2
+lifecycle (closed-signal exit and signal continuation): policy validation,
+decision statuses for unknown/late signals, next-open exits in both exit modes,
+reservation release and re-entry, continuation chains and caps, exit-before-
+continuation, component ownership in one wallet, the safe codec/hash binding,
+the 5m stop model, and the separate oracle's detection of altered decisions.
+
 `test_rule_lifecycle_economic.py` and `test_rule_lifecycle_registered.py` are in
 research/runtime/governance. They execute actual synthetic funded checkpoint
 extensions, direction-signed position return, original receipt clocks, missing

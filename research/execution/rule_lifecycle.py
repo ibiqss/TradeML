@@ -16,6 +16,8 @@ import pandas as pd
 LOSS_SCHEMA = "closed_trade_loss_pause_v1"
 CHECKPOINT_SCHEMA = "closed_checkpoint_extension_v1"
 STATE_SCHEMA = "closed_trade_loss_pause_state_v1"
+SIGNAL_EXIT_SCHEMA = "closed_signal_exit_v1"
+CONTINUATION_SCHEMA = "closed_signal_continuation_v1"
 
 
 def _exact(value, keys, label):
@@ -185,6 +187,83 @@ def validate_checkpoint_policy(policy, *, base_horizon, features):
         if not isinstance(condition["op"], str) or condition["op"] not in {"ge", "le"}:
             raise ValueError("unsupported checkpoint comparison")
         _number(condition["threshold"], "checkpoint threshold")
+
+
+def validate_signal_exit_policy(policy, *, base_horizon):
+    """Engine half of a signal exit; the condition itself is a program rule."""
+    _int(base_horizon, "base horizon")
+    _exact(policy, {"schema_version", "min_hold_bars"}, "signal exit policy")
+    if policy["schema_version"] != SIGNAL_EXIT_SCHEMA:
+        raise ValueError("CAPABILITY_REQUIRED: unsupported signal exit policy")
+    _int(policy["min_hold_bars"], "signal exit minimum hold")
+    if policy["min_hold_bars"] > base_horizon:
+        raise ValueError("signal exit minimum hold cannot exceed the base horizon")
+
+
+def validate_continuation_policy(policy, *, base_horizon):
+    _int(base_horizon, "base horizon")
+    _exact(policy, {"schema_version", "max_horizon_bars"}, "continuation policy")
+    if policy["schema_version"] != CONTINUATION_SCHEMA:
+        raise ValueError("CAPABILITY_REQUIRED: unsupported continuation policy")
+    _int(policy["max_horizon_bars"], "continuation maximum horizon")
+    if policy["max_horizon_bars"] <= base_horizon:
+        raise ValueError("continuation must allow holding beyond the base horizon")
+
+
+def _signal(envelope, when):
+    """Closed boolean signal envelope; absent, late or unknown is None."""
+    if envelope is None:
+        return None, None
+    _exact(envelope, {"value", "available_at"}, "signal envelope")
+    available = _utc(envelope["available_at"], "signal availability")
+    value = envelope["value"]
+    if value is not None and type(value) is not bool:
+        raise ValueError("signal value must be an explicit boolean or null")
+    return (value if available <= when else None), available
+
+
+def signal_exit_decision(policy, *, base_horizon, age, horizon, decision_at, envelope):
+    """Exit at the next open when the closed exit rule is true.
+
+    Evaluated from the minimum hold up to and including the current horizon;
+    unknown or late signals never exit (the timed exit still applies).
+    """
+    validate_signal_exit_policy(policy, base_horizon=base_horizon)
+    _int(age, "position age")
+    _int(horizon, "current horizon")
+    when = _utc(decision_at, "signal exit decision")
+    result = dict(decision_at=when.isoformat(), age=age, status="NOT_DUE", signal=None, available_at=None)
+    if not policy["min_hold_bars"] <= age <= horizon:
+        return result
+    value, available = _signal(envelope, when)
+    result.update(signal=value, available_at=None if available is None else available.isoformat())
+    result["status"] = "BLOCKED" if value is None else "EXIT" if value else "HOLD"
+    return result
+
+
+def continuation_decision(policy, *, base_horizon, age, horizon, decision_at, envelope):
+    """At the current horizon, keep holding for another base horizon while the
+    program's own closed entry signal is still true, capped at the maximum."""
+    validate_continuation_policy(policy, base_horizon=base_horizon)
+    _int(age, "position age")
+    _int(horizon, "current horizon")
+    when = _utc(decision_at, "continuation decision")
+    result = dict(decision_at=when.isoformat(), age=age, status="NOT_DUE", horizon_bars=horizon,
+                  signal=None, available_at=None)
+    if age != horizon:
+        return result
+    value, available = _signal(envelope, when)
+    result.update(signal=value, available_at=None if available is None else available.isoformat())
+    extended = min(horizon + base_horizon, policy["max_horizon_bars"])
+    if value is None:
+        result["status"] = "BLOCKED"
+    elif not value:
+        result["status"] = "KEPT"
+    elif extended <= horizon:
+        result["status"] = "CAPPED"
+    else:
+        result.update(status="CONTINUED", horizon_bars=extended)
+    return result
 
 
 def checkpoint_decision(policy, *, base_horizon, age, decision_at, measurements):

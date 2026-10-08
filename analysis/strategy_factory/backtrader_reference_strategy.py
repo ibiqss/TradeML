@@ -145,8 +145,12 @@ class ReferenceStrategy(bt.Strategy):
                     if active["real"]:
                         if symbol not in self.real:
                             raise RuntimeError("missing broker position at horizon")
-                        self.close(data=data, coc=self.p.exit_mode == "close", kind="exit",
-                                   close_fill=self.p.exit_mode == "close", reason="MAX_TIME_EXTENDED" if age > self.p.horizon else "MAX_TIME",
+                        # A lifecycle signal exit (v8 v2 only) is decided at this
+                        # close and therefore always fills at the next open.
+                        signal_exit = active.get("exit_reason")
+                        at_close = self.p.exit_mode == "close" and not signal_exit
+                        self.close(data=data, coc=at_close, kind="exit", close_fill=at_close,
+                                   reason=signal_exit or ("MAX_TIME_EXTENDED" if age > self.p.horizon else "MAX_TIME"),
                                    bars_held=age)
                     del self.active[symbol]
 

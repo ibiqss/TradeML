@@ -322,6 +322,8 @@ class EconomicStrategy(ReferenceStrategy):
         self.funding_halt = False
         self.breaches = []
         self.lifecycle_decisions = []
+        self.signal_exit_decisions = []
+        self.continuation_decisions = []
         self.closed_outcomes = []
         self.loss_state = None
         if self.p.rule_lifecycle is not None and self.p.rule_lifecycle["loss_pause"] is not None:
@@ -333,9 +335,49 @@ class EconomicStrategy(ReferenceStrategy):
             return super()._loss_pause_blocks(available)
         return self.loss_state is not None and self.loss_state.blocked(available.isoformat())
 
+    def _signal_lifecycle(self, data, active, age, available):
+        """v2 closed-signal exit, then continuation; True when an exit is due.
+
+        The exit wins over continuation on the same bar. Exits always fill at
+        the next open: a rule known at a close cannot fill at that close.
+        """
+        from research.execution.rule_lifecycle import continuation_decision, signal_exit_decision
+        from research.execution.rule_lifecycle_inputs import SINGLE_OWNER
+        row = self.real.get(data._name)
+        if not active["real"] or row is None or not self.getposition(data):
+            raise RuntimeError("signal lifecycle requires actual open broker position ownership")
+        owner = row.get("component_id", SINGLE_OWNER)
+        inputs = self.p.lifecycle_inputs[data._name]
+        stamp = self.stamp(data).isoformat()
+        exit_policy = self.p.rule_lifecycle["signal_exits"][owner]
+        if exit_policy is not None:
+            decision = signal_exit_decision(exit_policy, base_horizon=self.p.horizon, age=age, horizon=active["horizon"],
+                decision_at=available.isoformat(), envelope=inputs["signal_exit_inputs"][owner][stamp])
+            if decision["status"] != "NOT_DUE":
+                self.signal_exit_decisions.append(dict(symbol=data._name, entry_time=row["entry_time"], owner=owner, **decision))
+            if decision["status"] == "EXIT":
+                active.update(horizon=age, exit_reason="SIGNAL_EXIT")
+                # The old timed reservation no longer applies once the exit is
+                # scheduled; a new setup may be evaluated from the next bar.
+                self.cooldown[data._name] = len(data) - 1
+                self.log("signal_exit", data._name, available, real=True, owner=owner, age=age)
+                return True
+        policy = self.p.rule_lifecycle["continuations"][owner]
+        if policy is not None and age == active["horizon"]:
+            decision = continuation_decision(policy, base_horizon=self.p.horizon, age=age, horizon=active["horizon"],
+                decision_at=available.isoformat(), envelope=inputs["continuation_inputs"][owner][stamp])
+            self.continuation_decisions.append(dict(symbol=data._name, entry_time=row["entry_time"], owner=owner, **decision))
+            if decision["status"] == "CONTINUED":
+                active["horizon"] = decision["horizon_bars"]
+                self.log("continuation", data._name, available, real=True, owner=owner, horizon=active["horizon"])
+        return False
+
     def _extend_position(self, data, active, age, available):
         if self.p.rule_lifecycle is None:
             return super()._extend_position(data, active, age, available)
+        from research.execution.rule_lifecycle_inputs import signal_policies_present
+        if signal_policies_present(self.p.rule_lifecycle) and self._signal_lifecycle(data, active, age, available):
+            return
         if age != self.p.horizon:
             return
         from research.execution.rule_lifecycle import checkpoint_decision
@@ -856,7 +898,8 @@ def run_economic_engine(frames, marks, funding_events, profile, *, exchange_rule
     violations = []
     max_horizon = max([config.get("horizon", 96)] + [rule["horizon"] for rule in (config.get("extensions") or {}).values() if rule])
     if rule_lifecycle is not None:
-        max_horizon = max([max_horizon] + [rule["horizon_bars"] for rule in rule_lifecycle["checkpoints"].values() if rule])
+        max_horizon = max([max_horizon] + [rule["horizon_bars"] for rule in rule_lifecycle["checkpoints"].values() if rule]
+                          + [rule["max_horizon_bars"] for rule in rule_lifecycle.get("continuations", {}).values() if rule])
     for row in result.rows:
         if row["bars_held"] > max_horizon:
             violations.append(dict(symbol=row["symbol"], entry_time=row["entry_time"], reason="maximum_horizon_exceeded", bars_held=row["bars_held"]))
@@ -879,6 +922,9 @@ def run_economic_engine(frames, marks, funding_events, profile, *, exchange_rule
                       closed_outcomes=result.closed_outcomes,
                       loss_pause_state=None if result.loss_state is None else result.loss_state.snapshot(),
                       lifecycle_open_positions={symbol:dict(row) for symbol,row in result.real.items()})
+        if "signal_exits" in rule_lifecycle:
+            output.update(signal_exit_decisions=result.signal_exit_decisions,
+                          continuation_decisions=result.continuation_decisions)
     if event_facts is not None:
         output["execution_realism"] = broker.realism()
         for event in output["execution_realism"]["liquidations"]: event.pop("entry_ref", None)

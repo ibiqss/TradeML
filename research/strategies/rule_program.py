@@ -153,7 +153,7 @@ def validate_program(program):
     if advanced:
         from research.strategies.rule_lifecycle_contract import validate_lifecycle
         validate_lifecycle(program["lifecycle"], base_horizon=program["exit"]["horizon_bars"],
-            visit_expression=lambda node: walk(node))
+            visit_expression=lambda node: walk(node), visit_rule=lambda node: walk(node, rule=True))
 
 
 def _validate_portfolio(program):
@@ -199,6 +199,9 @@ def _validate_portfolio(program):
         def no_portfolio_expression(node):
             raise ValueError("checkpoint expressions belong to individual components")
         validate_lifecycle(program["lifecycle"], base_horizon=program["exit"]["horizon_bars"], visit_expression=no_portfolio_expression)
+        from research.strategies.rule_lifecycle_contract import is_v2
+        if is_v2(program["lifecycle"]):
+            raise ValueError("signal exits and continuation belong to individual component programs")
         if program["lifecycle"]["checkpoint_extension"] is not None:
             raise ValueError("portfolio checkpoint belongs to its actual component owner")
         if program["lifecycle"]["loss_pause"] != portfolio_loss_policy(components):
@@ -266,6 +269,8 @@ def history_requirement(program):
     nodes = [program[k] for k in ("setup", "trigger", "confirmation", "invalidation")]
     if program["schema_version"] == LIFECYCLE_PROGRAM_SCHEMA:
         nodes += list(program["lifecycle"]["checkpoint_features"].values())
+        if (program["lifecycle"].get("signal_exit") or None) is not None:
+            nodes.append(program["lifecycle"]["signal_exit"]["condition"])
     return maximum(walk(node) for node in nodes)
 
 
@@ -279,6 +284,9 @@ class ProgramDecisions:
     components: dict | None = None
     selected_component: pd.Series | None = None
     checkpoint_inputs: dict | None = None
+    # v2 lifecycle only: {"signal_exit": envelopes|None, "continuation": envelopes|None}
+    # (portfolios: one such mapping per component id).
+    lifecycle_signals: dict | None = None
 
 
 def evaluate_program(program, frame, *, observed_available_at=None, symbol=None):
@@ -309,7 +317,8 @@ def evaluate_program(program, frame, *, observed_available_at=None, symbol=None)
         reason.loc[~eligible] = "portfolio_required_data_unavailable"
         reason.loc[setup] = "registered_component_selected"
         checkpoints = {key: child["decision"].checkpoint_inputs for key,child in evaluated.items()} if program["schema_version"] in LIFECYCLE_SCHEMAS else None
-        return ProgramDecisions(setup, eligible, values[0].decision_at, values[0].entry_at, reason, evaluated, chosen, checkpoints)
+        signals = {key: child["decision"].lifecycle_signals for key,child in evaluated.items()} if program["schema_version"] in LIFECYCLE_SCHEMAS else None
+        return ProgramDecisions(setup, eligible, values[0].decision_at, values[0].entry_at, reason, evaluated, chosen, checkpoints, signals)
     if (not isinstance(frame, pd.DataFrame) or frame.empty or not isinstance(frame.index, pd.DatetimeIndex)
             or frame.index.tz is None or not frame.index.is_unique or not frame.index.is_monotonic_increasing):
         raise ValueError("ordered unique UTC-aware raw candles required")
@@ -438,12 +447,24 @@ def evaluate_program(program, frame, *, observed_available_at=None, symbol=None)
     reason.loc[rules[3][0]] = "invalidated"
     reason.loc[~eligible] = "required_data_missing_or_stale"
     reason.loc[setup] = "declarative_setup"
-    checkpoints = None
+    checkpoints = signals = None
     if advanced:
-        from research.strategies.rule_lifecycle_contract import checkpoint_inputs
+        from research.strategies.rule_lifecycle_contract import checkpoint_inputs, is_v2, signal_inputs
         checkpoints = checkpoint_inputs(program["lifecycle"], index=index, decision_clock=decision_at, eligible=eligible,
             expressions={key: expression(node) for key,node in program["lifecycle"]["checkpoint_features"].items()})
-    return ProgramDecisions(setup.astype(bool), eligible.astype(bool), decision_at, entry_at, reason, checkpoint_inputs=checkpoints)
+        if is_v2(program["lifecycle"]):
+            signals = dict(signal_exit=None, continuation=None)
+            exit_rule = program["lifecycle"]["signal_exit"]
+            if exit_rule is not None:
+                value, known = rule(exit_rule["condition"])
+                signals["signal_exit"] = signal_inputs(index=index, decision_clock=decision_at, eligible=eligible,
+                                                       values=value.astype(bool), known=known.astype(bool))
+            if program["lifecycle"]["continuation"] is not None:
+                # "Signal still present" is the program's own final entry decision.
+                signals["continuation"] = signal_inputs(index=index, decision_clock=decision_at, eligible=eligible,
+                    values=setup.astype(bool), known=pd.Series(True, index=index))
+    return ProgramDecisions(setup.astype(bool), eligible.astype(bool), decision_at, entry_at, reason,
+                            checkpoint_inputs=checkpoints, lifecycle_signals=signals)
 
 
 def execution_frames(program, frames, *, observed_clocks=None):

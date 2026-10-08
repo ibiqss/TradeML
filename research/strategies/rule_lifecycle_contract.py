@@ -11,22 +11,61 @@ import math
 import numpy as np
 import pandas as pd
 
-from research.execution.rule_lifecycle import validate_checkpoint_policy, validate_loss_policy
+from research.execution.rule_lifecycle import (
+    SIGNAL_EXIT_SCHEMA, validate_checkpoint_policy, validate_continuation_policy, validate_loss_policy,
+    validate_signal_exit_policy,
+)
 
 SCHEMA = "registered_rule_lifecycle_v1"
+# v2 adds a closed-signal exit rule and signal continuation; v1 is unchanged.
+SCHEMA_V2 = "registered_rule_lifecycle_v2"
 POSITION_RETURN = "position_return_bps"
 MAX_MEASUREMENTS = 16
+V1_FIELDS = {"schema_version", "loss_pause", "checkpoint_extension", "checkpoint_features"}
+V2_FIELDS = V1_FIELDS | {"signal_exit", "continuation"}
 
 
 def empty_lifecycle():
     return dict(schema_version=SCHEMA, loss_pause=None, checkpoint_extension=None, checkpoint_features={})
 
 
-def validate_lifecycle(value, *, base_horizon, visit_expression):
+def is_v2(lifecycle):
+    return isinstance(lifecycle, dict) and lifecycle.get("schema_version") == SCHEMA_V2
+
+
+def signal_exit_engine_policy(lifecycle):
+    """The engine receives only the hold bound; the rule stays in the program."""
+    exit_rule = lifecycle.get("signal_exit") if is_v2(lifecycle) else None
+    return None if exit_rule is None else dict(schema_version=exit_rule["schema_version"], min_hold_bars=exit_rule["min_hold_bars"])
+
+
+def continuation_engine_policy(lifecycle):
+    return copy.deepcopy(lifecycle.get("continuation")) if is_v2(lifecycle) else None
+
+
+def validate_lifecycle(value, *, base_horizon, visit_expression, visit_rule=None):
     """The parent visitor enforces declared fields, recursion and graph budget."""
-    if (not isinstance(value, dict) or set(value) != {"schema_version", "loss_pause", "checkpoint_extension", "checkpoint_features"}
-            or value["schema_version"] != SCHEMA):
+    v2 = is_v2(value)
+    if (not isinstance(value, dict) or set(value) != (V2_FIELDS if v2 else V1_FIELDS)
+            or value["schema_version"] not in {SCHEMA, SCHEMA_V2}):
         raise ValueError("exact explicitly versioned rule lifecycle required")
+    if v2:
+        exit_rule, continuation = value["signal_exit"], value["continuation"]
+        if exit_rule is None and continuation is None:
+            raise ValueError("v2 lifecycle requires a signal exit or continuation; use v1 otherwise")
+        if exit_rule is not None:
+            if not isinstance(exit_rule, dict) or set(exit_rule) != {"schema_version", "min_hold_bars", "condition"}:
+                raise ValueError("signal exit requires schema, minimum hold and a closed-bar rule")
+            if exit_rule["schema_version"] != SIGNAL_EXIT_SCHEMA:
+                raise ValueError("CAPABILITY_REQUIRED: unsupported signal exit policy")
+            validate_signal_exit_policy(signal_exit_engine_policy(value), base_horizon=base_horizon)
+            if visit_rule is None:
+                raise ValueError("signal exit rules belong to individual programs")
+            visit_rule(exit_rule["condition"])
+        if continuation is not None:
+            validate_continuation_policy(continuation, base_horizon=base_horizon)
+            if value["checkpoint_extension"] is not None:
+                raise ValueError("CAPABILITY_REQUIRED: continuation and checkpoint extension cannot be combined")
     if value["loss_pause"] is not None:
         validate_loss_policy(value["loss_pause"])
     features = value["checkpoint_features"]
@@ -52,25 +91,54 @@ def maximum_horizon(program):
     base = program["exit"]["horizon_bars"]
     if "components" in program:
         return max([base] + [maximum_horizon(component["program"]) for component in program["components"]])
-    extension = program.get("lifecycle", {}).get("checkpoint_extension")
-    return base if extension is None else max(base, extension["horizon_bars"])
+    lifecycle = program.get("lifecycle", {})
+    extension = lifecycle.get("checkpoint_extension")
+    continuation = continuation_engine_policy(lifecycle)
+    return max([base] + ([extension["horizon_bars"]] if extension else []) + ([continuation["max_horizon_bars"]] if continuation else []))
+
+
+def _owners(program):
+    from research.execution.rule_lifecycle_inputs import SINGLE_OWNER
+    if "components" in program:
+        return {component["component_id"]: component["program"]["lifecycle"] for component in program["components"]}
+    return {SINGLE_OWNER: program["lifecycle"]}
 
 
 def engine_contract(program):
     """Registered policies for the same funded engine, not expression code."""
-    from research.execution.rule_lifecycle_inputs import CONTRACT_SCHEMA, SINGLE_OWNER, validate_contract
-    if "components" in program:
-        policies = {component["component_id"]: component["program"]["lifecycle"]["checkpoint_extension"]
-                    for component in program["components"]}
-    else:
-        policies = {SINGLE_OWNER: program["lifecycle"]["checkpoint_extension"]}
-    return validate_contract(dict(schema_version=CONTRACT_SCHEMA,
-        base_horizon=program["exit"]["horizon_bars"], loss_pause=program["lifecycle"]["loss_pause"], checkpoints=policies))
+    from research.execution.rule_lifecycle_inputs import CONTRACT_SCHEMA, CONTRACT_SCHEMA_V2, validate_contract
+    owners = _owners(program)
+    value = dict(schema_version=CONTRACT_SCHEMA, base_horizon=program["exit"]["horizon_bars"],
+                 loss_pause=program["lifecycle"]["loss_pause"],
+                 checkpoints={owner: lifecycle["checkpoint_extension"] for owner, lifecycle in owners.items()})
+    if any(is_v2(lifecycle) for lifecycle in owners.values()):
+        value.update(schema_version=CONTRACT_SCHEMA_V2,
+                     signal_exits={owner: signal_exit_engine_policy(lifecycle) for owner, lifecycle in owners.items()},
+                     continuations={owner: continuation_engine_policy(lifecycle) for owner, lifecycle in owners.items()})
+    return validate_contract(value)
+
+
+def signal_inputs(*, index, decision_clock, eligible, values, known):
+    """Closed boolean envelopes on the decision's own receipt clock.
+
+    A value exists only when the bar's data were eligible and the rule was
+    computable; otherwise it is None and can neither exit nor continue.
+    """
+    for series in (decision_clock, eligible, values, known):
+        if not isinstance(series, pd.Series) or not series.index.equals(index):
+            raise ValueError("signal inputs must cover every exact raw bar")
+    clock = pd.to_datetime(decision_clock, utc=True)
+    output = {}
+    for i, stamp in enumerate(index):
+        ready = bool(eligible.iloc[i]) and bool(known.iloc[i])
+        output[stamp.isoformat()] = dict(value=bool(values.iloc[i]) if ready else None,
+                                         available_at=clock.iloc[i].isoformat())
+    return output
 
 
 def engine_inputs(program, decision, *, index):
     """Keep every checkpoint's original receipt clock, even with shifted entries."""
-    from research.execution.rule_lifecycle_inputs import SCHEMA as INPUT_SCHEMA, SINGLE_OWNER
+    from research.execution.rule_lifecycle_inputs import SCHEMA as INPUT_SCHEMA, SCHEMA_V2, SINGLE_OWNER, signal_policies_present
     contract = engine_contract(program)
     available = decision.checkpoint_inputs if decision.components is not None else {SINGLE_OWNER: decision.checkpoint_inputs}
     measurements = {}
@@ -85,7 +153,23 @@ def engine_inputs(program, decision, *, index):
             names = {row["feature"] for row in policy["conditions"]} - {POSITION_RETURN}
             measurements[owner] = {stamp.isoformat(): {name: dict(value=None,
                 available_at=(stamp+pd.Timedelta(hours=1)).isoformat()) for name in names} for stamp in index}
-    return dict(schema_version=INPUT_SCHEMA, contract=contract, measurements=measurements)
+    if not signal_policies_present(contract):
+        return dict(schema_version=INPUT_SCHEMA, contract=contract, measurements=measurements)
+    signals = decision.lifecycle_signals if decision.components is not None else {SINGLE_OWNER: decision.lifecycle_signals}
+    rosters = {}
+    for roster, name, field in (("signal_exits", "signal_exit_inputs", "signal_exit"),
+                                ("continuations", "continuation_inputs", "continuation")):
+        rosters[name] = {}
+        for owner, policy in contract[roster].items():
+            if policy is None:
+                rosters[name][owner] = {}
+            elif owner in signals and (signals[owner] or {}).get(field) is not None:
+                rosters[name][owner] = copy.deepcopy(signals[owner][field])
+            else:
+                # Out-of-scope owner: unknown signals never exit or continue.
+                rosters[name][owner] = {stamp.isoformat(): dict(value=None,
+                    available_at=(stamp+pd.Timedelta(hours=1)).isoformat()) for stamp in index}
+    return dict(schema_version=SCHEMA_V2, contract=contract, measurements=measurements, **rosters)
 
 
 def portfolio_loss_policy(components):

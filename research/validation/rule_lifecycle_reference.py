@@ -82,6 +82,116 @@ def reference_checkpoint(policy, *, age, decision_at, measurements):
     return "KEPT", policy["checkpoint_bars"]
 
 
+def _signal_value(envelope, when):
+    if envelope is None:
+        return None
+    if envelope["value"] is not None and type(envelope["value"]) is not bool:
+        raise ValueError("oracle signal value must be boolean or null")
+    return envelope["value"] if _time(envelope["available_at"]) <= when else None
+
+
+def reference_signal_lifecycle(exit_policy, continuation, *, base, index, entry_bar, exits, continues,
+                               checkpoint_horizon=None, last_bar=None):
+    """Replay one actual position bar by bar from independent envelopes.
+
+    Same-bar order: exit (min hold..horizon) wins, then continuation at the
+    horizon, then a registered checkpoint at the base horizon, then the timed
+    exit. Returns (exit age, reason, exit decisions, continuation decisions);
+    age/reason are None when no lifecycle exit is due within the replay.
+    """
+    horizon, decided_exit, decided_continue = base, [], []
+    stop = len(index) - 1 if last_bar is None else last_bar
+    for j in range(entry_bar, stop + 1):
+        age, opened = j - entry_bar + 1, index[j]
+        when = opened + pd.Timedelta(hours=1)
+        if exit_policy is not None and exit_policy["min_hold_bars"] <= age <= horizon:
+            value = _signal_value(exits[opened.isoformat()], when)
+            decided_exit.append((when.isoformat(), age, "BLOCKED" if value is None else "EXIT" if value else "HOLD", value))
+            if value:
+                return age, "SIGNAL_EXIT", decided_exit, decided_continue
+        if continuation is not None and age == horizon:
+            value = _signal_value(continues[opened.isoformat()], when)
+            extended = min(horizon + base, continuation["max_horizon_bars"])
+            status = "BLOCKED" if value is None else "KEPT" if not value else "CAPPED" if extended <= horizon else "CONTINUED"
+            if status == "CONTINUED":
+                horizon = extended
+            decided_continue.append((when.isoformat(), age, status, horizon, value))
+        if checkpoint_horizon is not None and age == base:
+            horizon = checkpoint_horizon
+        if age == horizon:
+            return age, "MAX_TIME" if age == base else "MAX_TIME_EXTENDED", decided_exit, decided_continue
+    return None, None, decided_exit, decided_continue
+
+
+def _signal_engine_policies(child):
+    """Independent derivation of the engine half of v2 signal policies."""
+    lifecycle = child["lifecycle"]
+    if lifecycle.get("schema_version") != "registered_rule_lifecycle_v2":
+        return None, None
+    exit_rule = lifecycle["signal_exit"]
+    exit_policy = None if exit_rule is None else dict(schema_version=exit_rule["schema_version"], min_hold_bars=exit_rule["min_hold_bars"])
+    return exit_policy, (None if lifecycle["continuation"] is None else dict(lifecycle["continuation"]))
+
+
+def _compare_signal_lifecycle(program, frames, clocks, engine, base, children_of, entries, issues):
+    from research.validation.rule_reference import reference_lifecycle_signals
+    actual_exit = {(e["symbol"], e["entry_time"], e["decision_at"]): e for e in engine.get("signal_exit_decisions", [])}
+    actual_continue = {(e["symbol"], e["entry_time"], e["decision_at"]): e for e in engine.get("continuation_decisions", [])}
+    if len(actual_exit) != len(engine.get("signal_exit_decisions", [])) or len(actual_continue) != len(engine.get("continuation_decisions", [])):
+        issues.append("duplicate_signal_lifecycle_decision")
+    checkpoint_horizon = {(e["symbol"], e["entry_time"]): e["horizon_bars"] for e in engine.get("checkpoint_decisions", [])}
+    signals, seen_exit, seen_continue, compared = {}, set(), set(), 0
+    for (symbol, opened), row in entries.items():
+        owner = row.get("component_id", "__strategy__")
+        child = children_of.get((symbol, owner))
+        exit_policy, continuation = _signal_engine_policies(child) if child is not None else (None, None)
+        if exit_policy is None and continuation is None:
+            continue
+        if (symbol, owner) not in signals:
+            signals[symbol, owner] = reference_lifecycle_signals(child, frames[symbol], clocks[symbol])
+        index = frames[symbol].index
+        entry_bar = index.get_loc(_time(opened))
+        last = None
+        reason = row.get("exit_reason")
+        if reason is not None:
+            exit_at = _time(row["exit_time"])
+            if reason == "PROTECTIVE_MARK_STOP":
+                # The stop fills inside its bar before that bar's close decision.
+                stop_bar = exit_at.floor("h") if row.get("stop_gap") else (exit_at - pd.Timedelta(1, unit="ns")).floor("h")
+                last = index.get_loc(stop_bar) - 1
+            else:
+                last = index.get_loc(exit_at - pd.Timedelta(hours=1))
+        age, expected, exits, continues = reference_signal_lifecycle(exit_policy, continuation, base=base, index=index,
+            entry_bar=entry_bar, exits=signals[symbol, owner]["signal_exit"], continues=signals[symbol, owner]["continuation"],
+            checkpoint_horizon=checkpoint_horizon.get((symbol, row["entry_time"])), last_bar=last)
+        compared += 1
+        if reason in {"SIGNAL_EXIT", "MAX_TIME", "MAX_TIME_EXTENDED"}:
+            if (age, expected) != (row["bars_held"], reason):
+                issues.append("signal_lifecycle_exit")
+        elif reason is not None:
+            if age is not None:
+                issues.append("missed_signal_lifecycle_exit")
+        elif age is not None and entry_bar + age - 1 < len(index) - 1:
+            issues.append("open_position_missed_signal_lifecycle_exit")
+        for when, a, status, value in exits:
+            key = (symbol, row["entry_time"], when)
+            seen_exit.add(key)
+            event = actual_exit.get(key)
+            if event is None or (event["owner"], event["age"], event["status"], event["signal"]) != (owner, a, status, value):
+                issues.append("signal_exit_decision")
+        for when, a, status, horizon, value in continues:
+            key = (symbol, row["entry_time"], when)
+            seen_continue.add(key)
+            event = actual_continue.get(key)
+            if event is None or (event["owner"], event["age"], event["status"], event["horizon_bars"], event["signal"]) != (owner, a, status, horizon, value):
+                issues.append("continuation_decision")
+    if set(actual_exit) != seen_exit:
+        issues.append("signal_exit_decision_roster")
+    if set(actual_continue) != seen_continue:
+        issues.append("continuation_decision_roster")
+    return compared
+
+
 def compare_funded_lifecycle(program, frames, clocks, engine, profile):
     """Independent policy/cash/closed-state checks over actual broker fills.
 
@@ -89,13 +199,20 @@ This validates policy application, not an independent exchange fill simulator.
 It never imports the production lifecycle or manufactures a future trade.
 """
     from research.validation.rule_reference import reference_checkpoints
-    if profile["stop_fill_model"] != "mark_cross_adverse_trade_range_v1":
-        raise ValueError("CAPABILITY_REQUIRED: lifecycle oracle requires maintained hourly funded fills")
+    subbar = profile["stop_fill_model"] == "mark_cross_first_5m_close_diagnostic_v1"
+    if profile["stop_fill_model"] != "mark_cross_adverse_trade_range_v1" and not subbar:
+        raise ValueError("CAPABILITY_REQUIRED: lifecycle oracle requires maintained hourly or 5m funded fills")
     base = program["exit"]["horizon_bars"]
-    policies = {c["component_id"]:c["program"]["lifecycle"]["checkpoint_extension"] for c in program["components"]} if "components" in program else {
-        "__strategy__":program["lifecycle"]["checkpoint_extension"]}
+    owners = {c["component_id"]: c["program"] for c in program["components"]} if "components" in program else {"__strategy__": program}
+    policies = {owner: child["lifecycle"]["checkpoint_extension"] for owner, child in owners.items()}
     contract = dict(schema_version="rule_engine_lifecycle_contract_v1",base_horizon=base,
                     loss_pause=program["lifecycle"]["loss_pause"],checkpoints=policies)
+    signal_policies = {owner: _signal_engine_policies(child) for owner, child in owners.items()}
+    v2 = any(policy != (None, None) for policy in signal_policies.values())
+    if v2:
+        contract.update(schema_version="rule_engine_lifecycle_contract_v2",
+                        signal_exits={owner: value[0] for owner, value in signal_policies.items()},
+                        continuations={owner: value[1] for owner, value in signal_policies.items()})
     issues = []
     if engine.get("rule_lifecycle") != contract: issues.append("registered_policy_binding")
     canonical = lambda value: json.dumps(value,ensure_ascii=True,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
@@ -124,7 +241,10 @@ It never imports the production lifecycle or manufactures a future trade.
         # Hourly stops are notified in the crossing bar; open/close market
         # exits and gap stops are notified in the next completed bar.
         observed = _time(row["outcome_available_at"])
-        if row["exit_reason"] != "PROTECTIVE_MARK_STOP" or row["stop_gap"]:
+        if subbar and row["exit_reason"] == "PROTECTIVE_MARK_STOP":
+            # A 5m stop fills inside its hour and is observed at that hour's close.
+            observed = observed.floor("h") + pd.Timedelta(hours=1) if row["stop_gap"] else observed.ceil("h")
+        elif row["exit_reason"] != "PROTECTIVE_MARK_STOP" or row["stop_gap"]:
             observed += pd.Timedelta(hours=1)
         if event.get("observed_at") != observed.isoformat(): issues.append("closed_outcome_observation")
     loss = contract["loss_pause"]
@@ -146,11 +266,12 @@ It never imports the production lifecycle or manufactures a future trade.
         if (row.get("loss_pause_blocked") is not known["blocked"] or row.get("loss_pause_until") != known["pause_until"]
                 or (row["decision"] == "SIGNAL" and known["blocked"])):
             issues.append("whole_bar_loss_pause")
-    values, entries, owner_sides = {}, {}, {}
+    values, entries, owner_sides, children_of = {}, {}, {}, {}
     for symbol,frame in frames.items():
         children = [(c["component_id"],c["program"]) for c in program["components"] if symbol in c["symbols"]] if "components" in program else [("__strategy__",program)]
         for owner,child in children:
             owner_sides[symbol,owner] = child["side"]
+            children_of[symbol,owner] = child
             if policies[owner] is not None:
                 values[symbol,owner] = reference_checkpoints(child,frame,clocks[symbol])
     for symbol,row in [(row["symbol"],row) for row in engine["trades"]] + list(engine.get("lifecycle_open_positions",{}).items()):
@@ -194,5 +315,9 @@ It never imports the production lifecycle or manufactures a future trade.
                     or (reference["value"] is not None and not close(actual.get("value"),reference["value"]))):
                 issues.append("checkpoint_measurement_value_or_clock")
     if actual_keys != expected_keys: issues.append("complete_checkpoint_roster")
+    compared_signal_positions = _compare_signal_lifecycle(program, frames, clocks, engine, base, children_of, entries, issues) if v2 else 0
+    if not v2 and (engine.get("signal_exit_decisions") or engine.get("continuation_decisions")):
+        issues.append("unregistered_signal_lifecycle_decisions")
     return dict(compared_closed_outcomes=len(outcomes),compared_loss_decisions=len(expected),
-                compared_checkpoints=len(actual_keys),mismatches=len(issues),issue_kinds=sorted(set(issues)))
+                compared_checkpoints=len(actual_keys),compared_signal_lifecycle_positions=compared_signal_positions,
+                mismatches=len(issues),issue_kinds=sorted(set(issues)))

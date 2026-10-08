@@ -45,8 +45,8 @@ def comparison(root, plan):
             raise ValueError("CAPABILITY_REQUIRED: evidence implementation version differs from registration")
     program, frames, clocks, _, _, _, observed = prepare(plan, inputs)
     independent_frames = prepare(plan, inputs, context_joiner=reference_context_join)[1] if program.get("context") else frames
-    masks, differences, component_bars, checkpoint_bars = {}, 0, 0, 0
-    checkpoint_comparisons = {}
+    masks, differences, component_bars, checkpoint_bars, signal_bars = {}, 0, 0, 0, 0
+    checkpoint_comparisons, signal_comparisons = {}, {}
     for symbol, frame in frames.items():
         actual = evaluate_program(program, frame, observed_available_at=clocks[symbol], symbol=symbol)
         components = None
@@ -105,12 +105,31 @@ def comparison(root, plan):
                     checkpoint_bars += 1
                     comparisons.append(dict(bar_open=stamp,measurements=measurements.get(stamp),reference_measurements=values,match=match))
                 checkpoint_comparisons[symbol][owner] = comparisons
+            # v2 lifecycle: closed exit/continuation envelopes from the separate oracle.
+            from research.validation.rule_reference import reference_lifecycle_signals
+            signal_owners = {key: (definition["program"], (actual.lifecycle_signals or {}).get(key))
+                             for key,(definition,_,_) in components.items()} if components is not None else {
+                "__strategy__": (program, actual.lifecycle_signals)}
+            for owner,(child,produced) in signal_owners.items():
+                if child["lifecycle"].get("schema_version") != "registered_rule_lifecycle_v2": continue
+                expected = reference_lifecycle_signals(child, reference_frame, clocks[symbol])
+                for kind in ("signal_exit", "continuation"):
+                    if expected[kind] is None: continue
+                    values = (produced or {}).get(kind) or {}
+                    rows = signal_comparisons.setdefault(symbol, {}).setdefault(owner, {}).setdefault(kind, [])
+                    for stamp, envelope in expected[kind].items():
+                        match = values.get(stamp) == envelope
+                        differences += int(not match)
+                        signal_bars += 1
+                        rows.append(dict(bar_open=stamp, envelope=values.get(stamp), reference_envelope=envelope, match=match))
     return dict(schema_version=SCHEMA, strategy_identity_hash=plan["strategy_identity"]["identity_hash"],
         implementation={key: refs[0][key] for key in ("path", "sha256")}, observed_availability=observed,
         comparisons=masks, compared_bars=sum(len(rows) for rows in masks.values()), mismatches=differences,
         **({"compared_component_bars":component_bars} if component_bars else {}),
         **(dict(checkpoint_comparisons=checkpoint_comparisons, compared_checkpoint_bars=checkpoint_bars)
-           if program["schema_version"] in LIFECYCLE_SCHEMAS else {}))
+           if program["schema_version"] in LIFECYCLE_SCHEMAS else {}),
+        **(dict(signal_lifecycle_comparisons=signal_comparisons, compared_signal_lifecycle_bars=signal_bars)
+           if signal_bars else {}))
 
 
 def validate_gate(evidence, root, context):
