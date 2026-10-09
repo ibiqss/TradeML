@@ -1,0 +1,20 @@
+{
+  "checkpoints": [
+    {
+      "checkpoint_id": "F6",
+      "days": 182,
+      "role": "early_stop",
+      "rule": "Reject early if F6 net MTM return < 0 and the S2 (2x fee/slippage) stress net < 0; otherwise continue. No support from F6 alone."
+    },
+    {
+      "checkpoint_id": "F12",
+      "days": 365,
+      "role": "decision",
+      "rule": "Support requires evaluation pooled t >= 1.645 AND F12 net MTM return >= 0 AND S2 stress evaluation net > 0."
+    }
+  ],
+  "data_policy": "Same Binance sources as refresh_20261008 (1h/5m OHLCV, 1h/5m mark, funding), downloaded after each checkpoint window; the identical program/profile/code bytes; no parameter, symbol or rule change.",
+  "schema_version": "preregistered_forward_lockbox_v1",
+  "source_experiment_id": "p1_component_portfolio_20261009_v1",
+  "start_rule": "first_full_utc_day_after_source_registration"
+}

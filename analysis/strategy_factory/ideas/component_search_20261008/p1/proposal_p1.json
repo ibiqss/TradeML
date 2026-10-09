@@ -1,0 +1,14 @@
+{
+  "decisions": [
+    "register now; evaluation is previously seen, the clean evidence is forward",
+    "two forward looks: F6 early stop only, F12 decision",
+    "keep C2 at half risk",
+    "no pre-2022 data (user, 2026-10-09)",
+    "power-limited registration acknowledged (M=1, one trial)"
+  ],
+  "plan_document": {
+    "path": "analysis/strategy_factory/ideas/component_search_20261008/p1/../PLAN.md",
+    "sha256": "b5e2177e4b1f2974d7c7799011b1036ee9582dd9937e5dbe8c977df9ddeb3caf"
+  },
+  "schema_version": "p1_proposal_v1"
+}

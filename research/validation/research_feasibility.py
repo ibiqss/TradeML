@@ -29,8 +29,11 @@ def _assess_portfolio(plan, root, record):
     from statistics import NormalDist, mean
     from research.validation.portfolio_hypothesis import validate_preregistration
     import pandas as pd
-    if set(record) != PORTFOLIO_FIELDS:
+    if set(record) not in (PORTFOLIO_FIELDS, PORTFOLIO_FIELDS | {"power_limited_acknowledged"}):
         raise ValueError("complete portfolio power planning record required")
+    acknowledged = record.get("power_limited_acknowledged", False)
+    if type(acknowledged) is not bool:
+        raise ValueError("power_limited_acknowledged must be an explicit boolean")
     ref = record["calibration_artifact"]
     if not any(item.get("role") == "context" and gov._artifact_ref_equal(root, item, ref) for item in plan["inputs"]):
         raise ValueError("power calibration must be a registered immutable context input")
@@ -66,7 +69,16 @@ def _assess_portfolio(plan, root, record):
     tested = sum((end - start).days for start, end in periods)
     normal = NormalDist()
     detectable = (normal.inv_cdf(1 - alpha / hypotheses) + normal.inv_cdf(power)) * math.sqrt(365 / tested)
-    return dict(status="FEASIBLE_ASSUMPTIONS" if hypothesized >= detectable else "POWER_COST_BLOCKED",
+    feasible = hypothesized >= detectable
+    power_at_prior = normal.cdf(hypothesized * math.sqrt(tested / 365) - normal.inv_cdf(1 - alpha / hypotheses))
+    # A single preregistered hypothesis may run underpowered only when the plan says so:
+    # low power raises missed edges, not false positives at the locked alpha.
+    exception = (not feasible and acknowledged and hypotheses == 1 and plan["selection"].get("max_trials") == 1
+                 and len(plan.get("trial_specs", [])) == 1)
+    if acknowledged and not feasible and not exception:
+        raise ValueError("power-limited registration needs exactly one hypothesis and one trial")
+    return dict(status="FEASIBLE_ASSUMPTIONS" if feasible else "POWER_COST_BLOCKED",
+        registration_exception="POWER_LIMITED_ACKNOWLEDGED" if exception else None, power_at_hypothesized_sharpe=power_at_prior,
         method=PORTFOLIO_METHOD, calibration_artifact=ref, calibration_days=len(values),
         calibrated_annual_sharpe=calibrated, prior_haircut=haircut, hypothesized_annual_sharpe=hypothesized,
         tested_days=tested, minimum_detectable_annual_sharpe=detectable, alpha=alpha, power=power, max_hypotheses=hypotheses,
@@ -125,7 +137,7 @@ def assess(plan, root):
 
 def require_new_mechanism_feasibility(plan, root):
     result = assess(plan, root)
-    if result["status"] != "FEASIBLE_ASSUMPTIONS":
+    if result["status"] != "FEASIBLE_ASSUMPTIONS" and result.get("registration_exception") != "POWER_LIMITED_ACKNOWLEDGED":
         raise ValueError("new mechanism registration blocked by power/cost planning: " + result["status"])
     codes = {ref["path"] for ref in plan["inputs"] if ref.get("role") == "code"}
     required = {SOURCE, STATISTICS_SOURCE} | ({PORTFOLIO_SOURCE} if result["method"] == PORTFOLIO_METHOD else set())

@@ -106,6 +106,27 @@ def test_portfolio_power_plan_applies_the_locked_haircut(tmp_path):
     assert assess(power_plan(tmp_path, haircut=.5), tmp_path)["status"] == "POWER_COST_BLOCKED"
 
 
+def test_power_limited_exception_is_explicit_and_single_hypothesis(tmp_path):
+    from research.validation.research_feasibility import require_new_mechanism_feasibility
+    plan = power_plan(tmp_path, haircut=.5)
+    plan.update(selection=dict(max_trials=1), trial_specs=[dict(trial_id="fixed_rules")])
+    with pytest.raises(ValueError, match="POWER_COST_BLOCKED"):
+        require_new_mechanism_feasibility(plan, tmp_path)
+    plan["research_feasibility"]["power_limited_acknowledged"] = True
+    result = assess(plan, tmp_path)
+    assert result["status"] == "POWER_COST_BLOCKED" and result["registration_exception"] == "POWER_LIMITED_ACKNOWLEDGED"
+    assert 0 < result["power_at_hypothesized_sharpe"] < .8
+    plan["inputs"].append(dict(path="research/validation/research_feasibility.py", sha256="x", role="code"))
+    with pytest.raises(ValueError, match="source-hash bound"):
+        require_new_mechanism_feasibility(plan, tmp_path)  # the exception still needs the bound sources
+    for change in (lambda p: p["research_feasibility"].update(max_hypotheses=2), lambda p: p["selection"].update(max_trials=2),
+                   lambda p: p["research_feasibility"].update(power_limited_acknowledged="yes")):
+        broken = copy.deepcopy(plan)
+        change(broken)
+        with pytest.raises(ValueError):
+            assess(broken, tmp_path)
+
+
 def test_portfolio_power_calibration_cannot_reuse_tested_days(tmp_path):
     with pytest.raises(ValueError, match="tested portfolio periods"):
         assess(power_plan(tmp_path, haircut=.2, overlap=True), tmp_path)

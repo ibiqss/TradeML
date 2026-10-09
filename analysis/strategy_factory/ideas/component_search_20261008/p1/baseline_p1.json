@@ -1,0 +1,6 @@
+{
+  "baseline": "flat_cash",
+  "net_return_bps": 0,
+  "note": "No prior P1 identity exists; the comparison baseline is staying flat in USDT. Random/timing controls are locked separately.",
+  "schema_version": "p1_baseline_v1"
+}
