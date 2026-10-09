@@ -201,8 +201,10 @@ def _validate_portfolio(program):
         from analysis.pipeline_contracts import canonical_hash
         if component["program_hash"] != canonical_hash(child):
             raise ValueError("component executable hash mismatch")
-        shared = ("timeframe", "fields", "entry") + (() if advanced else ("exit",)) + (("context",) if contextual else ())
-        if any(child[key] != program[key] for key in shared) or child["exit"]["mode"] != program["exit"]["mode"]:
+        shared = ("timeframe", "fields") + (() if advanced else ("entry", "exit")) + (("context",) if contextual else ())
+        # v3 components may decide on their own cadence grid; latency/receipt stay shared.
+        clock = {k: v for k, v in child["entry"].items() if k != "decision_cadence_hours"} if advanced else child["entry"]
+        if any(child[key] != program[key] for key in shared) or clock != program["entry"] or child["exit"]["mode"] != program["exit"]["mode"]:
             raise ValueError("CAPABILITY_REQUIRED: portfolio components must explicitly share the registered clock/exit contract")
     if advanced and program["exit"]["horizon_bars"] != max(c["program"]["exit"]["horizon_bars"] for c in components):
         # v3 components may hold for their own horizons; the portfolio declares the longest.

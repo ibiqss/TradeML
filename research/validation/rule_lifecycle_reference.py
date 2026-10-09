@@ -288,7 +288,7 @@ def _compare_links(links, entries, issues):
     return len(opened)
 
 
-def _compare_wallet_limits(program, frames, engine, profile, children_of, entries, issues):
+def _compare_wallet_limits(program, frames, engine, profile, children_of, entries, issues, marks=None):
     """Recompute each entry's owner budget usage and wallet net exposure from
     the ledger (open legs at the entry open, earlier same-open legs in symbol
     priority, and the candidate) and check them against the registered caps."""
@@ -326,7 +326,9 @@ def _compare_wallet_limits(program, frames, engine, profile, children_of, entrie
             same_open_earlier = opened == when and priority[other_symbol] < priority[symbol]
             if other is row or not (open_before or same_open_earlier):
                 continue
-            price = float(frames[other_symbol].loc[when, "open"]) if open_before else other["entry_price"]
+            # The engine values open legs at the mark open; without marks the raw open stands in.
+            opens = frames[other_symbol] if marks is None else marks[other_symbol]
+            price = float(opens.loc[when, "open"]) if open_before else other["entry_price"]
             value = other["size"] * price
             net += side(other) * value
             if other.get("component_id", "__strategy__") == owner:
@@ -344,8 +346,6 @@ def _compare_wallet_limits(program, frames, engine, profile, children_of, entrie
         expected = dict(owner_gross_exposure_pct=100 * gross / equity, owner_open_stop_risk_pct=100 * risk / equity,
                         net_exposure_pct=100 * abs(net) / equity)
         compared += 1
-        # Open legs are valued at the raw open here and at the mark open in
-        # the engine; registered marks equal raw opens in synthetic tests.
         tol = 1e-8 if profile["exchange_rules_mode"] != "dated_rules_required" else 5e-3
         if any(not math.isclose(row[key], expected[key], rel_tol=tol, abs_tol=1e-9) for key in expected):
             issues.append("wallet_limit_usage")
@@ -384,6 +384,9 @@ def _compare_signal_lifecycle(program, frames, clocks, engine, base, children_of
                 # Stop/target fills happen inside their bar before that bar's close decision.
                 stop_bar = exit_at.floor("h") if row.get("stop_gap") else (exit_at - pd.Timedelta(1, unit="ns")).floor("h")
                 last = index.get_loc(stop_bar) - 1
+            elif reason in {"WALLET_RISK_HALT", "LINKED_EXIT"}:
+                # Forced exits are decided at the same close and pre-empt that close's lifecycle decision.
+                last = index.get_loc(exit_at - pd.Timedelta(hours=1)) - 1
             else:
                 last = index.get_loc(exit_at - pd.Timedelta(hours=1))
         age, expected, exits, continues = reference_signal_lifecycle(exit_policy, continuation, base=child["exit"]["horizon_bars"], index=index,
@@ -427,7 +430,7 @@ def _maker_fee(children_of, row):
     return None if policy is None else policy["maker_fee_bps_per_side"]
 
 
-def compare_funded_lifecycle(program, frames, clocks, engine, profile):
+def compare_funded_lifecycle(program, frames, clocks, engine, profile, marks=None):
     """Independent policy/cash/closed-state checks over actual broker fills.
 
 This validates policy application, not an independent exchange fill simulator.
@@ -580,7 +583,7 @@ It never imports the production lifecycle or manufactures a future trade.
     if actual_keys != expected_keys: issues.append("complete_checkpoint_roster")
     compared_signal_positions = _compare_signal_lifecycle(program, frames, clocks, engine, base, children_of, entries, issues) if v2 else 0
     compared_sized = _compare_position_risk(program, frames, clocks, engine, profile, children_of, entries, issues) if v2 else 0
-    compared_limits = _compare_wallet_limits(program, frames, engine, profile, children_of, entries, issues) if v2 else 0
+    compared_limits = _compare_wallet_limits(program, frames, engine, profile, children_of, entries, issues, marks) if v2 else 0
     compared_shapes = _compare_position_shape(program, profile, children_of, entries, issues) if v2 else 0
     compared_links = _compare_links(links, entries, issues) if v2 else 0
     compared_makers = _compare_maker_entries(program, children_of, entries, issues) if v2 else 0

@@ -150,6 +150,22 @@ def test_exit_wins_over_continuation_on_the_same_bar():
     assert not any(d["entry_time"] == first["entry_time"] for d in result["continuation_decisions"])
 
 
+def test_a_wallet_halt_preempts_that_close_lifecycle_decision():
+    raw, marks, clocks = market()
+    t = raw["SOL"].index
+    for frame in (raw["SOL"], marks["SOL"]):
+        frame.loc[t[4], ["low", "close"]] = [99.1, 99.2]  # above the 2% stop, enough for the drawdown limit
+    settings = profile()
+    settings["max_total_drawdown_pct"] = .15
+    never = {"left": {"field": "close"}, "op": "lt", "right": {"value": 90}}
+    result, _ = run(staged(exit_rule=never), raw, marks, clocks, settings=settings)
+    first = result["trades"][0]
+    assert first["exit_reason"] == "WALLET_RISK_HALT"
+    halted = pd.Timestamp(first["exit_time"])
+    decided = [pd.Timestamp(d["decision_at"]) for d in result["signal_exit_decisions"] if d["entry_time"] == first["entry_time"]]
+    assert decided and max(decided) < halted  # the halting close records no exit/continuation decision
+
+
 def test_timed_close_mode_still_fills_signal_exits_at_next_open():
     raw, marks, clocks = market(dips=(2,))
     result, _ = run(staged(mode="close", continuation=False), raw, marks, clocks)

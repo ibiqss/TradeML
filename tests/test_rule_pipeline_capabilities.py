@@ -55,6 +55,30 @@ def test_cadence_is_a_v3_capability_only():
         validate_program(selected)
 
 
+def test_portfolio_components_keep_their_own_cadence_grid():
+    from tests.test_rule_mixed_portfolio import mixed_program
+    raw, marks, clocks, settings = basket_market(n=30)
+    selected = mixed_program()
+    selected.update(schema_version=LIFECYCLE_PORTFOLIO_SCHEMA, context={}, lifecycle=empty_lifecycle())
+    for component, cadence in zip(selected["components"], (4, None, 2)):
+        child = component["program"]
+        child.update(schema_version=LIFECYCLE_PROGRAM_SCHEMA, context={}, lifecycle=empty_lifecycle())
+        if cadence:
+            child["entry"]["decision_cadence_hours"] = cadence
+        component["program_hash"] = canonical_hash(child)
+    validate_program(selected)
+    result, _, _ = run_raw(selected, raw, clocks, marks, [], settings)
+    compared = compare_funded_lifecycle(selected, raw, clocks, result, settings)
+    assert compared["mismatches"] == 0, compared
+    grids = {"sol_long": 4, "eth_short": 1, "btc_long": 2}
+    assert {r["component_id"] for r in result["trades"]} == set(grids)
+    assert all(pd.Timestamp(r["entry_time"]).hour % grids[r["component_id"]] == 0 for r in result["trades"])
+    shared = copy.deepcopy(selected)
+    shared["entry"]["decision_cadence_hours"] = 4  # the wallet has no decision grid of its own
+    with pytest.raises(ValueError):
+        validate_program(shared)
+
+
 # ---- 8: portfolio-level hypothesis ---------------------------------------------
 
 def test_portfolio_hypothesis_is_one_test_with_component_attribution():

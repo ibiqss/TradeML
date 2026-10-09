@@ -190,7 +190,7 @@ def measure(root, plan, selected, controls_ref=None):
         from research.validation.rule_reference import reference_context_join
         from research.validation.rule_lifecycle_reference import compare_funded_lifecycle
         reference_raw = prepare(plan,inputs,context_joiner=reference_context_join)[1] if program.get("context") else raw
-        lifecycle = compare_funded_lifecycle(program,reference_raw,clocks,engine,profile)
+        lifecycle = compare_funded_lifecycle(program,reference_raw,clocks,engine,profile,marks=marks)
     outcomes = [r for r in trace["rows"] if r["source_setup"]]
     invalid_times = sum(pd.Timestamp(r["scheduled_entry_at"]) < pd.Timestamp(r["record"]["decision_at"]) for r in outcomes)
     prefix = dict(compared_prefix_decisions=oracle["compared_bars"], causal_reference_mismatches=oracle["mismatches"],
