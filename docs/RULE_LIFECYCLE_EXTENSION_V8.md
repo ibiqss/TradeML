@@ -241,3 +241,62 @@ timed exit, MAX_TIME/MAX_TIME_EXTENDED labels, checkpoint, signal exit,
 continuation and runoff all use that owner horizon. Per-component stops are
 expressed with `position_risk` (capability 2). The oracle derives the owner
 horizons independently and replays each position on its own clock.
+
+### Component risk budgets and wallet net exposure (capability 4, 2026-10-09)
+
+- `risk_budget = {schema_version: component_risk_budget_v1, max_gross_exposure_pct,
+  max_open_stop_risk_pct}` on a component (or single) program caps that owner's
+  own open legs (at the opening mark) plus pending entries plus the candidate,
+  as % of equity. Breach rejects the entry with `component_risk_budget`.
+- `exposure_limit = {schema_version: net_directional_exposure_v1, max_net_exposure_pct}`
+  is a wallet policy: it lives in the portfolio-level lifecycle (the only v2
+  field allowed there) or a single program. |long notional - short notional|
+  including pending legs and the candidate must stay within the cap, else
+  `net_directional_exposure_limit`.
+- These apply on top of the profile's wallet limits. Each limited entry row
+  records `limit_equity_usdt`, `owner_gross_exposure_pct`,
+  `owner_open_stop_risk_pct` and `net_exposure_pct`; the oracle recomputes them
+  from the ledger (open legs, earlier same-open legs by symbol priority, the
+  candidate) and checks every cap.
+
+### Hedged books and scale-out (capabilities 5-6, 2026-10-09)
+
+- `conflict_policy = registered_component_priority_hedged_sides` (v3, context-free
+  portfolios): LONG and SHORT components on a coin trade separate engine books
+  (`SOLLONG`, `SOLSHORT`), so both sides can be held at once in one wallet.
+- `take_profit = {schema_version: closed_take_profit_v1, take_profit_r}`: an OCO
+  limit sibling of the protective stop at entry x (1 +/- r x stop fraction).
+  The stop child is processed first, so a bar crossing both exits at the stop
+  (conservative, also under the 5m stop model). Exits report `TAKE_PROFIT`.
+- `scale_out = {schema_version: closed_scale_out_v1, fraction, take_profit_r}` on a
+  component: the signal enters a target part A (its fraction, with the take
+  profit) and a runner part B (the rest) on books `...A`/`...B`. Rows carry
+  `book` and `underlying_symbol`; one entry still has exactly one exit row.
+- `research.execution.rule_execution.book_view` performs the re-keying (prices,
+  marks, clocks, funding, dated rules and 5m subbars copied per book; the
+  profile's `max_positions` scales with the books per coin). Book portfolios run
+  in `run_raw` and the oracle; the registered report chain rejects them with
+  `CAPABILITY_REQUIRED` until it is book-aware.
+
+### Decision cadence, linked legs, maker entries, model feature (7-11)
+
+- `entry.decision_cadence_hours` (v3; 1, 2, 3, 4, 6, 8, 12 or 24): entries are
+  decided only on 1h bars whose close is on that UTC grid (`outside_decision_cadence`).
+  Continuation is evaluated on the same grid; choose horizons that are
+  multiples of the cadence.
+- `research/validation/portfolio_hypothesis.py`: one-hypothesis (M=1) daily
+  statistics of a whole run (Sharpe, t, PSR, drawdown) with per-component PnL
+  and the correlation of component daily PnL. Diagnostic, not a gate.
+- `link_group = {schema_version: linked_legs_v1, group}`: single-symbol legs on
+  distinct coins enter all-or-none at one open (a rejected leg cancels the
+  group's same-open brackets) and close together: when one leg closes for any
+  reason, its siblings exit at the next open with `LINKED_EXIT`.
+- `maker_entry = {schema_version: maker_limit_entry_v1, offset_bps, ttl_bars,
+  maker_fee_bps_per_side}`: a limit entry offset from the open, valid for
+  `ttl_bars` (< horizon), filled only when price trades through; the entry pays
+  the maker fee (no slippage). Unfilled orders expire with their bracket.
+- `rolling_ridge` feature op `{inputs, target, horizon_bars, train_bars,
+  refit_bars, min_train, ridge}`: a causal rolling ridge forecast of the
+  h-bar forward return, trained at refit bars only on rows whose label is closed
+  (i + h <= t). History is an anchored prefix. The scalar reference solves the
+  same normal equations with separate Gaussian elimination.

@@ -12,7 +12,8 @@ import pandas as pd
 
 from research.execution.rule_lifecycle import (
     _number, _utc, validate_checkpoint_policy, validate_continuation_policy, validate_loss_policy,
-    validate_position_risk_policy, validate_signal_exit_policy,
+    validate_exposure_limit_policy, validate_position_risk_policy, validate_risk_budget_policy,
+    validate_signal_exit_policy, validate_take_profit_policy, validate_maker_policy,
 )
 
 ATTR = "rule_lifecycle_inputs"
@@ -40,7 +41,7 @@ def canonical_bytes(value):
 
 def validate_contract(value):
     v2 = isinstance(value, dict) and value.get("schema_version") == CONTRACT_SCHEMA_V2
-    keys = {"schema_version", "base_horizon", "loss_pause", "checkpoints"} | ({*V2_ROSTERS, "base_horizons"} if v2 else set())
+    keys = {"schema_version", "base_horizon", "loss_pause", "checkpoints"} | ({*V2_ROSTERS, "base_horizons", "risk_budgets", "exposure_limit", "take_profits", "size_multipliers", "link_groups", "maker_entries"} if v2 else set())
     if (not isinstance(value, dict) or set(value) != keys
             or value["schema_version"] not in {CONTRACT_SCHEMA, CONTRACT_SCHEMA_V2}
             or type(value["base_horizon"]) is not int or not 1 <= value["base_horizon"] <= 10_000):
@@ -62,7 +63,10 @@ def validate_contract(value):
     if v2:
         validators = dict(signal_exits=lambda p, base: validate_signal_exit_policy(p, base_horizon=base),
                           continuations=lambda p, base: validate_continuation_policy(p, base_horizon=base),
-                          position_risks=lambda p, base: validate_position_risk_policy(p))
+                          position_risks=lambda p, base: validate_position_risk_policy(p),
+                          risk_budgets=lambda p, base: validate_risk_budget_policy(p),
+                          take_profits=lambda p, base: validate_take_profit_policy(p),
+                          maker_entries=lambda p, base: validate_maker_policy(p, base_horizon=base))
         for roster, check in validators.items():
             if not isinstance(value[roster], dict) or set(value[roster]) != set(policies):
                 raise ValueError("v2 policy owners must match the checkpoint owner roster")
@@ -71,8 +75,22 @@ def validate_contract(value):
                     check(policy, bases[owner])
                     if roster == "continuations" and policies[owner] is not None:
                         raise ValueError("CAPABILITY_REQUIRED: continuation and checkpoint extension cannot share an owner")
-        if (not any(p is not None for roster in V2_ROSTERS for p in value[roster].values())
-                and len(set(bases.values())) == 1):
+        if value["exposure_limit"] is not None:
+            validate_exposure_limit_policy(value["exposure_limit"])
+        sizes = value["size_multipliers"]
+        if (not isinstance(sizes, dict) or set(sizes) != set(policies)
+                or any(type(v) is not float or not 0 < v <= 1 for v in sizes.values())):
+            raise ValueError("per-owner size multipliers must be floats in (0, 1]")
+        links = value["link_groups"]
+        if (not isinstance(links, dict) or set(links) != set(policies)
+                or any(v is not None and (not isinstance(v, str) or not v) for v in links.values())):
+            raise ValueError("per-owner link groups must be explicit names or null")
+        named = [v for v in links.values() if v is not None]
+        if any(named.count(group) < 2 for group in named):
+            raise ValueError("a linked group needs at least two legs")
+        if (not any(p is not None for roster in (*V2_ROSTERS, "risk_budgets", "take_profits", "maker_entries") for p in value[roster].values())
+                and value["exposure_limit"] is None and len(set(bases.values())) == 1 and set(sizes.values()) == {1.0}
+                and not named):
             raise ValueError("v2 lifecycle contract requires a v2 policy or per-component horizons; use v1 otherwise")
     return copy.deepcopy(value)
 

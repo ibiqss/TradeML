@@ -13,7 +13,9 @@ import pandas as pd
 
 from research.execution.rule_lifecycle import (
     POSITION_RISK_FIELDS, SIGNAL_EXIT_SCHEMA, validate_checkpoint_policy, validate_continuation_policy,
-    validate_loss_policy, validate_position_risk_policy, validate_signal_exit_policy,
+    validate_exposure_limit_policy, validate_loss_policy, validate_position_risk_policy, validate_risk_budget_policy,
+    validate_scale_out_policy, validate_signal_exit_policy, validate_take_profit_policy,
+    SCALE_PART_SCHEMA, TAKE_PROFIT_SCHEMA, validate_link_policy, validate_maker_policy,
 )
 
 SCHEMA = "registered_rule_lifecycle_v1"
@@ -22,7 +24,10 @@ SCHEMA_V2 = "registered_rule_lifecycle_v2"
 POSITION_RETURN = "position_return_bps"
 MAX_MEASUREMENTS = 16
 V1_FIELDS = {"schema_version", "loss_pause", "checkpoint_extension", "checkpoint_features"}
-V2_FIELDS = V1_FIELDS | {"signal_exit", "continuation", "position_risk"}
+V2_FIELDS = V1_FIELDS | {"signal_exit", "continuation", "position_risk", "risk_budget", "exposure_limit",
+                         "take_profit", "scale_out", "link_group", "maker_entry"}
+# Only the wallet-level net exposure limit may live in a portfolio-level lifecycle.
+COMPONENT_ONLY = ("signal_exit", "continuation", "position_risk", "risk_budget", "take_profit", "scale_out", "link_group", "maker_entry")
 
 
 def empty_lifecycle():
@@ -43,6 +48,25 @@ def continuation_engine_policy(lifecycle):
     return copy.deepcopy(lifecycle.get("continuation")) if is_v2(lifecycle) else None
 
 
+def take_profit_engine_policy(lifecycle):
+    """Explicit target, or the target part of an expanded scale-out."""
+    if not is_v2(lifecycle):
+        return None
+    scale = lifecycle.get("scale_out")
+    if scale is not None:
+        if scale["schema_version"] != SCALE_PART_SCHEMA:
+            raise ValueError("CAPABILITY_REQUIRED: scale-out must be expanded into target/runner books before execution")
+        return dict(schema_version=TAKE_PROFIT_SCHEMA, take_profit_r=scale["take_profit_r"]) if scale["part"] == "A" else None
+    return copy.deepcopy(lifecycle.get("take_profit"))
+
+
+def size_multiplier(lifecycle):
+    scale = lifecycle.get("scale_out") if is_v2(lifecycle) else None
+    if scale is None or scale["schema_version"] != SCALE_PART_SCHEMA:
+        return 1.0
+    return float(scale["fraction"]) if scale["part"] == "A" else 1.0 - float(scale["fraction"])
+
+
 def position_risk_engine_policy(lifecycle):
     """The engine receives the numeric policy; the volatility expression stays in the program."""
     risk = lifecycle.get("position_risk") if is_v2(lifecycle) else None
@@ -57,8 +81,22 @@ def validate_lifecycle(value, *, base_horizon, visit_expression, visit_rule=None
         raise ValueError("exact explicitly versioned rule lifecycle required")
     if v2:
         exit_rule, continuation, risk = value["signal_exit"], value["continuation"], value["position_risk"]
-        if exit_rule is None and continuation is None and risk is None:
-            raise ValueError("v2 lifecycle requires a signal exit, continuation or position risk; use v1 otherwise")
+        if all(value[key] is None for key in COMPONENT_ONLY + ("exposure_limit",)):
+            raise ValueError("v2 lifecycle requires at least one v2 policy; use v1 otherwise")
+        if value["risk_budget"] is not None:
+            validate_risk_budget_policy(value["risk_budget"])
+        if value["link_group"] is not None:
+            validate_link_policy(value["link_group"])
+        if value["maker_entry"] is not None:
+            validate_maker_policy(value["maker_entry"], base_horizon=base_horizon)
+        if value["take_profit"] is not None:
+            validate_take_profit_policy(value["take_profit"])
+        if value["scale_out"] is not None:
+            validate_scale_out_policy(value["scale_out"])
+            if value["take_profit"] is not None:
+                raise ValueError("scale-out carries its own take profit; do not combine it with take_profit")
+        if value["exposure_limit"] is not None:
+            validate_exposure_limit_policy(value["exposure_limit"])
         if risk is not None:
             if not isinstance(risk, dict) or set(risk) != POSITION_RISK_FIELDS | {"volatility"}:
                 raise ValueError("position risk requires its numeric policy and a volatility expression")
@@ -119,17 +157,29 @@ def engine_contract(program):
     """Registered policies for the same funded engine, not expression code."""
     from research.execution.rule_lifecycle_inputs import CONTRACT_SCHEMA, CONTRACT_SCHEMA_V2, validate_contract
     owners = _owners(program)
+    if "components" not in program and is_v2(program["lifecycle"]) and program["lifecycle"]["scale_out"] is not None:
+        raise ValueError("CAPABILITY_REQUIRED: scale-out splits a component into books; use a v3 portfolio")
     value = dict(schema_version=CONTRACT_SCHEMA, base_horizon=program["exit"]["horizon_bars"],
                  loss_pause=program["lifecycle"]["loss_pause"],
                  checkpoints={owner: lifecycle["checkpoint_extension"] for owner, lifecycle in owners.items()})
     from research.execution.rule_lifecycle_inputs import SINGLE_OWNER
     horizons = ({c["component_id"]: c["program"]["exit"]["horizon_bars"] for c in program["components"]}
                 if "components" in program else {SINGLE_OWNER: program["exit"]["horizon_bars"]})
-    if any(is_v2(lifecycle) for lifecycle in owners.values()) or len(set(horizons.values())) > 1:
+    wallet = program["lifecycle"]  # portfolio-level (or the single program's) lifecycle
+    if any(is_v2(lifecycle) for lifecycle in owners.values()) or is_v2(wallet) or len(set(horizons.values())) > 1:
         value.update(schema_version=CONTRACT_SCHEMA_V2, base_horizons=horizons,
                      signal_exits={owner: signal_exit_engine_policy(lifecycle) for owner, lifecycle in owners.items()},
                      continuations={owner: continuation_engine_policy(lifecycle) for owner, lifecycle in owners.items()},
-                     position_risks={owner: position_risk_engine_policy(lifecycle) for owner, lifecycle in owners.items()})
+                     position_risks={owner: position_risk_engine_policy(lifecycle) for owner, lifecycle in owners.items()},
+                     risk_budgets={owner: copy.deepcopy(lifecycle.get("risk_budget")) if is_v2(lifecycle) else None
+                                   for owner, lifecycle in owners.items()},
+                     exposure_limit=copy.deepcopy(wallet.get("exposure_limit")) if is_v2(wallet) else None,
+                     take_profits={owner: take_profit_engine_policy(lifecycle) for owner, lifecycle in owners.items()},
+                     size_multipliers={owner: size_multiplier(lifecycle) for owner, lifecycle in owners.items()},
+                     link_groups={owner: (lifecycle["link_group"]["group"] if is_v2(lifecycle) and lifecycle["link_group"] else None)
+                                  for owner, lifecycle in owners.items()},
+                     maker_entries={owner: (copy.deepcopy(lifecycle["maker_entry"]) if is_v2(lifecycle) else None)
+                                    for owner, lifecycle in owners.items()})
     return validate_contract(value)
 
 

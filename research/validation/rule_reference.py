@@ -112,6 +112,10 @@ def reference_masks(program, frame, *, extra_rule=None):
         required = [key for key,value in program["context"].items() if not advanced or value["required_for_decision"]]
         eligible &= np.isfinite(frame[required].to_numpy(dtype=float)).all(axis=1)
     setup = parts[0][0] & parts[1][0] & parts[2][0] & ~parts[3][0] & eligible
+    cadence = program["entry"].get("decision_cadence_hours", 1)
+    if cadence != 1:
+        # Independent clock arithmetic: the bar closes one hour after it opens.
+        setup = setup & np.array([(stamp.hour + 1) % 24 % cadence == 0 for stamp in frame.index])
     masks = pd.Series(setup, index=frame.index), pd.Series(eligible, index=frame.index)
     if extra_rule is None:
         return masks

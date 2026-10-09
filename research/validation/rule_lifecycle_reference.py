@@ -187,6 +187,177 @@ def _compare_position_risk(program, frames, clocks, engine, profile, children_of
     return compared
 
 
+def _shape_policy(child):
+    """Independent (take-profit r, size multiplier) for an owner's program."""
+    lifecycle = child["lifecycle"]
+    if lifecycle.get("schema_version") != "registered_rule_lifecycle_v2":
+        return None, 1.0
+    scale = lifecycle.get("scale_out")
+    if scale is not None:
+        return (scale["take_profit_r"] if scale["part"] == "A" else None), (scale["fraction"] if scale["part"] == "A" else 1 - scale["fraction"])
+    target = lifecycle.get("take_profit")
+    return (None if target is None else target["take_profit_r"]), 1.0
+
+
+def _compare_position_shape(program, profile, children_of, entries, issues):
+    rounded = profile["exchange_rules_mode"] == "dated_rules_required"
+    tol = 1e-4 if rounded else 1e-10
+    base_notional = profile["margin_per_trade_usdt"] * profile["leverage"]
+    compared = 0
+    for (symbol, _), row in entries.items():
+        child = children_of.get((symbol, row.get("component_id", "__strategy__")))
+        if child is None:
+            continue
+        target_r, multiple = _shape_policy(child)
+        if target_r is None and multiple == 1.0:
+            if "take_profit_price" in row or row.get("exit_reason") == "TAKE_PROFIT":
+                issues.append("unregistered_take_profit")
+            continue
+        compared += 1
+        sign = 1 if row.get("side", program["side"]) == "LONG" else -1
+        fraction = row.get("stop_fraction", profile["stop_fraction"])
+        if target_r is not None:
+            level = row["entry_price"] * (1 + sign * target_r * fraction)
+            if not math.isclose(row.get("take_profit_price", math.nan), level, rel_tol=tol, abs_tol=1e-12):
+                issues.append("take_profit_level")
+            if row.get("exit_reason") == "TAKE_PROFIT" and sign * (row["exit_price"] - row["take_profit_price"]) < -abs(level) * 1e-12:
+                issues.append("take_profit_fill_worse_than_target")
+        elif "take_profit_price" in row or row.get("exit_reason") == "TAKE_PROFIT":
+            issues.append("unregistered_take_profit")
+        sized = row.get("sized_notional_usdt", base_notional)
+        if not math.isclose(row["size"] * row["entry_price"], sized * multiple, rel_tol=tol, abs_tol=1e-9):
+            issues.append("scale_out_part_size")
+    return compared
+
+
+def _compare_maker_entries(program, children_of, entries, issues):
+    """A passive entry fills at or better than its limit, within its life,
+    and pays the maker fee on its own notional."""
+    compared = 0
+    for (symbol, _), row in entries.items():
+        child = children_of.get((symbol, row.get("component_id", "__strategy__")))
+        lifecycle = child["lifecycle"] if child is not None else {}
+        policy = lifecycle.get("maker_entry") if lifecycle.get("schema_version") == "registered_rule_lifecycle_v2" else None
+        if policy is None:
+            if row.get("maker_entry"):
+                issues.append("unregistered_maker_entry")
+            continue
+        compared += 1
+        sign = 1 if row.get("side", program["side"]) == "LONG" else -1
+        limit = row.get("maker_limit_price")
+        if limit is None or sign * (row["entry_price"] - limit) > abs(limit) * 1e-12:
+            issues.append("maker_fill_worse_than_limit")
+        if not math.isclose(row["entry_cost_usdt"], row["size"] * row["entry_price"] * policy["maker_fee_bps_per_side"] / 10000,
+                            rel_tol=1e-9, abs_tol=1e-12):
+            issues.append("maker_entry_cost")
+        latest = _time(row["signal_time"]) + pd.Timedelta(hours=1 + program["entry"]["latency_bars"] + policy["ttl_bars"])
+        if _time(row["entry_time"]) >= latest:
+            issues.append("maker_fill_after_expiry")
+    return compared
+
+
+def _compare_links(links, entries, issues):
+    """All legs of a linked group enter at the same open; a LINKED_EXIT leg
+    closes at the open that follows its first-exiting sibling's outcome."""
+    members = {}
+    for owner, group in links.items():
+        if group is not None:
+            members.setdefault(group, set()).add(owner)
+    if not members:
+        return 0
+    opened = {}
+    for (symbol, entry_time), row in entries.items():
+        group = links.get(row.get("component_id", "__strategy__"))
+        if group is not None:
+            opened.setdefault((group, entry_time), []).append(row)
+    for (group, _), rows in opened.items():
+        if {r.get("component_id", "__strategy__") for r in rows} != members[group]:
+            issues.append("linked_entry_incomplete")
+            continue
+        closed = [r for r in rows if "exit_reason" in r]
+        leaders = [r for r in closed if r["exit_reason"] != "LINKED_EXIT"]
+        followers = [r for r in closed if r["exit_reason"] == "LINKED_EXIT"]
+        if followers and not leaders:
+            issues.append("linked_exit_without_leader")
+            continue
+        if leaders:
+            first = min(_time(r["outcome_available_at"]) for r in leaders)
+            for row in followers:
+                if not first <= _time(row["exit_time"]) <= first + pd.Timedelta(hours=1):
+                    issues.append("linked_exit_timing")
+    return len(opened)
+
+
+def _compare_wallet_limits(program, frames, engine, profile, children_of, entries, issues):
+    """Recompute each entry's owner budget usage and wallet net exposure from
+    the ledger (open legs at the entry open, earlier same-open legs in symbol
+    priority, and the candidate) and check them against the registered caps."""
+    owners = {c["component_id"]: c["program"] for c in program["components"]} if "components" in program else {"__strategy__": program}
+    budgets = {owner: (child["lifecycle"].get("risk_budget") if child["lifecycle"].get("schema_version") == "registered_rule_lifecycle_v2" else None)
+               for owner, child in owners.items()}
+    lifecycle = program["lifecycle"]
+    limit = lifecycle.get("exposure_limit") if lifecycle.get("schema_version") == "registered_rule_lifecycle_v2" else None
+    if limit is None and all(b is None for b in budgets.values()):
+        return 0
+    rate = (profile["fee_bps_per_side"] + profile["slippage_bps_per_side"]) / 10000
+    reserve, priority = profile["cost_reserve_usdt"], {s: i for i, s in enumerate(profile["symbol_priority"])}
+    rows = [(symbol, row) for (symbol, _), row in entries.items()]
+    compared = 0
+    for symbol, row in rows:
+        owner = row.get("component_id", "__strategy__")
+        if budgets.get(owner) is None and limit is None:
+            continue
+        keys = ("limit_equity_usdt", "owner_gross_exposure_pct", "owner_open_stop_risk_pct", "net_exposure_pct")
+        if any(key not in row for key in keys):
+            issues.append("wallet_limit_snapshot_missing")
+            continue
+        when = _time(row["entry_time"])
+        equity = row["limit_equity_usdt"]
+        side = lambda r: 1 if r.get("side", program["side"]) == "LONG" else -1
+        net = gross = risk = 0.0
+        for other_symbol, other in rows:
+            opened = _time(other["entry_time"])
+            if "exit_time" in other:
+                ended = _time(other["exit_time"])
+                closed = ended <= when if other["exit_reason"] in {"PROTECTIVE_MARK_STOP", "TAKE_PROFIT"} else ended < when
+            else:
+                closed = False
+            open_before = opened < when and not closed
+            same_open_earlier = opened == when and priority[other_symbol] < priority[symbol]
+            if other is row or not (open_before or same_open_earlier):
+                continue
+            price = float(frames[other_symbol].loc[when, "open"]) if open_before else other["entry_price"]
+            value = other["size"] * price
+            net += side(other) * value
+            if other.get("component_id", "__strategy__") == owner:
+                gross += value
+                if open_before:
+                    risk += other["size"] * max(0., side(other) * (price - other["stop_price"])) + value * rate + reserve
+                else:
+                    fraction = other.get("stop_fraction", profile["stop_fraction"])
+                    risk += value * (fraction + 2 * rate) + reserve
+        value = row["size"] * row["entry_price"]
+        fraction = row.get("stop_fraction", profile["stop_fraction"])
+        net += side(row) * value
+        gross += value
+        risk += value * (fraction + 2 * rate) + reserve
+        expected = dict(owner_gross_exposure_pct=100 * gross / equity, owner_open_stop_risk_pct=100 * risk / equity,
+                        net_exposure_pct=100 * abs(net) / equity)
+        compared += 1
+        # Open legs are valued at the raw open here and at the mark open in
+        # the engine; registered marks equal raw opens in synthetic tests.
+        tol = 1e-8 if profile["exchange_rules_mode"] != "dated_rules_required" else 5e-3
+        if any(not math.isclose(row[key], expected[key], rel_tol=tol, abs_tol=1e-9) for key in expected):
+            issues.append("wallet_limit_usage")
+        budget = budgets.get(owner)
+        if budget is not None and (row["owner_gross_exposure_pct"] > budget["max_gross_exposure_pct"]
+                                   or row["owner_open_stop_risk_pct"] > budget["max_open_stop_risk_pct"]):
+            issues.append("component_risk_budget_exceeded")
+        if limit is not None and row["net_exposure_pct"] > limit["max_net_exposure_pct"]:
+            issues.append("net_exposure_limit_exceeded")
+    return compared
+
+
 def _compare_signal_lifecycle(program, frames, clocks, engine, base, children_of, entries, issues):
     from research.validation.rule_reference import reference_lifecycle_signals
     actual_exit = {(e["symbol"], e["entry_time"], e["decision_at"]): e for e in engine.get("signal_exit_decisions", [])}
@@ -209,8 +380,8 @@ def _compare_signal_lifecycle(program, frames, clocks, engine, base, children_of
         reason = row.get("exit_reason")
         if reason is not None:
             exit_at = _time(row["exit_time"])
-            if reason == "PROTECTIVE_MARK_STOP":
-                # The stop fills inside its bar before that bar's close decision.
+            if reason in {"PROTECTIVE_MARK_STOP", "TAKE_PROFIT"}:
+                # Stop/target fills happen inside their bar before that bar's close decision.
                 stop_bar = exit_at.floor("h") if row.get("stop_gap") else (exit_at - pd.Timedelta(1, unit="ns")).floor("h")
                 last = index.get_loc(stop_bar) - 1
             else:
@@ -246,6 +417,16 @@ def _compare_signal_lifecycle(program, frames, clocks, engine, base, children_of
     return compared
 
 
+def _maker_fee(children_of, row):
+    """Registered maker fee of the row's owner when its entry was passive."""
+    if not row.get("maker_entry"):
+        return None
+    child = children_of.get((row["symbol"], row.get("component_id", "__strategy__")))
+    lifecycle = child["lifecycle"] if child is not None else {}
+    policy = lifecycle.get("maker_entry") if lifecycle.get("schema_version") == "registered_rule_lifecycle_v2" else None
+    return None if policy is None else policy["maker_fee_bps_per_side"]
+
+
 def compare_funded_lifecycle(program, frames, clocks, engine, profile):
     """Independent policy/cash/closed-state checks over actual broker fills.
 
@@ -264,10 +445,25 @@ It never imports the production lifecycle or manufactures a future trade.
     signal_policies = {owner: _signal_engine_policies(child) for owner, child in owners.items()}
     risk_policies = {owner: _risk_engine_policy(child) for owner, child in owners.items()}
     bases = {owner: child["exit"]["horizon_bars"] for owner, child in owners.items()}
+    v2_of = lambda life: life.get("schema_version") == "registered_rule_lifecycle_v2"
+    budgets = {owner: (dict(child["lifecycle"]["risk_budget"]) if v2_of(child["lifecycle"]) and child["lifecycle"]["risk_budget"] else None)
+               for owner, child in owners.items()}
+    wallet_limit = dict(program["lifecycle"]["exposure_limit"]) if v2_of(program["lifecycle"]) and program["lifecycle"]["exposure_limit"] else None
+    shapes = {owner: _shape_policy(child) for owner, child in owners.items()}
+    links = {owner: (child["lifecycle"]["link_group"]["group"] if v2_of(child["lifecycle"]) and child["lifecycle"].get("link_group") else None)
+             for owner, child in owners.items()}
     v2 = (any(policy != (None, None) for policy in signal_policies.values()) or any(p is not None for p in risk_policies.values())
-          or len(set(bases.values())) > 1)
+          or any(b is not None for b in budgets.values()) or wallet_limit is not None or len(set(bases.values())) > 1
+          or any(shape != (None, 1.0) for shape in shapes.values()) or any(g is not None for g in links.values())
+          or any(v2_of(child["lifecycle"]) and child["lifecycle"].get("maker_entry") for child in owners.values()))
     if v2:
         contract.update(schema_version="rule_engine_lifecycle_contract_v2", base_horizons=bases,
+                        risk_budgets=budgets, exposure_limit=wallet_limit,
+                        take_profits={owner: None if r is None else dict(schema_version="closed_take_profit_v1", take_profit_r=r)
+                                      for owner, (r, _) in shapes.items()},
+                        size_multipliers={owner: float(m) for owner, (_, m) in shapes.items()}, link_groups=links,
+                        maker_entries={owner: (dict(child["lifecycle"]["maker_entry"]) if v2_of(child["lifecycle"]) and child["lifecycle"].get("maker_entry") else None)
+                                       for owner, child in owners.items()},
                         signal_exits={owner: value[0] for owner, value in signal_policies.items()},
                         continuations={owner: value[1] for owner, value in signal_policies.items()},
                         position_risks=risk_policies)
@@ -279,6 +475,11 @@ It never imports the production lifecycle or manufactures a future trade.
     if not isinstance(outcomes,list): outcomes=[]; issues.append("closed_outcome_roster")
     by_id = {event.get("trade_id"):event for event in outcomes if isinstance(event,dict)}
     if len(by_id) != len(outcomes) or len(outcomes) != len(engine["trades"]): issues.append("unique_closed_outcome_roster")
+    children_of_all = {}
+    for symbol in frames:
+        for owner, child in owners.items():
+            if "components" not in program or symbol in next(c["symbols"] for c in program["components"] if c["component_id"] == owner):
+                children_of_all[symbol, owner] = child
     for row in engine["trades"]:
         identifier = hashlib.sha256(canonical(dict(symbol=row["symbol"],entry_time=row["entry_time"],
             side=row["side"],component_id=row.get("component_id"),lifecycle=contract))).hexdigest()
@@ -287,7 +488,10 @@ It never imports the production lifecycle or manufactures a future trade.
             issues.append("closed_trade_identity"); continue
         sign = 1 if row["side"] == "LONG" else -1
         gross = sign*row["quantity"]*(row["exit_price"]-row["entry_price"])
-        cost = row["quantity"]*(row["entry_price"]+row["exit_price"])*(profile["fee_bps_per_side"]+profile["slippage_bps_per_side"])/10000
+        taker = (profile["fee_bps_per_side"]+profile["slippage_bps_per_side"])/10000
+        maker_fee = _maker_fee(children_of_all, row)
+        entry_rate = taker if maker_fee is None else maker_fee/10000
+        cost = row["quantity"]*(row["entry_price"]*entry_rate+row["exit_price"]*taker)
         funding = math.fsum(value["amount_usdt"] for value in engine["funding_cash_events"] if value["entry_ref"] == row["entry_ref"])
         net = gross-cost+funding
         normalized = net/(row["quantity"]*row["entry_price"])*10000
@@ -302,7 +506,8 @@ It never imports the production lifecycle or manufactures a future trade.
         if subbar and row["exit_reason"] == "PROTECTIVE_MARK_STOP":
             # A 5m stop fills inside its hour and is observed at that hour's close.
             observed = observed.floor("h") + pd.Timedelta(hours=1) if row["stop_gap"] else observed.ceil("h")
-        elif row["exit_reason"] != "PROTECTIVE_MARK_STOP" or row["stop_gap"]:
+        elif row["exit_reason"] not in {"PROTECTIVE_MARK_STOP", "TAKE_PROFIT"} or (row["exit_reason"] == "PROTECTIVE_MARK_STOP" and row["stop_gap"]):
+            # Bar-internal stop/target fills are notified in their own bar.
             observed += pd.Timedelta(hours=1)
         if event.get("observed_at") != observed.isoformat(): issues.append("closed_outcome_observation")
     loss = contract["loss_pause"]
@@ -375,10 +580,14 @@ It never imports the production lifecycle or manufactures a future trade.
     if actual_keys != expected_keys: issues.append("complete_checkpoint_roster")
     compared_signal_positions = _compare_signal_lifecycle(program, frames, clocks, engine, base, children_of, entries, issues) if v2 else 0
     compared_sized = _compare_position_risk(program, frames, clocks, engine, profile, children_of, entries, issues) if v2 else 0
+    compared_limits = _compare_wallet_limits(program, frames, engine, profile, children_of, entries, issues) if v2 else 0
+    compared_shapes = _compare_position_shape(program, profile, children_of, entries, issues) if v2 else 0
+    compared_links = _compare_links(links, entries, issues) if v2 else 0
+    compared_makers = _compare_maker_entries(program, children_of, entries, issues) if v2 else 0
     if not v2 and (engine.get("signal_exit_decisions") or engine.get("continuation_decisions")):
         issues.append("unregistered_signal_lifecycle_decisions")
     if not v2 and any("stop_fraction" in row for _, row in entries.items()):
         issues.append("unregistered_position_risk_sizing")
     return dict(compared_closed_outcomes=len(outcomes),compared_loss_decisions=len(expected),
                 compared_checkpoints=len(actual_keys),compared_signal_lifecycle_positions=compared_signal_positions,
-                compared_sized_positions=compared_sized, mismatches=len(issues),issue_kinds=sorted(set(issues)))
+                compared_sized_positions=compared_sized, compared_limited_entries=compared_limits, compared_shaped_positions=compared_shapes, compared_linked_entries=compared_links, compared_maker_entries=compared_makers, mismatches=len(issues),issue_kinds=sorted(set(issues)))

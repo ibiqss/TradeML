@@ -28,7 +28,7 @@ class ReferenceExpressions:
             if name not in self._cache: self._cache[name] = self._evaluate(self._features[name])
             return self._cache[name]
         op = node["op"]
-        if op in {"row_min", "row_max", "row_median", "coalesce", "clip", "rolling_rank", "rolling_median"} or "min_periods" in node:
+        if op in {"row_min", "row_max", "row_median", "coalesce", "clip", "rolling_rank", "rolling_median", "rolling_ridge"} or "min_periods" in node:
             return reference_node(node, self._evaluate)
         out = np.full(n, np.nan)
         if op in {"add", "subtract", "multiply", "divide"}:

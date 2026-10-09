@@ -23,6 +23,89 @@ POSITION_RISK_FIELDS = {"schema_version", "stop_multiple", "min_stop_fraction", 
                         "risk_per_trade_pct", "max_notional_multiple"}
 
 
+TAKE_PROFIT_SCHEMA = "closed_take_profit_v1"
+SCALE_OUT_SCHEMA = "closed_scale_out_v1"
+SCALE_PART_SCHEMA = "closed_scale_out_part_v1"
+
+
+def validate_take_profit_policy(policy):
+    """Target distance = take_profit_r x the position's stop distance."""
+    _exact(policy, {"schema_version", "take_profit_r"}, "take profit policy")
+    if policy["schema_version"] != TAKE_PROFIT_SCHEMA:
+        raise ValueError("CAPABILITY_REQUIRED: unsupported take profit policy")
+    _number(policy["take_profit_r"], "take_profit_r")
+    if not 0 < policy["take_profit_r"] <= 100:
+        raise ValueError("take profit must be a positive bounded multiple of the stop distance")
+
+
+def validate_scale_out_policy(policy):
+    """Split one signal into a take-profit part (fraction) and a runner."""
+    part = isinstance(policy, dict) and policy.get("schema_version") == SCALE_PART_SCHEMA
+    _exact(policy, {"schema_version", "fraction", "take_profit_r"} | ({"part"} if part else set()), "scale-out policy")
+    if policy["schema_version"] not in {SCALE_OUT_SCHEMA, SCALE_PART_SCHEMA}:
+        raise ValueError("CAPABILITY_REQUIRED: unsupported scale-out policy")
+    _number(policy["fraction"], "scale-out fraction")
+    if not 0 < policy["fraction"] < 1:
+        raise ValueError("scale-out fraction must be strictly between 0 and 1")
+    validate_take_profit_policy(dict(schema_version=TAKE_PROFIT_SCHEMA, take_profit_r=policy["take_profit_r"]))
+    if part and policy["part"] not in {"A", "B"}:
+        raise ValueError("scale-out part must be A (target) or B (runner)")
+
+
+MAKER_SCHEMA = "maker_limit_entry_v1"
+
+
+def validate_maker_policy(policy, *, base_horizon):
+    """Passive limit entry: offset from the open, bounded life, maker fee."""
+    _exact(policy, {"schema_version", "offset_bps", "ttl_bars", "maker_fee_bps_per_side"}, "maker entry policy")
+    if policy["schema_version"] != MAKER_SCHEMA:
+        raise ValueError("CAPABILITY_REQUIRED: unsupported maker entry policy")
+    for key in ("offset_bps", "maker_fee_bps_per_side"):
+        _number(policy[key], key)
+    if not 0 <= policy["offset_bps"] <= 500 or not 0 <= policy["maker_fee_bps_per_side"] <= 100:
+        raise ValueError("maker offset/fee out of bounds")
+    _int(policy["ttl_bars"], "maker ttl")
+    if policy["ttl_bars"] >= base_horizon:
+        raise ValueError("an unfilled maker entry must expire before the holding horizon")
+
+
+LINK_SCHEMA = "linked_legs_v1"
+
+
+def validate_link_policy(policy):
+    """Components sharing a group enter together (all or none) and exit together."""
+    _exact(policy, {"schema_version", "group"}, "linked legs policy")
+    if policy["schema_version"] != LINK_SCHEMA:
+        raise ValueError("CAPABILITY_REQUIRED: unsupported linked legs policy")
+    if not isinstance(policy["group"], str) or not policy["group"].strip() or policy["group"] != policy["group"].strip() or len(policy["group"]) > 128:
+        raise ValueError("linked legs need an explicit group name")
+
+
+RISK_BUDGET_SCHEMA = "component_risk_budget_v1"
+EXPOSURE_LIMIT_SCHEMA = "net_directional_exposure_v1"
+
+
+def validate_risk_budget_policy(policy):
+    """Per-owner caps on that owner's own open + pending legs (% of equity)."""
+    _exact(policy, {"schema_version", "max_gross_exposure_pct", "max_open_stop_risk_pct"}, "component risk budget")
+    if policy["schema_version"] != RISK_BUDGET_SCHEMA:
+        raise ValueError("CAPABILITY_REQUIRED: unsupported component risk budget")
+    for key in ("max_gross_exposure_pct", "max_open_stop_risk_pct"):
+        _number(policy[key], key)
+        if not 0 < policy[key] <= 1000:
+            raise ValueError(f"{key} must be a positive bounded percentage")
+
+
+def validate_exposure_limit_policy(policy):
+    """Wallet cap on |long notional - short notional| as % of equity."""
+    _exact(policy, {"schema_version", "max_net_exposure_pct"}, "net exposure limit")
+    if policy["schema_version"] != EXPOSURE_LIMIT_SCHEMA:
+        raise ValueError("CAPABILITY_REQUIRED: unsupported net exposure limit")
+    _number(policy["max_net_exposure_pct"], "max_net_exposure_pct")
+    if not 0 < policy["max_net_exposure_pct"] <= 1000:
+        raise ValueError("net exposure limit must be a positive bounded percentage")
+
+
 def validate_position_risk_policy(policy):
     """Engine half of volatility-scaled stop and risk-budget sizing."""
     _exact(policy, POSITION_RISK_FIELDS, "position risk policy")

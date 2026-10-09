@@ -259,6 +259,22 @@ class EconomicBroker(bt.brokers.BackBroker):
         if order.status == order.Completed and order.info.get("kind") == "entry":
             self.entry_refs[order.data] = order.ref
 
+    def cancel_bracket(self, parent):
+        """Cancel an entry bracket submitted at this open but not processed yet.
+
+        BackBroker.cancel only sees orders already moved to ``pending``; a
+        same-open submission still sits in ``submitted`` and would execute.
+        """
+        orders = [parent] + [o for o in self._pchildren.get(parent.ref, ()) if o is not parent]
+        for order in orders:
+            if order in self.submitted:
+                self.submitted.remove(order)
+                order.cancel()
+                self.notify(order)
+            elif order.alive():
+                self.cancel(order, bracket=True)
+        self._pchildren.pop(parent.ref, None)
+
     def _bracketize(self, order, cancel=False):
         # Shared broker normally activates bracket stops one bar late. Activate
         # the protection immediately after entry and test the ENTRY bar too.
@@ -314,6 +330,8 @@ class EconomicStrategy(ReferenceStrategy):
         self.profile = self.p.economic_profile
         self.entry_queue = {}
         self.protections = {}
+        self.take_profits = {}
+        self.maker_entries = {}
         self.exit_pending = {}
         self.risk_exit_requests = []
         self.timeline = []
@@ -385,6 +403,8 @@ class EconomicStrategy(ReferenceStrategy):
     def _extend_position(self, data, active, age, available):
         if self.p.rule_lifecycle is None:
             return super()._extend_position(data, active, age, available)
+        if data._name not in self.real and data._name in self.maker_entries:
+            return  # passive entry still resting: no position to manage yet
         from research.execution.rule_lifecycle_inputs import signal_policies_present
         if signal_policies_present(self.p.rule_lifecycle) and self._signal_lifecycle(data, active, age, available):
             return
@@ -472,19 +492,135 @@ class EconomicStrategy(ReferenceStrategy):
         sizing = position_risk_sizing(policy, volatility=envelope["value"], equity=equity, base_notional=base_notional)
         return False if sizing is None else dict(sizing, volatility_available_at=envelope["available_at"])
 
+    def _position_shape(self, intent):
+        """Per-owner take-profit policy and size multiplier (v2 contracts)."""
+        contract = self.p.rule_lifecycle
+        if contract is None or "take_profits" not in contract:
+            return dict(take_profit=None, size_multiplier=1.0)
+        from research.execution.rule_lifecycle_inputs import SINGLE_OWNER
+        owner = intent.get("rule_component", {}).get("component_id", SINGLE_OWNER)
+        return dict(take_profit=contract["take_profits"][owner], size_multiplier=contract["size_multipliers"][owner],
+                    maker_entry=contract["maker_entries"][owner])
+
+    def _close_linked_siblings(self, symbol, row):
+        """When one linked leg closes for any reason, close its open siblings
+        (same group, same entry) at the next open with reason LINKED_EXIT."""
+        group = self._link_group(row.get("component_id"))
+        if group is None:
+            return
+        for other, sibling in list(self.real.items()):
+            if other == symbol or sibling["entry_time"] != row["entry_time"] or self._link_group(sibling.get("component_id")) != group:
+                continue
+            existing = self.exit_pending.get(other)
+            if existing is not None and existing.alive():
+                continue
+            self.close(data=self.getdatabyname(other), coc=False, kind="exit", close_fill=False, reason="LINKED_EXIT", bars_held=0)
+            self.active.pop(other, None)
+            self.log("linked_exit", other, utc(row["exit_time"]) if "exit_time" in row else self.stamp(self.getdatabyname(other)), leg=symbol)
+
+    def _wallet_limits(self, intent, sign, notional, stop_fraction, equity, rate):
+        """v2 component risk budget and wallet net directional exposure.
+
+        Usage counts the owner's open positions (at the opening mark) and its
+        pending entries, plus this candidate. Returns None (no policy), a
+        rejection reason, or the usage snapshot recorded on the ledger row.
+        """
+        contract = self.p.rule_lifecycle
+        if contract is None or "risk_budgets" not in contract:
+            return None
+        from research.execution.rule_lifecycle_inputs import SINGLE_OWNER
+        owner = intent.get("rule_component", {}).get("component_id", SINGLE_OWNER)
+        budget, limit = contract["risk_budgets"][owner], contract["exposure_limit"]
+        if budget is None and limit is None:
+            return None
+        reserve = self.profile["cost_reserve_usdt"]
+        gross = risk = 0.0
+        net = sign * notional
+        for data, position in self.broker.positions.items():
+            if not position or data._name not in self.real:
+                continue
+            mark = float(data.mark_open[0])
+            value = abs(position.size) * mark
+            side = 1 if position.size > 0 else -1
+            net += side * value
+            if self.real[data._name].get("component_id", SINGLE_OWNER) == owner:
+                protection = self.protections.get(data._name)
+                stop = protection.created.price if protection is not None and protection.alive() else position.price
+                gross += value
+                risk += abs(position.size) * max(0., side * (mark - stop)) + value * rate + reserve
+        for order in self.broker.live_entries.values():
+            if not order.alive() or order.info.get("kind") != "entry" or abs(order.executed.remsize) <= 1e-12:
+                continue
+            value = abs(order.executed.remsize) * order.created.price
+            side = 1 if order.isbuy() else -1
+            net += side * value
+            if (order.info.get("rule_component") or {}).get("component_id", SINGLE_OWNER) == owner:
+                fraction = (order.info.get("sizing") or {}).get("stop_fraction", self.profile["stop_fraction"])
+                gross += value
+                risk += value * (fraction + 2 * rate) + reserve
+        gross += notional
+        risk += notional * (stop_fraction + 2 * rate) + reserve
+        snapshot = dict(limit_equity_usdt=equity, owner_gross_exposure_pct=100 * gross / equity,
+                        owner_open_stop_risk_pct=100 * risk / equity, net_exposure_pct=100 * abs(net) / equity)
+        if budget is not None and (snapshot["owner_gross_exposure_pct"] > budget["max_gross_exposure_pct"]
+                                   or snapshot["owner_open_stop_risk_pct"] > budget["max_open_stop_risk_pct"]):
+            return "component_risk_budget"
+        if limit is not None and snapshot["net_exposure_pct"] > limit["max_net_exposure_pct"]:
+            return "net_directional_exposure_limit"
+        return snapshot
+
     def _reject(self, data, reason):
         symbol = data._name
         self.pending.pop(symbol, None)
         self.active.pop(symbol, None)
         self.log("entry_rejected", symbol, self.stamp(data), reason=reason)
+        group = getattr(self, "_current_group", None)
+        if group is not None:
+            self._group_failed.add(group)
+            for other, parent in self._group_orders.pop(group, []):
+                # Not yet executed at this open: cancelling the parent cancels its bracket.
+                self.broker.cancel_bracket(parent)
+                self.protections.pop(other, None)
+                self.take_profits.pop(other, None)
+                self.pending.pop(other, None)
+                self.active.pop(other, None)
+                self.log("entry_rejected", other, self.stamp(data), reason="linked_leg_rejected")
+
+    def _link_group(self, owner):
+        contract = self.p.rule_lifecycle
+        return None if contract is None or "link_groups" not in contract else contract["link_groups"].get(owner)
+
+    def _intent_owner(self, intent):
+        from research.execution.rule_lifecycle_inputs import SINGLE_OWNER
+        return intent.get("rule_component", {}).get("component_id", SINGLE_OWNER)
 
     def next_open(self):
+        # Linked legs enter all-or-none: a group is admitted at this open only
+        # when every leg signalled, and a later leg's rejection cancels the
+        # group's already-submitted legs before the broker executes them.
+        self._group_failed, self._group_orders, self._current_group = set(), {}, None
+        if self.p.rule_lifecycle is not None and "link_groups" in self.p.rule_lifecycle:
+            members = {}
+            for owner, group in self.p.rule_lifecycle["link_groups"].items():
+                if group is not None:
+                    members.setdefault(group, set()).add(owner)
+            present = {}
+            for intent in self.entry_queue.values():
+                group = self._link_group(self._intent_owner(intent))
+                if group is not None:
+                    present.setdefault(group, set()).add(self._intent_owner(intent))
+            self._group_failed = {group for group, owners in present.items() if owners != members[group]}
         for symbol in self.profile["symbol_priority"]:
             intent = self.entry_queue.pop(symbol, None)
             if intent is None:
                 continue
             data = self.getdatabyname(symbol)
             now = self.stamp(data)
+            self._current_group = None if self.p.rule_lifecycle is None or "link_groups" not in self.p.rule_lifecycle \
+                else self._link_group(self._intent_owner(intent))
+            if self._current_group in self._group_failed:
+                self._reject(data, "linked_leg_missing")
+                continue
             if self.p.rule_lifecycle is not None and self._loss_pause_blocks(now):
                 self._reject(data, "loss_pause_at_entry")
                 continue
@@ -507,6 +643,11 @@ class EconomicStrategy(ReferenceStrategy):
                 notional, stop_fraction = sizing["notional"], sizing["stop_fraction"]
                 margin = notional / self.profile["leverage"]
                 intent = dict(intent, sizing=sizing)
+            shape = self._position_shape(intent)
+            if shape["size_multiplier"] != 1.0:
+                # A scale-out part holds its registered fraction of the signal's size.
+                notional *= shape["size_multiplier"]
+                margin = notional / self.profile["leverage"]
             rate = (self.profile["fee_bps_per_side"]+self.profile["slippage_bps_per_side"])/10000
             if (equity <= 0 or self.broker.getcash()-usage["pending_cash_usdt"]-usage["closing_cost_reserve_usdt"] < margin + notional*rate + self.profile["cost_reserve_usdt"]
                     or 100 * (usage["gross_notional_usdt"]+notional) / equity > self.profile["max_gross_exposure_pct"]
@@ -516,11 +657,25 @@ class EconomicStrategy(ReferenceStrategy):
             if 100*(usage["open_stop_risk_usdt"]+notional*(stop_fraction+2*rate)+self.profile["cost_reserve_usdt"])/equity > self.profile.get("max_open_stop_risk_pct", math.inf):
                 self._reject(data, "aggregate_open_stop_risk_limit")
                 continue
-            price = float(data.open[0])
-            quantity = notional / price
             sign = 1 if intent.get("rule_component", {}).get("side", self.p.side) == "LONG" else -1
-            stop = price * (1 - sign * stop_fraction)
+            limits = self._wallet_limits(intent, sign, notional, stop_fraction, equity, rate)
+            if isinstance(limits, str):
+                self._reject(data, limits)
+                continue
+            if limits is not None:
+                intent = dict(intent, limits=limits)
+            price = float(data.open[0])
+            maker = shape.get("maker_entry")
             rule = self._dated_rule(symbol, now)
+            if maker is not None:
+                # Passive entry below (LONG) / above (SHORT) the open; stop and
+                # target are measured from the limit, the order's own fill price.
+                price = price * (1 - sign * maker["offset_bps"] / 10000)
+                if rule is not None:
+                    tick = Decimal(str(rule["price_tick"]))
+                    price = float((Decimal(str(price)) / tick).to_integral_value(rounding=ROUND_FLOOR if sign == 1 else ROUND_CEILING) * tick)
+            quantity = notional / price
+            stop = price * (1 - sign * stop_fraction)
             if rule is None and self.profile["exchange_rules_mode"] == "dated_rules_required":
                 self._reject(data, "historical_exchange_rules_missing")
                 continue
@@ -543,13 +698,34 @@ class EconomicStrategy(ReferenceStrategy):
                     self._reject(data, "maintenance_utilization")
                     continue
             action = super().buy if sign == 1 else super().sell
-            parent = action(data=data, size=quantity, exectype=bt.Order.Market, transmit=False, **intent)
+            if maker is None:
+                parent = action(data=data, size=quantity, exectype=bt.Order.Market, transmit=False, **intent)
+            else:
+                expiry = bt.date2num((now + pd.Timedelta(hours=maker["ttl_bars"]) - pd.Timedelta(seconds=1)).to_pydatetime())
+                parent = action(data=data, size=quantity, exectype=bt.Order.Limit, price=price, valid=expiry, transmit=False,
+                                maker=dict(maker_limit_price=price, maker_fee_bps_per_side=maker["maker_fee_bps_per_side"],
+                                           maker_ttl_bars=maker["ttl_bars"]), **intent)
+                self.maker_entries[symbol] = parent
             child_action = super().sell if sign == 1 else super().buy
+            component = {"rule_component": intent["rule_component"]} if "rule_component" in intent else {}
+            target = shape["take_profit"]
             child = child_action(data=data, size=quantity, price=stop, exectype=bt.Order.Stop,
-                parent=parent, transmit=True, kind="exit", signal_time=intent["signal_time"],
-                reason="PROTECTIVE_MARK_STOP", close_fill=True, bars_held=0,
-                **({"rule_component": intent["rule_component"]} if "rule_component" in intent else {}))
+                parent=parent, transmit=target is None, kind="exit", signal_time=intent["signal_time"],
+                reason="PROTECTIVE_MARK_STOP", close_fill=True, bars_held=0, **component)
+            if target is not None:
+                # OCO sibling of the stop. The stop child is processed first, so a
+                # bar that crosses both levels exits at the stop (conservative).
+                level = price * (1 + sign * target["take_profit_r"] * stop_fraction)
+                if rule is not None:
+                    level = float((Decimal(str(level)) / tick).to_integral_value(
+                        rounding=ROUND_CEILING if sign == 1 else ROUND_FLOOR) * tick)
+                self.take_profits[symbol] = child_action(data=data, size=quantity, price=level, exectype=bt.Order.Limit,
+                    parent=parent, transmit=True, kind="exit", signal_time=intent["signal_time"],
+                    reason="TAKE_PROFIT", close_fill=True, bars_held=0, **component)
             self.protections[symbol] = child
+            if self._current_group is not None:
+                self._group_orders.setdefault(self._current_group, []).append((symbol, parent))
+        self._current_group = None
 
     def prenext_open(self):
         self.next_open()
@@ -574,7 +750,9 @@ class EconomicStrategy(ReferenceStrategy):
         return order
 
     def notify_order(self, order):
-        if order.status == order.Canceled:
+        if order.status in (order.Canceled, order.Expired):
+            if order.info.get("kind") == "entry":
+                self.maker_entries.pop(order.data._name, None)
             if order.info.get("kind") == "entry":
                 if not order.executed.size:
                     self.pending.pop(order.data._name, None)
@@ -610,16 +788,29 @@ class EconomicStrategy(ReferenceStrategy):
             row = self.real[order.data._name]
             row.update(entry_ref=order.ref, entry_cost_usdt=float(order.executed.comm),
                        stop_price=float(self.protections[order.data._name].created.price))
+            target = self.take_profits.get(order.data._name)
+            if target is not None:
+                row["take_profit_price"] = float(target.created.price)
             if order.info.get("sizing"):
                 row.update({("sized_notional_usdt" if key == "notional" else key): value
                             for key, value in order.info.sizing.items()})
+            if order.info.get("limits"):
+                row.update(order.info.limits)
+            if order.info.get("maker"):
+                # The broker charged taker fee + slippage; a passive fill pays the maker fee only.
+                maker_cost = abs(float(order.executed.size)) * float(order.executed.price) * order.info.maker["maker_fee_bps_per_side"] / 10000
+                self.broker.cash += float(order.executed.comm) - maker_cost
+                row.update(entry_cost_usdt=maker_cost, maker_entry=True, **order.info.maker)
+                self.maker_entries.pop(order.data._name, None)
             return
         symbol = order.data._name
         row = self.real.pop(symbol)
+        self._close_linked_siblings(symbol, row)
         self.exit_pending.pop(symbol, None)
         self.active.pop(symbol, None)
         self.pending.pop(symbol, None)
         self.protections.pop(symbol, None)
+        self.take_profits.pop(symbol, None)
         opened = utc(order.info.event_fill_at) if order.info.get("event_fill_at") else utc(bt.num2date(order.executed.dt))
         outcome = opened + pd.Timedelta(hours=1 if order.info.close_fill else 0)
         side = row.get("side", self.p.side)
@@ -645,6 +836,10 @@ class EconomicStrategy(ReferenceStrategy):
             stop_gap=bool(order.info.get("stop_gap", False)), stop_fill_model=order.info.get("stop_fill_model"),
             entry_fee_usd=row["entry_cost_usdt"] * fee_ratio, exit_fee_usd=float(order.executed.comm) * fee_ratio,
             close_cost_reserve_usd=self.profile["cost_reserve_usdt"])
+        if row.get("maker_entry"):
+            exit_cost = float(order.executed.comm)
+            row.update(entry_fee_usd=row["entry_cost_usdt"], fee_bps=(row["entry_cost_usdt"] + exit_cost * fee_ratio) / notional * 10000,
+                       slippage_bps=exit_cost * (1 - fee_ratio) / notional * 10000)
         if self.profile["stop_fill_model"] == "observed_depth_mark_events_v1":
             row["liquidation_fee_usdt"] = liquidation_cost
             row["fee_bps"] = ((cost_cash-liquidation_cost)*fee_ratio+liquidation_cost)/notional*10000

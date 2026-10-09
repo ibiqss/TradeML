@@ -27,11 +27,13 @@ CONTINUE = "closed_signal_continuation_v1"
 BELOW_100 = {"left": {"field": "close"}, "op": "lt", "right": {"value": 100}}
 
 
-def lifecycle(exit_rule=BELOW_100, min_hold=1, max_horizon=9, continuation=True, risk=None):
+def lifecycle(exit_rule=BELOW_100, min_hold=1, max_horizon=9, continuation=True, risk=None, budget=None, exposure=None,
+              take_profit=None, scale_out=None):
     value = dict(empty_lifecycle(), schema_version="registered_rule_lifecycle_v2",
                  signal_exit=None if exit_rule is None else dict(schema_version=EXIT, min_hold_bars=min_hold, condition=copy.deepcopy(exit_rule)),
                  continuation=dict(schema_version=CONTINUE, max_horizon_bars=max_horizon) if continuation else None,
-                 position_risk=risk)
+                 position_risk=risk, risk_budget=budget, exposure_limit=exposure, take_profit=take_profit, scale_out=scale_out,
+                 link_group=None, maker_entry=None)
     return value
 
 
@@ -407,3 +409,209 @@ def test_oracle_checks_component_horizons():
     bad = copy.deepcopy(result)
     bad["rule_lifecycle"]["base_horizons"]["eth_short"] = 9
     assert compare_funded_lifecycle(selected, raw, clocks, bad, settings)["mismatches"] > 0
+
+
+# ---- capability 4: component risk budgets and wallet net exposure -----------
+
+def limited_portfolio(sides=("LONG", "SHORT", "LONG"), *, exposure=None, budgets=None):
+    from tests.test_rule_mixed_portfolio import mixed_program
+    from tests.test_rule_program_pipeline import program as base_program
+    selected = mixed_program()
+    wallet = lifecycle(exit_rule=None, continuation=False, exposure=exposure) if exposure else empty_lifecycle()
+    selected.update(schema_version=LIFECYCLE_PORTFOLIO_SCHEMA, context={}, lifecycle=wallet)
+    for i, component in enumerate(selected["components"]):
+        child = base_program(sides[i])
+        budget = (budgets or {}).get(i)
+        child.update(schema_version=LIFECYCLE_PROGRAM_SCHEMA, context={},
+                     lifecycle=lifecycle(exit_rule=None, continuation=False, budget=budget) if budget else empty_lifecycle())
+        component["program"] = child
+        component["program_hash"] = canonical_hash(child)
+    return selected
+
+
+def exposure(pct):
+    return dict(schema_version="net_directional_exposure_v1", max_net_exposure_pct=pct)
+
+
+def budget(gross=1000., stop=1000.):
+    return dict(schema_version="component_risk_budget_v1", max_gross_exposure_pct=gross, max_open_stop_risk_pct=stop)
+
+
+def first_open(result):
+    first = min(r["entry_time"] for r in result["trades"])
+    return {r["symbol"] for r in result["trades"] if r["entry_time"] == first}
+
+
+def test_net_exposure_limit_stops_a_one_way_book_but_not_a_hedged_one():
+    raw, marks, clocks, settings = basket_market(n=12)
+    settings.update(max_gross_exposure_pct=100.)
+    t = raw["SOL"].index
+    longs, _ = run(limited_portfolio(("LONG", "LONG", "LONG"), exposure=exposure(60.)), raw, marks, clocks,
+                   settings=settings, signal_end=t[2])
+    # SOL then ETH (priority) = 100 USDT net long = 50%; BTC would make 75% > 60%.
+    assert first_open(longs) == {"SOL", "ETH"}
+    assert any(e.get("reason") == "net_directional_exposure_limit" for e in longs["events"])
+    mixed, _ = run(limited_portfolio(exposure=exposure(60.)), raw, marks, clocks, settings=settings, signal_end=t[2])
+    assert first_open(mixed) == {"SOL", "ETH", "BTC"}  # +50 -50 +50 = 25% net
+    assert all(r["net_exposure_pct"] <= 60. for r in mixed["trades"])
+
+
+def test_component_budget_rejects_only_its_own_leg():
+    raw, marks, clocks, settings = basket_market(n=12)
+    t = raw["SOL"].index
+    result, _ = run(limited_portfolio(budgets={0: budget(gross=20.)}), raw, marks, clocks,
+                    settings=settings, signal_end=t[2])
+    assert "SOL" not in {r["symbol"] for r in result["trades"]}  # 50 USDT = 25% > 20%
+    assert {"ETH", "BTC"} <= {r["symbol"] for r in result["trades"]}
+    assert any(e.get("reason") == "component_risk_budget" for e in result["events"])
+
+
+@pytest.mark.parametrize("defect", ["usage", "exceeded"])
+def test_oracle_recomputes_wallet_limit_usage(defect):
+    raw, marks, clocks, settings = basket_market(n=12)
+    settings.update(max_gross_exposure_pct=100.)
+    t = raw["SOL"].index
+    selected = limited_portfolio(exposure=exposure(60.), budgets={1: budget()})
+    result, _ = run(selected, raw, marks, clocks, settings=settings, signal_end=t[2])
+    bad = copy.deepcopy(result)
+    row = bad["trades"][-1]
+    row["net_exposure_pct"] = 10. if defect == "usage" else 70.
+    assert compare_funded_lifecycle(selected, raw, clocks, bad, settings)["mismatches"] > 0
+
+
+def test_limits_must_live_at_their_own_level():
+    selected = limited_portfolio(exposure=exposure(60.))
+    child = selected["components"][0]["program"]
+    child["lifecycle"] = lifecycle(exit_rule=None, continuation=False, exposure=exposure(50.))
+    selected["components"][0]["program_hash"] = canonical_hash(child)
+    with pytest.raises(ValueError):
+        validate_program(selected)
+    selected = limited_portfolio()
+    selected["lifecycle"] = lifecycle(exit_rule=None, continuation=False, budget=budget())
+    with pytest.raises(ValueError):
+        validate_program(selected)
+
+
+# ---- capability 5: hedged same-symbol books ----------------------------------
+
+def hedged_portfolio():
+    from tests.test_rule_program_pipeline import program as base_program
+    from research.strategies.rule_program import HEDGED_POLICY
+    components = []
+    for identifier, side in (("sol_long", "LONG"), ("sol_short", "SHORT")):
+        child = base_program(side)
+        child.update(schema_version=LIFECYCLE_PROGRAM_SCHEMA, context={}, lifecycle=empty_lifecycle())
+        components.append(dict(component_id=identifier, candidate_id="SYNTHETIC_" + identifier, candidate_version="v1",
+                               symbols=["SOL"], program=child, program_hash=canonical_hash(child)))
+    first = components[0]["program"]
+    return dict(schema_version=LIFECYCLE_PORTFOLIO_SCHEMA, side="MIXED", timeframe="1h", fields=first["fields"], context={},
+                lifecycle=empty_lifecycle(), entry=copy.deepcopy(first["entry"]), exit=copy.deepcopy(first["exit"]),
+                components=components, component_priority=["sol_long", "sol_short"], conflict_policy=HEDGED_POLICY)
+
+
+def test_hedged_books_hold_long_and_short_on_one_coin_in_one_wallet():
+    from research.execution.rule_execution import hedged_view
+    raw, marks, clocks = market(n=12)
+    settings = dict(profile(), schema_version="fixed_margin_mark_stop_cash_funding_v2", max_positions=2,
+                    max_positions_per_symbol=1, max_open_stop_risk_pct=10., max_gross_exposure_pct=60., max_margin_pct=20.)
+    selected = hedged_portfolio()
+    validate_program(selected)
+    t = raw["SOL"].index
+    events = [dict(symbol="SOL", timestamp=t[2] + pd.Timedelta(milliseconds=3), funding_rate=.001, mark_price=100.)]
+    result, _, _ = run_raw(selected, raw, clocks, marks, events, settings, signal_end=t[2])
+    rows = {r["book"]: r for r in result["trades"]}
+    assert set(rows) == {"SOLLONG", "SOLSHORT"} and {r["underlying_symbol"] for r in rows.values()} == {"SOL"}
+    assert rows["SOLLONG"]["entry_time"] == rows["SOLSHORT"]["entry_time"]
+    assert rows["SOLLONG"]["funding_pnl_usdt"] < 0 < rows["SOLSHORT"]["funding_pnl_usdt"]
+    assert result["broker_cash_match"]
+    view, book_raw, book_clocks, _, _, book_profile, _, _ = hedged_view(selected, raw, clocks, marks, events, settings)
+    compared = compare_funded_lifecycle(view, book_raw, book_clocks, result, book_profile)
+    assert compared["mismatches"] == 0, compared
+
+
+def test_hedged_books_stay_out_of_context_joins_and_registered_reports():
+    selected = hedged_portfolio()
+    selected["context"] = {"oi": {}}
+    with pytest.raises(ValueError):
+        validate_program(selected)
+
+
+
+# ---- capability 6: take profit and scale-out ----------------------------------
+
+def up_market(n=12, spike_bar=3, high=102.5):
+    raw, marks, clocks = market(n=n)
+    t = raw["SOL"].index
+    for frame in (raw["SOL"], marks["SOL"]):
+        frame.loc[t[spike_bar], "high"] = high
+    return raw, marks, clocks
+
+
+def test_take_profit_exits_at_its_level_as_a_stop_multiple():
+    raw, marks, clocks = up_market()
+    selected = staged(exit_rule=None, continuation=False, take_profit=dict(schema_version="closed_take_profit_v1", take_profit_r=1.))
+    selected["exit"]["horizon_bars"] = 6
+    result, _ = run(selected, raw, marks, clocks)
+    row = result["trades"][0]
+    assert row["take_profit_price"] == pytest.approx(102.)  # 1 x the 2% stop
+    assert (row["exit_reason"], row["exit_price"]) == ("TAKE_PROFIT", pytest.approx(102.))
+
+
+def test_stop_wins_when_one_bar_crosses_stop_and_target():
+    raw, marks, clocks = up_market()
+    t = raw["SOL"].index
+    for frame in (raw["SOL"], marks["SOL"]):
+        frame.loc[t[3], "low"] = 97.5
+    selected = staged(exit_rule=None, continuation=False, take_profit=dict(schema_version="closed_take_profit_v1", take_profit_r=1.))
+    selected["exit"]["horizon_bars"] = 6
+    result, _ = run(selected, raw, marks, clocks)
+    assert result["trades"][0]["exit_reason"] == "PROTECTIVE_MARK_STOP"
+
+
+def test_scale_out_splits_one_signal_into_target_and_runner_books():
+    from research.execution.rule_execution import book_view
+    raw, marks, clocks = up_market()
+    child = staged(exit_rule=None, continuation=False,
+                   scale_out=dict(schema_version="closed_scale_out_v1", fraction=.4, take_profit_r=1.))
+    child["exit"]["horizon_bars"] = 6
+    component = dict(component_id="sol", candidate_id="SYNTHETIC_SCALE", candidate_version="v1", symbols=["SOL"],
+                     program=child, program_hash=canonical_hash(child))
+    selected = dict(schema_version=LIFECYCLE_PORTFOLIO_SCHEMA, side="MIXED", timeframe="1h", fields=child["fields"], context={},
+                    lifecycle=empty_lifecycle(), entry=copy.deepcopy(child["entry"]), exit=copy.deepcopy(child["exit"]),
+                    components=[component], component_priority=["sol"],
+                    conflict_policy="registered_component_priority_one_net_position")
+    validate_program(selected)
+    settings = dict(profile(), schema_version="fixed_margin_mark_stop_cash_funding_v2", symbol_priority=["SOL"], max_positions=1,
+                    max_positions_per_symbol=1, max_open_stop_risk_pct=10., max_gross_exposure_pct=60., max_margin_pct=20.)
+    t = raw["SOL"].index
+    result, _, _ = run_raw(selected, raw, clocks, marks, [], settings, signal_end=t[2])
+    rows = {r["book"]: r for r in result["trades"]}
+    assert set(rows) == {"SOLA", "SOLB"}
+    assert rows["SOLA"]["quantity"] * 100 == pytest.approx(20.) and rows["SOLB"]["quantity"] * 100 == pytest.approx(30.)
+    assert rows["SOLA"]["exit_reason"] == "TAKE_PROFIT" and rows["SOLB"]["exit_reason"] == "MAX_TIME"
+    assert result["broker_cash_match"]
+    view, book_raw, book_clocks, _, _, book_profile, _, _ = book_view(selected, raw, clocks, marks, [], settings)
+    compared = compare_funded_lifecycle(view, book_raw, book_clocks, result, book_profile)
+    assert compared["mismatches"] == 0 and compared["compared_shaped_positions"] == 2, compared
+
+
+def test_scale_out_needs_portfolio_books_and_excludes_take_profit():
+    from research.execution.rule_execution import engine_config
+    single = staged(exit_rule=None, continuation=False, scale_out=dict(schema_version="closed_scale_out_v1", fraction=.5, take_profit_r=1.))
+    validate_program(single)
+    with pytest.raises(ValueError):
+        engine_config(single, profile())
+    both = staged(exit_rule=None, continuation=False, scale_out=dict(schema_version="closed_scale_out_v1", fraction=.5, take_profit_r=1.),
+                  take_profit=dict(schema_version="closed_take_profit_v1", take_profit_r=1.))
+    with pytest.raises(ValueError):
+        validate_program(both)
+
+
+def test_oracle_detects_moved_take_profit():
+    raw, marks, clocks = up_market()
+    selected = staged(exit_rule=None, continuation=False, take_profit=dict(schema_version="closed_take_profit_v1", take_profit_r=1.))
+    selected["exit"]["horizon_bars"] = 6
+    result, _ = run(selected, raw, marks, clocks)
+    bad = copy.deepcopy(result)
+    bad["trades"][0]["take_profit_price"] = 101.
+    assert compare_funded_lifecycle(selected, raw, clocks, bad, profile())["mismatches"] > 0

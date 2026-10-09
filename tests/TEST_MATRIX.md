@@ -101,6 +101,12 @@ the 5m stop model, and the separate oracle's detection of altered decisions.
 It also covers volatility-scaled stops and risk-budget sizing: clamps and the
 notional cap, rejection on unknown volatility, the live protective level,
 pending entries reserving their own stop distance, and oracle recomputation.
+It further covers per-component horizons, component risk budgets and the
+wallet net-exposure limit, hedged same-symbol books, take profit and scale-out
+books. `test_rule_pipeline_capabilities.py` (research/governance) covers the
+decision cadence, the portfolio-level hypothesis, linked legs (all-or-none
+entry, same-open cancellation, joint exit), maker entries (fill, expiry, fee
+reconciliation) and the causal rolling-ridge feature against its reference.
 
 `test_rule_lifecycle_economic.py` and `test_rule_lifecycle_registered.py` are in
 research/runtime/governance. They execute actual synthetic funded checkpoint

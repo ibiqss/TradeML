@@ -9,8 +9,61 @@ import math
 import numpy as np
 
 
+def _solve(matrix, vector):
+    """Gaussian elimination with partial pivoting (independent of numpy.linalg)."""
+    size = len(vector)
+    a = [list(map(float, matrix[r])) + [float(vector[r])] for r in range(size)]
+    for col in range(size):
+        pivot = max(range(col, size), key=lambda r: abs(a[r][col]))
+        if abs(a[pivot][col]) < 1e-300:
+            return None
+        a[col], a[pivot] = a[pivot], a[col]
+        for r in range(col + 1, size):
+            factor = a[r][col] / a[col][col]
+            for c in range(col, size + 1):
+                a[r][c] -= factor * a[col][c]
+    beta = [0.0] * size
+    for r in range(size - 1, -1, -1):
+        beta[r] = (a[r][size] - math.fsum(a[r][c] * beta[c] for c in range(r + 1, size))) / a[r][r]
+    return beta
+
+
+def reference_ridge(node, expression):
+    """Scalar re-implementation of the causal rolling ridge forecast."""
+    inputs = [np.asarray(expression(child), dtype=float) for child in node["inputs"]]
+    target = np.asarray(expression(node["target"]), dtype=float)
+    n, h, k = len(target), node["horizon_bars"], len(inputs)
+    labels = [math.nan] * n
+    for i in range(n - h):
+        if math.isfinite(target[i]) and math.isfinite(target[i + h]) and target[i] != 0:
+            labels[i] = target[i + h] / target[i] - 1
+    out, beta = np.full(n, np.nan), None
+    for t in range(n):
+        if t % node["refit_bars"] == 0:
+            beta = None
+            rows = []
+            for i in range(max(0, t - h - node["train_bars"] + 1), t - h + 1):
+                x = [1.0] + [value[i] for value in inputs]
+                if all(math.isfinite(v) for v in x) and math.isfinite(labels[i]):
+                    rows.append((x, labels[i]))
+            if len(rows) >= node["min_train"]:
+                size = k + 1
+                gram = [[math.fsum(x[a] * x[b] for x, _ in rows) + (node["ridge"] if a == b and a > 0 else 0.0)
+                         for b in range(size)] for a in range(size)]
+                moment = [math.fsum(x[a] * y for x, y in rows) for a in range(size)]
+                beta = _solve(gram, moment)
+        if beta is not None:
+            x = [1.0] + [value[t] for value in inputs]
+            if all(math.isfinite(v) for v in x):
+                out[t] = math.fsum(b * v for b, v in zip(beta, x))
+    out[~np.isfinite(out)] = np.nan
+    return out
+
+
 def reference_node(node, expression):
     op = node["op"]
+    if op == "rolling_ridge":
+        return reference_ridge(node, expression)
     if op in {"row_min", "row_max", "row_median", "coalesce"}:
         operands = [np.asarray(expression(child), dtype=float) for child in node["args"]]
         if any(value.shape != operands[0].shape or value.ndim != 1 for value in operands):

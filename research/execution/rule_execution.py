@@ -91,7 +91,9 @@ def validate_rule_plan(plan, root):
         raise ValueError("program artifact must bind the exact registered definition")
     program = gov._read_verified_json(root, program_ref)
     validate_program(program)
-    from research.strategies.rule_program import LIFECYCLE_SCHEMAS
+    from research.strategies.rule_program import HEDGED_POLICY, LIFECYCLE_SCHEMAS
+    if needs_books(program):
+        raise ValueError("CAPABILITY_REQUIRED: hedged/scale-out books run in the research engine; the registered report chain is not book-aware")
     advanced = program["schema_version"] in LIFECYCLE_SCHEMAS
     if advanced and released:
         raise ValueError("CAPABILITY_REQUIRED: v8 lifecycle release/runtime integration is not complete")
@@ -396,7 +398,91 @@ def prepare(plan, inputs, *, context_joiner=join_context):
     return program, raw, clocks, marks, events, rules, observed
 
 
+BOOK_SIDES = ("LONG", "SHORT")
+BOOK_PARTS = ("A", "B")
+
+
+def needs_books(program):
+    from research.strategies.rule_program import HEDGED_POLICY, LIFECYCLE_PORTFOLIO_SCHEMA
+    # Books exist only for v3 portfolios; older workers do not stage lifecycle sources.
+    if program.get("schema_version") != LIFECYCLE_PORTFOLIO_SCHEMA:
+        return False
+    if program.get("conflict_policy") == HEDGED_POLICY:
+        return True
+    from research.strategies.rule_lifecycle_contract import is_v2
+    from research.execution.rule_lifecycle import SCALE_OUT_SCHEMA
+    # Expanded views carry scale-out *parts*; only an unexpanded policy needs books.
+    return any(
+        is_v2(c["program"].get("lifecycle")) and ((c["program"].get("lifecycle") or {}).get("scale_out") or {}).get("schema_version") == SCALE_OUT_SCHEMA
+        for c in program["components"])
+
+
+def book_view(program, raw, clocks, marks, events, profile, rules=None):
+    """Re-key a portfolio into engine books: one net position per book.
+
+    Hedged sides: LONG and SHORT components on a coin use separate books
+    (SOLLONG, SOLSHORT), so both can be held at once. Scale-out: a component
+    becomes a target part A (its registered fraction, with the take profit)
+    and a runner part B (the rest) on books ...A / ...B, entered on the same
+    signal. Prices, marks, clocks, funding, dated rules and 5m subbars are
+    copied per book; the wallet stays one. Returns book inputs and {book: symbol}.
+    """
+    from analysis.pipeline_contracts import canonical_hash
+    from research.strategies.rule_program import HEDGED_POLICY
+    from research.execution.rule_lifecycle import SCALE_PART_SCHEMA
+    from research.strategies.rule_lifecycle_contract import is_v2
+    hedged = program.get("conflict_policy") == HEDGED_POLICY
+    view = copy.deepcopy(program)
+    view["conflict_policy"] = "registered_component_priority_one_net_position"
+    books, components, priority = {}, [], []
+    by_id = {c["component_id"]: c for c in view["components"]}
+    for identifier in view["component_priority"]:
+        component = by_id[identifier]
+        side = component["program"]["side"] if hedged else ""
+        scale = component["program"]["lifecycle"].get("scale_out") if is_v2(component["program"]["lifecycle"]) else None
+        parts = BOOK_PARTS if scale is not None else ("",)
+        for part in parts:
+            child = copy.deepcopy(component)
+            if part:
+                child["component_id"] = f"{identifier}#{part}"
+                child["candidate_version"] = f"{component['candidate_version']}#{part}"
+                child["program"]["lifecycle"]["scale_out"] = dict(scale, schema_version=SCALE_PART_SCHEMA, part=part)
+                child["program_hash"] = canonical_hash(child["program"])
+            child["symbols"] = [symbol + side + part for symbol in component["symbols"]]
+            books.update({symbol + side + part: symbol for symbol in component["symbols"]})
+            components.append(child)
+            priority.append(child["component_id"])
+    view.update(components=components, component_priority=priority)
+    suffixes = [side + part for side in (BOOK_SIDES if hedged else ("",)) for part in ("",) + BOOK_PARTS]
+    order = [s + suffix for s in profile["symbol_priority"] for suffix in suffixes if s + suffix in books]
+    book_profile = dict(copy.deepcopy(profile), symbol_priority=order)
+    if "max_positions" in book_profile:
+        # The profile counts positions per coin; a coin's sides/parts share that slot budget.
+        per_symbol = max(sum(1 for symbol in books.values() if symbol == s) for s in set(books.values()))
+        book_profile["max_positions"] = min(book_profile["max_positions"] * per_symbol, len(order))
+    pick = lambda mapping: {book: mapping[symbol] for book, symbol in books.items()}
+    book_events = [dict(event, symbol=book) for event in events for book, symbol in books.items() if event["symbol"] == symbol]
+    book_rules = None
+    if rules is not None:
+        if set(rules) == {"filters", "stop_subbars"}:
+            book_rules = dict(filters=None if rules["filters"] is None else pick(rules["filters"]), stop_subbars=pick(rules["stop_subbars"]))
+        else:
+            book_rules = pick(rules)
+    return view, pick(raw), pick(clocks), pick(marks), book_events, book_profile, book_rules, books
+
+
+hedged_view = book_view
+
+
 def run_raw(program, raw, clocks, marks, events, profile, rules=None, *, signal_end=None, signal_start=None, portfolio_wallet_policy=None):
+    if needs_books(program):
+        view, raw, clocks, marks, events, profile, rules, books = book_view(program, raw, clocks, marks, events, profile, rules)
+        result, frames, decisions = run_raw(view, raw, clocks, marks, events, profile, rules, signal_end=signal_end,
+            signal_start=signal_start, portfolio_wallet_policy=portfolio_wallet_policy)
+        for row in result["trades"]:
+            row.update(underlying_symbol=books[row["symbol"]], book=row["symbol"])
+        result["hedge_books"] = books
+        return result, frames, decisions
     frames, decisions = execution_frames(program, raw, observed_clocks=clocks)
     if signal_start is not None:
         for symbol, frame in frames.items():

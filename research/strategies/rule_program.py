@@ -23,6 +23,10 @@ LIFECYCLE_PORTFOLIO_SCHEMA = "tradebotu_rule_portfolio_v3"
 LIFECYCLE_SCHEMAS = frozenset({LIFECYCLE_PROGRAM_SCHEMA, LIFECYCLE_PORTFOLIO_SCHEMA})
 PORTFOLIO_SCHEMAS = frozenset({PORTFOLIO_SCHEMA, CONTEXT_PORTFOLIO_SCHEMA, LIFECYCLE_PORTFOLIO_SCHEMA})
 ADAPTER = "declarative_shared_engine_v1"
+# v3 portfolios only: LONG and SHORT components hold separate same-symbol books.
+HEDGED_POLICY = "registered_component_priority_hedged_sides"
+# v3 only: entries are decided on 1h bars whose CLOSE is on this UTC grid.
+CADENCES = frozenset({1, 2, 3, 4, 6, 8, 12, 24})
 VERSION = "rule_program_economic_v6"
 
 
@@ -141,7 +145,10 @@ def validate_program(program):
         walk({"feature": name})
     for name in ("setup", "trigger", "confirmation", "invalidation"):
         walk(program[name], rule=True)
-    _exact(program["entry"], {"latency_bars", "max_receipt_delay_seconds"}, "entry policy")
+    cadence = advanced and "decision_cadence_hours" in program["entry"]
+    _exact(program["entry"], {"latency_bars", "max_receipt_delay_seconds"} | ({"decision_cadence_hours"} if cadence else set()), "entry policy")
+    if cadence and (type(program["entry"]["decision_cadence_hours"]) is not int or program["entry"]["decision_cadence_hours"] not in CADENCES):
+        raise ValueError("decision cadence must be one of " + str(sorted(CADENCES)) + " hours")
     _integer(program["entry"]["latency_bars"], "entry latency", 0)
     delay = program["entry"]["max_receipt_delay_seconds"]
     if type(delay) not in (int, float) or not math.isfinite(delay) or not 0 <= delay < 3600:
@@ -161,8 +168,12 @@ def _validate_portfolio(program):
     contextual = program["schema_version"] in {CONTEXT_PORTFOLIO_SCHEMA, LIFECYCLE_PORTFOLIO_SCHEMA}
     _exact(program, {"schema_version", "side", "timeframe", "fields", "entry", "exit",
         "components", "component_priority", "conflict_policy"} | ({"context"} if contextual else set()) | ({"lifecycle"} if advanced else set()), "rule portfolio")
-    if program["side"] != "MIXED" or program["conflict_policy"] != "registered_component_priority_one_net_position":
+    hedged = program["conflict_policy"] == HEDGED_POLICY
+    if program["side"] != "MIXED" or program["conflict_policy"] not in {"registered_component_priority_one_net_position", HEDGED_POLICY}:
         raise ValueError("portfolio requires explicit mixed direction and deterministic netting policy")
+    if hedged and not (advanced and program["context"] == {}):
+        # Hedged books re-key frames by side; context joins are bound to their symbol.
+        raise ValueError("CAPABILITY_REQUIRED: hedged sides need a context-free v3 portfolio")
     components = program["components"]
     priority = program["component_priority"]
     if not isinstance(components, list) or not 1 <= len(components) <= 24:
@@ -203,9 +214,22 @@ def _validate_portfolio(program):
         def no_portfolio_expression(node):
             raise ValueError("checkpoint expressions belong to individual components")
         validate_lifecycle(program["lifecycle"], base_horizon=program["exit"]["horizon_bars"], visit_expression=no_portfolio_expression)
-        from research.strategies.rule_lifecycle_contract import is_v2
-        if is_v2(program["lifecycle"]):
-            raise ValueError("signal exits and continuation belong to individual component programs")
+        from research.strategies.rule_lifecycle_contract import COMPONENT_ONLY, is_v2
+        if is_v2(program["lifecycle"]) and any(program["lifecycle"][key] is not None for key in COMPONENT_ONLY):
+            raise ValueError("signal exits, continuation, position risk and risk budgets belong to component programs")
+        groups = {}
+        for c in components:
+            link = c["program"]["lifecycle"].get("link_group") if is_v2(c["program"]["lifecycle"]) else None
+            if link is not None:
+                if len(c["symbols"]) != 1:
+                    raise ValueError("a linked leg trades exactly one symbol")
+                groups.setdefault(link["group"], []).append(c["symbols"][0])
+        if any(len(legs) < 2 or len(set(legs)) != len(legs) for legs in groups.values()):
+            raise ValueError("a linked group needs two or more legs on distinct symbols")
+        if groups and (hedged or any(is_v2(c["program"]["lifecycle"]) and c["program"]["lifecycle"]["scale_out"] for c in components)):
+            raise ValueError("CAPABILITY_REQUIRED: linked legs cannot be combined with hedged or scale-out books")
+        if any(is_v2(c["program"]["lifecycle"]) and c["program"]["lifecycle"]["exposure_limit"] is not None for c in components):
+            raise ValueError("the net exposure limit is a wallet policy of the portfolio, not of a component")
         if program["lifecycle"]["checkpoint_extension"] is not None:
             raise ValueError("portfolio checkpoint belongs to its actual component owner")
         if program["lifecycle"]["loss_pause"] != portfolio_loss_policy(components):
@@ -447,11 +471,16 @@ def evaluate_program(program, frame, *, observed_available_at=None, symbol=None)
     entry_at = pd.Series(pd.to_datetime([entry_open(stamp.isoformat(), decision_at.loc[stamp].isoformat(),
         program["entry"]["latency_bars"]) for stamp in index], utc=True), index=index)
     setup = rules[0][0] & rules[1][0] & rules[2][0] & ~rules[3][0] & eligible
+    cadence = program["entry"].get("decision_cadence_hours", 1)
+    on_grid = pd.Series(((index + pd.Timedelta(hours=1)).hour % cadence) == 0, index=index)
+    off_grid_setup = setup & ~on_grid
+    setup &= on_grid
     reason = pd.Series("setup_false", index=index)
     reason.loc[rules[0][0] & ~rules[1][0]] = "trigger_false"
     reason.loc[rules[0][0] & rules[1][0] & ~rules[2][0]] = "confirmation_false"
     reason.loc[rules[3][0]] = "invalidated"
     reason.loc[~eligible] = "required_data_missing_or_stale"
+    reason.loc[off_grid_setup] = "outside_decision_cadence"
     reason.loc[setup] = "declarative_setup"
     checkpoints = signals = None
     if advanced:
