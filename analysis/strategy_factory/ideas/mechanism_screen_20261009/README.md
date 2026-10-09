@@ -28,3 +28,34 @@ ailelerinde maliyet sonrası anlamlı bir şey yok.
 
 Bu pencerede hiçbir aday doğrulanamaz; aday seçilirse test yalnız kayıt sonrası
 gelen veride yapılır.
+
+## Tarama 2 — bağlam verileri (2026-10-10)
+
+`tools/mechanism_screen_2023_context.py`, 7 aile / 28 olay kümesi:
+likidasyon (COIN-M vekili, 2023-06 → 2024-10), büyük işlem akışı (≥50k),
+spot–perp taker ayrışması, emir defteri dengesizliği, BTC çeyreklik basis,
+hafta sonu hareketi, çift göreli momentum. Tablo:
+[mechanism_screen_2023_context.md](mechanism_screen_2023_context.md).
+
+FDR'dan geçen yok: iki taramanın 64 testi birlikte en iyi q_BH 0.80.
+Not edilenler (zayıf): short-likidasyon sıçramasından sonra LONG tutmak
+(t −2.18 fade için, n=77, 16 ay); long-likidasyon sonrası 24s LONG (+59 bps,
+t 1.49; 72s sıfır); hafta sonu düşüşü sonrası pazartesi LONG (t 1.56, n=52).
+
+## P1 ledger'ında beta ayrıştırması (betimsel)
+
+P1'in gerçekleşen pozisyonları saatlik fiyatla yeniden değerlendi (yalnız fiyat
+PnL'i, maliyet/funding hariç); günlük PnL eşit ağırlıklı 3 coin piyasa getirisine
+regres edildi (pencere 2023-12-08 → 2026-09-26, piyasa +%77.5):
+
+| Bileşen | Fiyat PnL | Ortalama notional | Beta (USDT / 1.0 piyasa) | Alpha USDT/gün | t |
+|---|---:|---:|---:|---:|---:|
+| C1_LONG | 1.927 | 784 long | 641 | 1.20 | 1.54 |
+| C1_SHORT | 15 | 467 short | −545 | 0.59 | 0.96 |
+| C2_LONG | −93 | 47 long | 49 | −0.14 | −0.89 |
+| C1 L+S | — | 1.251 brüt | 96 | 1.79 | 1.42 |
+
+Aynı ortalama notional ile 3 coin al-tut 853 USDT yapardı; C1_LONG 1.927.
+Trend zamanlaması iki tarafta da pozitif ama anlamsız alpha veriyor
+(yıllara göre/gün: 2024 −0.18, 2025 +1.57, 2026 +3.08). Ham-getiri testi long
+kitapta betayı ödüllendirir; sonraki hipotezlerin karar kuralı beta-ayarlı olmalı.
