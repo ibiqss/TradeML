@@ -107,6 +107,12 @@ books. `test_rule_pipeline_capabilities.py` (research/governance) covers the
 decision cadence, the portfolio-level hypothesis, linked legs (all-or-none
 entry, same-open cancellation, joint exit), maker entries (fill, expiry, fee
 reconciliation) and the causal rolling-ridge feature against its reference.
+`test_portfolio_research_capabilities.py` (research/governance) covers the
+blueprint-preregistered daily mark-to-market portfolio test (period rules,
+UTC-day returns, one pooled decision, publication on the registered report
+chain), the daily-Sharpe power plan (locked haircut, calibration days disjoint
+from tested days) and the forward lockbox binding (window fixed by the source
+registration time; program/profile/code drift rejected).
 
 `test_rule_lifecycle_economic.py` and `test_rule_lifecycle_registered.py` are in
 research/runtime/governance. They execute actual synthetic funded checkpoint

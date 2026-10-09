@@ -300,3 +300,27 @@ horizons independently and replays each position on its own clock.
   h-bar forward return, trained at refit bars only on rows whose label is closed
   (i + h <= t). History is an anchored prefix. The scalar reference solves the
   same normal equations with separate Gaussian elimination.
+
+## Portfolio research support (2026-10-09)
+
+- v3 portfolio components share latency/receipt but may each declare their own
+  `decision_cadence_hours`; the wallet itself has no decision grid.
+- Blueprint `portfolio_hypothesis = {schema_version:
+  portfolio_daily_mtm_hypothesis_v1, periods, alpha, min_days, decision_rule}`
+  preregisters ONE pooled one-sided test of daily mark-to-market wallet
+  returns (last hourly equity of each UTC day) over ordered, disjoint periods.
+  `python -m research.validation.portfolio_hypothesis <request.json>` with
+  `source_report={path,sha256}` publishes the immutable evidence and Markdown
+  next to the sealed report. It is not one of the 16 gates and admits nothing.
+- `research_feasibility.method = portfolio_daily_sharpe_power_v1`
+  (`calibration_artifact`, `prior_haircut`, `alpha`, `power`, `max_hypotheses`):
+  the prior is the calibration window's own daily Sharpe times (1 − haircut);
+  calibration days may not fall inside a tested period. Registration still
+  stops on `POWER_COST_BLOCKED`.
+- `research/validation/forward_protocol.py`: a source registration pins a
+  `preregistered_forward_lockbox_v1` catalog document; a later forward
+  registration must reuse the identical program/profile/code bytes and test
+  exactly the checkpoint window fixed by the source registration time.
+- The lifecycle oracle no longer expects a signal decision at a close where a
+  wallet halt or linked exit already closed the position, and values open legs
+  at the mark open when marks are passed (as `rule_gates` now does).

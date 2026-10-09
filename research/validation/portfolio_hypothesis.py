@@ -74,3 +74,178 @@ def portfolio_hypothesis(engine, *, initial_equity, start, end, min_days=30):
                limitation="Daily realised-cash returns; serial dependence and open MTM are not modelled. "
                           "Diagnostic only: it does not replace the registered walk-forward/MC/independent gates.")
     return out
+
+
+# ---- preregistered daily mark-to-market portfolio test ---------------------
+
+PREREGISTRATION_SCHEMA = "portfolio_daily_mtm_hypothesis_v1"
+EVIDENCE_SCHEMA = "portfolio_daily_mtm_evidence_v1"
+SOURCE = "research/validation/portfolio_hypothesis.py"
+PREREGISTRATION_FIELDS = {"schema_version", "periods", "alpha", "min_days", "decision_rule"}
+DECISION_RULE = "one_sided_daily_mtm_t_at_or_above_normal_critical_value"
+
+
+def _utc_day(value, label):
+    stamp = pd.Timestamp(value)
+    if pd.isna(stamp) or stamp.tzinfo is None or stamp.utcoffset().total_seconds() != 0 or stamp != stamp.floor("D"):
+        raise ValueError(f"{label}: explicit UTC day boundary required")
+    return stamp
+
+
+def validate_preregistration(spec):
+    """The blueprint's ``portfolio_hypothesis`` block: periods and rule, fixed before any claim."""
+    if not isinstance(spec, dict) or set(spec) != PREREGISTRATION_FIELDS or spec["schema_version"] != PREREGISTRATION_SCHEMA:
+        raise ValueError("CAPABILITY_REQUIRED: exact portfolio_daily_mtm_hypothesis_v1 preregistration required")
+    if spec["decision_rule"] != DECISION_RULE:
+        raise ValueError("unsupported portfolio decision rule")
+    alpha = spec["alpha"]
+    if isinstance(alpha, bool) or not isinstance(alpha, (int, float)) or not 0 < alpha < .5:
+        raise ValueError("portfolio alpha must be in (0, 0.5)")
+    if type(spec["min_days"]) is not int or spec["min_days"] < 2:
+        raise ValueError("portfolio test needs a preregistered minimum day count")
+    periods = spec["periods"]
+    if not isinstance(periods, list) or not periods:
+        raise ValueError("portfolio test needs preregistered periods")
+    ids, previous_end = set(), None
+    for period in periods:
+        if not isinstance(period, dict) or set(period) != {"period_id", "start", "end", "previously_seen"}:
+            raise ValueError("portfolio period requires period_id/start/end/previously_seen")
+        if not isinstance(period["period_id"], str) or not period["period_id"] or period["period_id"] in ids:
+            raise ValueError("unique portfolio period IDs required")
+        ids.add(period["period_id"])
+        start, end = _utc_day(period["start"], "period start"), _utc_day(period["end"], "period end")
+        if not start < end or (previous_end is not None and start < previous_end):
+            raise ValueError("portfolio periods must be ordered and non-overlapping")
+        if type(period["previously_seen"]) is not bool:
+            raise ValueError("previously_seen must be explicit")
+        previous_end = end
+    return spec
+
+
+def daily_mtm_returns(timeline, periods):
+    """Close-to-close returns of each UTC day's last hourly MTM equity.
+
+    The equity stamped at T is the wallet after the bar closing at T, so
+    T == 00:00 closes the previous day. Day d belongs to a period when
+    start <= d < end; its return uses the previous day's closing equity.
+    """
+    if not timeline:
+        raise ValueError("wallet timeline required")
+    stamps = pd.to_datetime([row["time"] for row in timeline], utc=True)
+    equity = pd.Series([float(row["equity_usdt"]) for row in timeline], index=stamps).sort_index()
+    if not equity.index.is_unique or not equity.map(math.isfinite).all() or (equity <= 0).any():
+        raise ValueError("wallet timeline must be unique, finite and solvent")
+    daily = equity.groupby((equity.index - pd.Timedelta(1, unit="ns")).floor("D")).last()
+    returns = daily / daily.shift(1) - 1
+    return [returns[(returns.index >= pd.Timestamp(p["start"])) & (returns.index < pd.Timestamp(p["end"]))].dropna().rename(p["period_id"])
+            for p in periods]
+
+
+def _stats(returns):
+    n = len(returns)
+    if n < 2 or not math.isfinite(returns.std(ddof=1)) or returns.std(ddof=1) == 0:
+        return dict(days=n, status="INSUFFICIENT_DATA")
+    mean, sd = float(returns.mean()), float(returns.std(ddof=1))
+    sharpe = mean / sd
+    centered = returns - mean
+    m2 = float((centered ** 2).mean())
+    skew = float((centered ** 3).mean()) / m2 ** 1.5
+    kurt = float((centered ** 4).mean()) / m2 ** 2
+    denominator = 1 - skew * sharpe + (kurt - 1) * sharpe ** 2 / 4
+    t_stat = sharpe * math.sqrt(n)
+    curve = (1 + returns).cumprod()
+    return dict(days=n, daily_mean_return=mean, daily_std_return=sd, daily_sharpe=sharpe,
+                annualized_sharpe=sharpe * math.sqrt(365), t_stat=t_stat, one_sided_p_value=1 - NORMAL.cdf(t_stat),
+                probabilistic_sharpe=NORMAL.cdf(sharpe * math.sqrt(n - 1) / math.sqrt(denominator)) if denominator > 0 else None,
+                compounded_return=float(curve.iloc[-1] - 1), max_drawdown=float((curve / curve.cummax() - 1).min()),
+                skewness=skew, raw_kurtosis=kurt)
+
+
+def mtm_hypothesis(engine, spec):
+    """One pooled test over every preregistered period, plus per-period and component detail."""
+    validate_preregistration(spec)
+    pieces = daily_mtm_returns(engine["wallet_timeline"], spec["periods"])
+    pooled = pd.concat(pieces)
+    critical = NORMAL.inv_cdf(1 - spec["alpha"])
+    result = dict(schema_version=EVIDENCE_SCHEMA, hypotheses=1, decision_rule=DECISION_RULE, alpha=spec["alpha"],
+                  critical_t=critical, pooled=_stats(pooled),
+                  periods={p["period_id"]: dict(_stats(piece), previously_seen=p["previously_seen"], start=p["start"], end=p["end"])
+                           for p, piece in zip(spec["periods"], pieces)})
+    if result["pooled"].get("status") == "INSUFFICIENT_DATA" or len(pooled) < spec["min_days"]:
+        result.update(status="INSUFFICIENT_DATA", reason=f"needs >= {spec['min_days']} preregistered days with varying returns")
+    else:
+        result["status"] = "SUPPORTED" if result["pooled"]["t_stat"] >= critical else "NOT_SUPPORTED"
+    inside = lambda row: any(pd.Timestamp(p["start"]) <= pd.Timestamp(row["outcome_available_at"]) < pd.Timestamp(p["end"])
+                             for p in spec["periods"])
+    trades = [row for row in engine["trades"] if inside(row)]
+    owners = sorted({_owner(r) for r in trades})
+    days = pd.DatetimeIndex(pooled.index)
+    table = daily_component_pnl(trades, start=days.min(), end=days.max()) if len(days) else pd.DataFrame()
+    table = table.loc[table.index.isin(days)]
+    active = table.loc[:, (table != 0).any()] if not table.empty else table
+    result["component_attribution"] = dict(
+        basis="closed trades whose outcome is available inside a preregistered period (realised, not MTM)",
+        net_pnl_usdt={o: float(sum(r["net_pnl_usdt"] for r in trades if _owner(r) == o)) for o in owners},
+        trades={o: sum(1 for r in trades if _owner(r) == o) for o in owners},
+        daily_pnl_correlation=({a: {b: (None if pd.isna(v) else float(v)) for b, v in row.items()} for a, row in active.corr().iterrows()}
+                               if active.shape[1] > 1 else {}))
+    result.update(scientific_status="NOT_VALIDATED", shadow_allowed=False, live_allowed=False,
+                  limitation="Daily MTM t-test treats days as independent; trend books are serially dependent. "
+                             "It is the preregistered M=1 portfolio question, not a replacement for the 16 registered gates.")
+    return result
+
+
+def publish(root, parent_ref):
+    """Compute the blueprint-preregistered portfolio test for a sealed report's selected raw run."""
+    from pathlib import Path
+    from analysis.strategy_factory import research_governance as gov
+    from analysis.strategy_factory import registered_trial_runner as runner
+    from analysis.strategy_factory.registered_trial_reporting import _publish_text
+    root = Path(root).resolve(strict=True)
+    parent = gov._read_verified_json(root, parent_ref)
+    validation = gov.validate_report(parent, root)
+    registered = runner._canonical_registration(root, parent["registration"])
+    plan = registered["plan"]
+    if not any(ref.get("role") == "code" and ref["path"] == SOURCE and ref["sha256"] == gov.file_hash(root / SOURCE) for ref in plan["inputs"]):
+        raise ValueError("CAPABILITY_REQUIRED: portfolio test source must be registered and unchanged")
+    blueprint = gov._read_verified_json(root, plan["blueprint"])
+    spec = validate_preregistration(blueprint.get("portfolio_hypothesis"))
+    winner = next((t for t in parent["trials"] if t["trial_id"] == validation["selected_trial_id"]), None)
+    if winner is None:
+        raise ValueError("portfolio test requires an authentic selected trial")
+    result = gov._read_verified_json(root, winner["artifact"])
+    gov.validate_registered_trial_result(root, result, winner["receipt"], plan)
+    engine = gov._read_verified_json(root, result["execution_artifacts"]["execution"])["economic_engine_result"]
+    if any(engine["unfinished"].values()):
+        raise ValueError("NON_COMPARABLE: an unfinished lifecycle cannot enter the portfolio test")
+    evidence = dict(mtm_hypothesis(engine, spec), candidate_id=plan["candidate_id"], candidate_version=plan["candidate_version"],
+                    registration_hash=registered["registration_hash"], strategy_identity_hash=plan["strategy_identity"]["identity_hash"],
+                    selected_trial_id=winner["trial_id"], selected_result_sha256=winner["artifact"]["sha256"],
+                    source_report=parent_ref, preregistration=dict(blueprint=plan["blueprint"], spec_hash=gov.digest(spec)))
+    base = (Path("analysis/research_protocol/reports_v2") / plan["experiment_id"] / parent["trial_execution_seal_hash"]
+            / EVIDENCE_SCHEMA / gov.digest(dict(parent=parent_ref)))
+    ref = runner._publish_json_artifact(root, (base / "portfolio_hypothesis.json").as_posix(), evidence)
+    lines = [f"# {plan['candidate_id']} — preregistered portfolio test", "",
+             f"Status **{evidence['status']}** (one-sided, alpha {spec['alpha']}, critical t {evidence['critical_t']:.3f}).", "",
+             "| Period | Seen before | Days | Annual Sharpe | t | Return | Max DD |", "|---|---|---:|---:|---:|---:|---:|"]
+    for pid, stats in [*evidence["periods"].items(), ("POOLED", dict(evidence["pooled"], previously_seen="mixed"))]:
+        if stats.get("status") == "INSUFFICIENT_DATA":
+            lines.append(f"| {pid} | {stats['previously_seen']} | {stats['days']} | — | — | — | — |")
+        else:
+            lines.append(f"| {pid} | {stats['previously_seen']} | {stats['days']} | {stats['annualized_sharpe']:.2f} | {stats['t_stat']:.2f} | "
+                         f"{100 * stats['compounded_return']:.1f}% | {100 * stats['max_drawdown']:.1f}% |")
+    attribution = evidence["component_attribution"]["net_pnl_usdt"]
+    lines += ["", "Component attribution (realised): " + ", ".join(f"{k} {v:.1f} USDT" for k, v in attribution.items()),
+              "", evidence["limitation"], f"Source report: {parent_ref['path']}", f"Evidence: {ref['path']}", ""]
+    summary = _publish_text(root, (base / "portfolio_hypothesis.md").as_posix(), "\n".join(lines))
+    return dict(status=evidence["status"], evidence_artifact=ref, summary_artifact=summary)
+
+
+if __name__ == "__main__":
+    import json
+    import sys
+    from pathlib import Path
+    request = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    if not isinstance(request, dict) or set(request) != {"source_report"}:
+        raise SystemExit("request requires exactly source_report={path,sha256}")
+    print(json.dumps(publish(Path(__file__).resolve().parents[2], request["source_report"]), indent=2))

@@ -30,6 +30,11 @@ def bind_rule_plan(plan, project_root, program_artifact, profile_artifact, *, tr
     if "research_feasibility" in result or "mechanism" in result["change_scope"]:
         from research.validation.research_feasibility import SOURCE, STATISTICS_SOURCE
         paths = paths | {SOURCE, STATISTICS_SOURCE}
+    # A preregistered portfolio test (blueprint) or its power plan binds its own computation source.
+    blueprint = gov._read_verified_json(root, result["blueprint"])
+    if "portfolio_hypothesis" in blueprint or (result.get("research_feasibility") or {}).get("method") == "portfolio_daily_sharpe_power_v1":
+        from research.validation.portfolio_hypothesis import SOURCE as PORTFOLIO_SOURCE
+        paths = paths | {PORTFOLIO_SOURCE}
     codes = [dict(path=path, sha256=gov.file_hash(root / path), role="code") for path in sorted(paths)]
     result["inputs"] = [ref for ref in result["inputs"] if ref.get("role") != "code"
         and ref.get("input_kind") not in {"strategy_program", "long_signal_source", "long_exit_gates", "short_signal_source"}
