@@ -229,3 +229,15 @@ risk_per_trade_pct, max_notional_multiple}`.
   independent-signal evidence compares every volatility envelope.
 - Not a release/runtime profile capability; observed-book execution remains
   outside v3 lifecycles.
+
+### Per-component holding horizons (capability 3, 2026-10-09)
+
+In a v3 portfolio, components may declare their own `exit.horizon_bars`;
+timeframe, fields, entry and exit mode stay shared, and the portfolio's exit
+horizon must equal the longest component horizon. Differing horizons force
+engine contract v2 with `base_horizons {owner: bars}` (peak = base horizon).
+Each position takes its owner's horizon at entry; the entry reservation,
+timed exit, MAX_TIME/MAX_TIME_EXTENDED labels, checkpoint, signal exit,
+continuation and runoff all use that owner horizon. Per-component stops are
+expressed with `position_risk` (capability 2). The oracle derives the owner
+horizons independently and replays each position on its own clock.

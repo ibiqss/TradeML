@@ -101,6 +101,10 @@ class ReferenceStrategy(bt.Strategy):
         # open/close positions independently of later-starting feeds.
         self.next()
 
+    def _owner_horizon(self, pending):
+        """Base holding horizon of the position's owner (one shared horizon here)."""
+        return self.p.horizon
+
     def _loss_pause_blocks(self, available):
         return self.p.loss_pause and available < self.pause_until
 
@@ -134,7 +138,8 @@ class ReferenceStrategy(bt.Strategy):
             if pending and i == pending["entry_i"]:
                 if symbol in self.active:
                     raise RuntimeError("overlapping scheduler position")
-                self.active[symbol] = dict(pending, entry_price=float(data.open[0]), horizon=self.p.horizon)
+                base = self._owner_horizon(pending)
+                self.active[symbol] = dict(pending, entry_price=float(data.open[0]), horizon=base, base_horizon=base)
                 del self.pending[symbol]
 
             active = self.active.get(symbol)
@@ -150,7 +155,7 @@ class ReferenceStrategy(bt.Strategy):
                         signal_exit = active.get("exit_reason")
                         at_close = self.p.exit_mode == "close" and not signal_exit
                         self.close(data=data, coc=at_close, kind="exit", close_fill=at_close,
-                                   reason=signal_exit or ("MAX_TIME_EXTENDED" if age > self.p.horizon else "MAX_TIME"),
+                                   reason=signal_exit or ("MAX_TIME_EXTENDED" if age > active["base_horizon"] else "MAX_TIME"),
                                    bars_held=age)
                     del self.active[symbol]
 
@@ -186,7 +191,7 @@ class ReferenceStrategy(bt.Strategy):
                         if self.p.signal_policies is not None:
                             self.pending[symbol]["rule_component"] = self.p.signal_policies[symbol][now.isoformat()]
                         if not self.p.legacy_reservations:
-                            self.cooldown[symbol] = due+self.p.horizon-1
+                            self.cooldown[symbol] = due+self._owner_horizon(self.pending[symbol])-1
 
             pending = self.pending.get(symbol)
             if pending and pending["real"] and i == pending["entry_i"]-1:

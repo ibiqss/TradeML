@@ -334,3 +334,76 @@ def test_invalid_position_risk_policies_fail_closed():
     selected = staged(exit_rule=None, continuation=False, risk=risk({"field": "oi"}))
     with pytest.raises(ValueError):
         validate_program(selected)
+
+
+# ---- capability 3: per-component holding horizons ----------------------------
+
+def horizon_portfolio(horizons, lifecycles=None):
+    from tests.test_rule_mixed_portfolio import mixed_program
+    selected = mixed_program()
+    selected.update(schema_version=LIFECYCLE_PORTFOLIO_SCHEMA, context={}, lifecycle=empty_lifecycle())
+    for i, component in enumerate(selected["components"]):
+        child = component["program"]
+        child.update(schema_version=LIFECYCLE_PROGRAM_SCHEMA, context={},
+                     lifecycle=(lifecycles or {}).get(i, empty_lifecycle()))
+        child["exit"]["horizon_bars"] = horizons[i]
+        component["program_hash"] = canonical_hash(child)
+    selected["exit"]["horizon_bars"] = max(horizons)
+    return selected
+
+
+def basket_market(n=30):
+    from tests.test_rule_multi_position import basket
+    frames, marks, settings, _ = basket(n=n)
+    raw = {s: f[["open", "high", "low", "close", "volume"]].copy() for s, f in frames.items()}
+    clocks = {s: pd.Series(f.index + pd.Timedelta(hours=1), index=f.index) for s, f in raw.items()}
+    return raw, marks, clocks, settings
+
+
+def test_components_hold_for_their_own_horizons_and_reenter_on_their_own_clock():
+    raw, marks, clocks, settings = basket_market()
+    selected = horizon_portfolio([3, 6, 9])
+    validate_program(selected)
+    contract = engine_config(selected, settings)["rule_lifecycle"]
+    assert contract["schema_version"] == "rule_engine_lifecycle_contract_v2"
+    assert contract["base_horizons"] == {"sol_long": 3, "eth_short": 6, "btc_long": 9}
+    result, _ = run(selected, raw, marks, clocks, settings=settings)
+    held = {}
+    for row in result["trades"]:
+        held.setdefault(row["symbol"], []).append(row["bars_held"])
+    assert set(held["SOL"]) == {3} and set(held["ETH"]) == {6} and set(held["BTC"]) == {9}
+    # Each symbol re-enters right after its own exit, not on a shared clock.
+    assert len(held["SOL"]) > len(held["ETH"]) > len(held["BTC"])
+    assert all(r["exit_reason"] == "MAX_TIME" for r in result["trades"])
+
+
+def test_component_policies_use_their_own_base_horizon():
+    raw, marks, clocks, settings = basket_market()
+    life = lifecycle(exit_rule=None, max_horizon=12)  # continuation of a 6-bar component up to 12
+    selected = horizon_portfolio([3, 6, 3], {1: life})
+    result, _ = run(selected, raw, marks, clocks, settings=settings)
+    eth = [r for r in result["trades"] if r["symbol"] == "ETH"]
+    assert eth and all(r["bars_held"] == 12 and r["exit_reason"] == "MAX_TIME_EXTENDED" for r in eth)
+    assert [d["horizon_bars"] for d in result["continuation_decisions"][:2]] == [12, 12]
+
+
+@pytest.mark.parametrize("change", ["portfolio_not_longest", "mode_differs"])
+def test_per_component_horizon_contract_fails_closed(change):
+    selected = horizon_portfolio([3, 6, 9])
+    if change == "portfolio_not_longest":
+        selected["exit"]["horizon_bars"] = 6
+    else:
+        child = selected["components"][1]["program"]
+        child["exit"]["mode"] = "close"
+        selected["components"][1]["program_hash"] = canonical_hash(child)
+    with pytest.raises(ValueError):
+        validate_program(selected)
+
+
+def test_oracle_checks_component_horizons():
+    raw, marks, clocks, settings = basket_market()
+    selected = horizon_portfolio([3, 6, 9])
+    result, _ = run(selected, raw, marks, clocks, settings=settings)
+    bad = copy.deepcopy(result)
+    bad["rule_lifecycle"]["base_horizons"]["eth_short"] = 9
+    assert compare_funded_lifecycle(selected, raw, clocks, bad, settings)["mismatches"] > 0

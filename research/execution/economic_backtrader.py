@@ -353,7 +353,7 @@ class EconomicStrategy(ReferenceStrategy):
         stamp = self.stamp(data).isoformat()
         exit_policy = self.p.rule_lifecycle["signal_exits"][owner]
         if exit_policy is not None:
-            decision = signal_exit_decision(exit_policy, base_horizon=self.p.horizon, age=age, horizon=active["horizon"],
+            decision = signal_exit_decision(exit_policy, base_horizon=active["base_horizon"], age=age, horizon=active["horizon"],
                 decision_at=available.isoformat(), envelope=inputs["signal_exit_inputs"][owner][stamp])
             if decision["status"] != "NOT_DUE":
                 self.signal_exit_decisions.append(dict(symbol=data._name, entry_time=row["entry_time"], owner=owner, **decision))
@@ -366,7 +366,7 @@ class EconomicStrategy(ReferenceStrategy):
                 return True
         policy = self.p.rule_lifecycle["continuations"][owner]
         if policy is not None and age == active["horizon"]:
-            decision = continuation_decision(policy, base_horizon=self.p.horizon, age=age, horizon=active["horizon"],
+            decision = continuation_decision(policy, base_horizon=active["base_horizon"], age=age, horizon=active["horizon"],
                 decision_at=available.isoformat(), envelope=inputs["continuation_inputs"][owner][stamp])
             self.continuation_decisions.append(dict(symbol=data._name, entry_time=row["entry_time"], owner=owner, **decision))
             if decision["status"] == "CONTINUED":
@@ -374,13 +374,21 @@ class EconomicStrategy(ReferenceStrategy):
                 self.log("continuation", data._name, available, real=True, owner=owner, horizon=active["horizon"])
         return False
 
+    def _owner_horizon(self, pending):
+        contract = self.p.rule_lifecycle
+        if contract is None or "base_horizons" not in contract:
+            return self.p.horizon
+        from research.execution.rule_lifecycle_inputs import SINGLE_OWNER
+        owner = (pending.get("rule_component") or {}).get("component_id", SINGLE_OWNER)
+        return contract["base_horizons"][owner]
+
     def _extend_position(self, data, active, age, available):
         if self.p.rule_lifecycle is None:
             return super()._extend_position(data, active, age, available)
         from research.execution.rule_lifecycle_inputs import signal_policies_present
         if signal_policies_present(self.p.rule_lifecycle) and self._signal_lifecycle(data, active, age, available):
             return
-        if age != self.p.horizon:
+        if age != active["base_horizon"]:
             return
         from research.execution.rule_lifecycle import checkpoint_decision
         from research.execution.rule_lifecycle_inputs import SINGLE_OWNER, POSITION_RETURN
@@ -397,7 +405,7 @@ class EconomicStrategy(ReferenceStrategy):
         sign = 1 if row.get("side", self.p.side) == "LONG" else -1
         measurements[POSITION_RETURN] = dict(value=sign*(float(data.close[0])/row["entry_price"]-1)*10000,
                                              available_at=available.isoformat())
-        decision = checkpoint_decision(policy, base_horizon=self.p.horizon, age=age,
+        decision = checkpoint_decision(policy, base_horizon=active["base_horizon"], age=age,
                                        decision_at=available.isoformat(), measurements=measurements)
         self.lifecycle_decisions.append(dict(symbol=data._name, entry_time=row["entry_time"],
                                              owner=owner, **decision))

@@ -190,8 +190,12 @@ def _validate_portfolio(program):
         from analysis.pipeline_contracts import canonical_hash
         if component["program_hash"] != canonical_hash(child):
             raise ValueError("component executable hash mismatch")
-        if any(child[key] != program[key] for key in ("timeframe", "fields", "entry", "exit") + (("context",) if contextual else ())):
+        shared = ("timeframe", "fields", "entry") + (() if advanced else ("exit",)) + (("context",) if contextual else ())
+        if any(child[key] != program[key] for key in shared) or child["exit"]["mode"] != program["exit"]["mode"]:
             raise ValueError("CAPABILITY_REQUIRED: portfolio components must explicitly share the registered clock/exit contract")
+    if advanced and program["exit"]["horizon_bars"] != max(c["program"]["exit"]["horizon_bars"] for c in components):
+        # v3 components may hold for their own horizons; the portfolio declares the longest.
+        raise ValueError("v3 portfolio exit horizon must equal the longest component horizon")
     if not isinstance(priority, list) or any(not isinstance(v,str) for v in priority) or len(priority) != len(ids) or set(priority) != set(ids):
         raise ValueError("component priority must contain every component exactly once")
     if advanced:

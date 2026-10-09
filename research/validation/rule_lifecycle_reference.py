@@ -215,7 +215,7 @@ def _compare_signal_lifecycle(program, frames, clocks, engine, base, children_of
                 last = index.get_loc(stop_bar) - 1
             else:
                 last = index.get_loc(exit_at - pd.Timedelta(hours=1))
-        age, expected, exits, continues = reference_signal_lifecycle(exit_policy, continuation, base=base, index=index,
+        age, expected, exits, continues = reference_signal_lifecycle(exit_policy, continuation, base=child["exit"]["horizon_bars"], index=index,
             entry_bar=entry_bar, exits=signals[symbol, owner]["signal_exit"], continues=signals[symbol, owner]["continuation"],
             checkpoint_horizon=checkpoint_horizon.get((symbol, row["entry_time"])), last_bar=last)
         compared += 1
@@ -263,9 +263,11 @@ It never imports the production lifecycle or manufactures a future trade.
                     loss_pause=program["lifecycle"]["loss_pause"],checkpoints=policies)
     signal_policies = {owner: _signal_engine_policies(child) for owner, child in owners.items()}
     risk_policies = {owner: _risk_engine_policy(child) for owner, child in owners.items()}
-    v2 = any(policy != (None, None) for policy in signal_policies.values()) or any(p is not None for p in risk_policies.values())
+    bases = {owner: child["exit"]["horizon_bars"] for owner, child in owners.items()}
+    v2 = (any(policy != (None, None) for policy in signal_policies.values()) or any(p is not None for p in risk_policies.values())
+          or len(set(bases.values())) > 1)
     if v2:
-        contract.update(schema_version="rule_engine_lifecycle_contract_v2",
+        contract.update(schema_version="rule_engine_lifecycle_contract_v2", base_horizons=bases,
                         signal_exits={owner: value[0] for owner, value in signal_policies.items()},
                         continuations={owner: value[1] for owner, value in signal_policies.items()},
                         position_risks=risk_policies)
@@ -339,7 +341,7 @@ It never imports the production lifecycle or manufactures a future trade.
     for (symbol,opened),row in entries.items():
         owner = row.get("component_id","__strategy__")
         if (symbol,owner) not in values: continue
-        due = _time(opened)+pd.Timedelta(hours=base)
+        due = _time(opened)+pd.Timedelta(hours=bases[owner])
         outcome = _time(row["outcome_available_at"]) if "outcome_available_at" in row else frames[symbol].index[-1]+pd.Timedelta(hours=1)
         if due < outcome or (due == outcome and ("exit_reason" not in row or row["exit_reason"] in {"MAX_TIME","MAX_TIME_EXTENDED"})):
             expected_keys.add((symbol,opened))
@@ -351,13 +353,13 @@ It never imports the production lifecycle or manufactures a future trade.
         actual_keys.add(key)
         row = entries[key]
         owner = row.get("component_id","__strategy__")
-        when = _time(row["entry_time"])+pd.Timedelta(hours=base)
+        when = _time(row["entry_time"])+pd.Timedelta(hours=bases[owner])
         opened = when-pd.Timedelta(hours=1)
         measurements = dict(values[key[0],owner][opened.isoformat()])
         measurements["position_return_bps"] = dict(value=(1 if row.get("side",program["side"]) == "LONG" else -1)*(
             float(frames[key[0]].loc[opened,"close"])/row["entry_price"]-1)*10000,available_at=when.isoformat())
-        status,horizon = reference_checkpoint(policies[owner],age=base,decision_at=when.isoformat(),measurements=measurements)
-        if (event.get("owner") != owner or event.get("age") != base or event.get("decision_at") != when.isoformat()
+        status,horizon = reference_checkpoint(policies[owner],age=bases[owner],decision_at=when.isoformat(),measurements=measurements)
+        if (event.get("owner") != owner or event.get("age") != bases[owner] or event.get("decision_at") != when.isoformat()
                 or event.get("status") != status or event.get("horizon_bars") != horizon):
             issues.append("checkpoint_policy_application")
         expected_names = {c["feature"] for c in policies[owner]["conditions"]}

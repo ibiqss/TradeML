@@ -40,7 +40,7 @@ def canonical_bytes(value):
 
 def validate_contract(value):
     v2 = isinstance(value, dict) and value.get("schema_version") == CONTRACT_SCHEMA_V2
-    keys = {"schema_version", "base_horizon", "loss_pause", "checkpoints"} | (set(V2_ROSTERS) if v2 else set())
+    keys = {"schema_version", "base_horizon", "loss_pause", "checkpoints"} | ({*V2_ROSTERS, "base_horizons"} if v2 else set())
     if (not isinstance(value, dict) or set(value) != keys
             or value["schema_version"] not in {CONTRACT_SCHEMA, CONTRACT_SCHEMA_V2}
             or type(value["base_horizon"]) is not int or not 1 <= value["base_horizon"] <= 10_000):
@@ -51,28 +51,47 @@ def validate_contract(value):
     if (not isinstance(policies, dict) or not 1 <= len(policies) <= 24
             or any(not isinstance(key, str) or not key or key != key.strip() or len(key) > 256 for key in policies)):
         raise ValueError("bounded checkpoint owner roster required")
-    for policy in policies.values():
+    bases = owner_horizons(value)
+    for owner, policy in policies.items():
         if policy is None:
             continue
         if not isinstance(policy, dict) or not isinstance(policy.get("conditions"), list):
             raise ValueError("explicit checkpoint conditions required")
         names = [row.get("feature") for row in policy["conditions"] if isinstance(row, dict)]
-        validate_checkpoint_policy(policy, base_horizon=value["base_horizon"], features=names)
+        validate_checkpoint_policy(policy, base_horizon=bases[owner], features=names)
     if v2:
-        validators = dict(signal_exits=lambda p: validate_signal_exit_policy(p, base_horizon=value["base_horizon"]),
-                          continuations=lambda p: validate_continuation_policy(p, base_horizon=value["base_horizon"]),
-                          position_risks=validate_position_risk_policy)
+        validators = dict(signal_exits=lambda p, base: validate_signal_exit_policy(p, base_horizon=base),
+                          continuations=lambda p, base: validate_continuation_policy(p, base_horizon=base),
+                          position_risks=lambda p, base: validate_position_risk_policy(p))
         for roster, check in validators.items():
             if not isinstance(value[roster], dict) or set(value[roster]) != set(policies):
                 raise ValueError("v2 policy owners must match the checkpoint owner roster")
             for owner, policy in value[roster].items():
                 if policy is not None:
-                    check(policy)
+                    check(policy, bases[owner])
                     if roster == "continuations" and policies[owner] is not None:
                         raise ValueError("CAPABILITY_REQUIRED: continuation and checkpoint extension cannot share an owner")
-        if not any(p is not None for roster in V2_ROSTERS for p in value[roster].values()):
-            raise ValueError("v2 lifecycle contract requires at least one v2 policy; use v1 otherwise")
+        if (not any(p is not None for roster in V2_ROSTERS for p in value[roster].values())
+                and len(set(bases.values())) == 1):
+            raise ValueError("v2 lifecycle contract requires a v2 policy or per-component horizons; use v1 otherwise")
     return copy.deepcopy(value)
+
+
+def owner_horizons(contract):
+    """Per-owner base horizon; v1 contracts share the single base horizon.
+
+    The contract's base horizon is the longest owner horizon (the portfolio's
+    registered exit), so runoff and maximum-horizon checks stay conservative.
+    """
+    owners = contract["checkpoints"]
+    if contract.get("schema_version") != CONTRACT_SCHEMA_V2:
+        return {owner: contract["base_horizon"] for owner in owners}
+    bases = contract["base_horizons"]
+    if (not isinstance(bases, dict) or set(bases) != set(owners)
+            or any(type(v) is not int or not 1 <= v <= 10_000 for v in bases.values())
+            or max(bases.values()) != contract["base_horizon"]):
+        raise ValueError("per-owner base horizons must cover every owner and peak at the registered base horizon")
+    return dict(bases)
 
 
 def _validate_signal_rows(rows, index, label, *, numeric=False):

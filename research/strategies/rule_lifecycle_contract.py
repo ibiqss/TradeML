@@ -122,8 +122,11 @@ def engine_contract(program):
     value = dict(schema_version=CONTRACT_SCHEMA, base_horizon=program["exit"]["horizon_bars"],
                  loss_pause=program["lifecycle"]["loss_pause"],
                  checkpoints={owner: lifecycle["checkpoint_extension"] for owner, lifecycle in owners.items()})
-    if any(is_v2(lifecycle) for lifecycle in owners.values()):
-        value.update(schema_version=CONTRACT_SCHEMA_V2,
+    from research.execution.rule_lifecycle_inputs import SINGLE_OWNER
+    horizons = ({c["component_id"]: c["program"]["exit"]["horizon_bars"] for c in program["components"]}
+                if "components" in program else {SINGLE_OWNER: program["exit"]["horizon_bars"]})
+    if any(is_v2(lifecycle) for lifecycle in owners.values()) or len(set(horizons.values())) > 1:
+        value.update(schema_version=CONTRACT_SCHEMA_V2, base_horizons=horizons,
                      signal_exits={owner: signal_exit_engine_policy(lifecycle) for owner, lifecycle in owners.items()},
                      continuations={owner: continuation_engine_policy(lifecycle) for owner, lifecycle in owners.items()},
                      position_risks={owner: position_risk_engine_policy(lifecycle) for owner, lifecycle in owners.items()})
