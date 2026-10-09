@@ -18,6 +18,46 @@ CHECKPOINT_SCHEMA = "closed_checkpoint_extension_v1"
 STATE_SCHEMA = "closed_trade_loss_pause_state_v1"
 SIGNAL_EXIT_SCHEMA = "closed_signal_exit_v1"
 CONTINUATION_SCHEMA = "closed_signal_continuation_v1"
+POSITION_RISK_SCHEMA = "closed_volatility_position_risk_v1"
+POSITION_RISK_FIELDS = {"schema_version", "stop_multiple", "min_stop_fraction", "max_stop_fraction",
+                        "risk_per_trade_pct", "max_notional_multiple"}
+
+
+def validate_position_risk_policy(policy):
+    """Engine half of volatility-scaled stop and risk-budget sizing."""
+    _exact(policy, POSITION_RISK_FIELDS, "position risk policy")
+    if policy["schema_version"] != POSITION_RISK_SCHEMA:
+        raise ValueError("CAPABILITY_REQUIRED: unsupported position risk policy")
+    for key in POSITION_RISK_FIELDS - {"schema_version"}:
+        _number(policy[key], key)
+    if not 0 < policy["stop_multiple"] <= 100:
+        raise ValueError("stop multiple must be positive and bounded")
+    if not 0 < policy["min_stop_fraction"] <= policy["max_stop_fraction"] < 1:
+        raise ValueError("stop fraction bounds must satisfy 0 < min <= max < 1")
+    if not 0 < policy["risk_per_trade_pct"] <= 100:
+        raise ValueError("risk per trade must be a positive percentage of equity")
+    if not 0 < policy["max_notional_multiple"] <= 1000:
+        raise ValueError("notional cap must be a positive multiple of the fixed-margin notional")
+
+
+def position_risk_sizing(policy, *, volatility, equity, base_notional):
+    """Stop fraction = clamp(k * volatility); notional loses ~risk% of equity
+    at the stop, capped at a multiple of the profile's fixed-margin notional.
+
+    ``volatility`` is a closed-bar return-fraction estimate. Unknown or
+    non-positive values return None and must block the entry.
+    """
+    validate_position_risk_policy(policy)
+    try:
+        valid = type(volatility) in (int, float) and math.isfinite(volatility) and volatility > 0
+    except OverflowError:
+        valid = False
+    if not valid or not (math.isfinite(equity) and equity > 0) or not base_notional > 0:
+        return None
+    stop_fraction = min(max(policy["stop_multiple"] * volatility, policy["min_stop_fraction"]), policy["max_stop_fraction"])
+    notional = min(equity * policy["risk_per_trade_pct"] / 100 / stop_fraction, policy["max_notional_multiple"] * base_notional)
+    return dict(stop_fraction=stop_fraction, notional=notional, entry_volatility=float(volatility),
+                sizing_equity_usdt=float(equity), risk_budget_usdt=equity * policy["risk_per_trade_pct"] / 100)
 
 
 def _exact(value, keys, label):

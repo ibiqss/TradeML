@@ -113,12 +113,13 @@ def comparison(root, plan):
             for owner,(child,produced) in signal_owners.items():
                 if child["lifecycle"].get("schema_version") != "registered_rule_lifecycle_v2": continue
                 expected = reference_lifecycle_signals(child, reference_frame, clocks[symbol])
-                for kind in ("signal_exit", "continuation"):
-                    if expected[kind] is None: continue
+                for kind in ("signal_exit", "continuation", "volatility"):
+                    if expected.get(kind) is None: continue
                     values = (produced or {}).get(kind) or {}
                     rows = signal_comparisons.setdefault(symbol, {}).setdefault(owner, {}).setdefault(kind, [])
                     for stamp, envelope in expected[kind].items():
-                        match = values.get(stamp) == envelope
+                        match = (_checkpoint_equal({"v": values.get(stamp)}, {"v": envelope}) if kind == "volatility"
+                                 else values.get(stamp) == envelope)
                         differences += int(not match)
                         signal_bars += 1
                         rows.append(dict(bar_open=stamp, envelope=values.get(stamp), reference_envelope=envelope, match=match))

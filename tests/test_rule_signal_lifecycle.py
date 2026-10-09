@@ -27,10 +27,18 @@ CONTINUE = "closed_signal_continuation_v1"
 BELOW_100 = {"left": {"field": "close"}, "op": "lt", "right": {"value": 100}}
 
 
-def lifecycle(exit_rule=BELOW_100, min_hold=1, max_horizon=9, continuation=True):
+def lifecycle(exit_rule=BELOW_100, min_hold=1, max_horizon=9, continuation=True, risk=None):
     value = dict(empty_lifecycle(), schema_version="registered_rule_lifecycle_v2",
                  signal_exit=None if exit_rule is None else dict(schema_version=EXIT, min_hold_bars=min_hold, condition=copy.deepcopy(exit_rule)),
-                 continuation=dict(schema_version=CONTINUE, max_horizon_bars=max_horizon) if continuation else None)
+                 continuation=dict(schema_version=CONTINUE, max_horizon_bars=max_horizon) if continuation else None,
+                 position_risk=risk)
+    return value
+
+
+def risk(volatility, **kw):
+    value = dict(schema_version="closed_volatility_position_risk_v1", volatility=volatility, stop_multiple=2.,
+                 min_stop_fraction=.005, max_stop_fraction=.05, risk_per_trade_pct=.5, max_notional_multiple=3.)
+    value.update(kw)
     return value
 
 
@@ -236,3 +244,93 @@ def test_signal_lifecycle_runs_with_the_5m_stop_model():
     result, _, _ = run_raw(selected, raw, clocks, marks, [], settings, rules=dict(filters=None, stop_subbars=pairs))
     assert ("11:00", 4, "SIGNAL_EXIT") in trades(result)
     assert compare_funded_lifecycle(selected, raw, clocks, result, settings)["mismatches"] == 0
+
+
+# ---- capability 2: volatility-scaled stop and risk-budget sizing -------------
+
+def sized(volatility, *, settings=None, dips=(), exit_rule=None, **kw):
+    raw, marks, clocks = market(n=12, dips=dips)
+    selected = staged(exit_rule=exit_rule, continuation=False, risk=risk(volatility, **kw))
+    settings = settings or dict(profile(), max_gross_exposure_pct=100., max_margin_pct=50.)
+    result, _ = run(selected, raw, marks, clocks, settings=settings)
+    return result
+
+
+@pytest.mark.parametrize("vol,fraction,notional", [
+    (.005, .01, 100.),     # 0.5% of 200 USDT = 1 USDT risk / 1% stop
+    (.5, .05, 20.),        # clamped to the maximum stop fraction
+    (.0001, .005, 150.),   # minimum stop fraction, notional capped at 3 x 50
+])
+def test_stop_and_size_follow_volatility_and_risk_budget(vol, fraction, notional):
+    result = sized({"value": vol})
+    row = result["trades"][0]
+    assert row["stop_fraction"] == pytest.approx(fraction)
+    assert row["quantity"] * row["entry_price"] == pytest.approx(notional)
+    assert row["stop_price"] == pytest.approx(100 * (1 - fraction))
+    assert row["risk_budget_usdt"] == pytest.approx(1.) and row["sizing_equity_usdt"] == pytest.approx(200.)
+    assert result["lifecycle_violations"] == []
+
+
+def test_feature_volatility_and_unknown_volatility_blocks_entry():
+    flat = {"op": "rolling_std", "arg": {"op": "pct_change", "arg": {"field": "close"}, "bars": 1}, "bars": 3}
+    result = sized(flat)  # flat synthetic closes -> zero volatility -> no entry
+    assert result["trades"] == []
+    assert any(e.get("reason") == "volatility_unavailable" for e in result["events"])
+
+
+def test_volatility_stop_is_the_live_protective_level():
+    raw, marks, clocks = market(n=12)
+    t = raw["SOL"].index
+    for frame in (raw["SOL"], marks["SOL"]):
+        frame.loc[t[3], "low"] = 98.9  # below the 1% stop (99), above the fixed 2% one (98)
+    selected = staged(exit_rule=None, continuation=False, risk=risk({"value": .005}))
+    settings = dict(profile(), max_gross_exposure_pct=100., max_margin_pct=50.)
+    result, _ = run(selected, raw, marks, clocks, settings=settings)
+    assert result["trades"][0]["exit_reason"] == "PROTECTIVE_MARK_STOP"
+    assert result["trades"][0]["stop_price"] == pytest.approx(99.)
+
+
+def test_pending_entries_reserve_their_own_stop_distance():
+    from tests.test_rule_multi_position import basket
+    from tests.test_rule_mixed_portfolio import mixed_program
+    frames, marks, settings, _ = basket(n=12)
+    settings.update(max_open_stop_risk_pct=2.9, max_gross_exposure_pct=100., max_margin_pct=60.)
+    raw = {s: f[["open", "high", "low", "close", "volume"]].copy() for s, f in frames.items()}
+    clocks = {s: pd.Series(f.index + pd.Timedelta(hours=1), index=f.index) for s, f in raw.items()}
+    selected = mixed_program()
+    selected.update(schema_version=LIFECYCLE_PORTFOLIO_SCHEMA, context={}, lifecycle=empty_lifecycle())
+    for component in selected["components"]:
+        child = component["program"]
+        child.update(schema_version=LIFECYCLE_PROGRAM_SCHEMA, context={},
+                     lifecycle=lifecycle(exit_rule=None, continuation=False, risk=risk({"value": .005}, risk_per_trade_pct=.3)))
+        component["program_hash"] = canonical_hash(child)
+    t = raw["SOL"].index
+    result, _ = run(selected, raw, marks, clocks, settings=settings, signal_end=t[2])
+    # Each 60 USDT leg reserves 60 x (1% + 2 x 0.1%) + 1 = 1.72 USDT: three
+    # legs = 5.16 <= 5.8 (2.9% of 200). Reserving pending legs with the
+    # profile's 2% stop (2.32 each) would reach 6.36 and reject the third.
+    assert len(result["trades"]) == 3
+
+
+@pytest.mark.parametrize("defect", ["stop_fraction", "size", "volatility"])
+def test_oracle_recomputes_volatility_sizing(defect):
+    raw, marks, clocks = market(n=12)
+    selected = staged(exit_rule=None, continuation=False, risk=risk({"value": .005}))
+    settings = dict(profile(), max_gross_exposure_pct=100., max_margin_pct=50.)
+    result, _ = run(selected, raw, marks, clocks, settings=settings)
+    bad = copy.deepcopy(result)
+    row = bad["trades"][0]
+    if defect == "stop_fraction": row["stop_fraction"] = .02
+    elif defect == "size": row["size"] *= 1.5
+    else: row["entry_volatility"] = .006
+    assert compare_funded_lifecycle(selected, raw, clocks, bad, settings)["mismatches"] > 0
+
+
+def test_invalid_position_risk_policies_fail_closed():
+    for change in (dict(min_stop_fraction=.1, max_stop_fraction=.05), dict(risk_per_trade_pct=0.), dict(stop_multiple=-1.)):
+        selected = staged(exit_rule=None, continuation=False, risk=risk({"value": .01}, **change))
+        with pytest.raises(ValueError):
+            validate_program(selected)
+    selected = staged(exit_rule=None, continuation=False, risk=risk({"field": "oi"}))
+    with pytest.raises(ValueError):
+        validate_program(selected)

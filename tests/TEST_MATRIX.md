@@ -98,6 +98,9 @@ decision statuses for unknown/late signals, next-open exits in both exit modes,
 reservation release and re-entry, continuation chains and caps, exit-before-
 continuation, component ownership in one wallet, the safe codec/hash binding,
 the 5m stop model, and the separate oracle's detection of altered decisions.
+It also covers volatility-scaled stops and risk-budget sizing: clamps and the
+notional cap, rejection on unknown volatility, the live protective level,
+pending entries reserving their own stop distance, and oracle recomputation.
 
 `test_rule_lifecycle_economic.py` and `test_rule_lifecycle_registered.py` are in
 research/runtime/governance. They execute actual synthetic funded checkpoint

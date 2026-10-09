@@ -128,11 +128,16 @@ def reference_lifecycle_signals(program, frame, receipts):
     """
     lifecycle = program["lifecycle"]
     exit_rule, continuation = lifecycle.get("signal_exit"), lifecycle.get("continuation")
+    risk = lifecycle.get("position_risk")
     if exit_rule is not None:
         setup, eligible, truth, known = reference_masks(program, frame, extra_rule=exit_rule["condition"])
     else:
         (setup, eligible), truth, known = reference_masks(program, frame), None, None
-    exits, continues, previous = {}, {}, None
+    volatility = None
+    if risk is not None:
+        from research.validation.rule_expression_reference import ReferenceExpressions
+        volatility = ReferenceExpressions(program["features"], frame).evaluate(risk["volatility"])
+    exits, continues, volatilities, previous = {}, {}, {}, None
     for opened in frame.index:
         receipt = pd.Timestamp(receipts.loc[opened])
         previous = receipt if previous is None else max(previous, receipt)
@@ -142,8 +147,13 @@ def reference_lifecycle_signals(program, frame, receipts):
                                              available_at=previous.isoformat())
         if continuation is not None:
             continues[opened.isoformat()] = dict(value=bool(setup.loc[opened]) if ready else None, available_at=previous.isoformat())
+        if volatility is not None:
+            value = float(volatility[frame.index.get_loc(opened)])
+            volatilities[opened.isoformat()] = dict(value=value if ready and math.isfinite(value) else None,
+                                                    available_at=previous.isoformat())
     return dict(signal_exit=exits if exit_rule is not None else None,
-                continuation=continues if continuation is not None else None)
+                continuation=continues if continuation is not None else None,
+                volatility=volatilities if risk is not None else None)
 
 
 def reference_components(program, frame, symbol):

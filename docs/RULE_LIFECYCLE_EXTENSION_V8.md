@@ -205,3 +205,27 @@ unchanged.
   the realized exit age/reason; the independent-signal evidence compares every
   envelope. The oracle now also accepts the 5m stop model.
 - Release/runtime profiles remain unsupported for v3 lifecycles.
+
+### Volatility-scaled stop and risk-budget sizing (capability 2, 2026-10-08)
+
+`position_risk` (lifecycle v2) = `{schema_version: closed_volatility_position_risk_v1,
+volatility, stop_multiple, min_stop_fraction, max_stop_fraction,
+risk_per_trade_pct, max_notional_multiple}`.
+
+- `volatility` is a program expression in return-fraction units (e.g. a
+  rolling std of 1-bar returns, or ATR/close), evaluated on the signal bar
+  and delivered as a closed numeric envelope (`volatility_inputs`).
+- Stop fraction = clamp(`stop_multiple` x volatility, min, max). Notional =
+  equity at the entry open x `risk_per_trade_pct`/100 / stop fraction, capped
+  at `max_notional_multiple` x the profile's fixed-margin notional; margin =
+  notional / leverage. Every existing wallet check (cash, gross exposure,
+  margin, aggregate open-stop risk, maintenance) uses these actual values,
+  and pending entries reserve their own stop distance.
+- Unknown, non-positive or not-yet-received volatility rejects the entry
+  (`volatility_unavailable`); it never falls back to the fixed stop.
+- Ledger rows carry `entry_volatility`, `stop_fraction`, `sized_notional_usdt`,
+  `sizing_equity_usdt`, `risk_budget_usdt`. The oracle recomputes volatility
+  with the separate interpreter and the stop/size with separate arithmetic;
+  independent-signal evidence compares every volatility envelope.
+- Not a release/runtime profile capability; observed-book execution remains
+  outside v3 lifecycles.

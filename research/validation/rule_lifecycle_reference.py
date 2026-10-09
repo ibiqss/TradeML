@@ -133,6 +133,60 @@ def _signal_engine_policies(child):
     return exit_policy, (None if lifecycle["continuation"] is None else dict(lifecycle["continuation"]))
 
 
+def _risk_engine_policy(child):
+    lifecycle = child["lifecycle"]
+    risk = lifecycle.get("position_risk") if lifecycle.get("schema_version") == "registered_rule_lifecycle_v2" else None
+    return None if risk is None else {key: value for key, value in risk.items() if key != "volatility"}
+
+
+def reference_position_size(policy, *, volatility, equity, base_notional):
+    """Separate arithmetic for the registered stop/sizing rule."""
+    if type(volatility) not in (int, float) or not math.isfinite(volatility) or volatility <= 0 or not equity > 0:
+        return None
+    fraction = policy["stop_multiple"] * volatility
+    fraction = policy["min_stop_fraction"] if fraction < policy["min_stop_fraction"] else fraction
+    fraction = policy["max_stop_fraction"] if fraction > policy["max_stop_fraction"] else fraction
+    budget = equity * policy["risk_per_trade_pct"] / 100
+    return fraction, min(budget / fraction, policy["max_notional_multiple"] * base_notional), budget
+
+
+def _compare_position_risk(program, frames, clocks, engine, profile, children_of, entries, issues):
+    from research.validation.rule_reference import reference_lifecycle_signals
+    close = lambda a, b, rel=1e-10: type(a) in (int, float) and type(b) in (int, float) and math.isclose(a, b, rel_tol=rel, abs_tol=1e-12)
+    rounded = profile["exchange_rules_mode"] == "dated_rules_required"
+    base_notional = profile["margin_per_trade_usdt"] * profile["leverage"]
+    volatilities, compared = {}, 0
+    for (symbol, opened), row in entries.items():
+        owner = row.get("component_id", "__strategy__")
+        child = children_of.get((symbol, owner))
+        policy = _risk_engine_policy(child) if child is not None else None
+        if policy is None:
+            if "stop_fraction" in row:
+                issues.append("unregistered_position_risk_sizing")
+            continue
+        if (symbol, owner) not in volatilities:
+            volatilities[symbol, owner] = reference_lifecycle_signals(child, frames[symbol], clocks[symbol])["volatility"]
+        envelope = volatilities[symbol, owner].get(row["signal_time"])
+        if envelope is None or envelope["value"] is None or _time(envelope["available_at"]) > _time(opened):
+            issues.append("entry_without_available_volatility")
+            continue
+        compared += 1
+        expected = reference_position_size(policy, volatility=envelope["value"], equity=row.get("sizing_equity_usdt", 0.0), base_notional=base_notional)
+        if expected is None:
+            issues.append("position_risk_inputs")
+            continue
+        fraction, notional, budget = expected
+        sign = 1 if row.get("side", program["side"]) == "LONG" else -1
+        stop = row["entry_price"] * (1 - sign * fraction)
+        tolerance = 1e-4 if rounded else 1e-10  # dated tick/step rounding moves the exact values slightly
+        if (not close(row.get("entry_volatility"), envelope["value"]) or not close(row.get("stop_fraction"), fraction)
+                or not close(row.get("risk_budget_usdt"), budget) or not close(row.get("sized_notional_usdt"), notional)
+                or not close(row["stop_price"], stop, tolerance) or not close(row["size"] * row["entry_price"], notional, tolerance)
+                or sign * (row["entry_price"] - row["stop_price"]) <= 0):
+            issues.append("position_risk_sizing")
+    return compared
+
+
 def _compare_signal_lifecycle(program, frames, clocks, engine, base, children_of, entries, issues):
     from research.validation.rule_reference import reference_lifecycle_signals
     actual_exit = {(e["symbol"], e["entry_time"], e["decision_at"]): e for e in engine.get("signal_exit_decisions", [])}
@@ -208,11 +262,13 @@ It never imports the production lifecycle or manufactures a future trade.
     contract = dict(schema_version="rule_engine_lifecycle_contract_v1",base_horizon=base,
                     loss_pause=program["lifecycle"]["loss_pause"],checkpoints=policies)
     signal_policies = {owner: _signal_engine_policies(child) for owner, child in owners.items()}
-    v2 = any(policy != (None, None) for policy in signal_policies.values())
+    risk_policies = {owner: _risk_engine_policy(child) for owner, child in owners.items()}
+    v2 = any(policy != (None, None) for policy in signal_policies.values()) or any(p is not None for p in risk_policies.values())
     if v2:
         contract.update(schema_version="rule_engine_lifecycle_contract_v2",
                         signal_exits={owner: value[0] for owner, value in signal_policies.items()},
-                        continuations={owner: value[1] for owner, value in signal_policies.items()})
+                        continuations={owner: value[1] for owner, value in signal_policies.items()},
+                        position_risks=risk_policies)
     issues = []
     if engine.get("rule_lifecycle") != contract: issues.append("registered_policy_binding")
     canonical = lambda value: json.dumps(value,ensure_ascii=True,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
@@ -316,8 +372,11 @@ It never imports the production lifecycle or manufactures a future trade.
                 issues.append("checkpoint_measurement_value_or_clock")
     if actual_keys != expected_keys: issues.append("complete_checkpoint_roster")
     compared_signal_positions = _compare_signal_lifecycle(program, frames, clocks, engine, base, children_of, entries, issues) if v2 else 0
+    compared_sized = _compare_position_risk(program, frames, clocks, engine, profile, children_of, entries, issues) if v2 else 0
     if not v2 and (engine.get("signal_exit_decisions") or engine.get("continuation_decisions")):
         issues.append("unregistered_signal_lifecycle_decisions")
+    if not v2 and any("stop_fraction" in row for _, row in entries.items()):
+        issues.append("unregistered_position_risk_sizing")
     return dict(compared_closed_outcomes=len(outcomes),compared_loss_decisions=len(expected),
                 compared_checkpoints=len(actual_keys),compared_signal_lifecycle_positions=compared_signal_positions,
-                mismatches=len(issues),issue_kinds=sorted(set(issues)))
+                compared_sized_positions=compared_sized, mismatches=len(issues),issue_kinds=sorted(set(issues)))

@@ -12,7 +12,7 @@ import pandas as pd
 
 from research.execution.rule_lifecycle import (
     _number, _utc, validate_checkpoint_policy, validate_continuation_policy, validate_loss_policy,
-    validate_signal_exit_policy,
+    validate_position_risk_policy, validate_signal_exit_policy,
 )
 
 ATTR = "rule_lifecycle_inputs"
@@ -22,6 +22,9 @@ CONTRACT_SCHEMA = "rule_engine_lifecycle_contract_v1"
 SCHEMA_V2 = "rule_engine_lifecycle_inputs_v2"
 CONTRACT_SCHEMA_V2 = "rule_engine_lifecycle_contract_v2"
 SIGNAL_ROSTERS = {"signal_exits": "signal_exit_inputs", "continuations": "continuation_inputs"}
+# Numeric closed-bar volatility feeding volatility-scaled stop/sizing.
+RISK_ROSTERS = {"position_risks": "volatility_inputs"}
+V2_ROSTERS = {**SIGNAL_ROSTERS, **RISK_ROSTERS}
 SINGLE_OWNER = "__strategy__"
 POSITION_RETURN = "position_return_bps"
 
@@ -37,7 +40,7 @@ def canonical_bytes(value):
 
 def validate_contract(value):
     v2 = isinstance(value, dict) and value.get("schema_version") == CONTRACT_SCHEMA_V2
-    keys = {"schema_version", "base_horizon", "loss_pause", "checkpoints"} | (set(SIGNAL_ROSTERS) if v2 else set())
+    keys = {"schema_version", "base_horizon", "loss_pause", "checkpoints"} | (set(V2_ROSTERS) if v2 else set())
     if (not isinstance(value, dict) or set(value) != keys
             or value["schema_version"] not in {CONTRACT_SCHEMA, CONTRACT_SCHEMA_V2}
             or type(value["base_horizon"]) is not int or not 1 <= value["base_horizon"] <= 10_000):
@@ -56,22 +59,25 @@ def validate_contract(value):
         names = [row.get("feature") for row in policy["conditions"] if isinstance(row, dict)]
         validate_checkpoint_policy(policy, base_horizon=value["base_horizon"], features=names)
     if v2:
-        validators = dict(signal_exits=validate_signal_exit_policy, continuations=validate_continuation_policy)
+        validators = dict(signal_exits=lambda p: validate_signal_exit_policy(p, base_horizon=value["base_horizon"]),
+                          continuations=lambda p: validate_continuation_policy(p, base_horizon=value["base_horizon"]),
+                          position_risks=validate_position_risk_policy)
         for roster, check in validators.items():
             if not isinstance(value[roster], dict) or set(value[roster]) != set(policies):
-                raise ValueError("signal policy owners must match the checkpoint owner roster")
+                raise ValueError("v2 policy owners must match the checkpoint owner roster")
             for owner, policy in value[roster].items():
                 if policy is not None:
-                    check(policy, base_horizon=value["base_horizon"])
+                    check(policy)
                     if roster == "continuations" and policies[owner] is not None:
                         raise ValueError("CAPABILITY_REQUIRED: continuation and checkpoint extension cannot share an owner")
-        if not any(p is not None for roster in SIGNAL_ROSTERS for p in value[roster].values()):
-            raise ValueError("v2 lifecycle contract requires at least one signal policy; use v1 otherwise")
+        if not any(p is not None for roster in V2_ROSTERS for p in value[roster].values()):
+            raise ValueError("v2 lifecycle contract requires at least one v2 policy; use v1 otherwise")
     return copy.deepcopy(value)
 
 
-def _validate_signal_rows(rows, index, label):
-    """Every bar carries a boolean-or-null envelope received at/after its close."""
+def _validate_signal_rows(rows, index, label, *, numeric=False):
+    """Every bar carries a boolean-or-null (or finite-or-null numeric) envelope
+    received at/after its close."""
     if not isinstance(rows, dict) or set(rows) != {stamp.isoformat() for stamp in index}:
         raise ValueError(f"{label} must cover every exact engine bar")
     previous = None
@@ -79,8 +85,11 @@ def _validate_signal_rows(rows, index, label):
         envelope = rows[opened.isoformat()]
         if not isinstance(envelope, dict) or set(envelope) != {"value", "available_at"}:
             raise ValueError(f"exact {label} value/availability envelope required")
-        if envelope["value"] is not None and type(envelope["value"]) is not bool:
-            raise ValueError(f"{label} value must be boolean or null")
+        if envelope["value"] is not None:
+            if numeric:
+                _number(envelope["value"], label)
+            elif type(envelope["value"]) is not bool:
+                raise ValueError(f"{label} value must be boolean or null")
         available = _utc(envelope["available_at"], f"{label} receipt")
         if available < opened + pd.Timedelta(hours=1) or (previous is not None and available < previous):
             raise ValueError(f"{label} receipt precedes close or moves backwards")
@@ -90,7 +99,7 @@ def _validate_signal_rows(rows, index, label):
 def validate_frame_inputs(frame, *, expected_contract=None):
     value = frame.attrs.get(ATTR)
     v2 = isinstance(value, dict) and value.get("schema_version") == SCHEMA_V2
-    keys = {"schema_version", "contract", "measurements"} | (set(SIGNAL_ROSTERS.values()) if v2 else set())
+    keys = {"schema_version", "contract", "measurements"} | (set(V2_ROSTERS.values()) if v2 else set())
     if (not isinstance(value, dict) or set(value) != keys
             or value["schema_version"] not in {SCHEMA, SCHEMA_V2}):
         raise ValueError("exact funded lifecycle measurement input required")
@@ -131,16 +140,16 @@ def validate_frame_inputs(frame, *, expected_contract=None):
                     raise ValueError("checkpoint receipt precedes close or moves backwards")
                 previous[name] = available
     if v2:
-        for roster, inputs in SIGNAL_ROSTERS.items():
+        for roster, inputs in V2_ROSTERS.items():
             owners = value[inputs]
             if not isinstance(owners, dict) or set(owners) != set(contract[roster]):
                 raise ValueError(f"{inputs} differ from their owner roster")
             for owner, policy in contract[roster].items():
                 if policy is None:
                     if owners[owner] != {}:
-                        raise ValueError(f"absent {roster} policy cannot consume signal inputs")
+                        raise ValueError(f"absent {roster} policy cannot consume inputs")
                     continue
-                _validate_signal_rows(owners[owner], index, inputs)
+                _validate_signal_rows(owners[owner], index, inputs, numeric=roster in RISK_ROSTERS)
     return copy.deepcopy(value)
 
 

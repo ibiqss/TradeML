@@ -200,7 +200,9 @@ class EconomicBroker(bt.brokers.BackBroker):
                 margin += notional/self.profile["leverage"]
                 reserve = 0. if self.positions[order.data] else self.profile["cost_reserve_usdt"]
                 reserved_cash += notional/self.profile["leverage"] + notional*rate + reserve
-                stop_risk += notional*(self.profile["stop_fraction"]+2*rate) + reserve
+                # A volatility-sized entry reserves its own stop distance.
+                fraction = (order.info.get("sizing") or {}).get("stop_fraction", self.profile["stop_fraction"])
+                stop_risk += notional*(fraction+2*rate) + reserve
                 mm += self._maintenance(order.data._name, now, notional)
         return dict(gross_notional_usdt=gross, reserved_margin_usdt=margin, open_stop_risk_usdt=stop_risk,
                     maintenance_usdt=mm, pending_cash_usdt=reserved_cash, closing_cost_reserve_usdt=closing_cash,
@@ -440,6 +442,28 @@ class EconomicStrategy(ReferenceStrategy):
             raise ValueError("overlapping historical exchange rules")
         return matches[0] if matches else None
 
+    def _position_risk(self, data, intent, equity, base_notional, now):
+        """v2 volatility-scaled stop/sizing for the entry owner.
+
+        None: the owner has no position-risk policy (fixed profile sizing).
+        False: the policy exists but the signal bar's closed volatility is
+        unknown, non-positive or not yet received at this open -> no entry.
+        """
+        contract = self.p.rule_lifecycle
+        if contract is None or "position_risks" not in contract:
+            return None  # before any lifecycle import: non-v8 workers do not stage those sources
+        from research.execution.rule_lifecycle import position_risk_sizing
+        from research.execution.rule_lifecycle_inputs import SINGLE_OWNER
+        owner = intent.get("rule_component", {}).get("component_id", SINGLE_OWNER)
+        policy = contract["position_risks"][owner]
+        if policy is None:
+            return None
+        envelope = self.p.lifecycle_inputs[data._name]["volatility_inputs"][owner].get(intent["signal_time"])
+        if envelope is None or envelope["value"] is None or utc(envelope["available_at"]) > now:
+            return False
+        sizing = position_risk_sizing(policy, volatility=envelope["value"], equity=equity, base_notional=base_notional)
+        return False if sizing is None else dict(sizing, volatility_available_at=envelope["available_at"])
+
     def _reject(self, data, reason):
         symbol = data._name
         self.pending.pop(symbol, None)
@@ -466,19 +490,28 @@ class EconomicStrategy(ReferenceStrategy):
             equity = self._equity(opening=True)
             margin = self.profile["margin_per_trade_usdt"]
             notional = margin * self.profile["leverage"]
+            stop_fraction = self.profile["stop_fraction"]
+            sizing = self._position_risk(data, intent, equity, notional, now)
+            if sizing is False:
+                self._reject(data, "volatility_unavailable")
+                continue
+            if sizing is not None:
+                notional, stop_fraction = sizing["notional"], sizing["stop_fraction"]
+                margin = notional / self.profile["leverage"]
+                intent = dict(intent, sizing=sizing)
             rate = (self.profile["fee_bps_per_side"]+self.profile["slippage_bps_per_side"])/10000
             if (equity <= 0 or self.broker.getcash()-usage["pending_cash_usdt"]-usage["closing_cost_reserve_usdt"] < margin + notional*rate + self.profile["cost_reserve_usdt"]
                     or 100 * (usage["gross_notional_usdt"]+notional) / equity > self.profile["max_gross_exposure_pct"]
                     or 100 * (usage["reserved_margin_usdt"]+margin) / equity > self.profile["max_margin_pct"]):
                 self._reject(data, "insufficient_wallet_margin_or_exposure")
                 continue
-            if 100*(usage["open_stop_risk_usdt"]+notional*(self.profile["stop_fraction"]+2*rate)+self.profile["cost_reserve_usdt"])/equity > self.profile.get("max_open_stop_risk_pct", math.inf):
+            if 100*(usage["open_stop_risk_usdt"]+notional*(stop_fraction+2*rate)+self.profile["cost_reserve_usdt"])/equity > self.profile.get("max_open_stop_risk_pct", math.inf):
                 self._reject(data, "aggregate_open_stop_risk_limit")
                 continue
             price = float(data.open[0])
             quantity = notional / price
             sign = 1 if intent.get("rule_component", {}).get("side", self.p.side) == "LONG" else -1
-            stop = price * (1 - sign * self.profile["stop_fraction"])
+            stop = price * (1 - sign * stop_fraction)
             rule = self._dated_rule(symbol, now)
             if rule is None and self.profile["exchange_rules_mode"] == "dated_rules_required":
                 self._reject(data, "historical_exchange_rules_missing")
@@ -569,6 +602,9 @@ class EconomicStrategy(ReferenceStrategy):
             row = self.real[order.data._name]
             row.update(entry_ref=order.ref, entry_cost_usdt=float(order.executed.comm),
                        stop_price=float(self.protections[order.data._name].created.price))
+            if order.info.get("sizing"):
+                row.update({("sized_notional_usdt" if key == "notional" else key): value
+                            for key, value in order.info.sizing.items()})
             return
         symbol = order.data._name
         row = self.real.pop(symbol)
@@ -743,6 +779,8 @@ def run_economic_engine(frames, marks, funding_events, profile, *, exchange_rule
             raise ValueError("v8 lifecycle cannot mix with legacy exit/pause/reservation policies")
         if profile["stop_fill_model"] not in {"mark_cross_adverse_trade_range_v1", SUBBAR_STOP_MODEL}:
             raise ValueError("CAPABILITY_REQUIRED: observed event v8 lifecycle integration is not complete")
+        if any(policy is not None for policy in rule_lifecycle.get("position_risks", {}).values()) and profile["schema_version"] in RELEASE_PROFILE_SCHEMAS:
+            raise ValueError("CAPABILITY_REQUIRED: volatility-scaled sizing is not a release/runtime profile capability")
         mixed = config.get("side") == "MIXED"
         if (SINGLE_OWNER in rule_lifecycle["checkpoints"]) == mixed or (not mixed and set(rule_lifecycle["checkpoints"]) != {SINGLE_OWNER}):
             raise ValueError("checkpoint owner roster differs from the execution direction contract")

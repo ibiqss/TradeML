@@ -12,8 +12,8 @@ import numpy as np
 import pandas as pd
 
 from research.execution.rule_lifecycle import (
-    SIGNAL_EXIT_SCHEMA, validate_checkpoint_policy, validate_continuation_policy, validate_loss_policy,
-    validate_signal_exit_policy,
+    POSITION_RISK_FIELDS, SIGNAL_EXIT_SCHEMA, validate_checkpoint_policy, validate_continuation_policy,
+    validate_loss_policy, validate_position_risk_policy, validate_signal_exit_policy,
 )
 
 SCHEMA = "registered_rule_lifecycle_v1"
@@ -22,7 +22,7 @@ SCHEMA_V2 = "registered_rule_lifecycle_v2"
 POSITION_RETURN = "position_return_bps"
 MAX_MEASUREMENTS = 16
 V1_FIELDS = {"schema_version", "loss_pause", "checkpoint_extension", "checkpoint_features"}
-V2_FIELDS = V1_FIELDS | {"signal_exit", "continuation"}
+V2_FIELDS = V1_FIELDS | {"signal_exit", "continuation", "position_risk"}
 
 
 def empty_lifecycle():
@@ -43,6 +43,12 @@ def continuation_engine_policy(lifecycle):
     return copy.deepcopy(lifecycle.get("continuation")) if is_v2(lifecycle) else None
 
 
+def position_risk_engine_policy(lifecycle):
+    """The engine receives the numeric policy; the volatility expression stays in the program."""
+    risk = lifecycle.get("position_risk") if is_v2(lifecycle) else None
+    return None if risk is None else {key: risk[key] for key in POSITION_RISK_FIELDS}
+
+
 def validate_lifecycle(value, *, base_horizon, visit_expression, visit_rule=None):
     """The parent visitor enforces declared fields, recursion and graph budget."""
     v2 = is_v2(value)
@@ -50,9 +56,14 @@ def validate_lifecycle(value, *, base_horizon, visit_expression, visit_rule=None
             or value["schema_version"] not in {SCHEMA, SCHEMA_V2}):
         raise ValueError("exact explicitly versioned rule lifecycle required")
     if v2:
-        exit_rule, continuation = value["signal_exit"], value["continuation"]
-        if exit_rule is None and continuation is None:
-            raise ValueError("v2 lifecycle requires a signal exit or continuation; use v1 otherwise")
+        exit_rule, continuation, risk = value["signal_exit"], value["continuation"], value["position_risk"]
+        if exit_rule is None and continuation is None and risk is None:
+            raise ValueError("v2 lifecycle requires a signal exit, continuation or position risk; use v1 otherwise")
+        if risk is not None:
+            if not isinstance(risk, dict) or set(risk) != POSITION_RISK_FIELDS | {"volatility"}:
+                raise ValueError("position risk requires its numeric policy and a volatility expression")
+            validate_position_risk_policy(position_risk_engine_policy(value))
+            visit_expression(risk["volatility"])
         if exit_rule is not None:
             if not isinstance(exit_rule, dict) or set(exit_rule) != {"schema_version", "min_hold_bars", "condition"}:
                 raise ValueError("signal exit requires schema, minimum hold and a closed-bar rule")
@@ -114,8 +125,24 @@ def engine_contract(program):
     if any(is_v2(lifecycle) for lifecycle in owners.values()):
         value.update(schema_version=CONTRACT_SCHEMA_V2,
                      signal_exits={owner: signal_exit_engine_policy(lifecycle) for owner, lifecycle in owners.items()},
-                     continuations={owner: continuation_engine_policy(lifecycle) for owner, lifecycle in owners.items()})
+                     continuations={owner: continuation_engine_policy(lifecycle) for owner, lifecycle in owners.items()},
+                     position_risks={owner: position_risk_engine_policy(lifecycle) for owner, lifecycle in owners.items()})
     return validate_contract(value)
+
+
+def numeric_inputs(*, index, decision_clock, eligible, values):
+    """Closed numeric envelopes; non-finite or ineligible values are None."""
+    for series in (decision_clock, eligible, values):
+        if not isinstance(series, pd.Series) or not series.index.equals(index):
+            raise ValueError("numeric inputs must cover every exact raw bar")
+    clock = pd.to_datetime(decision_clock, utc=True)
+    output = {}
+    for i, stamp in enumerate(index):
+        value = values.iloc[i]
+        value = None if pd.isna(value) else float(value)
+        ready = bool(eligible.iloc[i]) and value is not None and math.isfinite(value)
+        output[stamp.isoformat()] = dict(value=value if ready else None, available_at=clock.iloc[i].isoformat())
+    return output
 
 
 def signal_inputs(*, index, decision_clock, eligible, values, known):
@@ -158,7 +185,8 @@ def engine_inputs(program, decision, *, index):
     signals = decision.lifecycle_signals if decision.components is not None else {SINGLE_OWNER: decision.lifecycle_signals}
     rosters = {}
     for roster, name, field in (("signal_exits", "signal_exit_inputs", "signal_exit"),
-                                ("continuations", "continuation_inputs", "continuation")):
+                                ("continuations", "continuation_inputs", "continuation"),
+                                ("position_risks", "volatility_inputs", "volatility")):
         rosters[name] = {}
         for owner, policy in contract[roster].items():
             if policy is None:

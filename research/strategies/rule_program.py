@@ -271,6 +271,8 @@ def history_requirement(program):
         nodes += list(program["lifecycle"]["checkpoint_features"].values())
         if (program["lifecycle"].get("signal_exit") or None) is not None:
             nodes.append(program["lifecycle"]["signal_exit"]["condition"])
+        if (program["lifecycle"].get("position_risk") or None) is not None:
+            nodes.append(program["lifecycle"]["position_risk"]["volatility"])
     return maximum(walk(node) for node in nodes)
 
 
@@ -449,11 +451,15 @@ def evaluate_program(program, frame, *, observed_available_at=None, symbol=None)
     reason.loc[setup] = "declarative_setup"
     checkpoints = signals = None
     if advanced:
-        from research.strategies.rule_lifecycle_contract import checkpoint_inputs, is_v2, signal_inputs
+        from research.strategies.rule_lifecycle_contract import checkpoint_inputs, is_v2, numeric_inputs, signal_inputs
         checkpoints = checkpoint_inputs(program["lifecycle"], index=index, decision_clock=decision_at, eligible=eligible,
             expressions={key: expression(node) for key,node in program["lifecycle"]["checkpoint_features"].items()})
         if is_v2(program["lifecycle"]):
-            signals = dict(signal_exit=None, continuation=None)
+            signals = dict(signal_exit=None, continuation=None, volatility=None)
+            risk = program["lifecycle"]["position_risk"]
+            if risk is not None:
+                signals["volatility"] = numeric_inputs(index=index, decision_clock=decision_at, eligible=eligible,
+                                                       values=expression(risk["volatility"]))
             exit_rule = program["lifecycle"]["signal_exit"]
             if exit_rule is not None:
                 value, known = rule(exit_rule["condition"])
