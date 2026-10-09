@@ -207,3 +207,39 @@ doğrulama → (b) aşağıdaki kod işleri → (c) `research_plan_v2` + fizibil
    portföy ve trendle düşük korelasyon beklenen tek aday bu. Riski C1'in yarısı
    olduğu için sıfır edge çıksa bile portföy gücünü sınırlı sulandırır. Rapor
    ayrıca C1-yalnız atfını gösterir; bu ayrı bir trial değil, teşhistir.
+
+## 9. Sonuç — kayıtlı koşu (2026-10-09)
+
+Kayıt `p1_component_portfolio_20261009_v1` (registered_at 2026-10-09T19:30:38Z,
+power-limited: önseldeki güç 0.46). Tek trial `fixed_rules` koşuldu; rapor ve
+portföy testi değiştirilemez olarak yayınlandı
+(`analysis/research_protocol/reports_v2/p1_component_portfolio_20261009_v1/`).
+
+**Önkayıtlı karar: NOT_SUPPORTED.**
+
+| Dönem | Görülmüş | Gün | Yıllık Sharpe | t | Getiri | Max DD |
+|---|---|---:|---:|---:|---:|---:|
+| 2023-12-08 → 2026-09-21 | evet | 1018 | 0.54 | 0.90 | 10.8% | −8.2% |
+| 2026-09-21 → 2026-10-08 | hayır | 17 | 1.52 | 0.33 | 0.5% | −0.7% |
+| Birleşik | — | 1035 | 0.56 | 0.94 (eşik 1.645) | 11.3% | −8.2% |
+
+Cüzdan 10.000 → 11.912 USDT; funding −235 USDT; ortalama brüt maruziyet %11.8.
+16 kapıdan `full_pf` FAIL, `ledger_arithmetic`/`minimum_closed_trades`/
+`recent_positive`/`holdout_positive` PASS, gerisi NOT_VALIDATED (kontroller koşulmadı).
+
+Betimsel (sonradan bakış, karar değil; bu dönem artık görülmüş sayılır):
+
+- Gerçekleşen katkı: C1_LONG +1.328 USDT (her yıl pozitif), C1_SHORT −26
+  (2024 −579, 2025–26 +553; SOL short −566), C2_LONG −24. Bileşen günlük PnL
+  korelasyonları ~0.
+- Yıllık MTM Sharpe: 2024 0.02, 2025 0.69, 2026 0.90.
+- C1 maker girişlerinin 301/301'i doldu (5 bps offset; kuyruk/ters seçim
+  modellenmedi, iyimser varsayım). 26 giriş bileşen bütçesine takıldı.
+- Keşif penceresindeki 1.83 Sharpe değerlendirmede 0.56'ya düştü; %50 haircut'lı
+  önsel (0.91) bile iyimser kaldı.
+
+Kurallar gereği P1 parametreleri bu sonuca bakılarak değiştirilmez. "Yalnız
+C1_LONG" gibi bir fikir bu sonuçtan türetildiği için ancak yeni kayıtla ve
+**yalnız kayıt sonrası gelen veride** temiz test edilebilir. F6/F12 forward
+pencereleri kayıtlı; P1 kararı evaluation ayağında zaten düştüğü için forward
+yalnız betimsel izlenir.
