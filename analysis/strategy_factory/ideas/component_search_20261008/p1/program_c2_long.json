@@ -1,0 +1,167 @@
+{
+  "confirmation": {
+    "left": {
+      "feature": "vol24"
+    },
+    "op": "gt",
+    "right": {
+      "value": 0
+    }
+  },
+  "context": {},
+  "entry": {
+    "latency_bars": 0,
+    "max_receipt_delay_seconds": 60
+  },
+  "exit": {
+    "horizon_bars": 24,
+    "mode": "open"
+  },
+  "features": {
+    "body": {
+      "left": {
+        "left": {
+          "field": "close"
+        },
+        "op": "divide",
+        "right": {
+          "field": "open"
+        }
+      },
+      "op": "subtract",
+      "right": {
+        "value": 1
+      }
+    },
+    "ret1": {
+      "arg": {
+        "field": "close"
+      },
+      "bars": 1,
+      "op": "pct_change"
+    },
+    "shock_level": {
+      "left": {
+        "feature": "sigma1h_prev"
+      },
+      "op": "multiply",
+      "right": {
+        "value": -3.0
+      }
+    },
+    "sigma1h": {
+      "arg": {
+        "feature": "ret1"
+      },
+      "bars": 720,
+      "min_periods": 720,
+      "op": "rolling_std"
+    },
+    "sigma1h_prev": {
+      "arg": {
+        "feature": "sigma1h"
+      },
+      "bars": 1,
+      "op": "lag"
+    },
+    "vol24": {
+      "left": {
+        "feature": "sigma1h"
+      },
+      "op": "multiply",
+      "right": {
+        "value": 4.898979485566356
+      }
+    },
+    "vol_median": {
+      "arg": {
+        "field": "volume"
+      },
+      "bars": 720,
+      "min_periods": 720,
+      "op": "rolling_median"
+    },
+    "vol_median_prev": {
+      "arg": {
+        "feature": "vol_median"
+      },
+      "bars": 1,
+      "op": "lag"
+    },
+    "vol_ratio": {
+      "left": {
+        "field": "volume"
+      },
+      "op": "divide",
+      "right": {
+        "feature": "vol_median_prev"
+      }
+    }
+  },
+  "fields": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "invalidation": {
+    "left": {
+      "field": "close"
+    },
+    "op": "le",
+    "right": {
+      "value": 0
+    }
+  },
+  "lifecycle": {
+    "checkpoint_extension": null,
+    "checkpoint_features": {},
+    "continuation": null,
+    "exposure_limit": null,
+    "link_group": null,
+    "loss_pause": null,
+    "maker_entry": null,
+    "position_risk": {
+      "max_notional_multiple": 3.0,
+      "max_stop_fraction": 0.15,
+      "min_stop_fraction": 0.01,
+      "risk_per_trade_pct": 0.25,
+      "schema_version": "closed_volatility_position_risk_v1",
+      "stop_multiple": 2.0,
+      "volatility": {
+        "feature": "vol24"
+      }
+    },
+    "risk_budget": {
+      "max_gross_exposure_pct": 30.0,
+      "max_open_stop_risk_pct": 1.0,
+      "schema_version": "component_risk_budget_v1"
+    },
+    "scale_out": null,
+    "schema_version": "registered_rule_lifecycle_v2",
+    "signal_exit": null,
+    "take_profit": null
+  },
+  "schema_version": "tradebotu_rule_program_v3",
+  "setup": {
+    "left": {
+      "feature": "body"
+    },
+    "op": "le",
+    "right": {
+      "feature": "shock_level"
+    }
+  },
+  "side": "LONG",
+  "timeframe": "1h",
+  "trigger": {
+    "left": {
+      "feature": "vol_ratio"
+    },
+    "op": "ge",
+    "right": {
+      "value": 3
+    }
+  }
+}

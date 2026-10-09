@@ -1,0 +1,559 @@
+{
+  "component_priority": [
+    "C1_LONG",
+    "C1_SHORT",
+    "C2_LONG"
+  ],
+  "components": [
+    {
+      "candidate_id": "P1_C1_TREND_LONG",
+      "candidate_version": "p1_draft_20261009",
+      "component_id": "C1_LONG",
+      "program": {
+        "confirmation": {
+          "left": {
+            "feature": "vol24"
+          },
+          "op": "gt",
+          "right": {
+            "value": 0
+          }
+        },
+        "context": {},
+        "entry": {
+          "decision_cadence_hours": 4,
+          "latency_bars": 0,
+          "max_receipt_delay_seconds": 60
+        },
+        "exit": {
+          "horizon_bars": 72,
+          "mode": "open"
+        },
+        "features": {
+          "band": {
+            "left": {
+              "feature": "sigma1h"
+            },
+            "op": "multiply",
+            "right": {
+              "value": 13.416407864998739
+            }
+          },
+          "ret1": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 1,
+            "op": "pct_change"
+          },
+          "ret720": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 720,
+            "op": "pct_change"
+          },
+          "sigma1h": {
+            "arg": {
+              "feature": "ret1"
+            },
+            "bars": 720,
+            "min_periods": 720,
+            "op": "rolling_std"
+          },
+          "sigma1h_prev": {
+            "arg": {
+              "feature": "sigma1h"
+            },
+            "bars": 1,
+            "op": "lag"
+          },
+          "vol24": {
+            "left": {
+              "feature": "sigma1h"
+            },
+            "op": "multiply",
+            "right": {
+              "value": 4.898979485566356
+            }
+          }
+        },
+        "fields": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "volume"
+        ],
+        "invalidation": {
+          "left": {
+            "field": "close"
+          },
+          "op": "le",
+          "right": {
+            "value": 0
+          }
+        },
+        "lifecycle": {
+          "checkpoint_extension": null,
+          "checkpoint_features": {},
+          "continuation": {
+            "max_horizon_bars": 288,
+            "schema_version": "closed_signal_continuation_v1"
+          },
+          "exposure_limit": null,
+          "link_group": null,
+          "loss_pause": null,
+          "maker_entry": {
+            "maker_fee_bps_per_side": 2.0,
+            "offset_bps": 5.0,
+            "schema_version": "maker_limit_entry_v1",
+            "ttl_bars": 2
+          },
+          "position_risk": {
+            "max_notional_multiple": 3.0,
+            "max_stop_fraction": 0.15,
+            "min_stop_fraction": 0.01,
+            "risk_per_trade_pct": 0.5,
+            "schema_version": "closed_volatility_position_risk_v1",
+            "stop_multiple": 3.0,
+            "volatility": {
+              "feature": "vol24"
+            }
+          },
+          "risk_budget": {
+            "max_gross_exposure_pct": 60.0,
+            "max_open_stop_risk_pct": 3.0,
+            "schema_version": "component_risk_budget_v1"
+          },
+          "scale_out": null,
+          "schema_version": "registered_rule_lifecycle_v2",
+          "signal_exit": {
+            "condition": {
+              "left": {
+                "feature": "ret720"
+              },
+              "op": "lt",
+              "right": {
+                "value": 0
+              }
+            },
+            "min_hold_bars": 1,
+            "schema_version": "closed_signal_exit_v1"
+          },
+          "take_profit": null
+        },
+        "schema_version": "tradebotu_rule_program_v3",
+        "setup": {
+          "left": {
+            "feature": "ret720"
+          },
+          "op": "gt",
+          "right": {
+            "value": 0
+          }
+        },
+        "side": "LONG",
+        "timeframe": "1h",
+        "trigger": {
+          "left": {
+            "feature": "ret720"
+          },
+          "op": "gt",
+          "right": {
+            "feature": "band"
+          }
+        }
+      },
+      "program_hash": "7911f750dac5687774751097433cd89921158016297b43510471c9117368f615",
+      "symbols": [
+        "BTC",
+        "ETH",
+        "SOL"
+      ]
+    },
+    {
+      "candidate_id": "P1_C1_TREND_SHORT",
+      "candidate_version": "p1_draft_20261009",
+      "component_id": "C1_SHORT",
+      "program": {
+        "confirmation": {
+          "left": {
+            "feature": "vol24"
+          },
+          "op": "gt",
+          "right": {
+            "value": 0
+          }
+        },
+        "context": {},
+        "entry": {
+          "decision_cadence_hours": 4,
+          "latency_bars": 0,
+          "max_receipt_delay_seconds": 60
+        },
+        "exit": {
+          "horizon_bars": 72,
+          "mode": "open"
+        },
+        "features": {
+          "band": {
+            "left": {
+              "feature": "sigma1h"
+            },
+            "op": "multiply",
+            "right": {
+              "value": -13.416407864998739
+            }
+          },
+          "ret1": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 1,
+            "op": "pct_change"
+          },
+          "ret720": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 720,
+            "op": "pct_change"
+          },
+          "sigma1h": {
+            "arg": {
+              "feature": "ret1"
+            },
+            "bars": 720,
+            "min_periods": 720,
+            "op": "rolling_std"
+          },
+          "sigma1h_prev": {
+            "arg": {
+              "feature": "sigma1h"
+            },
+            "bars": 1,
+            "op": "lag"
+          },
+          "vol24": {
+            "left": {
+              "feature": "sigma1h"
+            },
+            "op": "multiply",
+            "right": {
+              "value": 4.898979485566356
+            }
+          }
+        },
+        "fields": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "volume"
+        ],
+        "invalidation": {
+          "left": {
+            "field": "close"
+          },
+          "op": "le",
+          "right": {
+            "value": 0
+          }
+        },
+        "lifecycle": {
+          "checkpoint_extension": null,
+          "checkpoint_features": {},
+          "continuation": {
+            "max_horizon_bars": 288,
+            "schema_version": "closed_signal_continuation_v1"
+          },
+          "exposure_limit": null,
+          "link_group": null,
+          "loss_pause": null,
+          "maker_entry": {
+            "maker_fee_bps_per_side": 2.0,
+            "offset_bps": 5.0,
+            "schema_version": "maker_limit_entry_v1",
+            "ttl_bars": 2
+          },
+          "position_risk": {
+            "max_notional_multiple": 3.0,
+            "max_stop_fraction": 0.15,
+            "min_stop_fraction": 0.01,
+            "risk_per_trade_pct": 0.5,
+            "schema_version": "closed_volatility_position_risk_v1",
+            "stop_multiple": 3.0,
+            "volatility": {
+              "feature": "vol24"
+            }
+          },
+          "risk_budget": {
+            "max_gross_exposure_pct": 60.0,
+            "max_open_stop_risk_pct": 3.0,
+            "schema_version": "component_risk_budget_v1"
+          },
+          "scale_out": null,
+          "schema_version": "registered_rule_lifecycle_v2",
+          "signal_exit": {
+            "condition": {
+              "left": {
+                "feature": "ret720"
+              },
+              "op": "gt",
+              "right": {
+                "value": 0
+              }
+            },
+            "min_hold_bars": 1,
+            "schema_version": "closed_signal_exit_v1"
+          },
+          "take_profit": null
+        },
+        "schema_version": "tradebotu_rule_program_v3",
+        "setup": {
+          "left": {
+            "feature": "ret720"
+          },
+          "op": "lt",
+          "right": {
+            "value": 0
+          }
+        },
+        "side": "SHORT",
+        "timeframe": "1h",
+        "trigger": {
+          "left": {
+            "feature": "ret720"
+          },
+          "op": "lt",
+          "right": {
+            "feature": "band"
+          }
+        }
+      },
+      "program_hash": "411ca0cd0bce419ac13cb32706a7dcce62e354cae19c14e9a5888f92eed8edce",
+      "symbols": [
+        "BTC",
+        "ETH",
+        "SOL"
+      ]
+    },
+    {
+      "candidate_id": "P1_C2_SHOCK_REBOUND_LONG",
+      "candidate_version": "p1_draft_20261009",
+      "component_id": "C2_LONG",
+      "program": {
+        "confirmation": {
+          "left": {
+            "feature": "vol24"
+          },
+          "op": "gt",
+          "right": {
+            "value": 0
+          }
+        },
+        "context": {},
+        "entry": {
+          "latency_bars": 0,
+          "max_receipt_delay_seconds": 60
+        },
+        "exit": {
+          "horizon_bars": 24,
+          "mode": "open"
+        },
+        "features": {
+          "body": {
+            "left": {
+              "left": {
+                "field": "close"
+              },
+              "op": "divide",
+              "right": {
+                "field": "open"
+              }
+            },
+            "op": "subtract",
+            "right": {
+              "value": 1
+            }
+          },
+          "ret1": {
+            "arg": {
+              "field": "close"
+            },
+            "bars": 1,
+            "op": "pct_change"
+          },
+          "shock_level": {
+            "left": {
+              "feature": "sigma1h_prev"
+            },
+            "op": "multiply",
+            "right": {
+              "value": -3.0
+            }
+          },
+          "sigma1h": {
+            "arg": {
+              "feature": "ret1"
+            },
+            "bars": 720,
+            "min_periods": 720,
+            "op": "rolling_std"
+          },
+          "sigma1h_prev": {
+            "arg": {
+              "feature": "sigma1h"
+            },
+            "bars": 1,
+            "op": "lag"
+          },
+          "vol24": {
+            "left": {
+              "feature": "sigma1h"
+            },
+            "op": "multiply",
+            "right": {
+              "value": 4.898979485566356
+            }
+          },
+          "vol_median": {
+            "arg": {
+              "field": "volume"
+            },
+            "bars": 720,
+            "min_periods": 720,
+            "op": "rolling_median"
+          },
+          "vol_median_prev": {
+            "arg": {
+              "feature": "vol_median"
+            },
+            "bars": 1,
+            "op": "lag"
+          },
+          "vol_ratio": {
+            "left": {
+              "field": "volume"
+            },
+            "op": "divide",
+            "right": {
+              "feature": "vol_median_prev"
+            }
+          }
+        },
+        "fields": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "volume"
+        ],
+        "invalidation": {
+          "left": {
+            "field": "close"
+          },
+          "op": "le",
+          "right": {
+            "value": 0
+          }
+        },
+        "lifecycle": {
+          "checkpoint_extension": null,
+          "checkpoint_features": {},
+          "continuation": null,
+          "exposure_limit": null,
+          "link_group": null,
+          "loss_pause": null,
+          "maker_entry": null,
+          "position_risk": {
+            "max_notional_multiple": 3.0,
+            "max_stop_fraction": 0.15,
+            "min_stop_fraction": 0.01,
+            "risk_per_trade_pct": 0.25,
+            "schema_version": "closed_volatility_position_risk_v1",
+            "stop_multiple": 2.0,
+            "volatility": {
+              "feature": "vol24"
+            }
+          },
+          "risk_budget": {
+            "max_gross_exposure_pct": 30.0,
+            "max_open_stop_risk_pct": 1.0,
+            "schema_version": "component_risk_budget_v1"
+          },
+          "scale_out": null,
+          "schema_version": "registered_rule_lifecycle_v2",
+          "signal_exit": null,
+          "take_profit": null
+        },
+        "schema_version": "tradebotu_rule_program_v3",
+        "setup": {
+          "left": {
+            "feature": "body"
+          },
+          "op": "le",
+          "right": {
+            "feature": "shock_level"
+          }
+        },
+        "side": "LONG",
+        "timeframe": "1h",
+        "trigger": {
+          "left": {
+            "feature": "vol_ratio"
+          },
+          "op": "ge",
+          "right": {
+            "value": 3
+          }
+        }
+      },
+      "program_hash": "d80d1a9b3de4a47ab493df38f37273d9bfc2fff81137490326a10df8477ea684",
+      "symbols": [
+        "BTC",
+        "ETH",
+        "SOL"
+      ]
+    }
+  ],
+  "conflict_policy": "registered_component_priority_one_net_position",
+  "context": {},
+  "entry": {
+    "latency_bars": 0,
+    "max_receipt_delay_seconds": 60
+  },
+  "exit": {
+    "horizon_bars": 72,
+    "mode": "open"
+  },
+  "fields": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "lifecycle": {
+    "checkpoint_extension": null,
+    "checkpoint_features": {},
+    "continuation": null,
+    "exposure_limit": {
+      "max_net_exposure_pct": 60.0,
+      "schema_version": "net_directional_exposure_v1"
+    },
+    "link_group": null,
+    "loss_pause": null,
+    "maker_entry": null,
+    "position_risk": null,
+    "risk_budget": null,
+    "scale_out": null,
+    "schema_version": "registered_rule_lifecycle_v2",
+    "signal_exit": null,
+    "take_profit": null
+  },
+  "schema_version": "tradebotu_rule_portfolio_v3",
+  "side": "MIXED",
+  "timeframe": "1h"
+}
