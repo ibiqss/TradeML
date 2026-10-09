@@ -50,7 +50,7 @@ separate backtests do not establish joint-wallet portfolio acceptance.
   calendar and separate typed provider cash-record evidence. Unknown facts
   remain NOT_VALIDATED/NON_COMPARABLE rather than synthetic PASS.
 
-## Signal, receipt and order clock
+## Signal Timing: signal, receipt and order clock
 
 A signal uses only an available, fully closed candle. The operational entry
 rule is `observed_receipt_next_open`: the eligible open follows actual receipt
@@ -65,7 +65,7 @@ competition follows immutable `symbol_priority`, not input dictionary order.
 The existing lifecycle's close/reentry ordering is reused; concurrency does not
 create an alternate same-bar execution shortcut.
 
-## Financial profile and concurrency
+## Cost Model: financial profile and concurrency
 
 Current operational profiles use `registered_rule_execution_profile_v2`.
 Diagnostic v2 uses `fixed_margin_mark_stop_cash_funding_v2`. In addition to
@@ -89,7 +89,7 @@ funding debit and maintenance are aggregate limits, not independent accounts.
 Planned stop risk includes mark-to-stop distance and declared closing costs;
 it is not a guaranteed loss ceiling under gaps or missing liquidity.
 
-## Protective exits, funding and liquidation
+## Exit Ordering: protective exits, funding and liquidation
 
 The supported generic exit is a fixed protective MARK_PRICE stop plus the
 registered timed exit (`timed_next_open` or `timed_close`). It does not supply
@@ -135,7 +135,7 @@ feedback cannot silently change them, the signals or allocation; an altered
 strategy/profile needs a new version and evidence. Historical absence of
 funding, filter, tier or order-book facts is never cured by matching a hash.
 
-## Scientific gates and shadow boundary
+## Research Gates: scientific gates and shadow boundary
 
 All 16 required checks in `research_governance.CHECKS` plus computed runtime
 safety are required for shadow admission. Their typed calculation artifacts
