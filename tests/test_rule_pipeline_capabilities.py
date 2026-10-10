@@ -159,6 +159,9 @@ def test_linked_groups_need_two_single_symbol_legs():
 
 # ---- 10: maker entries ----------------------------------------------------------
 
+BELOW_90 = {"left": {"field": "close"}, "op": "lt", "right": {"value": 90}}
+
+
 def maker(offset=10., ttl=2, fee=2.):
     return dict(schema_version="maker_limit_entry_v1", offset_bps=offset, ttl_bars=ttl, maker_fee_bps_per_side=fee)
 
@@ -181,6 +184,24 @@ def test_maker_entry_fills_at_its_limit_and_pays_the_maker_fee():
     assert result["broker_cash_match"] is True  # maker refund reconciles with the ledger
     compared = compare_funded_lifecycle(selected, raw, clocks, result, profile())
     assert compared["mismatches"] == 0 and compared["compared_maker_entries"] >= 1, compared
+
+
+def test_a_maker_entry_filled_on_a_later_bar_starts_its_horizon_at_the_fill():
+    raw, marks, clocks = market(n=14)
+    t = raw["SOL"].index
+    for frame in (raw["SOL"], marks["SOL"]):
+        frame.loc[t[1], "low"] = 99.95  # above the 99.9 limit: the order rests through the first bar
+    selected = staged(exit_rule=BELOW_90, continuation=True, max_horizon=8)
+    selected["lifecycle"]["maker_entry"] = maker()
+    selected["exit"]["horizon_bars"] = 4
+    result, _, _ = run_raw(selected, raw, clocks, marks, [], profile())
+    row = result["trades"][0]
+    assert row["maker_entry"] and row["entry_time"] == t[2].isoformat()
+    assert row["bars_held"] == 8 and pd.Timestamp(row["exit_time"]) == t[2] + pd.Timedelta(hours=8)
+    first = min(pd.Timestamp(d["decision_at"]) for d in result["signal_exit_decisions"] if d["entry_time"] == row["entry_time"])
+    assert first == t[3]  # the first exit decision is at the fill bar's close, at age 1
+    compared = compare_funded_lifecycle(selected, raw, clocks, result, profile())
+    assert compared["mismatches"] == 0, compared
 
 
 def test_unfilled_maker_entry_expires_without_a_position():
@@ -241,3 +262,60 @@ def test_ridge_is_a_validated_anchored_program_feature():
     bad["features"]["forecast"]["min_train"] = 1
     with pytest.raises(ValueError):
         validate_program(bad)
+
+
+def test_wallet_limits_count_a_resting_maker_order_from_when_it_was_placed():
+    from tests.test_rule_signal_lifecycle import exposure, limited_portfolio, run
+    raw, marks, clocks, settings = basket_market(n=12)
+    t = raw["SOL"].index
+    selected = limited_portfolio(("LONG", "LONG", "LONG"), exposure=exposure(100.))
+    sol = selected["components"][0]
+    sol["program"]["lifecycle"] = dict(lifecycle(exit_rule=None, continuation=False), maker_entry=maker())
+    sol["program_hash"] = canonical_hash(sol["program"])
+    validate_program(selected)
+    for frame in (raw["SOL"], marks["SOL"]):
+        frame.loc[t[1], "low"] = 99.95  # SOL's limit rests through the bar where ETH and BTC enter
+    result, _ = run(selected, raw, marks, clocks, settings=settings, signal_end=t[2])  # run() asserts zero oracle mismatches
+    rows = {r["symbol"]: r for r in result["trades"] if r["entry_time"] <= t[2].isoformat()}
+    assert rows["SOL"]["maker_entry"] and rows["SOL"]["entry_time"] == t[2].isoformat()
+    assert rows["SOL"]["limit_snapshot_at"] == t[1].isoformat() == rows["ETH"]["entry_time"]
+    # ETH's net exposure already includes the resting SOL order placed at the same open.
+    assert rows["ETH"]["net_exposure_pct"] > rows["SOL"]["net_exposure_pct"]
+
+
+def test_a_leg_exiting_at_the_open_adds_no_stop_distance_to_its_owner_budget():
+    from tests.test_rule_signal_lifecycle import run
+    raw, marks, clocks, settings = basket_market(n=14)
+    for table in (raw, marks, clocks):
+        table.pop("BTC")
+    settings.update(symbol_priority=["SOL", "ETH"], max_positions=2)
+    t = raw["SOL"].index
+    raw["ETH"].loc[t[0]:t[2], ["low", "close"]] = [97., 98.]  # ETH's rule (close > 99) first fires at t[3] -> enters at SOL's exit open t[4]
+    child = v3()
+    child["lifecycle"] = dict(lifecycle(exit_rule=None, continuation=False, budget=budget()))
+    from tests.test_rule_mixed_portfolio import mixed_program
+    selected = mixed_program()
+    selected.update(schema_version=LIFECYCLE_PORTFOLIO_SCHEMA, context={}, lifecycle=empty_lifecycle())
+    selected["components"] = [dict(component_id="both", candidate_id="SYNTHETIC_BOTH", candidate_version="v1", symbols=["SOL", "ETH"],
+                                   program=child, program_hash=canonical_hash(child))]
+    selected["component_priority"] = ["both"]
+    validate_program(selected)
+    result, _ = run(selected, raw, marks, clocks, settings=settings)  # run() asserts zero oracle mismatches
+    first_sol = min((r for r in result["trades"] if r["symbol"] == "SOL"), key=lambda r: r["entry_time"])
+    eth = next(r for r in result["trades"] if r["symbol"] == "ETH")
+    assert first_sol["exit_time"] == eth["entry_time"] == t[4].isoformat()
+
+
+def test_same_open_market_entries_are_reserved_at_the_open_not_the_future_close():
+    from tests.test_rule_signal_lifecycle import exposure, limited_portfolio, run
+    raw, marks, clocks, settings = basket_market(n=12)
+    t = raw["SOL"].index
+    for frame in (raw["SOL"], marks["SOL"]):
+        frame.loc[t[1], ["high", "close"]] = [111., 110.]  # SOL (first priority) closes far above its entry open
+    selected = limited_portfolio(("LONG", "LONG", "LONG"), exposure=exposure(100.))
+    result, _ = run(selected, raw, marks, clocks, settings=settings, signal_end=t[2])  # run() asserts zero oracle mismatches
+    rows = {r["symbol"]: r for r in result["trades"] if r["entry_time"] == t[1].isoformat()}
+    sol, eth = rows["SOL"], rows["ETH"]
+    # ETH's net exposure counts SOL's same-open order at the 100 open, never the unknown 110 close.
+    expected = 100 * (sol["size"] * 100. + eth["size"] * eth["entry_price"]) / eth["limit_equity_usdt"]
+    assert eth["net_exposure_pct"] == pytest.approx(expected)

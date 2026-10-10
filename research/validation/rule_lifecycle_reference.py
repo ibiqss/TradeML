@@ -302,6 +302,10 @@ def _compare_wallet_limits(program, frames, engine, profile, children_of, entrie
     rate = (profile["fee_bps_per_side"] + profile["slippage_bps_per_side"]) / 10000
     reserve, priority = profile["cost_reserve_usdt"], {s: i for i, s in enumerate(profile["symbol_priority"])}
     rows = [(symbol, row) for (symbol, _), row in entries.items()]
+    # Unfilled passive orders leave no trade row; the broker's expiry record carries them.
+    expired = [(e["symbol"], dict(component_id=e["component_id"], side=e["side"], size=e["size"], entry_price=e["limit_price"],
+                                  stop_fraction=e["stop_fraction"], maker_submitted_at=e["submitted_at"], expired_at=e["time"], maker_entry=True))
+               for e in engine.get("events", []) if e.get("event") == "maker_entry_expired"]
     compared = 0
     for symbol, row in rows:
         owner = row.get("component_id", "__strategy__")
@@ -311,20 +315,26 @@ def _compare_wallet_limits(program, frames, engine, profile, children_of, entrie
         if any(key not in row for key in keys):
             issues.append("wallet_limit_snapshot_missing")
             continue
-        when = _time(row["entry_time"])
+        # The engine checks limits when the order is placed; a passive order may fill later.
+        when = _time(row.get("limit_snapshot_at", row["entry_time"]))
         equity = row["limit_equity_usdt"]
         side = lambda r: 1 if r.get("side", program["side"]) == "LONG" else -1
         net = gross = risk = 0.0
-        for other_symbol, other in rows:
-            opened = _time(other["entry_time"])
+        for other_symbol, other in [*rows, *expired]:
+            filled = _time(other["entry_time"]) if "entry_time" in other else None
+            placed = _time(other.get("limit_snapshot_at") or other.get("maker_submitted_at") or other["entry_time"])
             if "exit_time" in other:
                 ended = _time(other["exit_time"])
                 closed = ended <= when if other["exit_reason"] in {"PROTECTIVE_MARK_STOP", "TAKE_PROFIT"} else ended < when
             else:
                 closed = False
-            open_before = opened < when and not closed
-            same_open_earlier = opened == when and priority[other_symbol] < priority[symbol]
-            if other is row or not (open_before or same_open_earlier):
+            # A resting order is an entry the broker has not filled by this open
+            # (an expired one never fills); it is valued at its own limit price.
+            resting = bool(other.get("maker_entry")) and placed < when and (filled is None or when <= filled) and (
+                filled is not None or when < _time(other["expired_at"]))
+            open_before = filled is not None and filled < when and not closed
+            same_open_earlier = placed == when and priority[other_symbol] < priority[symbol]
+            if other is row or not (open_before or same_open_earlier or resting):
                 continue
             # The engine values open legs at the mark open; without marks the raw open stands in.
             opens = frames[other_symbol] if marks is None else marks[other_symbol]
@@ -334,7 +344,10 @@ def _compare_wallet_limits(program, frames, engine, profile, children_of, entrie
             if other.get("component_id", "__strategy__") == owner:
                 gross += value
                 if open_before:
-                    risk += other["size"] * max(0., side(other) * (price - other["stop_price"])) + value * rate + reserve
+                    # A leg exiting at this very open (timed/signal/forced) has already cancelled its stop.
+                    exiting = "exit_time" in other and _time(other["exit_time"]) == when
+                    distance = 0. if exiting else other["size"] * max(0., side(other) * (price - other["stop_price"]))
+                    risk += distance + value * rate + reserve
                 else:
                     fraction = other.get("stop_fraction", profile["stop_fraction"])
                     risk += value * (fraction + 2 * rate) + reserve

@@ -545,7 +545,8 @@ class EconomicStrategy(ReferenceStrategy):
             net += side * value
             if self.real[data._name].get("component_id", SINGLE_OWNER) == owner:
                 protection = self.protections.get(data._name)
-                stop = protection.created.price if protection is not None and protection.alive() else position.price
+                # A leg whose protection was cancelled for its exit at this open carries no stop distance.
+                stop = protection.created.price if protection is not None and protection.alive() else mark
                 gross += value
                 risk += abs(position.size) * max(0., side * (mark - stop)) + value * rate + reserve
         for order in self.broker.live_entries.values():
@@ -663,7 +664,8 @@ class EconomicStrategy(ReferenceStrategy):
                 self._reject(data, limits)
                 continue
             if limits is not None:
-                intent = dict(intent, limits=limits)
+                # The wallet check happens when the order is placed, not when a passive order fills.
+                intent = dict(intent, limits=dict(limits, limit_snapshot_at=now.isoformat()))
             price = float(data.open[0])
             maker = shape.get("maker_entry")
             rule = self._dated_rule(symbol, now)
@@ -699,12 +701,14 @@ class EconomicStrategy(ReferenceStrategy):
                     continue
             action = super().buy if sign == 1 else super().sell
             if maker is None:
-                parent = action(data=data, size=quantity, exectype=bt.Order.Market, transmit=False, **intent)
+                # Explicit reference price: without it backtrader stamps the bar's CLOSE on a
+                # cheat-on-open market order, and reservations/limits would value it at a future price.
+                parent = action(data=data, size=quantity, exectype=bt.Order.Market, price=price, transmit=False, **intent)
             else:
                 expiry = bt.date2num((now + pd.Timedelta(hours=maker["ttl_bars"]) - pd.Timedelta(seconds=1)).to_pydatetime())
                 parent = action(data=data, size=quantity, exectype=bt.Order.Limit, price=price, valid=expiry, transmit=False,
                                 maker=dict(maker_limit_price=price, maker_fee_bps_per_side=maker["maker_fee_bps_per_side"],
-                                           maker_ttl_bars=maker["ttl_bars"]), **intent)
+                                           maker_ttl_bars=maker["ttl_bars"], maker_submitted_at=now.isoformat()), **intent)
                 self.maker_entries[symbol] = parent
             child_action = super().sell if sign == 1 else super().buy
             component = {"rule_component": intent["rule_component"]} if "rule_component" in intent else {}
@@ -753,6 +757,14 @@ class EconomicStrategy(ReferenceStrategy):
         if order.status in (order.Canceled, order.Expired):
             if order.info.get("kind") == "entry":
                 self.maker_entries.pop(order.data._name, None)
+                if order.info.get("maker") and not order.executed.size:
+                    # An unfilled passive order reserved wallet capacity while it rested.
+                    component = order.info.get("rule_component") or {}
+                    self.log("maker_entry_expired", order.data._name, self.stamp(order.data),
+                             component_id=component.get("component_id"), side=component.get("side", self.p.side),
+                             size=abs(float(order.created.size)), limit_price=float(order.created.price),
+                             stop_fraction=(order.info.get("sizing") or {}).get("stop_fraction", self.profile["stop_fraction"]),
+                             submitted_at=order.info.maker["maker_submitted_at"])
             if order.info.get("kind") == "entry":
                 if not order.executed.size:
                     self.pending.pop(order.data._name, None)
@@ -802,6 +814,11 @@ class EconomicStrategy(ReferenceStrategy):
                 self.broker.cash += float(order.executed.comm) - maker_cost
                 row.update(entry_cost_usdt=maker_cost, maker_entry=True, **order.info.maker)
                 self.maker_entries.pop(order.data._name, None)
+                # A passive order may rest for several bars; the position (age, horizon,
+                # signal decisions) starts at the bar that actually filled it.
+                active = self.active.get(order.data._name)
+                if active is not None:
+                    active["entry_i"] = len(order.data) - 1
             return
         symbol = order.data._name
         row = self.real.pop(symbol)
