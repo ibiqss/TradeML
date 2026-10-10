@@ -135,8 +135,11 @@ def load_context_sources(program, plan, inputs, table_loader):
             captured = normalized_records(capture_records(inputs.require(match).verified_bytes), kind, symbol, column)
             captured = captured.set_index("observed_at", drop=False)
             if not captured.index.is_unique: raise ValueError("duplicate collector context observation")
-        rows = []
         _, diagnostic_delay = policies[(kind, symbol, column)]
+        if captured is None:
+            sources[(kind, symbol, column)] = _diagnostic_rows(kind, symbol, column, ref, table, diagnostic_delay)
+            continue
+        rows = []
         for opened, row in table.iterrows():
             observed = opened + pd.Timedelta(seconds=interval)
             value = row[column]
@@ -162,12 +165,72 @@ def serialize_sources(sources):
     """JSON-safe envelopes retained verbatim in durable observer facts."""
     result = []
     for key, table in sorted(sources.items()):
-        rows = []
-        for row in table.itertuples(index=False):
-            rows.append(dict(observed_at=utc(row.observed_at).isoformat(), available_at=utc(row.available_at).isoformat(),
-                value=None if pd.isna(row.value) else float(row.value), source_hash=row.source_hash, proven=bool(row.proven)))
+        observed, available = _aware_utc(table["observed_at"]), _aware_utc(table["available_at"])
+        values = [None if pd.isna(v) else float(v) for v in table["value"].to_numpy(dtype=object)]
+        rows = [dict(observed_at=o, available_at=a, value=v, source_hash=h, proven=bool(p)) for o, a, v, h, p in
+                zip(_iso_list(observed), _iso_list(available), values, table["source_hash"].tolist(), table["proven"].tolist())]
         result.append(dict(key=list(key), observations=rows))
     return result
+
+
+PRICE_KINDS = frozenset({"ohlcv_1h", "spot_ohlcv_1h", "mark_price_1h", "index_price_1h"})
+
+
+def _aware_utc(values):
+    index = pd.DatetimeIndex(values)
+    if index.tz is None or index.isna().any():
+        raise ValueError("context clocks must be explicitly timezone aware")
+    return index.tz_convert("UTC")
+
+
+def _iso_list(index):
+    """Timestamp.isoformat() for every instant (whole seconds take the vectorised path)."""
+    if (index.asi8 % 10**9 == 0).all():
+        return index.strftime("%Y-%m-%dT%H:%M:%S+00:00").tolist()
+    return [stamp.isoformat() for stamp in index]
+
+
+def _finite(series):
+    if pd.api.types.is_bool_dtype(series) or not pd.api.types.is_numeric_dtype(series):
+        return pd.Series(False, index=series.index)
+    return pd.Series(np.isfinite(series.to_numpy(dtype=float)), index=series.index)
+
+
+def _complete_mask(kind, table):
+    """complete_observation(kind, row) for every row of a numeric source table at once."""
+    ok = pd.Series(True, index=table.index)
+    if kind in PRICE_KINDS:
+        if not {"open", "high", "low", "close"} <= set(table):
+            return pd.Series(False, index=table.index)
+        o, h, l, c = (table[k] for k in ("open", "high", "low", "close"))
+        for value in (o, h, l, c):
+            ok &= _finite(value) & (value > 0)
+        ok &= ~(h < pd.concat([o, l, c], axis=1).max(axis=1)) & ~(l > pd.concat([o, h, c], axis=1).min(axis=1))
+        if kind in {"ohlcv_1h", "spot_ohlcv_1h"}:
+            volume = table["volume"] if "volume" in table else pd.Series(np.nan, index=table.index)
+            ok &= _finite(volume) & (volume >= 0)
+    if kind in {"aggtrades_1h", "spot_aggtrades_1h"} and "coverage_verified" in table:
+        ok &= table["coverage_verified"].map(lambda v: isinstance(v, (bool, np.bool_)) and bool(v))
+    return ok.fillna(False).astype(bool)
+
+
+def _diagnostic_rows(kind, symbol, column, ref, table, delay):
+    """Row-identical to the per-row diagnostic envelope loop, built column-wise."""
+    observed = pd.DatetimeIndex(table.index).tz_convert("UTC") + pd.Timedelta(seconds=SOURCES[kind][0])
+    available = observed + pd.Timedelta(seconds=delay)
+    value = table[column].where(_complete_mask(kind, table), np.nan)
+    if kind == "bookdepth_1h":
+        count = table["book_snapshot_count"] if "book_snapshot_count" in table else pd.Series(0, index=table.index)
+        widest = table["book_max_gap_seconds"] if "book_max_gap_seconds" in table else pd.Series(np.inf, index=table.index)
+        value = value.where(~((count <= 0) | (widest > 60)), np.nan)
+    marker = "\u0000OBSERVED\u0000"
+    template = json.dumps(dict(artifact_sha256=ref["sha256"], symbol=symbol, kind=kind, column=column, observed_at=marker),
+                          ensure_ascii=False, sort_keys=True, default=str, separators=(",", ":"), allow_nan=False)
+    head, tail = template.split(json.dumps(marker, ensure_ascii=False))
+    # canonical_hash(dict(artifact_sha256, symbol, kind, column, observed_at)) with only observed_at varying.
+    hashes = [hashlib.sha256(f'{head}"{iso}"{tail}'.encode("utf-8")).hexdigest() for iso in _iso_list(observed)]
+    return pd.DataFrame(dict(observed_at=observed, available_at=available, value=value.to_numpy(), source_hash=hashes, proven=False),
+                        columns=["observed_at", "available_at", "value", "source_hash", "proven"])
 
 
 def deserialize_sources(records):

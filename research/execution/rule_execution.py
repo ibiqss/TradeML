@@ -349,7 +349,11 @@ def prepare(plan, inputs, *, context_joiner=join_context):
             for peer in {key[1] for key in sources}:
                 peer_table = _table(inputs, _one(plan, "ohlcv_1h", peer), plan)
                 context_prices[peer] = _context_price_path(peer_table, start, end, peer)
-        source_records = serialize_sources(sources)
+        # Shallow-copied attrs: pandas would otherwise deep-copy every serialized
+        # source observation on each frame operation (the dominant runtime cost).
+        from research.strategies.rule_program import _ShallowCopyDict, _ShallowCopyList
+        source_records = _ShallowCopyList(serialize_sources(sources))
+        context_prices = _ShallowCopyDict(context_prices)
         for symbol in raw:
             raw[symbol] = context_joiner(bindings(program), symbol, raw[symbol], clocks[symbol], sources)
             raw[symbol].attrs["context_sources"] = source_records

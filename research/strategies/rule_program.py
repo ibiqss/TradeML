@@ -14,6 +14,30 @@ import numpy as np
 import pandas as pd
 from data.decision_schedule import entry_open
 
+
+class _ShallowCopyDict(dict):
+    """Frame metadata that pandas copies shallowly.
+
+    pandas deep-copies ``DataFrame.attrs`` on nearly every operation; per-bar
+    trace dictionaries made each feature step cost about a second. Copies keep
+    their own top-level mapping (so a copy's key assignment never leaks back);
+    the immutable per-bar records inside are shared.
+    """
+
+    def __deepcopy__(self, memo):
+        return type(self)(self)
+
+    def __copy__(self):
+        return type(self)(self)
+
+
+class _ShallowCopyList(list):
+    def __deepcopy__(self, memo):
+        return type(self)(self)
+
+    def __copy__(self):
+        return type(self)(self)
+
 SCHEMA = "tradebotu_rule_program_v1"
 CONTEXT_PROGRAM_SCHEMA = "tradebotu_rule_program_v2"
 LIFECYCLE_PROGRAM_SCHEMA = "tradebotu_rule_program_v3"
@@ -546,8 +570,8 @@ def execution_frames(program, frames, *, observed_clocks=None):
         # Eligibility is bound to the original candle, not the shifted owner.
         value["context_available"] = True
         value["oi6"], value["shock"] = 0., 0.
-        value.attrs["signal_origins"] = {k.isoformat(): v.isoformat() for k, v in origins.items()}
-        value.attrs["signal_scheduling"] = scheduling
+        value.attrs["signal_origins"] = _ShallowCopyDict({k.isoformat(): v.isoformat() for k, v in origins.items()})
+        value.attrs["signal_scheduling"] = _ShallowCopyDict(scheduling)
         if decision.components is not None:
             value.attrs["signal_policies"] = {owner.isoformat(): signal_policy(decision.components[decision.selected_component.loc[origin]]["definition"])
                 for owner, origin in origins.items()}

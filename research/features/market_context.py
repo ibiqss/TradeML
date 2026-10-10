@@ -15,6 +15,30 @@ import pandas as pd
 
 from research.features import price_regime
 
+
+class _ShallowCopyDict(dict):
+    """Frame metadata that pandas copies shallowly.
+
+    pandas deep-copies ``DataFrame.attrs`` on nearly every operation; per-bar
+    trace dictionaries made each feature step cost about a second. Copies keep
+    their own top-level mapping (so a copy's key assignment never leaks back);
+    the immutable per-bar records inside are shared.
+    """
+
+    def __deepcopy__(self, memo):
+        return type(self)(self)
+
+    def __copy__(self):
+        return type(self)(self)
+
+
+class _ShallowCopyList(list):
+    def __deepcopy__(self, memo):
+        return type(self)(self)
+
+    def __copy__(self):
+        return type(self)(self)
+
 CONTEXT_SCHEMA = "registered_market_context_v1"
 SYMBOLS = frozenset({"BTC", "ETH", "SOL"})
 PRICE = {"open", "high", "low", "close"}
@@ -117,15 +141,27 @@ def validate_source(source):
     """Validate normalized observation envelopes, not signal/selection values."""
     if not isinstance(source, pd.DataFrame) or not {"observed_at", "available_at", "value", "source_hash", "proven"} <= set(source):
         raise ValueError("normalized context observations required")
-    previous = None
-    for row in source.itertuples(index=False):
-        observed, available = utc(row.observed_at), utc(row.available_at)
-        if available < observed or (previous is not None and observed <= previous):
+    if len(source):
+        observed, available = _utc_ns(source["observed_at"]), _utc_ns(source["available_at"])
+        if (available < observed).any() or (np.diff(observed) <= 0).any():
             raise ValueError("unique ordered observations and post-observation receipt required")
-        if type(row.proven) not in (bool, np.bool_) or not isinstance(row.source_hash, str) or len(row.source_hash) != 64 or any(c not in "0123456789abcdef" for c in row.source_hash):
+        proven, hashes = source["proven"], source["source_hash"]
+        proven_ok = proven.dtype == bool or proven.map(lambda v: type(v) in (bool, np.bool_)).all()
+        hash_ok = hashes.map(lambda v: isinstance(v, str)).all() and hashes.astype(str).str.fullmatch(r"[0-9a-f]{64}").all()
+        if not (proven_ok and hash_ok):
             raise ValueError("context requires actual provenance hash and explicit receipt status")
-        previous = observed
     return source
+
+
+def _utc_ns(values):
+    """Explicitly tz-aware instants as UTC epoch nanoseconds, converted once (no per-row Timestamp)."""
+    try:
+        index = pd.DatetimeIndex(values)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("context clocks must be explicitly timezone aware") from exc
+    if index.tz is None or index.isna().any():
+        raise ValueError("context clocks must be explicitly timezone aware")
+    return index.tz_convert("UTC").asi8
 
 
 def join_context(bindings, symbol, frame, clock, sources):
@@ -140,6 +176,8 @@ implicit resampling, neutral values, backfill or timestamp-only join.
     out = frame.copy()
     records = {stamp.isoformat(): {} for stamp in frame.index}
     decision_clock = pd.Series([utc(v) for v in clock], index=clock.index).cummax()
+    when_ns = pd.DatetimeIndex(decision_clock).asi8
+    stamps = [stamp.isoformat() for stamp in frame.index]
     derived = {}
     for alias, binding in bindings.items():
         key = source_key(binding, symbol)
@@ -151,36 +189,45 @@ implicit resampling, neutral values, backfill or timestamp-only join.
             if key not in derived:
                 derived[key] = price_regime.numeric_regimes(source)
             source = price_regime.envelope(source, derived[key], column)
-        observations = list(source.itertuples(index=False))
-        arrivals = sorted(range(len(observations)), key=lambda i: (utc(observations[i].available_at), i))
-        cursor, heap, values = 0, [], []
+        n = len(source)
+        observed_ns = _utc_ns(source["observed_at"]) if n else np.array([], dtype=np.int64)
+        available_ns = _utc_ns(source["available_at"]) if n else np.array([], dtype=np.int64)
+        raw_values = source["value"].to_numpy(dtype=object)
+        hashes, proven = source["source_hash"].to_numpy(dtype=object), source["proven"].to_numpy(dtype=object)
+        # Arrival order with ties by row. Observations are strictly ordered by
+        # observation time (validated), so the newest ARRIVED observation is the
+        # largest arrived row index: a running maximum over arrival order.
+        arrivals = np.argsort(available_ns, kind="stable")
+        newest = np.maximum.accumulate(arrivals) if n else arrivals
+        arrived = np.searchsorted(available_ns[arrivals], when_ns, side="right")
         cadence = SOURCES[key[0]][1]
-        for stamp, when in decision_clock.items():
-            while cursor < len(arrivals) and utc(observations[arrivals[cursor]].available_at) <= when:
-                i = arrivals[cursor]
-                heapq.heappush(heap, (-utc(observations[i].observed_at).value, i))
-                cursor += 1
+        gap = np.zeros(n, dtype=bool)
+        if cadence is not None and n:
+            step = cadence * 10**9
+            gap = observed_ns % step != 0
+            gap[1:] |= np.diff(observed_ns) != step
+        max_age = pd.Timedelta(seconds=binding["max_age_seconds"]).value
+        values, iso = [], {}
+        for stamp, when, count in zip(stamps, when_ns, arrived):
             record = dict(status="MISSING_OR_NOT_YET_AVAILABLE", source_symbol=key[1], input_kind=kind, column=column)
             value = np.nan
-            if heap:
-                i = heap[0][1]
-                row = observations[i]
-                observed, available = utc(row.observed_at), utc(row.available_at)
-                gap = cadence is not None and (observed.value % (cadence * 10**9) != 0 or
-                    (i > 0 and observed - utc(observations[i-1].observed_at) != pd.Timedelta(seconds=cadence)))
-                status = "STALE" if when - observed > pd.Timedelta(seconds=binding["max_age_seconds"]) else "SOURCE_GAP" if gap else (
-                    "INVALID_VALUE" if not valid_value(kind, column, row.value) else
-                    "UNPROVEN_RECEIPT" if binding["availability"] == "observed" and not row.proven else "AVAILABLE")
-                record.update(status=status, observed_at=observed.isoformat(), available_at=available.isoformat(),
-                              source_hash=row.source_hash, proven=bool(row.proven))
-                if status == "AVAILABLE": value = float(row.value)
+            if count:
+                i = int(newest[count - 1])
+                if i not in iso:
+                    iso[i] = (pd.Timestamp(int(observed_ns[i]), tz="UTC").isoformat(), pd.Timestamp(int(available_ns[i]), tz="UTC").isoformat())
+                status = "STALE" if when - observed_ns[i] > max_age else "SOURCE_GAP" if gap[i] else (
+                    "INVALID_VALUE" if not valid_value(kind, column, raw_values[i]) else
+                    "UNPROVEN_RECEIPT" if binding["availability"] == "observed" and not proven[i] else "AVAILABLE")
+                record.update(status=status, observed_at=iso[i][0], available_at=iso[i][1],
+                              source_hash=hashes[i], proven=bool(proven[i]))
+                if status == "AVAILABLE": value = float(raw_values[i])
             values.append(value)
-            records[stamp.isoformat()][alias] = record
+            records[stamp][alias] = record
         out[alias] = values
-    out.attrs["market_context"] = records
+    out.attrs["market_context"] = _ShallowCopyDict(records)
     out.attrs["context_binding"] = bindings
     out.attrs["context_symbol"] = symbol
-    out.attrs["context_clock"] = [v.isoformat() for v in decision_clock]
+    out.attrs["context_clock"] = _ShallowCopyList(v.isoformat() for v in decision_clock)
     return out
 
 

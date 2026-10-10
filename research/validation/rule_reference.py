@@ -215,11 +215,13 @@ values and blocked decisions are recomputed independently.
                 derived[key] = reference_regimes(source)
             source = price_regime.envelope(source, derived[key], column)
         rows = list(source.itertuples(index=False))
-        arrivals = sorted(enumerate(rows), key=lambda v: (utc(v[1].available_at), v[0]))
+        # Integer receipt clocks, converted once; selection logic is unchanged.
+        received_ns = pd.DatetimeIndex(source["available_at"]).tz_convert("UTC").asi8 if rows else []
+        arrivals = sorted(enumerate(rows), key=lambda v: (received_ns[v[0]], v[0]))
         seen, cursor, values = [], 0, []
         cadence = SOURCES[key[0]][1]
         for opened, decision in when.items():
-            while cursor < len(arrivals) and utc(arrivals[cursor][1].available_at) <= decision:
+            while cursor < len(arrivals) and received_ns[arrivals[cursor][0]] <= decision.value:
                 insort(seen, arrivals[cursor][0])
                 cursor += 1
             record = dict(status="MISSING_OR_NOT_YET_AVAILABLE", source_symbol=key[1], input_kind=kind, column=column)
