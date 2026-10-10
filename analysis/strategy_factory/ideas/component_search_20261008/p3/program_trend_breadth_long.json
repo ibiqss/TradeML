@@ -1,0 +1,249 @@
+{
+  "confirmation": {
+    "left": {
+      "feature": "vol24"
+    },
+    "op": "gt",
+    "right": {
+      "value": 0
+    }
+  },
+  "context": {
+    "oi_level": {
+      "availability": "diagnostic",
+      "column": "sum_open_interest",
+      "diagnostic_delay_seconds": 0,
+      "input_kind": "metrics_5m",
+      "max_age_seconds": 600,
+      "required_for_decision": true,
+      "symbol": "SELF"
+    },
+    "peer_btc_close": {
+      "availability": "diagnostic",
+      "column": "close",
+      "diagnostic_delay_seconds": 0,
+      "input_kind": "ohlcv_1h",
+      "max_age_seconds": 3600,
+      "required_for_decision": true,
+      "symbol": "BTC"
+    },
+    "peer_eth_close": {
+      "availability": "diagnostic",
+      "column": "close",
+      "diagnostic_delay_seconds": 0,
+      "input_kind": "ohlcv_1h",
+      "max_age_seconds": 3600,
+      "required_for_decision": true,
+      "symbol": "ETH"
+    },
+    "peer_sol_close": {
+      "availability": "diagnostic",
+      "column": "close",
+      "diagnostic_delay_seconds": 0,
+      "input_kind": "ohlcv_1h",
+      "max_age_seconds": 3600,
+      "required_for_decision": true,
+      "symbol": "SOL"
+    }
+  },
+  "entry": {
+    "decision_cadence_hours": 4,
+    "latency_bars": 0,
+    "max_receipt_delay_seconds": 60
+  },
+  "exit": {
+    "horizon_bars": 72,
+    "mode": "open"
+  },
+  "features": {
+    "band": {
+      "left": {
+        "feature": "sigma1h"
+      },
+      "op": "multiply",
+      "right": {
+        "value": 13.416407864998739
+      }
+    },
+    "peer_btc_close_ret720": {
+      "arg": {
+        "field": "peer_btc_close"
+      },
+      "bars": 720,
+      "op": "pct_change"
+    },
+    "peer_eth_close_ret720": {
+      "arg": {
+        "field": "peer_eth_close"
+      },
+      "bars": 720,
+      "op": "pct_change"
+    },
+    "peer_sol_close_ret720": {
+      "arg": {
+        "field": "peer_sol_close"
+      },
+      "bars": 720,
+      "op": "pct_change"
+    },
+    "ret1": {
+      "arg": {
+        "field": "close"
+      },
+      "bars": 1,
+      "op": "pct_change"
+    },
+    "ret720": {
+      "arg": {
+        "field": "close"
+      },
+      "bars": 720,
+      "op": "pct_change"
+    },
+    "sigma1h": {
+      "arg": {
+        "feature": "ret1"
+      },
+      "bars": 720,
+      "min_periods": 720,
+      "op": "rolling_std"
+    },
+    "sigma1h_prev": {
+      "arg": {
+        "feature": "sigma1h"
+      },
+      "bars": 1,
+      "op": "lag"
+    },
+    "vol24": {
+      "left": {
+        "feature": "sigma1h"
+      },
+      "op": "multiply",
+      "right": {
+        "value": 4.898979485566356
+      }
+    }
+  },
+  "fields": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "oi_level",
+    "peer_btc_close",
+    "peer_eth_close",
+    "peer_sol_close"
+  ],
+  "invalidation": {
+    "left": {
+      "field": "close"
+    },
+    "op": "le",
+    "right": {
+      "value": 0
+    }
+  },
+  "lifecycle": {
+    "checkpoint_extension": null,
+    "checkpoint_features": {},
+    "continuation": {
+      "max_horizon_bars": 288,
+      "schema_version": "closed_signal_continuation_v1"
+    },
+    "exposure_limit": null,
+    "link_group": null,
+    "loss_pause": null,
+    "maker_entry": {
+      "maker_fee_bps_per_side": 2.0,
+      "offset_bps": 5.0,
+      "schema_version": "maker_limit_entry_v1",
+      "ttl_bars": 2
+    },
+    "position_risk": {
+      "max_notional_multiple": 3.0,
+      "max_stop_fraction": 0.15,
+      "min_stop_fraction": 0.01,
+      "risk_per_trade_pct": 0.5,
+      "schema_version": "closed_volatility_position_risk_v1",
+      "stop_multiple": 3.0,
+      "volatility": {
+        "feature": "vol24"
+      }
+    },
+    "risk_budget": {
+      "max_gross_exposure_pct": 60.0,
+      "max_open_stop_risk_pct": 3.0,
+      "schema_version": "component_risk_budget_v1"
+    },
+    "scale_out": null,
+    "schema_version": "registered_rule_lifecycle_v2",
+    "signal_exit": {
+      "condition": {
+        "left": {
+          "feature": "ret720"
+        },
+        "op": "lt",
+        "right": {
+          "value": 0
+        }
+      },
+      "min_hold_bars": 1,
+      "schema_version": "closed_signal_exit_v1"
+    },
+    "take_profit": null
+  },
+  "schema_version": "tradebotu_rule_program_v3",
+  "setup": {
+    "all": [
+      {
+        "left": {
+          "feature": "ret720"
+        },
+        "op": "gt",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "feature": "peer_btc_close_ret720"
+        },
+        "op": "gt",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "feature": "peer_eth_close_ret720"
+        },
+        "op": "gt",
+        "right": {
+          "value": 0
+        }
+      },
+      {
+        "left": {
+          "feature": "peer_sol_close_ret720"
+        },
+        "op": "gt",
+        "right": {
+          "value": 0
+        }
+      }
+    ]
+  },
+  "side": "LONG",
+  "timeframe": "1h",
+  "trigger": {
+    "left": {
+      "feature": "ret720"
+    },
+    "op": "gt",
+    "right": {
+      "feature": "band"
+    }
+  }
+}

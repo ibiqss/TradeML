@@ -1,0 +1,29 @@
+{
+  "components": {
+    "LIQ_REBOUND_LONG": "program_liq_rebound_long.json",
+    "TREND_BREADTH_LONG": "program_trend_breadth_long.json",
+    "TREND_BREADTH_SHORT": "program_trend_breadth_short.json"
+  },
+  "confirmation": "A finite positive 24h volatility estimate for sizing; open interest must be known at the decision.",
+  "exit_model": "LIQ_REBOUND_LONG: 72h fixed. TREND: 72h base, 72h continuation while the entry signal holds, cap 288h.",
+  "invalidation": "TREND: closed-bar sign flip exits next open. LIQ_REBOUND_LONG: none beyond stop/time.",
+  "market_mechanism": "LIQ_REBOUND_LONG: when price and open interest fall together beyond 1 sigma over 24h, levered longs were forced out; the selling pressure is exhausted and price rebounds (LONG only). TREND_BREADTH: 30-day trend timing on both sides (P1 C1 rules) taken ONLY when BTC, ETH and SOL 30-day returns all agree with the trade direction (market-wide trend regime; an isolated coin trend is treated as noise).",
+  "portfolio_hypothesis": {
+    "alpha": 0.05,
+    "decision_rule": "one_sided_daily_mtm_alpha_t_vs_equal_weight_market",
+    "min_days": 10,
+    "periods": [
+      {
+        "end": "2026-10-08T00:00:00+00:00",
+        "period_id": "seen_tail",
+        "previously_seen": true,
+        "start": "2026-09-21T00:00:00+00:00"
+      }
+    ],
+    "schema_version": "portfolio_daily_mtm_hypothesis_v1"
+  },
+  "risk_model": "Volatility stops (LIQ_REBOUND_LONG 3x, TREND 3x the 24h vol, 1%..15%), 0.5% equity risk per trade; budgets LIQ_REBOUND_LONG 30% gross / 1.5% stop risk, TREND 60% / 3%; wallet net exposure <= 60%; 5m mark stop model; priority LIQ_REBOUND_LONG > TREND_BREADTH_LONG > TREND_BREADTH_SHORT.",
+  "setup": "LIQ_REBOUND_LONG: 24h return / 720h std of 24h returns <= -1. TREND_BREADTH: sign of the 720h return on a 4h grid AND the same sign for all three coins.",
+  "trigger": "LIQ_REBOUND_LONG: z-score of the 24h open-interest change over 720h <= -1 (metrics_5m, create_time + 5m). TREND: |720h return| beyond 0.5 x sigma_1h x sqrt(720).",
+  "validation_gates": "Beta-adjusted M=1 test: one-sided t of the daily MTM alpha vs the equal-weight BTC/ETH/SOL market. Every in-scope period is previously seen (P1 and the 2026-10-09 screens), so the decision is made on the pinned forward lockbox (F6 early stop, F12 decision); the in-registration window is the 17-day seen tail, descriptive."
+}
