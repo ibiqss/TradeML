@@ -5865,7 +5865,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "action",
-        choices=("register", "claim", "execute", "seal", "validate", "selected-raw-control", "monte-carlo-successor", "rule-preflight", "bind-rule", "rule-lock-controls", "rule-controls", "rule-gates", "rule-forward"),
+        choices=("register", "claim", "execute", "seal", "validate", "selected-raw-control", "monte-carlo-successor", "rule-preflight", "bind-rule", "rule-lock-controls", "rule-controls", "rule-gates", "rule-forward", "rule-chain"),
     )
     parser.add_argument("path", type=Path)
     args = parser.parse_args()
@@ -5876,6 +5876,14 @@ def main():
             if not isinstance(request, dict) or set(request) != {"source_report", "observer_snapshot"}:
                 raise ValueError("rule-forward requires source_report and frozen observer_snapshot")
             print(json.dumps(publish(ROOT, request["source_report"], request["observer_snapshot"]), indent=2))
+        elif args.action == "rule-chain":
+            from analysis.strategy_factory.rule_chain import run_chain
+            request = read(args.path)
+            allowed = {"registration", "trial_id", "controls", "workers"}
+            if not isinstance(request, dict) or not {"registration", "trial_id"} <= set(request) <= allowed:
+                raise ValueError("rule-chain requires registration and trial_id, optionally controls and workers")
+            print(json.dumps(run_chain(ROOT, request["registration"], request["trial_id"],
+                                       controls=request.get("controls", False), workers=request.get("workers", 1)), indent=2))
         elif args.action == "rule-gates":
             from research.validation.rule_gates import publish
             request = read(args.path)

@@ -307,10 +307,13 @@ def _validated_engine_frame(symbol, source):
     if len(index) > 1 and not (index.to_series().diff().dropna() == pd.Timedelta(hours=1)).all():
         raise ValueError(f"{symbol}: candle gap")
 
-    frame = source[columns].copy()
+    # Column access through an attrs-free view of the same data: pandas would
+    # otherwise deep-copy the registered lifecycle metadata on every access.
+    bare = pd.DataFrame(source, copy=False)
+    frame = bare[columns].copy()
     frame.attrs = {}
-    if "context_available" in source.columns:
-        context_values = source["context_available"].tolist()
+    if "context_available" in bare.columns:
+        context_values = bare["context_available"].tolist()
         if any(not isinstance(value, (bool, np.bool_)) for value in context_values):
             raise ValueError(f"{symbol}: context_available must contain only bool values")
         frame["context_available"] = np.asarray(context_values, dtype=bool)

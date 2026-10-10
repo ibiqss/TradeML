@@ -800,3 +800,29 @@ def test_parallel_control_workers_match_the_sequential_slots(tmp_path):
     assert gates["parallel"] == gates["sequential"]  # parallel recomputation reaches the same gate statuses
     with pytest.raises(ValueError, match="workers"):
         execute(tmp_path / "parallel", report["report_artifact"], workers=0)
+
+
+def test_rule_chain_runs_every_step_with_one_isolated_raw_execution(tmp_path, monkeypatch):
+    from analysis.strategy_factory import research_governance as gov
+    from analysis.strategy_factory.rule_chain import run_chain
+    from analysis.strategy_factory.rule_plan import lock_rule_controls
+    from research.execution import rule_execution
+    from research.validation.rule_controls import SOURCE, BLOCK_SOURCE
+    paths = (SOURCE, BLOCK_SOURCE, "research/validation/economic_assessment.py", "analysis/strategy_factory/registered_control_replay.py")
+    plan = rule_plan(tmp_path)
+    for relative in paths:
+        target = tmp_path / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes((ROOT / relative).read_bytes())
+    plan = lock_rule_controls(plan, tmp_path, random_runs=2, monte_carlo_runs=2)
+    path = gov.register(plan, tmp_path)
+    reference = dict(path=path.relative_to(tmp_path).as_posix(), sha256=gov.file_hash(path))
+    workers_started = []
+    real_run = rule_execution.subprocess.run
+    monkeypatch.setattr(rule_execution.subprocess, "run", lambda *a, **k: workers_started.append(1) or real_run(*a, **k))
+    monkeypatch.setattr(rule_execution, "_VERIFIED_REPLAYS", {})
+    chain = run_chain(tmp_path, reference, "fixed_rules", controls=True)
+    assert chain["trial_status"] == "RESEARCH_MORE" and chain["gates"]["validation"] == "REPORT_CONTRACT_PASS"
+    assert chain["controls_artifact"] is not None and set(chain["timings_seconds"]) >= {"execute", "report", "independent_signal", "controls", "gates"}
+    assert len(workers_started) == 1  # report/independent/gates validations reuse the one verified raw execution
+    assert chain["shadow_allowed"] is False and chain["live_allowed"] is False

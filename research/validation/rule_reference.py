@@ -78,32 +78,36 @@ def reference_masks(program, frame, *, extra_rule=None):
 
     def rule(node):
         truth, known = np.zeros(n, dtype=bool), np.zeros(n, dtype=bool)
+        # Element-wise IEEE comparisons and boolean reductions (same truth table
+        # as a per-bar loop, without one Python iteration per bar).
         if "all" in node or "any" in node:
             key = "all" if "all" in node else "any"
             parts = [rule(child) for child in node[key]]
-            for i in range(n):
-                known[i] = all(part[1][i] for part in parts)
-                truth[i] = known[i] and (all(part[0][i] for part in parts) if key == "all" else any(part[0][i] for part in parts))
+            known = np.logical_and.reduce([part[1] for part in parts])
+            combined = (np.logical_and if key == "all" else np.logical_or).reduce([part[0] for part in parts])
+            truth = known & combined
         elif "within" in node:
             value, valid = rule(node["rule"])
             k = node["within"]
-            for i in range(k-1, n):
-                known[i] = all(valid[i+1-k:i+1])
-                truth[i] = known[i] and any(value[i+1-k:i+1])
+            if n >= k:
+                known[k-1:] = np.lib.stride_tricks.sliding_window_view(valid, k).all(axis=1)
+                truth[k-1:] = known[k-1:] & np.lib.stride_tricks.sliding_window_view(value, k).any(axis=1)
         else:
             a, b, op = expression(node["left"]), expression(node["right"]), node["op"]
-            for i in range(n):
-                known[i] = math.isfinite(a[i]) and math.isfinite(b[i])
-                if op in ("cross_above", "cross_below"):
-                    known[i] = known[i] and i > 0 and math.isfinite(a[i-1]) and math.isfinite(b[i-1])
-                if known[i]:
-                    if op == "gt": truth[i] = a[i] > b[i]
-                    elif op == "ge": truth[i] = a[i] >= b[i]
-                    elif op == "lt": truth[i] = a[i] < b[i]
-                    elif op == "le": truth[i] = a[i] <= b[i]
-                    elif op == "eq": truth[i] = a[i] == b[i]
-                    elif op == "cross_above": truth[i] = a[i] > b[i] and a[i-1] <= b[i-1]
-                    elif op == "cross_below": truth[i] = a[i] < b[i] and a[i-1] >= b[i-1]
+            a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+            known = np.isfinite(a) & np.isfinite(b)
+            if op in ("cross_above", "cross_below"):
+                previous_a, previous_b = np.r_[np.nan, a[:-1]], np.r_[np.nan, b[:-1]]
+                known &= np.isfinite(previous_a) & np.isfinite(previous_b)
+            with np.errstate(invalid="ignore"):
+                if op == "gt": truth = a > b
+                elif op == "ge": truth = a >= b
+                elif op == "lt": truth = a < b
+                elif op == "le": truth = a <= b
+                elif op == "eq": truth = a == b
+                elif op == "cross_above": truth = (a > b) & (previous_a <= previous_b)
+                elif op == "cross_below": truth = (a < b) & (previous_a >= previous_b)
+            truth = known & truth
         return truth, known
 
     parts = [rule(program[key]) for key in ("setup", "trigger", "confirmation", "invalidation")]
@@ -142,19 +146,27 @@ def reference_lifecycle_signals(program, frame, receipts):
         from research.validation.rule_expression_reference import reference_graph
         volatility = reference_graph(program["features"], frame).evaluate(risk["volatility"])
     exits, continues, volatilities, previous = {}, {}, {}, None
-    for opened in frame.index:
-        receipt = pd.Timestamp(receipts.loc[opened])
+    # Each series is looked up once for the whole index (same labels, same
+    # KeyError on a missing bar) instead of one .loc per bar and field.
+    index = frame.index
+    receipt_at = [pd.Timestamp(v) for v in receipts.loc[index].tolist()]
+    eligible_at = eligible.loc[index].tolist()
+    truth_at = truth.loc[index].tolist() if exit_rule is not None else None
+    known_at = known.loc[index].tolist() if exit_rule is not None else None
+    setup_at = setup.loc[index].tolist() if continuation is not None else None
+    deadline = pd.Timedelta(hours=1, seconds=program["entry"]["max_receipt_delay_seconds"])
+    for i, opened in enumerate(index):
+        receipt = receipt_at[i]
         previous = receipt if previous is None else max(previous, receipt)
-        ready = bool(eligible.loc[opened]) and previous <= opened+pd.Timedelta(hours=1,seconds=program["entry"]["max_receipt_delay_seconds"])
+        ready = bool(eligible_at[i]) and previous <= opened + deadline
+        stamp, available = opened.isoformat(), previous.isoformat()
         if exit_rule is not None:
-            exits[opened.isoformat()] = dict(value=bool(truth.loc[opened]) if ready and bool(known.loc[opened]) else None,
-                                             available_at=previous.isoformat())
+            exits[stamp] = dict(value=bool(truth_at[i]) if ready and bool(known_at[i]) else None, available_at=available)
         if continuation is not None:
-            continues[opened.isoformat()] = dict(value=bool(setup.loc[opened]) if ready else None, available_at=previous.isoformat())
+            continues[stamp] = dict(value=bool(setup_at[i]) if ready else None, available_at=available)
         if volatility is not None:
-            value = float(volatility[frame.index.get_loc(opened)])
-            volatilities[opened.isoformat()] = dict(value=value if ready and math.isfinite(value) else None,
-                                                    available_at=previous.isoformat())
+            value = float(volatility[i])
+            volatilities[stamp] = dict(value=value if ready and math.isfinite(value) else None, available_at=available)
     return dict(signal_exit=exits if exit_rule is not None else None,
                 continuation=continues if continuation is not None else None,
                 volatility=volatilities if risk is not None else None)

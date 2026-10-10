@@ -148,7 +148,7 @@ def _utc_nanoseconds(values, label):
     return np.array([_utc(v, label).value for v in values], dtype=np.int64)
 
 
-def validate_frame_inputs(frame, *, expected_contract=None):
+def validate_frame_inputs(frame, *, expected_contract=None, detach=True):
     value = frame.attrs.get(ATTR)
     v2 = isinstance(value, dict) and value.get("schema_version") == SCHEMA_V2
     keys = {"schema_version", "contract", "measurements"} | (set(V2_ROSTERS.values()) if v2 else set())
@@ -202,7 +202,8 @@ def validate_frame_inputs(frame, *, expected_contract=None):
                         raise ValueError(f"absent {roster} policy cannot consume inputs")
                     continue
                 _validate_signal_rows(owners[owner], index, inputs, numeric=roster in RISK_ROSTERS)
-    return copy.deepcopy(value)
+    # Callers that only read (hash/codec) skip the full defensive copy of every bar's envelopes.
+    return copy.deepcopy(value) if detach else value
 
 
 def engine_metadata(frame):
@@ -213,7 +214,8 @@ reuse a lifecycle input hash. Ordinary legacy attrs remain non-authoritative.
 """
     if ATTR not in frame.attrs:
         return None
-    value = {ATTR: validate_frame_inputs(frame)}
+    # Read-only consumers (input hash, safe codec): validated, not copied.
+    value = {ATTR: validate_frame_inputs(frame, detach=False)}
     if ("signal_policies" in frame.attrs) != ("portfolio_program_hash" in frame.attrs):
         raise ValueError("checkpoint component ownership must include its portfolio hash")
     for key in ("signal_policies", "portfolio_program_hash"):
