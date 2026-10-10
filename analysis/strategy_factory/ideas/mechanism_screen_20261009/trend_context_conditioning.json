@@ -1,0 +1,106 @@
+{
+ "schema_version": "trend_context_conditioning_v1",
+ "status": "EXPLORATION_ONLY_NOT_EVIDENCE",
+ "source_result": "analysis\\research_protocol\\trial_results_v2\\trend_liq_portfolio_20261010_v1\\e45429b93318be095b3a1dc8ed82809c0caf20acc89ec2fbe5efe50cec86e78a\\result.json",
+ "trend_trades": 289,
+ "median_trend_strength": 0.6177394780689311,
+ "overall_mean_net_bps": 66.53827597550718,
+ "results": [
+  {
+   "split": "S1_breadth_all_three_agree",
+   "n_true": 213,
+   "n_false": 76,
+   "mean_true_bps": 159.533643406959,
+   "mean_false_bps": -194.09347748369342,
+   "t": 3.314812311490264,
+   "p_value": 0.0009170467532533255,
+   "net_usdt_true": null,
+   "status": "MEASURED",
+   "q_bh": 0.007336374026026604
+  },
+  {
+   "split": "S7_within_10pct_of_90d_extreme",
+   "n_true": 105,
+   "n_false": 184,
+   "mean_true_bps": 239.50225527000703,
+   "mean_false_bps": -32.16399481754979,
+   "t": 2.233619907339016,
+   "p_value": 0.02550809293034728,
+   "net_usdt_true": null,
+   "status": "MEASURED",
+   "q_bh": 0.10203237172138913
+  },
+  {
+   "split": "S2_btc_trend_agrees_alts",
+   "n_true": 165,
+   "n_false": 31,
+   "mean_true_bps": 133.161499065765,
+   "mean_false_bps": -179.67889530542948,
+   "t": 1.9903170240819776,
+   "p_value": 0.046556023837743155,
+   "net_usdt_true": null,
+   "status": "MEASURED",
+   "q_bh": 0.12414939690064841
+  },
+  {
+   "split": "S8_7d_return_agrees",
+   "n_true": 199,
+   "n_false": 90,
+   "mean_true_bps": 7.80047217773975,
+   "mean_false_bps": 196.4140865950151,
+   "t": -1.5558852250210997,
+   "p_value": 0.11973538736517986,
+   "net_usdt_true": null,
+   "status": "MEASURED",
+   "q_bh": 0.23947077473035971
+  },
+  {
+   "split": "S5_trend_pays_funding",
+   "n_true": 159,
+   "n_false": 130,
+   "mean_true_bps": 131.81626553506953,
+   "mean_false_bps": -13.301726639649901,
+   "t": 1.3330207517408958,
+   "p_value": 0.18252499388030197,
+   "net_usdt_true": null,
+   "status": "MEASURED",
+   "q_bh": 0.29203999020848315
+  },
+  {
+   "split": "S3_calm_volatility",
+   "n_true": 146,
+   "n_false": 143,
+   "mean_true_bps": 127.89442562053392,
+   "mean_false_bps": 3.8949343798854654,
+   "t": 1.1199703159000496,
+   "p_value": 0.26272641182743484,
+   "net_usdt_true": null,
+   "status": "MEASURED",
+   "q_bh": 0.3503018824365798
+  },
+  {
+   "split": "S6_oi_rises_with_trend",
+   "n_true": 178,
+   "n_false": 111,
+   "mean_true_bps": 110.8011373529002,
+   "mean_false_bps": -4.441808035087055,
+   "t": 0.9834110904501512,
+   "p_value": 0.325405154112564,
+   "net_usdt_true": null,
+   "status": "MEASURED",
+   "q_bh": 0.37189160470007315
+  },
+  {
+   "split": "S4_trend_strength_above_median",
+   "n_true": 145,
+   "n_false": 144,
+   "mean_true_bps": 74.44649047778987,
+   "mean_false_bps": 58.57514331695864,
+   "t": 0.14315956648238862,
+   "p_value": 0.8861641621051031,
+   "net_usdt_true": null,
+   "status": "MEASURED",
+   "q_bh": 0.8861641621051031
+  }
+ ]
+}

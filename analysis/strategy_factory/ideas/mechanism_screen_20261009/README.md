@@ -85,3 +85,19 @@ FDR'dan geçen yok; dört taramanın 96 testi birlikte en iyi q_BH 0.90.
 Trend varyantları yine pozitif excess (hacimle onaylı trend +234 bps t 1.58,
 funding'e göre trendin iki yanı da +56 bps) ama hiçbiri tek başına anlamlı değil.
 Pazartesi hafta sonu tepesini kırmak sonraki 72s'de geri dönüyor (t −1.83).
+
+## Trend işlemlerinin giriş bağlamına göre ayrışması (2026-10-10)
+
+`tools/trend_context_conditioning.py`: kayıtlı TREND_LIQ koşusunun 289 gerçek
+TREND işlemi (2023-12-08 → 2026-10), koşmadan önce sabitlenmiş 8 ikili bölme,
+iki yönlü Welch t, BH. Tablo: [trend_context_conditioning.md](trend_context_conditioning.md).
+
+**Piyasa genişliği FDR'dan geçti:** üç coinin 30g trendi aynı yöndeyken giriş
++159.5 bps (n=213), değilken −194.1 bps (n=76); t 3.31, q 0.007. (Önceki tüm
+taramalarla birlikte ~104 test sayılırsa q ≈ 0.1; bu yüzden hüküm yine forward.)
+
+Sağlamlık (betimsel): her iki yarıda (+159.5 / +159.6 vs −297 / −91), her yılda,
+her coinde ve iki yönde de "uyumlu" pozitif, "uyumsuz" negatif. USDT: uyumlu
++2.364, uyumsuz −836. Ekonomik okuma: piyasa çapında trend (kripto beta rejimi)
+devam ediyor; tek coinin kendi "trendi" gürültü ve geri dönüyor.
+Diğer bölmeler (BTC uyumu, zirveye yakınlık, funding, OI, vol, güç) anlamsız.
