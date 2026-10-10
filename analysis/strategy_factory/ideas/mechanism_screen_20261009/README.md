@@ -74,3 +74,14 @@ FDR'dan geçen yok; üç taramanın 80 testi birlikte en iyi q_BH 0.86.
 
 Üç taramanın ortak sonucu: trend takibi her varyantta pozitif ama tek başına
 anlamsız (t ≈ 1–1.5); bunun dışında tekrar eden tek tema zorunlu satış tepkisi.
+
+## Tarama 4 — günlük ölçekli klasikler (2026-10-10)
+
+`tools/mechanism_screen_2023_daily.py`, 7 aile / 16 küme: Donchian 20g kırılım,
+haftalık aşırı hareket fade, 90g zirveye uzaklık, hacimle onaylı trend,
+funding'e göre trend, günlük momentum, hafta sonu aralığı kırılımı. Tablo:
+[mechanism_screen_2023_daily.md](mechanism_screen_2023_daily.md).
+FDR'dan geçen yok; dört taramanın 96 testi birlikte en iyi q_BH 0.90.
+Trend varyantları yine pozitif excess (hacimle onaylı trend +234 bps t 1.58,
+funding'e göre trendin iki yanı da +56 bps) ama hiçbiri tek başına anlamlı değil.
+Pazartesi hafta sonu tepesini kırmak sonraki 72s'de geri dönüyor (t −1.83).
