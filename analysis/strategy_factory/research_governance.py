@@ -5879,15 +5879,15 @@ def main():
         elif args.action == "rule-gates":
             from research.validation.rule_gates import publish
             request = read(args.path)
-            if not isinstance(request, dict) or set(request) != {"source_report", "controls_artifact"}:
-                raise ValueError("rule-gates requires source_report and controls_artifact (null if not run)")
-            print(json.dumps(publish(ROOT, request["source_report"], controls_ref=request["controls_artifact"]), indent=2))
+            if not isinstance(request, dict) or set(request) not in ({"source_report", "controls_artifact"}, {"source_report", "controls_artifact", "workers"}):
+                raise ValueError("rule-gates requires source_report and controls_artifact (null if not run), optionally workers")
+            print(json.dumps(publish(ROOT, request["source_report"], controls_ref=request["controls_artifact"], workers=request.get("workers", 1)), indent=2))
         elif args.action == "rule-controls":
             from research.validation.rule_controls import execute
             request = read(args.path)
-            if not isinstance(request, dict) or set(request) != {"source_report"}:
-                raise ValueError("rule-controls requires source_report")
-            print(json.dumps(execute(ROOT, request["source_report"]), indent=2))
+            if not isinstance(request, dict) or set(request) not in ({"source_report"}, {"source_report", "workers"}):
+                raise ValueError("rule-controls requires source_report (and optionally workers)")
+            print(json.dumps(execute(ROOT, request["source_report"], workers=request.get("workers", 1)), indent=2))
         elif args.action == "rule-lock-controls":
             from analysis.strategy_factory.rule_plan import lock_rule_controls
             request = read(args.path)

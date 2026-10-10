@@ -17,8 +17,8 @@ def reference_masks(program, frame, *, extra_rule=None):
     cache = {}
     advanced = program.get("schema_version") == "tradebotu_rule_program_v3"
     if advanced:
-        from research.validation.rule_expression_reference import ReferenceExpressions
-        graph = ReferenceExpressions(program["features"], frame)
+        from research.validation.rule_expression_reference import reference_graph
+        graph = reference_graph(program["features"], frame)
 
     def expression(node):
         if advanced: return graph.evaluate(node)
@@ -139,8 +139,8 @@ def reference_lifecycle_signals(program, frame, receipts):
         (setup, eligible), truth, known = reference_masks(program, frame), None, None
     volatility = None
     if risk is not None:
-        from research.validation.rule_expression_reference import ReferenceExpressions
-        volatility = ReferenceExpressions(program["features"], frame).evaluate(risk["volatility"])
+        from research.validation.rule_expression_reference import reference_graph
+        volatility = reference_graph(program["features"], frame).evaluate(risk["volatility"])
     exits, continues, volatilities, previous = {}, {}, {}, None
     for opened in frame.index:
         receipt = pd.Timestamp(receipts.loc[opened])
@@ -179,8 +179,8 @@ def reference_components(program, frame, symbol):
 
 def reference_checkpoints(program, frame, receipts):
     """Independent whole-bar checkpoint values and availability envelopes."""
-    from research.validation.rule_expression_reference import ReferenceExpressions
-    graph = ReferenceExpressions(program["features"], frame)
+    from research.validation.rule_expression_reference import reference_graph
+    graph = reference_graph(program["features"], frame)
     _, eligible = reference_masks(program, frame)
     features = {name: graph.evaluate(node) for name,node in program["lifecycle"]["checkpoint_features"].items()}
     output, previous = {}, None

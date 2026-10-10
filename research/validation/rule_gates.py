@@ -93,7 +93,14 @@ def funding_coverage(root, plan, events):
     return dict(status="PASS" if complete else "FAIL", reason="dated settlement roster compared with every cash event", symbols=measured)
 
 
-def _controls(root, plan, selected, ref, prepared):
+def _recompute_controls(root, plan, case_ids):
+    """Process-pool entry: independently verify inputs, prepare once, recompute the given cases."""
+    from research.validation.rule_controls import validate_protocol, run_case
+    prepared = prepare(plan, verify_registered_inputs(Path(root), plan["inputs"]))
+    return {case["case_id"]: run_case(plan, prepared, case) for case in validate_protocol(plan)["cases"] if case["case_id"] in case_ids}
+
+
+def _controls(root, plan, selected, ref, prepared, workers=1):
     if ref is None: return None
     from research.validation.rule_controls import validate_protocol, run_case, SOURCE as CONTROL_SOURCE, BLOCK_SOURCE, SCHEMA as CONTROL_SCHEMA
     settings = validate_protocol(plan)
@@ -112,9 +119,20 @@ def _controls(root, plan, selected, ref, prepared):
     outcomes = summary.get("outcomes")
     if not isinstance(outcomes, list) or len(outcomes) != len(settings["cases"]) or len({r["path"] for r in outcomes}) != len(outcomes):
         raise ValueError("generic controls must cover the complete unique preregistered roster")
-    results, errors = {}, []
+    results, errors, payloads = {}, [], []
     for case, outcome in zip(settings["cases"], outcomes, strict=True):
-        payload = gov._read_verified_json(root, outcome)
+        payloads.append(gov._read_verified_json(root, outcome))
+    completed_ids = [case["case_id"] for case, payload in zip(settings["cases"], payloads) if payload.get("status") == "COMPLETED"]
+    recomputed = {}
+    if workers > 1 and len(completed_ids) > workers:
+        # Every completed control is still recomputed from raw inputs; only spread over processes.
+        import multiprocessing
+        from concurrent.futures import ProcessPoolExecutor
+        shares = [set(completed_ids[i::workers]) for i in range(workers)]
+        with ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context("spawn")) as pool:
+            for part in pool.map(_recompute_controls, [str(root)] * workers, [plan] * workers, shares):
+                recomputed.update(part)
+    for case, outcome, payload in zip(settings["cases"], outcomes, payloads, strict=True):
         claim = gov._read_verified_json(root, payload["claim"])
         if any(value.get("binding") != binding or value.get("case") != case for value in (payload, claim)):
             raise ValueError("control claim/outcome provenance mismatch")
@@ -127,7 +145,7 @@ def _controls(root, plan, selected, ref, prepared):
                 raise ValueError("failed control must preserve its reason")
             errors.append(case["case_id"])
         elif payload.get("status") == "COMPLETED":
-            expected = run_case(plan, prepared, case)
+            expected = recomputed[case["case_id"]] if case["case_id"] in recomputed else run_case(plan, prepared, case)
             if payload.get("result") != expected:
                 raise ValueError("generic control content differs from raw lifecycle recomputation")
             results[case["case_id"]] = expected
@@ -152,7 +170,7 @@ def _controls(root, plan, selected, ref, prepared):
     return dict(settings=settings, results=results, errors=errors, artifact=ref)
 
 
-def measure(root, plan, selected, controls_ref=None):
+def measure(root, plan, selected, controls_ref=None, workers=1):
     root = Path(root).resolve(strict=True)
     if not is_rule_plan(plan) or not isinstance(selected, dict):
         raise ValueError("generic gates require the registered selected raw execution")
@@ -183,13 +201,13 @@ def measure(root, plan, selected, controls_ref=None):
     prepared = prepare(plan, inputs)
     program, raw, clocks, marks, events, rules, observed = prepared
     profile = selected["trial_spec"]["parameters"]["economic_profile"]
-    oracle = comparison(root, plan)
+    from research.validation.rule_reference import reference_context_join
+    reference_raw = prepare(plan, inputs, context_joiner=reference_context_join)[1] if program.get("context") else raw
+    oracle = comparison(root, plan, prepared=prepared, independent_frames=reference_raw)
     from research.strategies.rule_program import LIFECYCLE_SCHEMAS
     lifecycle = None
     if program["schema_version"] in LIFECYCLE_SCHEMAS:
-        from research.validation.rule_reference import reference_context_join
         from research.validation.rule_lifecycle_reference import compare_funded_lifecycle
-        reference_raw = prepare(plan,inputs,context_joiner=reference_context_join)[1] if program.get("context") else raw
         lifecycle = compare_funded_lifecycle(program,reference_raw,clocks,engine,profile,marks=marks)
     outcomes = [r for r in trace["rows"] if r["source_setup"]]
     invalid_times = sum(pd.Timestamp(r["scheduled_entry_at"]) < pd.Timestamp(r["record"]["decision_at"]) for r in outcomes)
@@ -226,7 +244,7 @@ def measure(root, plan, selected, controls_ref=None):
         max_open_stop_risk_usdt=max(r.get("open_stop_risk_usdt",0.) for r in engine["wallet_timeline"]),
         registered_open_stop_risk_limit_pct=profile.get("max_open_stop_risk_pct"),
         missing_execution_capabilities=[], execution_realism=realism)
-    controls = _controls(root, plan, selected, controls_ref, prepared)
+    controls = _controls(root, plan, selected, controls_ref, prepared, workers=workers)
     for name in GATES - set(gates):
         gates[name] = _gate("NOT_VALIDATED", "The preregistered control roster has not been executed/attached.")
     if controls is not None:
@@ -304,7 +322,7 @@ def validate_gate(name, evidence, root, context):
         raise ValueError("generic gate content/status differs from raw computation")
 
 
-def publish(root, parent_ref, *, controls_ref=None):
+def publish(root, parent_ref, *, controls_ref=None, workers=1):
     from analysis.strategy_factory import registered_trial_runner as runner
     from analysis.strategy_factory.registered_trial_reporting import _publish_text
     from research.validation.report_successor import attach_gate_batch
@@ -318,7 +336,7 @@ def publish(root, parent_ref, *, controls_ref=None):
     selected = dict(selected_trial_id=winner["trial_id"], selected_receipt_hash=winner["receipt"]["receipt_hash"],
         selected_result_sha256=winner["artifact"]["sha256"], selected_result_ref=winner["artifact"], selected_receipt=winner["receipt"],
         trial_spec=gov._trial_specs_by_id(plan)[winner["trial_id"]], registration_hash=registered["registration_hash"], registration=registered)
-    measured = measure(root, plan, selected, controls_ref)
+    measured = measure(root, plan, selected, controls_ref, workers=workers)
     base = Path("analysis/research_protocol/reports_v2") / plan["experiment_id"] / parent["trial_execution_seal_hash"] / SCHEMA / gov.digest(dict(parent=parent_ref, controls=controls_ref))
     measured_ref = runner._publish_json_artifact(root, (base / "measurements.json").as_posix(), measured)
     checks = {}

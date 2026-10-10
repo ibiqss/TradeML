@@ -252,22 +252,23 @@ def _random_portfolio_frames(program,raw,clocks,frames,eligible,left,right,seed,
     return output
 
 
-def execute(root, source_report_ref):
+def execute(root, source_report_ref, *, workers=1):
     from analysis.strategy_factory import registered_trial_runner as runner
     from analysis.strategy_factory.trial_receipts import trial_dispatch_lock
     root = Path(root).resolve(strict=True)
+    if type(workers) is not int or not 1 <= workers <= 16:
+        raise ValueError("control workers must be an integer in 1..16")
     source = gov._read_verified_json(root, source_report_ref)
     registration = runner._canonical_registration(root, source["registration"])
     # Parent reports can acquire more gates without acquiring another budget.
     # Serialize the whole fixed assessment as well as individual case slots.
     with trial_dispatch_lock(root, registration, "rule_control_assessment"):
-        return _execute_locked(root, source_report_ref)
+        return _execute_locked(root, source_report_ref, workers=workers)
 
 
-def _execute_locked(root, source_report_ref):
-    """Claim each rostered control before calculation; errors consume slots."""
+def _control_context(root, source_report_ref):
+    """Authenticate the selected raw report and derive the immutable control binding."""
     from analysis.strategy_factory import registered_trial_runner as runner
-    root = Path(root).resolve(strict=True)
     source = gov._read_verified_json(root, source_report_ref)
     validation = gov.validate_report(source, root)
     registration = runner._canonical_registration(root, source["registration"])
@@ -286,6 +287,58 @@ def _execute_locked(root, source_report_ref):
     base = Path("analysis/research_protocol/rule_controls") / plan["experiment_id"] / winner["artifact"]["sha256"]
     binding = dict(registration_hash=registration["registration_hash"], selected_result=winner["artifact"],
         strategy_identity_hash=plan["strategy_identity"]["identity_hash"], protocol_hash=gov.digest(settings))
+    return registration, plan, settings, winner, inputs, base, binding
+
+
+def _run_slot(root, registration, plan, inputs, base, binding, case, prepared):
+    """One durable slot: claim before computation; errors and interruptions consume it."""
+    from analysis.strategy_factory import registered_trial_runner as runner
+    from analysis.strategy_factory.trial_receipts import trial_dispatch_lock
+    # Existing receipt-store lock serializes the control claim/outcome
+    # sequence as well; these are immutable validation slots, not trials.
+    with trial_dispatch_lock(root, registration, "control_" + case["case_id"]):
+        target = (base / case["case_id"] / "outcome.json").as_posix()
+        if (root / target).exists():
+            ref = dict(path=target, sha256=gov.file_hash(root / target))
+            payload = gov._read_verified_json(root, ref)
+            if payload.get("binding") != binding or payload.get("case") != case:
+                raise ValueError("control restart provenance mismatch")
+            return ref
+        claim_path = (base / case["case_id"] / "claim.json").as_posix()
+        prior = (root / claim_path).exists()
+        claim = runner._publish_json_artifact(root, claim_path, dict(binding=binding, case=case,
+            claimed_at=datetime.now(timezone.utc).isoformat())) if not prior else dict(path=claim_path, sha256=gov.file_hash(root / claim_path))
+        if prior:
+            prior_claim = gov._read_verified_json(root, claim)
+            if prior_claim.get("binding") != binding or prior_claim.get("case") != case:
+                raise ValueError("interrupted control claim identity mismatch")
+            payload = dict(status="ERROR", reason="Interrupted control claim; slot consumed, no hidden rerun.")
+        else:
+            try:
+                if prepared[0] is None: prepared[0] = prepare(plan, inputs)
+                payload = dict(status="COMPLETED", result=run_case(plan, prepared[0], case))
+            except Exception as exc:
+                payload = dict(status="ERROR", reason=f"{type(exc).__name__}: {exc}")
+        payload.update(binding=binding, case=case, claim=claim, finished_at=datetime.now(timezone.utc).isoformat())
+        return runner._publish_json_artifact(root, target, payload)
+
+
+def _slot_worker(root, source_report_ref, case_ids):
+    """Process-pool entry: authenticate independently, prepare once, run its share of slots."""
+    root = Path(root)
+    registration, plan, settings, _, inputs, base, binding = _control_context(root, source_report_ref)
+    prepared = [None]
+    for case in settings["cases"]:
+        if case["case_id"] in case_ids:
+            _run_slot(root, registration, plan, inputs, base, binding, case, prepared)
+    return len(case_ids)
+
+
+def _execute_locked(root, source_report_ref, *, workers=1):
+    """Claim each rostered control before calculation; errors consume slots."""
+    from analysis.strategy_factory import registered_trial_runner as runner
+    root = Path(root).resolve(strict=True)
+    registration, plan, settings, winner, inputs, base, binding = _control_context(root, source_report_ref)
     assessment_path = (base / "assessment.json").as_posix()
     if (root / assessment_path).exists():
         reference = dict(path=assessment_path, sha256=gov.file_hash(root / assessment_path))
@@ -297,40 +350,22 @@ def _execute_locked(root, source_report_ref):
         from research.validation.rule_gates import _controls
         selected = dict(registration=registration, registration_hash=registration["registration_hash"],
             selected_result_ref=winner["artifact"], selected_trial_id=winner["trial_id"])
-        _controls(root, plan, selected, reference, prepare(plan, inputs))
+        _controls(root, plan, selected, reference, prepare(plan, inputs), workers=workers)
         return reference
-    outcomes = []
-    prepared = None
-    from analysis.strategy_factory.trial_receipts import trial_dispatch_lock
+    pending = [case["case_id"] for case in settings["cases"]
+               if not (root / base / case["case_id"] / "outcome.json").exists()]
+    if workers > 1 and len(pending) > 1:
+        # Same per-slot claim/lock/publish sequence spread over processes; each
+        # worker authenticates and prepares once. Outcomes are read back below.
+        import multiprocessing
+        from concurrent.futures import ProcessPoolExecutor
+        shares = [pending[i::workers] for i in range(workers) if pending[i::workers]]
+        with ProcessPoolExecutor(max_workers=len(shares), mp_context=multiprocessing.get_context("spawn")) as pool:
+            for future in [pool.submit(_slot_worker, str(root), source_report_ref, set(share)) for share in shares]:
+                future.result()
+    outcomes, prepared = [], [None]
     for case in settings["cases"]:
-        # Existing receipt-store lock serializes the control claim/outcome
-        # sequence as well; these are immutable validation slots, not trials.
-        with trial_dispatch_lock(root, registration, "control_" + case["case_id"]):
-            target = (base / case["case_id"] / "outcome.json").as_posix()
-            if (root / target).exists():
-                ref = dict(path=target, sha256=gov.file_hash(root / target))
-                payload = gov._read_verified_json(root, ref)
-                if payload.get("binding") != binding or payload.get("case") != case:
-                    raise ValueError("control restart provenance mismatch")
-            else:
-                claim_path = (base / case["case_id"] / "claim.json").as_posix()
-                prior = (root / claim_path).exists()
-                claim = runner._publish_json_artifact(root, claim_path, dict(binding=binding, case=case,
-                    claimed_at=datetime.now(timezone.utc).isoformat())) if not prior else dict(path=claim_path, sha256=gov.file_hash(root / claim_path))
-                if prior:
-                    prior_claim = gov._read_verified_json(root, claim)
-                    if prior_claim.get("binding") != binding or prior_claim.get("case") != case:
-                        raise ValueError("interrupted control claim identity mismatch")
-                    payload = dict(status="ERROR", reason="Interrupted control claim; slot consumed, no hidden rerun.")
-                else:
-                    try:
-                        if prepared is None: prepared = prepare(plan, inputs)
-                        payload = dict(status="COMPLETED", result=run_case(plan, prepared, case))
-                    except Exception as exc:
-                        payload = dict(status="ERROR", reason=f"{type(exc).__name__}: {exc}")
-                payload.update(binding=binding, case=case, claim=claim, finished_at=datetime.now(timezone.utc).isoformat())
-                ref = runner._publish_json_artifact(root, target, payload)
-            outcomes.append(ref)
+        outcomes.append(_run_slot(root, registration, plan, inputs, base, binding, case, prepared))
     values = [gov._read_verified_json(root, ref) for ref in outcomes]
     completed = {row["case"]["case_id"]: row["result"] for row in values if row["status"] == "COMPLETED"}
     random_results = [row for row in completed.values() if row["case"]["kind"] == "random"]

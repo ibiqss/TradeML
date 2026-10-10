@@ -25,7 +25,9 @@ def _checkpoint_equal(actual, reference):
     return True
 
 
-def comparison(root, plan):
+def comparison(root, plan, *, prepared=None, independent_frames=None):
+    """``prepared``/``independent_frames`` may be passed by a caller that already built them
+    from this plan's verified inputs (rule_gates.measure); they are never mutated here."""
     inputs = verify_registered_inputs(Path(root), plan["inputs"])
     refs = [ref for ref in plan["inputs"] if ref.get("role") == "code" and ref["path"] == ORACLE]
     if len(refs) != 1:
@@ -43,8 +45,9 @@ def comparison(root, plan):
         ref = next(ref for ref in plan["inputs"] if ref.get("role") == "code" and ref["path"] == path)
         if (repository / path).read_bytes() != inputs.require(ref).verified_bytes:
             raise ValueError("CAPABILITY_REQUIRED: evidence implementation version differs from registration")
-    program, frames, clocks, _, _, _, observed = prepare(plan, inputs)
-    independent_frames = prepare(plan, inputs, context_joiner=reference_context_join)[1] if program.get("context") else frames
+    program, frames, clocks, _, _, _, observed = prepared if prepared is not None else prepare(plan, inputs)
+    if independent_frames is None:
+        independent_frames = prepare(plan, inputs, context_joiner=reference_context_join)[1] if program.get("context") else frames
     masks, differences, component_bars, checkpoint_bars, signal_bars = {}, 0, 0, 0, 0
     checkpoint_comparisons, signal_comparisons = {}, {}
     for symbol, frame in frames.items():

@@ -86,29 +86,34 @@ def reference_node(node, expression):
     if arg.ndim != 1:
         raise ValueError("oracle requires a one-dimensional series")
     out = np.full(len(arg), np.nan)
+    finite = np.isfinite(arg)
     for i in range(len(arg)):
         if op == "clip":
             if math.isfinite(arg[i]): out[i] = min(node["upper"], max(node["lower"], arg[i]))
             continue
-        values = [value for value in arg[max(0, i + 1 - node["bars"]):i+1] if math.isfinite(value)]
+        # The window's finite values as an array slice (no per-element Python loop);
+        # sums stay exact via math.fsum, so every result is bit-identical.
+        window = arg[max(0, i + 1 - node["bars"]):i+1]
+        values = window[finite[max(0, i + 1 - node["bars"]):i+1]]
         count = len(values)
         if count < node["min_periods"]:
             continue
         if op == "rolling_rank":
             if math.isfinite(arg[i]):
-                less = sum(value < arg[i] for value in values)
-                equal = sum(value == arg[i] for value in values)
+                less = int(np.count_nonzero(values < arg[i]))
+                equal = int(np.count_nonzero(values == arg[i]))
                 out[i] = (less + (equal + 1) / 2) / count
         elif op == "rolling_sum": out[i] = math.fsum(values)
         elif op == "rolling_mean": out[i] = math.fsum(values) / count
-        elif op == "rolling_min": out[i] = min(values)
-        elif op == "rolling_max": out[i] = max(values)
+        elif op == "rolling_min": out[i] = float(values.min())
+        elif op == "rolling_max": out[i] = float(values.max())
         elif op == "rolling_std" and count > 1:
             mean = math.fsum(values) / count
-            out[i] = math.sqrt(math.fsum((value-mean)**2 for value in values)/(count-1))
+            deviation = values - mean
+            out[i] = math.sqrt(math.fsum(deviation * deviation)/(count-1))
         elif op == "rolling_median":
-            ordered = sorted(values)
+            ordered = np.sort(values)
             middle = count // 2
-            out[i] = ordered[middle] if count % 2 else ordered[middle-1] / 2 + ordered[middle] / 2
+            out[i] = float(ordered[middle]) if count % 2 else float(ordered[middle-1] / 2 + ordered[middle] / 2)
     out[~np.isfinite(out)] = np.nan
     return out

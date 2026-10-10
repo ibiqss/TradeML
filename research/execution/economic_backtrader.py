@@ -331,6 +331,7 @@ class EconomicStrategy(ReferenceStrategy):
         self.entry_queue = {}
         self.protections = {}
         self.take_profits = {}
+        self._debit_seen, self._debit_total = 0, 0
         self.maker_entries = {}
         self.exit_pending = {}
         self.risk_exit_requests = []
@@ -926,7 +927,12 @@ class EconomicStrategy(ReferenceStrategy):
                     self.period_halts.add(name)
                 if not any(row["period"] == name for row in self.breaches):
                     self.breaches.append(dict(period=name, time=now.isoformat(), measured_pct=actual, limit_pct=limit))
-        debits = -sum(min(0.0, row["amount_usdt"]) for row in self.broker.cash_events)
+        # Cash events are append-only: add only the new ones, in order (identical sum, not O(bars x events)).
+        events = self.broker.cash_events
+        for row in events[self._debit_seen:]:
+            self._debit_total += min(0.0, row["amount_usdt"])
+        self._debit_seen = len(events)
+        debits = -self._debit_total
         self.funding_halt = debits > self.profile["initial_equity_usdt"] * self.profile["max_funding_debit_pct"] / 100
         # A breach on the last candle of a UTC day/week must still flatten;
         # the new period permits new entries only after the old risk exit.

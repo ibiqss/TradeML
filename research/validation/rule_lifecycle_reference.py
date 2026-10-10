@@ -449,6 +449,12 @@ def compare_funded_lifecycle(program, frames, clocks, engine, profile, marks=Non
 This validates policy application, not an independent exchange fill simulator.
 It never imports the production lifecycle or manufactures a future trade.
 """
+    from research.validation.rule_expression_reference import shared_graphs
+    with shared_graphs():
+        return _compare_funded_lifecycle(program, frames, clocks, engine, profile, marks)
+
+
+def _compare_funded_lifecycle(program, frames, clocks, engine, profile, marks):
     from research.validation.rule_reference import reference_checkpoints
     subbar = profile["stop_fill_model"] == "mark_cross_first_5m_close_diagnostic_v1"
     if profile["stop_fill_model"] != "mark_cross_adverse_trade_range_v1" and not subbar:

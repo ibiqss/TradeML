@@ -2,10 +2,41 @@
 from __future__ import annotations
 
 import math
+import contextlib
+import contextvars
 import copy
+import json
 import numpy as np
 
 from research.validation.rule_primitives_reference import reference_node
+
+
+_SHARED_GRAPHS = contextvars.ContextVar("shared_reference_graphs", default=None)
+
+
+@contextlib.contextmanager
+def shared_graphs():
+    """Within one oracle comparison, build each (features, frame) graph once.
+
+    The graph is still this module's independent scalar evaluator; sharing only
+    stops identical feature recomputation across exit/continuation/volatility/
+    sizing checks. ``evaluate`` returns copies, so callers cannot alter the cache.
+    """
+    token = _SHARED_GRAPHS.set({})
+    try:
+        yield
+    finally:
+        _SHARED_GRAPHS.reset(token)
+
+
+def reference_graph(features, frame):
+    store = _SHARED_GRAPHS.get()
+    if store is None:
+        return ReferenceExpressions(features, frame)
+    key = (id(frame), json.dumps(features, sort_keys=True, default=str))
+    if key not in store:
+        store[key] = (frame, ReferenceExpressions(features, frame))  # keep the frame alive: ids stay unique
+    return store[key][1]
 
 
 class ReferenceExpressions:

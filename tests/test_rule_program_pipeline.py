@@ -765,3 +765,38 @@ def test_runtime_program_uses_collision_renamed_immutable_copy(tmp_path):
     copy_path.write_text("{}", encoding="utf-8")
     with pytest.raises(ValueError, match="hash mismatch"):
         RuleProgramAdapter(directory, bundle)
+
+
+def test_parallel_control_workers_match_the_sequential_slots(tmp_path):
+    from analysis.strategy_factory import research_governance as gov, registered_trial_runner as runner
+    from analysis.strategy_factory.rule_plan import lock_rule_controls
+    from analysis.strategy_factory.registered_trial_reporting import publish_terminal_report
+    from research.validation.rule_controls import execute, SOURCE, BLOCK_SOURCE
+    paths = (SOURCE, BLOCK_SOURCE, "research/validation/economic_assessment.py", "analysis/strategy_factory/registered_control_replay.py")
+    summaries, results, gates = {}, {}, {}
+    for name, workers in (("sequential", 1), ("parallel", 2)):
+        root = tmp_path / name
+        root.mkdir()
+        plan = rule_plan(root)
+        for relative in paths:
+            target = root / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((ROOT / relative).read_bytes())
+        plan = lock_rule_controls(plan, root, random_runs=3, monte_carlo_runs=2)
+        path = gov.register(plan, root)
+        reference = dict(path=path.relative_to(root).as_posix(), sha256=gov.file_hash(path))
+        assert runner.run_registered_trial(root, reference, "fixed_rules")["status"] == "RESEARCH_MORE"
+        report = publish_terminal_report(root, reference)
+        assessment_ref = execute(root, report["report_artifact"], workers=workers)
+        summary = gov._read_verified_json(root, assessment_ref)
+        from research.validation.rule_gates import publish as publish_gates
+        gated = publish_gates(root, report["report_artifact"], controls_ref=assessment_ref, workers=workers)
+        gates[name] = {k: v["status"] for k, v in gated["checks"].items()}
+        summaries[name] = {k: summary[k] for k in ("claimed_cases", "completed_cases", "errors", "random_control", "monte_carlo")}
+        results[name] = [{k: v for k, v in gov._read_verified_json(root, ref).items() if k in ("status", "case", "result", "reason")}
+                         for ref in summary["outcomes"]]
+    assert summaries["parallel"] == summaries["sequential"] and summaries["parallel"]["errors"] == 0
+    assert results["parallel"] == results["sequential"]
+    assert gates["parallel"] == gates["sequential"]  # parallel recomputation reaches the same gate statuses
+    with pytest.raises(ValueError, match="workers"):
+        execute(tmp_path / "parallel", report["report_artifact"], workers=0)

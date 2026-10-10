@@ -186,7 +186,7 @@ def _aware_utc(values):
 def _iso_list(index):
     """Timestamp.isoformat() for every instant (whole seconds take the vectorised path)."""
     if (index.asi8 % 10**9 == 0).all():
-        return index.strftime("%Y-%m-%dT%H:%M:%S+00:00").tolist()
+        return [text + "+00:00" for text in np.datetime_as_string(index.asi8.astype("datetime64[ns]"), unit="s").tolist()]
     return [stamp.isoformat() for stamp in index]
 
 

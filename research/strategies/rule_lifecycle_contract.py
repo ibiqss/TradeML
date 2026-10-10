@@ -190,12 +190,19 @@ def numeric_inputs(*, index, decision_clock, eligible, values):
             raise ValueError("numeric inputs must cover every exact raw bar")
     clock = pd.to_datetime(decision_clock, utc=True)
     output = {}
-    for i, stamp in enumerate(index):
-        value = values.iloc[i]
+    for stamp, value, ok, available in zip(_iso_strings(index), values.tolist(), eligible.tolist(), _iso_strings(clock)):
         value = None if pd.isna(value) else float(value)
-        ready = bool(eligible.iloc[i]) and value is not None and math.isfinite(value)
-        output[stamp.isoformat()] = dict(value=value if ready else None, available_at=clock.iloc[i].isoformat())
+        ready = bool(ok) and value is not None and math.isfinite(value)
+        output[stamp] = dict(value=value if ready else None, available_at=available)
     return output
+
+
+def _iso_strings(stamps):
+    """Timestamp.isoformat() for every element; whole seconds take the vectorised path."""
+    index = pd.DatetimeIndex(stamps)
+    if index.tz is not None and str(index.tz) == "UTC" and (index.asi8 % 10**9 == 0).all():
+        return [text + "+00:00" for text in np.datetime_as_string(index.asi8.astype("datetime64[ns]"), unit="s").tolist()]
+    return [stamp.isoformat() for stamp in index]
 
 
 def signal_inputs(*, index, decision_clock, eligible, values, known):
@@ -209,10 +216,9 @@ def signal_inputs(*, index, decision_clock, eligible, values, known):
             raise ValueError("signal inputs must cover every exact raw bar")
     clock = pd.to_datetime(decision_clock, utc=True)
     output = {}
-    for i, stamp in enumerate(index):
-        ready = bool(eligible.iloc[i]) and bool(known.iloc[i])
-        output[stamp.isoformat()] = dict(value=bool(values.iloc[i]) if ready else None,
-                                         available_at=clock.iloc[i].isoformat())
+    for stamp, value, ok, computable, available in zip(_iso_strings(index), values.tolist(), eligible.tolist(), known.tolist(), _iso_strings(clock)):
+        ready = bool(ok) and bool(computable)
+        output[stamp] = dict(value=bool(value) if ready else None, available_at=available)
     return output
 
 

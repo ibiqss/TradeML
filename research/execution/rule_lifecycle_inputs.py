@@ -8,6 +8,7 @@ from __future__ import annotations
 import copy
 import json
 
+import numpy as np
 import pandas as pd
 
 from research.execution.rule_lifecycle import (
@@ -115,11 +116,12 @@ def owner_horizons(contract):
 def _validate_signal_rows(rows, index, label, *, numeric=False):
     """Every bar carries a boolean-or-null (or finite-or-null numeric) envelope
     received at/after its close."""
-    if not isinstance(rows, dict) or set(rows) != {stamp.isoformat() for stamp in index}:
+    keys = [stamp.isoformat() for stamp in index]
+    if not isinstance(rows, dict) or set(rows) != set(keys):
         raise ValueError(f"{label} must cover every exact engine bar")
-    previous = None
-    for opened in index:
-        envelope = rows[opened.isoformat()]
+    receipts = []
+    for key in keys:
+        envelope = rows[key]
         if not isinstance(envelope, dict) or set(envelope) != {"value", "available_at"}:
             raise ValueError(f"exact {label} value/availability envelope required")
         if envelope["value"] is not None:
@@ -127,10 +129,23 @@ def _validate_signal_rows(rows, index, label, *, numeric=False):
                 _number(envelope["value"], label)
             elif type(envelope["value"]) is not bool:
                 raise ValueError(f"{label} value must be boolean or null")
-        available = _utc(envelope["available_at"], f"{label} receipt")
-        if available < opened + pd.Timedelta(hours=1) or (previous is not None and available < previous):
-            raise ValueError(f"{label} receipt precedes close or moves backwards")
-        previous = available
+        receipts.append(envelope["available_at"])
+    available = _utc_nanoseconds(receipts, f"{label} receipt")
+    closes = pd.DatetimeIndex(index).tz_convert("UTC").asi8 + 3_600_000_000_000
+    if len(available) and ((available < closes).any() or (np.diff(available) < 0).any()):
+        raise ValueError(f"{label} receipt precedes close or moves backwards")
+
+
+def _utc_nanoseconds(values, label):
+    """``_utc`` for a whole column: one vectorised parse; any doubtful value takes the exact scalar path."""
+    if values and all(isinstance(v, str) and v.endswith("+00:00") for v in values):
+        try:
+            parsed = pd.DatetimeIndex(pd.to_datetime(values, format="ISO8601"))
+        except (ValueError, TypeError, OverflowError):
+            parsed = None
+        if parsed is not None and parsed.tz is not None and not parsed.isna().any():
+            return parsed.tz_convert("UTC").asi8
+    return np.array([_utc(v, label).value for v in values], dtype=np.int64)
 
 
 def validate_frame_inputs(frame, *, expected_contract=None):

@@ -8,6 +8,9 @@ guaranteed trigger-price fill, forward subbar, or inferred historical receipt.
 from __future__ import annotations
 
 import math
+import weakref
+
+import numpy as np
 import pandas as pd
 
 MODEL = "mark_cross_first_5m_close_diagnostic_v1"
@@ -54,15 +57,35 @@ def first_stop(pair, opened, stop_price, *, long):
         raise ValueError("positive stop and explicit direction required")
     # Sorted exact UTC index was validated before execution: binary-indexed
     # slice, not an O(history) boolean scan for every held hourly bar.
-    mark = pair["mark"].loc[opened:opened + pd.Timedelta(minutes=55)]
-    for when, row in mark.iterrows():
-        gap = row.open <= stop_price if long else row.open >= stop_price
-        crossed = row.low <= stop_price if long else row.high >= stop_price
-        if not crossed:
-            continue
-        trade = pair["trade"].loc[when]
-        return dict(price=float(trade.open if gap else trade.close),
-            fill_at=when if gap else when + INTERVAL, gap=bool(gap),
-            trigger_interval_start=when.isoformat(), trigger_interval_end=(when + INTERVAL).isoformat(),
-            price_basis="paired_trade_open" if gap else "paired_trade_close_delayed_5m_model")
-    return None
+    mark, trade = _columns(pair["mark"]), _columns(pair["trade"])
+    start = pd.Timestamp(opened).value
+    lo = int(np.searchsorted(mark["ns"], start, side="left"))
+    hi = int(np.searchsorted(mark["ns"], start + 55 * 60 * 10**9, side="right"))  # .loc[opened:opened+55min]
+    crossed = mark["low"][lo:hi] <= stop_price if long else mark["high"][lo:hi] >= stop_price
+    hits = np.flatnonzero(crossed)
+    if not len(hits):
+        return None
+    j = lo + int(hits[0])
+    when = pair["mark"].index[j]
+    gap = mark["open"][j] <= stop_price if long else mark["open"][j] >= stop_price
+    k = int(np.searchsorted(trade["ns"], mark["ns"][j], side="left"))
+    if k >= len(trade["ns"]) or trade["ns"][k] != mark["ns"][j]:
+        raise KeyError(when)  # .loc[when] on the paired traded subbars
+    return dict(price=float(trade["open"][k] if gap else trade["close"][k]),
+        fill_at=when if gap else when + INTERVAL, gap=bool(gap),
+        trigger_interval_start=when.isoformat(), trigger_interval_end=(when + INTERVAL).isoformat(),
+        price_basis="paired_trade_open" if gap else "paired_trade_close_delayed_5m_model")
+
+
+_COLUMNS = {}
+
+
+def _columns(table):
+    """Numpy views of a validated 5m table, built once per table object (never mutated after validation)."""
+    entry = _COLUMNS.get(id(table))
+    if entry is None or entry[0]() is not table:
+        arrays = dict(ns=table.index.asi8, **{name: table[name].to_numpy(dtype=float) for name in COLUMNS})
+        key = id(table)
+        entry = (weakref.ref(table, lambda _, key=key: _COLUMNS.pop(key, None)), arrays)  # dropped with its table
+        _COLUMNS[key] = entry
+    return entry[1]

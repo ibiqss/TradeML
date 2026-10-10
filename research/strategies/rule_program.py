@@ -389,7 +389,7 @@ def evaluate_program(program, frame, *, observed_available_at=None, symbol=None)
     frame.index = frame.index.tz_convert("UTC")
     if len(frame) > 1 and not (frame.index.to_series().diff().dropna() == pd.Timedelta(hours=1)).all():
         raise ValueError("NON_COMPARABLE: missing/off-grid raw bars")
-    if any(stamp != stamp.floor("h") for stamp in frame.index):
+    if (frame.index.asi8 % 3_600_000_000_000 != 0).any():  # UTC index: whole-hour epoch nanoseconds
         raise ValueError("hourly raw bars must align with UTC grid")
     if not set(program["fields"]).issubset(frame.columns):
         raise ValueError("CAPABILITY_REQUIRED: required market field missing")
@@ -579,6 +579,7 @@ def execution_frames(program, frames, *, observed_clocks=None):
             value.attrs["portfolio_program_hash"] = canonical_hash(program)
         if program["schema_version"] in LIFECYCLE_SCHEMAS:
             from research.strategies.rule_lifecycle_contract import engine_inputs
+            # Engine inputs keep true deep-copy semantics: tamper checks deep-copy and alter them.
             value.attrs["rule_lifecycle_inputs"] = engine_inputs(program, decision, index=value.index)
         output[symbol] = value
     return output, decisions
