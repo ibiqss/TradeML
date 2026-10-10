@@ -59,3 +59,18 @@ Aynı ortalama notional ile 3 coin al-tut 853 USDT yapardı; C1_LONG 1.927.
 Trend zamanlaması iki tarafta da pozitif ama anlamsız alpha veriyor
 (yıllara göre/gün: 2024 −0.18, 2025 +1.57, 2026 +3.08). Ham-getiri testi long
 kitapta betayı ödüllendirir; sonraki hipotezlerin karar kuralı beta-ayarlı olmalı.
+
+## Tarama 3 — trend varyantları, takvim, seans, OI birikimi (2026-10-10)
+
+`tools/mechanism_screen_2023_calendar.py`, 8 aile / 16 olay kümesi. Tablo:
+[mechanism_screen_2023_calendar.md](mechanism_screen_2023_calendar.md).
+FDR'dan geçen yok; üç taramanın 80 testi birlikte en iyi q_BH 0.86.
+
+- Göreli güçle doğrulanmış alt trendi (ETH/SOL), 72s: +55 bps excess, t 1.55,
+  yarılar aynı, n=638, %48 long (piyasa-nötre yakın).
+- Trend ensemble (7/30/90 gün aynı yön): +25…75 bps excess, t ≈ 1.0, yarılar aynı.
+- Düz fiyatta OI birikimi sonrası 24s düşüş: t −2.07, n=58 (küçük).
+- Opsiyon/CME vadesi, ay dönümü, haftanın günü, ABD açılışı: maliyet sonrası yok.
+
+Üç taramanın ortak sonucu: trend takibi her varyantta pozitif ama tek başına
+anlamsız (t ≈ 1–1.5); bunun dışında tekrar eden tek tema zorunlu satış tepkisi.
