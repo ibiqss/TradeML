@@ -59,6 +59,31 @@ def test_pooled_test_decides_once_and_keeps_period_detail():
     assert mtm_hypothesis(engine, short)["status"] == "INSUFFICIENT_DATA"
 
 
+def test_beta_adjusted_rule_does_not_reward_a_long_book_for_beta():
+    from research.validation.portfolio_hypothesis import ALPHA_RULE, daily_market_returns
+    rng = np.random.default_rng(5)
+    days = 500
+    hours = pd.date_range("2026-01-01", periods=days * 24, freq="h", tz="UTC")
+    market_daily = rng.normal(.003, .03, days)
+    frames = {s: pd.DataFrame(dict(close=np.repeat(100 * np.cumprod(1 + market_daily), 24)), index=hours) for s in ("BTC", "ETH")}
+    market = daily_market_returns(frames)
+    assert market.iloc[0] == pytest.approx(market_daily[1], rel=1e-9)  # the bar opening 23:00 closes the day
+    periods = (("eval", "2026-01-05T00:00:00Z", "2027-05-01T00:00:00Z", False),)
+
+    def wallet(alpha, beta):
+        daily = 1 + alpha + beta * market_daily + rng.normal(0, .002, days)
+        return dict(wallet_timeline=timeline(np.repeat(1e4 * np.cumprod(daily), 24)), trades=[])
+    beta_only = wallet(0., .3)
+    assert mtm_hypothesis(beta_only, spec(*periods, min_days=100))["status"] == "SUPPORTED"  # raw rule rewards beta
+    adjusted = spec(*periods, min_days=100)
+    adjusted["decision_rule"] = ALPHA_RULE
+    judged = mtm_hypothesis(beta_only, adjusted, market)
+    assert judged["status"] == "NOT_SUPPORTED" and judged["pooled_alpha"]["beta"] == pytest.approx(.3, abs=.02)
+    assert mtm_hypothesis(wallet(.0015, .3), adjusted, market)["status"] == "SUPPORTED"
+    with pytest.raises(ValueError, match="market"):
+        mtm_hypothesis(beta_only, adjusted)
+
+
 @pytest.mark.parametrize("change", [
     lambda s: s["periods"].append(dict(s["periods"][0], period_id="overlap")),
     lambda s: s["periods"][0].update(start="2026-01-02T05:00:00Z"),

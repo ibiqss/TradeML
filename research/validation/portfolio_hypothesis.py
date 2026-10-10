@@ -83,6 +83,10 @@ EVIDENCE_SCHEMA = "portfolio_daily_mtm_evidence_v1"
 SOURCE = "research/validation/portfolio_hypothesis.py"
 PREREGISTRATION_FIELDS = {"schema_version", "periods", "alpha", "min_days", "decision_rule"}
 DECISION_RULE = "one_sided_daily_mtm_t_at_or_above_normal_critical_value"
+# Beta-adjusted: the intercept of daily wallet returns on the equal-weight market of the
+# registered symbols must clear the critical t, so a long book cannot pass on beta alone.
+ALPHA_RULE = "one_sided_daily_mtm_alpha_t_vs_equal_weight_market"
+DECISION_RULES = {DECISION_RULE, ALPHA_RULE}
 
 
 def _utc_day(value, label):
@@ -96,7 +100,7 @@ def validate_preregistration(spec):
     """The blueprint's ``portfolio_hypothesis`` block: periods and rule, fixed before any claim."""
     if not isinstance(spec, dict) or set(spec) != PREREGISTRATION_FIELDS or spec["schema_version"] != PREREGISTRATION_SCHEMA:
         raise ValueError("CAPABILITY_REQUIRED: exact portfolio_daily_mtm_hypothesis_v1 preregistration required")
-    if spec["decision_rule"] != DECISION_RULE:
+    if spec["decision_rule"] not in DECISION_RULES:
         raise ValueError("unsupported portfolio decision rule")
     alpha = spec["alpha"]
     if isinstance(alpha, bool) or not isinstance(alpha, (int, float)) or not 0 < alpha < .5:
@@ -141,6 +145,38 @@ def daily_mtm_returns(timeline, periods):
             for p in periods]
 
 
+def daily_market_returns(frames):
+    """Equal-weight close-to-close return of the registered symbols per UTC day.
+
+    ``frames`` maps symbol -> hourly OHLC indexed by bar open; the bar opening
+    at 23:00 closes the day, matching the wallet's day convention.
+    """
+    closes = {}
+    for symbol, frame in frames.items():
+        close = frame["close"].astype(float)
+        closes[symbol] = close.groupby((close.index + pd.Timedelta(hours=1) - pd.Timedelta(1, unit="ns")).floor("D")).last()
+    table = pd.DataFrame(closes).sort_index()
+    return (table / table.shift(1) - 1).mean(axis=1, skipna=False).dropna()
+
+
+def _alpha_stats(returns, market):
+    joined = pd.concat([returns.rename("wallet"), market.rename("market")], axis=1, join="inner").dropna()
+    n = len(joined)
+    if n < 3 or joined["market"].std(ddof=1) == 0:
+        return dict(days=n, status="INSUFFICIENT_DATA")
+    x, y = joined["market"].to_numpy(), joined["wallet"].to_numpy()
+    xm, ym = x.mean(), y.mean()
+    beta = float(((x - xm) * (y - ym)).sum() / ((x - xm) ** 2).sum())
+    intercept = float(ym - beta * xm)
+    residual = y - intercept - beta * x
+    sigma2 = float((residual ** 2).sum() / (n - 2))
+    se = math.sqrt(sigma2 * (1 / n + xm ** 2 / ((x - xm) ** 2).sum()))
+    t_alpha = intercept / se if se > 0 else 0.0
+    return dict(days=n, alpha_daily=intercept, alpha_annualized=intercept * 365, beta=beta, alpha_t=t_alpha,
+                one_sided_p_value=1 - NORMAL.cdf(t_alpha), residual_daily_std=math.sqrt(sigma2),
+                information_ratio_annualized=intercept / math.sqrt(sigma2) * math.sqrt(365) if sigma2 > 0 else None)
+
+
 def _stats(returns):
     n = len(returns)
     if n < 2 or not math.isfinite(returns.std(ddof=1)) or returns.std(ddof=1) == 0:
@@ -161,20 +197,28 @@ def _stats(returns):
                 skewness=skew, raw_kurtosis=kurt)
 
 
-def mtm_hypothesis(engine, spec):
+def mtm_hypothesis(engine, spec, market=None):
     """One pooled test over every preregistered period, plus per-period and component detail."""
     validate_preregistration(spec)
+    beta_adjusted = spec["decision_rule"] == ALPHA_RULE
+    if beta_adjusted and market is None:
+        raise ValueError("the beta-adjusted rule needs the registered market returns")
     pieces = daily_mtm_returns(engine["wallet_timeline"], spec["periods"])
     pooled = pd.concat(pieces)
     critical = NORMAL.inv_cdf(1 - spec["alpha"])
-    result = dict(schema_version=EVIDENCE_SCHEMA, hypotheses=1, decision_rule=DECISION_RULE, alpha=spec["alpha"],
+    result = dict(schema_version=EVIDENCE_SCHEMA, hypotheses=1, decision_rule=spec["decision_rule"], alpha=spec["alpha"],
                   critical_t=critical, pooled=_stats(pooled),
                   periods={p["period_id"]: dict(_stats(piece), previously_seen=p["previously_seen"], start=p["start"], end=p["end"])
                            for p, piece in zip(spec["periods"], pieces)})
-    if result["pooled"].get("status") == "INSUFFICIENT_DATA" or len(pooled) < spec["min_days"]:
+    if market is not None:
+        result["pooled_alpha"] = _alpha_stats(pooled, market)
+        for p, piece in zip(spec["periods"], pieces):
+            result["periods"][p["period_id"]]["alpha"] = _alpha_stats(piece, market)
+    statistic = result["pooled_alpha"] if beta_adjusted else result["pooled"]
+    if statistic.get("status") == "INSUFFICIENT_DATA" or len(pooled) < spec["min_days"]:
         result.update(status="INSUFFICIENT_DATA", reason=f"needs >= {spec['min_days']} preregistered days with varying returns")
     else:
-        result["status"] = "SUPPORTED" if result["pooled"]["t_stat"] >= critical else "NOT_SUPPORTED"
+        result["status"] = "SUPPORTED" if statistic["alpha_t" if beta_adjusted else "t_stat"] >= critical else "NOT_SUPPORTED"
     inside = lambda row: any(pd.Timestamp(p["start"]) <= pd.Timestamp(row["outcome_available_at"]) < pd.Timestamp(p["end"])
                              for p in spec["periods"])
     trades = [row for row in engine["trades"] if inside(row)]
@@ -218,7 +262,19 @@ def publish(root, parent_ref):
     engine = gov._read_verified_json(root, result["execution_artifacts"]["execution"])["economic_engine_result"]
     if any(engine["unfinished"].values()):
         raise ValueError("NON_COMPARABLE: an unfinished lifecycle cannot enter the portfolio test")
-    evidence = dict(mtm_hypothesis(engine, spec), candidate_id=plan["candidate_id"], candidate_version=plan["candidate_version"],
+    market = None
+    if spec["decision_rule"] == ALPHA_RULE:
+        frames = {}
+        for ref in plan["inputs"]:
+            if ref.get("input_kind") == "ohlcv_1h" and ref.get("symbol") in plan["scope"]["symbols"]:
+                gov.reference(root, ref)  # hash-verified registered source
+                table = pd.read_parquet(root / ref["path"])
+                stamps = pd.to_datetime(table["timestamp"], utc=True)
+                frames[ref["symbol"]] = table.set_index(stamps).sort_index()[["close"]]
+        if set(frames) != set(plan["scope"]["symbols"]):
+            raise ValueError("beta-adjusted rule needs one registered hourly OHLCV input per scope symbol")
+        market = daily_market_returns(frames)
+    evidence = dict(mtm_hypothesis(engine, spec, market), candidate_id=plan["candidate_id"], candidate_version=plan["candidate_version"],
                     registration_hash=registered["registration_hash"], strategy_identity_hash=plan["strategy_identity"]["identity_hash"],
                     selected_trial_id=winner["trial_id"], selected_result_sha256=winner["artifact"]["sha256"],
                     source_report=parent_ref, preregistration=dict(blueprint=plan["blueprint"], spec_hash=gov.digest(spec)))
@@ -234,6 +290,10 @@ def publish(root, parent_ref):
         else:
             lines.append(f"| {pid} | {stats['previously_seen']} | {stats['days']} | {stats['annualized_sharpe']:.2f} | {stats['t_stat']:.2f} | "
                          f"{100 * stats['compounded_return']:.1f}% | {100 * stats['max_drawdown']:.1f}% |")
+    if "pooled_alpha" in evidence and evidence["pooled_alpha"].get("status") != "INSUFFICIENT_DATA":
+        a = evidence["pooled_alpha"]
+        lines += ["", f"Beta-adjusted (equal-weight market): alpha {100 * a['alpha_annualized']:.1f}%/yr, beta {a['beta']:.3f}, "
+                      f"alpha t {a['alpha_t']:.2f}, information ratio {a['information_ratio_annualized']:.2f}."]
     attribution = evidence["component_attribution"]["net_pnl_usdt"]
     lines += ["", "Component attribution (realised): " + ", ".join(f"{k} {v:.1f} USDT" for k, v in attribution.items()),
               "", evidence["limitation"], f"Source report: {parent_ref['path']}", f"Evidence: {ref['path']}", ""]
