@@ -81,7 +81,11 @@ def run_case(plan, prepared, case):
     program, profile = copy.deepcopy(program), copy.deepcopy(plan["trial_specs"][0]["parameters"]["economic_profile"])
     if case["kind"] == "monte_carlo" and profile["stop_fill_model"] == "mark_cross_first_5m_close_diagnostic_v1":
         raise ValueError("CAPABILITY_REQUIRED: joint 5m mark/trade block transport is not implemented; hourly MC cannot validate subbar stops")
-    raw, clocks, marks, events = copy.deepcopy(raw), copy.deepcopy(clocks), copy.deepcopy(marks), copy.deepcopy(events)
+    # Non-MC cases only read the prepared inputs (execution_frames and the
+    # engine copy what they touch); MC rebuilds them from its own copies and a
+    # non-portfolio stress copies the funding events it rescales.
+    if case["kind"] == "monte_carlo":
+        raw, clocks, marks, events = copy.deepcopy(raw), copy.deepcopy(clocks), copy.deepcopy(marks), copy.deepcopy(events)
     program["entry"]["latency_bars"] += case.get("extra_latency", 0)
     if program["schema_version"] in PORTFOLIO_SCHEMAS:
         for component in program["components"]:
@@ -94,6 +98,7 @@ def run_case(plan, prepared, case):
         if program["schema_version"] in PORTFOLIO_SCHEMAS:
             debit_multiplier = case["funding_debit_multiplier"]
         else:
+            events = copy.deepcopy(events)
             for event in events:
                 debit = event["funding_rate"] > 0 if program["side"] == "LONG" else event["funding_rate"] < 0
                 if debit: event["funding_rate"] *= case["funding_debit_multiplier"]
@@ -169,7 +174,6 @@ def run_case(plan, prepared, case):
                         mapped.append(row)
                 streams[symbol] = mapped
             rules["capture"] = dict(old_capture, streams=streams)
-    frames, decisions = execution_frames(program, raw, observed_clocks=clocks)
     # All controls own one preregistered OOS signal window and a common
     # worst-latency runoff. Past raw bars still warm up every feature.
     left = pd.Timestamp(settings["controls_window"]["start"])
@@ -183,33 +187,18 @@ def run_case(plan, prepared, case):
     if declared_end is not None: right = min(right, declared_end)
     if right <= left:
         raise ValueError("NON_COMPARABLE: OOS window lacks worst-latency lifecycle runoff")
-    for symbol, frame in frames.items():
-        for owner, origin in frame.attrs["signal_origins"].items():
-            available = decisions[symbol].decision_at.loc[pd.Timestamp(origin)]
-            if not left <= available < right:
-                frame.loc[pd.Timestamp(owner), "setup"] = False
     if case["kind"] == "random":
-        from analysis.strategy_factory.registered_control_replay import _sample_setup_frames
-        eligible = {}
-        for symbol, frame in frames.items():
-            decision = decisions[symbol]
-            owners = {decision.entry_at.loc[stamp] - pd.Timedelta(hours=1 + program["entry"]["latency_bars"])
-                      for stamp in decision.eligible.index[decision.eligible]
-                      if left <= decision.decision_at.loc[stamp] < right}
-            eligible[symbol] = [i for i, stamp in enumerate(frame.index)
-                if stamp in owners]
-        counts = {symbol: sum(bool(frame.iloc[i].setup) for i in eligible[symbol]) for symbol, frame in frames.items()}
-        if program["schema_version"] in PORTFOLIO_SCHEMAS:
-            frames = _random_portfolio_frames(program,raw,clocks,frames,eligible,left,right,settings["seed"],case["run_index"])
-        else: frames = _sample_setup_frames(frames, eligible, counts, seed=settings["seed"], run_index=case["run_index"])
+        frames = _random_base(prepared, program, raw, clocks, left, right, settings["seed"]).sample(case["run_index"])
+    else:
+        frames, decisions = execution_frames(program, raw, observed_clocks=clocks)
+        _mask_outside(frames, decisions, left, right)
     if case["kind"] == "forward":
         # Fixed-rule forward evaluation is NOT rolling model refit. Holdout
         # remains excluded and the same wallet is carried through all windows.
         cutoff = min(right, pd.Timestamp(plan["split"]["holdout_start"]))
         for symbol, frame in frames.items():
-            for owner, origin in frame.attrs["signal_origins"].items():
-                if decisions[symbol].decision_at.loc[pd.Timestamp(origin)] >= cutoff:
-                    frame.loc[pd.Timestamp(owner), "setup"] = False
+            _drop_setups(frame, [owner for owner, origin in frame.attrs["signal_origins"].items()
+                                 if decisions[symbol].decision_at.loc[pd.Timestamp(origin)] >= cutoff])
     from research.execution.economic_backtrader import run_economic_engine
     engine = run_economic_engine(frames, marks, events, profile, exchange_rules=rules,
         funding_debit_multiplier=debit_multiplier, **engine_config(program, profile,
@@ -222,34 +211,108 @@ def run_case(plan, prepared, case):
             "PASS" if engine["final_equity_usdt"] > profile["initial_equity_usdt"] else "FAIL")
 
 
-def _random_portfolio_frames(program,raw,clocks,frames,eligible,left,right,seed,run_index):
-    """Randomize EACH raw component before deterministic conflict arbitration."""
-    from analysis.strategy_factory.registered_control_replay import _sample_setup_frames
-    output = copy.deepcopy(frames)
-    for frame in output.values():
-        frame["setup"] = False
-        frame.attrs.update(signal_origins={},signal_scheduling={},signal_policies={})
-    for component in portfolio_components(program):
-        selected_raw = {s:raw[s] for s in component["symbols"]}
-        source, decisions = execution_frames(component["program"],selected_raw,
-            observed_clocks={s:clocks[s] for s in selected_raw})
-        allowed, counts = {}, {}
-        for symbol,frame in source.items():
-            allowed[symbol] = eligible[symbol]
-            for owner,origin in frame.attrs["signal_origins"].items():
-                if not left <= decisions[symbol].decision_at.loc[pd.Timestamp(origin)] < right:
-                    frame.loc[pd.Timestamp(owner),"setup"] = False
-            counts[symbol] = sum(bool(frame.iloc[i].setup) for i in allowed[symbol])
-        component_seed = int(gov.digest(dict(seed=seed,component=component["component_id"])),16)
-        sampled = _sample_setup_frames(source,allowed,counts,seed=component_seed,run_index=run_index)
-        for symbol,frame in sampled.items():
-            for stamp in frame.index[frame.setup.astype(bool)]:
-                destination = output[symbol]
-                if destination.loc[stamp,"setup"]: continue
-                destination.loc[stamp,"setup"] = True
-                destination.attrs["signal_policies"][stamp.isoformat()] = signal_policy(component)
-                destination.attrs["signal_origins"][stamp.isoformat()] = stamp.isoformat()
-    return output
+def _drop_setups(frame, owners):
+    """Clear the setup flag on these owner bars with one column write.
+
+    A per-cell ``frame.loc[...] =`` makes pandas deep-copy the frame's
+    lifecycle attrs on every access; owners always come from the frame's own
+    signal_origins, so a missing label is an error, never a row insert.
+    """
+    if not owners:
+        return
+    positions = frame.index.get_indexer([pd.Timestamp(owner) for owner in owners])
+    if (positions < 0).any():
+        raise ValueError("setup owner outside the execution clock")
+    setup = pd.DataFrame(frame, copy=False)["setup"].to_numpy(copy=True)
+    setup[positions] = False
+    frame["setup"] = setup
+
+
+def _mask_outside(frames, decisions, left, right):
+    """Drop setups whose source decision is outside the preregistered OOS signal window."""
+    for symbol, frame in frames.items():
+        _drop_setups(frame, [owner for owner, origin in frame.attrs["signal_origins"].items()
+                             if not left <= decisions[symbol].decision_at.loc[pd.Timestamp(origin)] < right])
+
+
+class _RandomBase:
+    """Everything a random control needs that does not depend on its run index.
+
+    Signals, OOS masking, eligible owner bars and per-component sources are
+    computed once per prepared input set; ``sample`` then only ranks with the
+    case's run index, exactly as the per-case computation did. The cached
+    frames are never mutated after construction.
+    """
+
+    def __init__(self, program, raw, clocks, left, right, seed):
+        frames, decisions = execution_frames(program, raw, observed_clocks=clocks)
+        _mask_outside(frames, decisions, left, right)
+        eligible = {}
+        for symbol, frame in frames.items():
+            decision = decisions[symbol]
+            owners = {decision.entry_at.loc[stamp] - pd.Timedelta(hours=1 + program["entry"]["latency_bars"])
+                      for stamp in decision.eligible.index[decision.eligible]
+                      if left <= decision.decision_at.loc[stamp] < right}
+            eligible[symbol] = [i for i, stamp in enumerate(frame.index) if stamp in owners]
+        self.seed, self.eligible, self.portfolio = seed, eligible, program["schema_version"] in PORTFOLIO_SCHEMAS
+        if not self.portfolio:
+            self.frames = frames
+            self.counts = {symbol: int(frame["setup"].to_numpy(dtype=bool)[eligible[symbol]].sum()) for symbol, frame in frames.items()}
+            return
+        # Randomize EACH raw component before deterministic conflict arbitration.
+        template = copy.deepcopy(frames)
+        for frame in template.values():
+            frame["setup"] = False
+            frame.attrs.update(signal_origins={}, signal_scheduling={}, signal_policies={})
+        self.template, self.components = template, []
+        for component in portfolio_components(program):
+            selected_raw = {s: raw[s] for s in component["symbols"]}
+            source, component_decisions = execution_frames(component["program"], selected_raw,
+                observed_clocks={s: clocks[s] for s in selected_raw})
+            _mask_outside(source, component_decisions, left, right)
+            if any(not frame.index.equals(template[symbol].index) for symbol, frame in source.items()):
+                raise ValueError("component signal clock differs from the portfolio clock")
+            allowed = {symbol: eligible[symbol] for symbol in source}
+            counts = {symbol: int(frame["setup"].to_numpy(dtype=bool)[allowed[symbol]].sum()) for symbol, frame in source.items()}
+            component_seed = int(gov.digest(dict(seed=seed, component=component["component_id"])), 16)
+            self.components.append((component, {s: f.index for s, f in source.items()}, allowed, counts, component_seed))
+
+    def sample(self, run_index):
+        from analysis.strategy_factory.registered_control_replay import _sample_setup_frames, _sample_setup_indices
+        if not self.portfolio:
+            return _sample_setup_frames(self.frames, self.eligible, self.counts, seed=self.seed, run_index=run_index)
+        output = copy.deepcopy(self.template)
+        # Setup flags live in plain arrays until the end: every pandas cell read
+        # would deep-copy the frame's lifecycle attrs (seconds per bar).
+        flags = {symbol: np.zeros(len(frame), dtype=bool) for symbol, frame in output.items()}
+        for component, indexes, allowed, counts, component_seed in self.components:
+            policy = signal_policy(component)
+            for symbol in sorted(indexes):
+                selected = _sample_setup_indices(indexes[symbol], allowed[symbol], counts[symbol], symbol,
+                                                 seed=component_seed, run_index=run_index)
+                attrs, taken = output[symbol].attrs, flags[symbol]
+                for position in sorted(selected):
+                    if taken[position]: continue
+                    taken[position] = True
+                    stamp = indexes[symbol][position].isoformat()
+                    attrs["signal_policies"][stamp] = dict(policy)
+                    attrs["signal_origins"][stamp] = stamp
+        for symbol, frame in output.items():
+            frame["setup"] = flags[symbol]
+        return output
+
+
+_RANDOM_BASES = {}
+
+
+def _random_base(prepared, program, raw, clocks, left, right, seed):
+    """Per-process cache keyed by the prepared input object and the exact case program/window."""
+    key = (id(prepared), gov.digest(program), left.isoformat(), right.isoformat(), seed)
+    entry = _RANDOM_BASES.get(key)
+    if entry is None or entry[0] is not prepared:
+        _RANDOM_BASES.clear()  # one prepared input set per worker; never hold two
+        entry = _RANDOM_BASES[key] = (prepared, _RandomBase(program, raw, clocks, left, right, seed))
+    return entry[1]
 
 
 def execute(root, source_report_ref, *, workers=1):
@@ -327,10 +390,12 @@ def _slot_worker(root, source_report_ref, case_ids):
     """Process-pool entry: authenticate independently, prepare once, run its share of slots."""
     root = Path(root)
     registration, plan, settings, _, inputs, base, binding = _control_context(root, source_report_ref)
-    prepared = [None]
+    # Prepare once, then drop the verified raw input bytes for the worker's lifetime.
+    prepared = [prepare(plan, inputs)]
+    del inputs
     for case in settings["cases"]:
         if case["case_id"] in case_ids:
-            _run_slot(root, registration, plan, inputs, base, binding, case, prepared)
+            _run_slot(root, registration, plan, None, base, binding, case, prepared)
     return len(case_ids)
 
 
@@ -360,9 +425,11 @@ def _execute_locked(root, source_report_ref, *, workers=1):
         import multiprocessing
         from concurrent.futures import ProcessPoolExecutor
         shares = [pending[i::workers] for i in range(workers) if pending[i::workers]]
+        del inputs  # not held for hours while workers run; re-authenticated below
         with ProcessPoolExecutor(max_workers=len(shares), mp_context=multiprocessing.get_context("spawn")) as pool:
             for future in [pool.submit(_slot_worker, str(root), source_report_ref, set(share)) for share in shares]:
                 future.result()
+        registration, plan, settings, winner, inputs, base, binding = _control_context(root, source_report_ref)
     outcomes, prepared = [], [None]
     for case in settings["cases"]:
         outcomes.append(_run_slot(root, registration, plan, inputs, base, binding, case, prepared))

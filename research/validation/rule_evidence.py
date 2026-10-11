@@ -1,4 +1,5 @@
 """Content-recomputed generic independent-signal evidence, one acceptance boundary."""
+import copy
 from pathlib import Path
 import math
 import pandas as pd
@@ -45,6 +46,22 @@ def comparison(root, plan, *, prepared=None, independent_frames=None):
         ref = next(ref for ref in plan["inputs"] if ref.get("role") == "code" and ref["path"] == path)
         if (repository / path).read_bytes() != inputs.require(ref).verified_bytes:
             raise ValueError("CAPABILITY_REQUIRED: evidence implementation version differs from registration")
+    # Inputs and implementation were re-authenticated above on every call; only
+    # the deterministic recomputation from those exact bytes is reused in-process
+    # (report validation, gates and the portfolio test each ask for it again).
+    key = gov.digest(dict(root=str(Path(root).resolve()), plan=plan))
+    if key in _COMPARISONS:
+        return copy.deepcopy(_COMPARISONS[key])
+    result = _compute(plan, inputs, refs, prepared, independent_frames)
+    _COMPARISONS.clear()
+    _COMPARISONS[key] = copy.deepcopy(result)
+    return result
+
+
+_COMPARISONS = {}
+
+
+def _compute(plan, inputs, refs, prepared, independent_frames):
     program, frames, clocks, _, _, _, observed = prepared if prepared is not None else prepare(plan, inputs)
     if independent_frames is None:
         independent_frames = prepare(plan, inputs, context_joiner=reference_context_join)[1] if program.get("context") else frames
@@ -60,37 +77,47 @@ def comparison(root, plan, *, prepared=None, independent_frames=None):
         # Independently apply receipt gating, not production timing masks.
         last_receipt = None
         rows = []
-        for stamp in frame.index:
-            receipt = pd.Timestamp(clocks[symbol].loc[stamp])
+        # Per-bar values read once by label (KeyError on a missing bar, as .loc per stamp).
+        at = lambda series: series.loc[frame.index].tolist()
+        receipts, eligible_at, signal_at, setup_at, actual_eligible_at = (at(clocks[symbol]), at(eligible), at(signal),
+            at(actual.setup), at(actual.eligible))
+        delay = pd.Timedelta(hours=1, seconds=program["entry"]["max_receipt_delay_seconds"])
+        if program.get("context"):
+            context_at = {key: (at(frame[key]), at(reference_frame[key])) for key in program["context"]}
+        if components is not None:
+            component_at = {key: (definition, at(mask), at(child_known)) for key, (definition, mask, child_known) in components.items()}
+            selected_at = at(actual.selected_component)
+        for position, stamp in enumerate(frame.index):
+            receipt = pd.Timestamp(receipts[position])
             last_receipt = max(receipt, last_receipt) if last_receipt is not None else receipt
-            known = bool(eligible.loc[stamp]) and last_receipt <= stamp + pd.Timedelta(hours=1, seconds=program["entry"]["max_receipt_delay_seconds"])
-            expected = bool(signal.loc[stamp]) and known
-            mismatch = expected != bool(actual.setup.loc[stamp]) or known != bool(actual.eligible.loc[stamp])
+            known = bool(eligible_at[position]) and last_receipt <= stamp + delay
+            expected = bool(signal_at[position]) and known
+            mismatch = expected != bool(setup_at[position]) or known != bool(actual_eligible_at[position])
             if program.get("context"):
                 mismatch |= (frame.attrs["market_context"][stamp.isoformat()] != reference_frame.attrs["market_context"][stamp.isoformat()]
-                    or any(not (pd.isna(frame.loc[stamp,key]) and pd.isna(reference_frame.loc[stamp,key])) and
-                           frame.loc[stamp,key] != reference_frame.loc[stamp,key] for key in program["context"]))
+                    or any(not (pd.isna(produced[position]) and pd.isna(expected_values[position])) and
+                           produced[position] != expected_values[position] for produced, expected_values in context_at.values()))
             differences += int(mismatch)
-            rows.append(dict(bar_open=stamp.isoformat(), signal=bool(actual.setup.loc[stamp]),
-                eligible=bool(actual.eligible.loc[stamp]), reference_signal=expected, reference_eligible=known))
+            rows.append(dict(bar_open=stamp.isoformat(), signal=bool(setup_at[position]),
+                eligible=bool(actual_eligible_at[position]), reference_signal=expected, reference_eligible=known))
             if program.get("context"):
                 rows[-1].update(market_context=frame.attrs["market_context"][stamp.isoformat()],
                     reference_market_context=reference_frame.attrs["market_context"][stamp.isoformat()])
             if components is not None:
-                receipt_ready = last_receipt <= stamp + pd.Timedelta(hours=1, seconds=program["entry"]["max_receipt_delay_seconds"])
-                selected = next((key for key, (_,mask,_) in components.items() if known and mask.loc[stamp]), None)
+                receipt_ready = last_receipt <= stamp + delay
+                selected = next((key for key, (_,mask,_) in component_at.items() if known and mask[position]), None)
                 records = component_records(actual, stamp)
                 reference = []
-                for key, (definition, mask, child_known) in components.items():
-                    child_eligible = bool(child_known.loc[stamp]) and receipt_ready
-                    child_signal = bool(mask.loc[stamp]) and child_eligible
+                for key, (definition, mask, child_known) in component_at.items():
+                    child_eligible = bool(child_known[position]) and receipt_ready
+                    child_signal = bool(mask[position]) and child_eligible
                     reference.append(dict(component_id=key, candidate_id=definition["candidate_id"], candidate_version=definition["candidate_version"],
                         program_hash=definition["program_hash"], side=definition["program"]["side"], source_setup=child_signal,
                         eligible=child_eligible, selected=key == selected,
                         suppression="portfolio_required_data_unavailable" if child_signal and not known else
                         "component_priority_conflict" if child_signal and key != selected else None))
                 compared = [{k:v for k,v in row.items() if k != "reason"} for row in records]
-                differences += int(compared != reference or actual.selected_component.loc[stamp] != selected)
+                differences += int(compared != reference or selected_at[position] != selected)
                 component_bars += len(reference)
                 rows[-1].update(components=compared, reference_components=reference, selected_component=selected)
         masks[symbol] = rows

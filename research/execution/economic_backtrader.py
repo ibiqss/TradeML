@@ -13,6 +13,7 @@ import hashlib
 import json
 
 import backtrader as bt
+import numpy as np
 import pandas as pd
 
 from analysis.strategy_factory.backtrader_reference_strategy import (
@@ -988,6 +989,48 @@ class EconomicStrategy(ReferenceStrategy):
             **{k:v for k,v in usage.items() if k not in {"occupied_symbols", "pending_cash_usdt"}}))
 
 
+_CANONICAL_JSON = dict(sort_keys=True, separators=(",", ":"), allow_nan=False)
+_FRAGMENT_SLOT = "\x00economic_input_fragment:"
+_FRAGMENTS = {}
+
+
+def _table_json_fragment(label, tables, columns, build):
+    """``json.dumps(build())`` memoized on the exact content of ``tables``.
+
+    The key covers every input the serialization reads (index dtype incl. tz
+    and unit, index values, column names, dtypes and value bytes), so a hit is
+    byte-identical to recomputing. Repeated controls/gates reuse the same
+    multi-million-row mark/5m tables; only the small per-run parts differ.
+    """
+    digest = hashlib.sha256(label.encode())
+    for name in sorted(tables):
+        table = tables[name]
+        selected = list(table.columns) if columns is None else columns
+        if table.index.dtype == object or any(table[c].dtype == object for c in selected):
+            return json.dumps(build(), **_CANONICAL_JSON)
+        digest.update(repr((name, str(table.index.dtype), selected, [str(table[c].dtype) for c in selected])).encode())
+        digest.update(np.asarray(table.index.asi8).tobytes())
+        for column in selected:
+            digest.update(np.ascontiguousarray(table[column].to_numpy()).tobytes())
+    key = digest.hexdigest()
+    if key not in _FRAGMENTS:
+        if len(_FRAGMENTS) >= 8:
+            _FRAGMENTS.clear()
+        _FRAGMENTS[key] = json.dumps(build(), **_CANONICAL_JSON)
+    return _FRAGMENTS[key]
+
+
+def _with_fragments(source, fragments):
+    """Canonical JSON of ``source`` with each slot string replaced by its pre-serialized fragment."""
+    text = json.dumps(source, **_CANONICAL_JSON)
+    for name, fragment in fragments.items():
+        slot = json.dumps(_FRAGMENT_SLOT + name)
+        if text.count(slot) != 1:
+            raise RuntimeError("economic input hash fragment slot is not unique")
+        text = text.replace(slot, fragment)
+    return text
+
+
 def run_economic_engine(frames, marks, funding_events, profile, *, exchange_rules=None, funding_debit_multiplier=1., rule_lifecycle=None, portfolio_wallet_policy=None, **config):
     """Same shared strategy lifecycle/broker, extended before any orders execute."""
     profile = validate_profile(profile)
@@ -1085,10 +1128,13 @@ def run_economic_engine(frames, marks, funding_events, profile, *, exchange_rule
         buckets.setdefault((symbol, stamp.floor("h")), []).append({**event, "timestamp": stamp})
     for events in buckets.values():
         events.sort(key=lambda row: row["timestamp"])
+    # The large immutable OHLC groups enter the hash as their canonical JSON
+    # text, memoized on exact table content (identical bytes, no re-encoding).
+    fragments = dict(marks=_table_json_fragment("marks", {symbol: marks[symbol] for symbol in marks}, ["open", "high", "low", "close"],
+        lambda: {symbol: dict(times=[stamp.isoformat() for stamp in marks[symbol].index],
+            values=marks[symbol][["open", "high", "low", "close"]].to_numpy().tolist()) for symbol in sorted(marks)}))
     financial_source = dict(profile=profile, exchange_rules=event_facts or exchange_rules,
-        base_input_hash=hash_engine_inputs(frames), marks={symbol: dict(
-            times=[stamp.isoformat() for stamp in marks[symbol].index],
-            values=marks[symbol][["open", "high", "low", "close"]].to_numpy().tolist()) for symbol in sorted(marks)},
+        base_input_hash=hash_engine_inputs(frames), marks=_FRAGMENT_SLOT + "marks",
         funding=[{**event, "timestamp": event["timestamp"].isoformat()} for key in sorted(buckets)
                  for event in buckets[key]])
     if policies is not None:
@@ -1096,9 +1142,11 @@ def run_economic_engine(frames, marks, funding_events, profile, *, exchange_rule
     if single_compat:
         financial_source["portfolio_wallet_policy"] = portfolio_wallet_policy
     if stop_subbars is not None:
-        financial_source["stop_subbars"] = {symbol: {kind: dict(
-            times=[t.isoformat() for t in table.index], values=table.to_numpy().tolist())
-            for kind, table in pair.items()} for symbol, pair in stop_subbars.items()}
+        fragments["stop_subbars"] = _table_json_fragment("stop_subbars",
+            {f"{symbol}\x00{kind}": table for symbol, pair in stop_subbars.items() for kind, table in pair.items()}, None,
+            lambda: {symbol: {kind: dict(times=[t.isoformat() for t in table.index], values=table.to_numpy().tolist())
+                for kind, table in pair.items()} for symbol, pair in stop_subbars.items()})
+        financial_source["stop_subbars"] = _FRAGMENT_SLOT + "stop_subbars"
     if funding_debit_multiplier != 1: financial_source["funding_debit_multiplier"] = funding_debit_multiplier
     if event_facts is not None:
         from research.execution.event_contract import stamp
@@ -1109,7 +1157,7 @@ def run_economic_engine(frames, marks, funding_events, profile, *, exchange_rule
                 if opened < mark.index[0]: continue  # Fresh pre-scope seed only.
                 if opened not in mark.index or not float(mark.loc[opened,"low"])-1e-9 <= row["mark_price"] <= float(mark.loc[opened,"high"])+1e-9:
                     raise ValueError("observed mark contradicts its source-hour mark snapshot")
-    economic_input_hash = hashlib.sha256(json.dumps(financial_source, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+    economic_input_hash = hashlib.sha256(_with_fragments(financial_source, fragments).encode()).hexdigest()
     cerebro = bt.Cerebro(stdstats=False, cheat_on_open=True)
     if event_facts is not None:
         from research.execution.event_broker import ObservedEventBroker

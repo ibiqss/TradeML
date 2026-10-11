@@ -19,6 +19,22 @@ COLUMNS = ["open", "high", "low", "close"]
 INTERVAL = pd.Timedelta(minutes=5)
 
 
+def _zero_utc_offsets(index):
+    """Vectorized ``all(t.utcoffset() == 0 for t in index)``: wall clock equals the UTC instant."""
+    return bool((index.tz_localize(None) == index.tz_convert("UTC").tz_localize(None)).all())
+
+
+def _all_close(a, b, rel_tol=1e-10, abs_tol=1e-9):
+    """Element-wise ``math.isclose`` (same symmetric tolerance, inf/nan semantics); shapes must match like strict zip."""
+    if a.size != b.size:
+        raise ValueError("5m snapshots contradict their registered hourly OHLC")
+    a, b = a.ravel(), b.ravel()
+    with np.errstate(invalid="ignore", over="ignore"):
+        tolerance = np.maximum(rel_tol * np.maximum(np.abs(a), np.abs(b)), abs_tol)
+        close = (a == b) | (np.isfinite(a) & np.isfinite(b) & (np.abs(a - b) <= tolerance))
+    return bool(close.all())
+
+
 def validate_subbars(subbars, frames, marks):
     if not isinstance(subbars, dict) or set(subbars) != set(frames):
         raise ValueError("5m stops require exact symbol coverage of mark AND traded subbars")
@@ -33,19 +49,19 @@ def validate_subbars(subbars, frames, marks):
             table = pair[name]
             if (not isinstance(table, pd.DataFrame) or set(table.columns) != set(COLUMNS)
                     or not isinstance(table.index, pd.DatetimeIndex) or table.index.tz is None
-                    or any(t.utcoffset().total_seconds() != 0 for t in table.index)
+                    or not _zero_utc_offsets(table.index)
                     or not table.index.equals(expected)):
                 raise ValueError("5m stop inputs must be UTC, aligned, complete and unique")
             if any(not pd.api.types.is_numeric_dtype(table[c]) or pd.api.types.is_bool_dtype(table[c]) for c in COLUMNS):
                 raise ValueError("5m OHLC must be numeric, not boolean")
-            if (not all(math.isfinite(float(x)) and x > 0 for x in table[COLUMNS].to_numpy().flat)
+            values = table[COLUMNS].to_numpy(dtype=float)
+            if (not (np.isfinite(values).all() and (values > 0).all())
                     or (table.high < table[["open", "close"]].max(axis=1)).any()
                     or (table.low > table[["open", "close"]].min(axis=1)).any()):
                 raise ValueError("invalid 5m OHLC envelope")
             aggregate = table[COLUMNS].resample("h").agg(dict(open="first", high="max", low="min", close="last"))
-            if not aggregate.index.equals(hourly.index) or any(
-                    not math.isclose(float(a), float(b), rel_tol=1e-10, abs_tol=1e-9)
-                    for a, b in zip(aggregate[COLUMNS].to_numpy().flat, hourly[COLUMNS].to_numpy().flat, strict=True)):
+            if not aggregate.index.equals(hourly.index) or not _all_close(
+                    aggregate[COLUMNS].to_numpy(dtype=float), hourly[COLUMNS].to_numpy(dtype=float)):
                 raise ValueError("5m snapshots contradict their registered hourly OHLC")
             result[symbol][name] = table[COLUMNS].copy(deep=True)
     return result

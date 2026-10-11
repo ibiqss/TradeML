@@ -494,8 +494,7 @@ def evaluate_program(program, frame, *, observed_available_at=None, symbol=None)
     if program.get("context") and metadata.get("context_clock") != [v.isoformat() for v in observed]:
         raise ValueError("context was joined against a different decision clock")
     decision_at = observed
-    entry_at = pd.Series(pd.to_datetime([entry_open(stamp.isoformat(), decision_at.loc[stamp].isoformat(),
-        program["entry"]["latency_bars"]) for stamp in index], utc=True), index=index)
+    entry_at = _entry_times(index, decision_at, program["entry"]["latency_bars"])
     setup = rules[0][0] & rules[1][0] & rules[2][0] & ~rules[3][0] & eligible
     cadence = program["entry"].get("decision_cadence_hours", 1)
     on_grid = pd.Series(((index + pd.Timedelta(hours=1)).hour % cadence) == 0, index=index)
@@ -530,6 +529,30 @@ def evaluate_program(program, frame, *, observed_available_at=None, symbol=None)
                     values=setup.astype(bool), known=pd.Series(True, index=index))
     return ProgramDecisions(setup.astype(bool), eligible.astype(bool), decision_at, entry_at, reason,
                             checkpoint_inputs=checkpoints, lifecycle_signals=signals)
+
+
+def _entry_times(index, decision_at, latency_bars):
+    """``data.decision_schedule.entry_open`` for every bar, vectorized.
+
+    entry_open = next whole UTC hour at/after the receipt, plus latency. Any
+    input the scalar function would treat specially (unaligned open, sub-
+    microsecond or early receipt, missing tz, bad latency) takes the exact
+    per-bar path, so values and errors are those of entry_open itself.
+    """
+    def exact():
+        return pd.Series(pd.to_datetime([entry_open(stamp.isoformat(), decision_at.loc[stamp].isoformat(), latency_bars)
+                                         for stamp in index], utc=True), index=index)
+    if type(latency_bars) is not int or not 0 <= latency_bars <= 10000 or not len(index):
+        return exact()
+    opened, observed = pd.DatetimeIndex(index), pd.DatetimeIndex(decision_at.loc[index])
+    if opened.tz is None or observed.tz is None or observed.hasnans:
+        return exact()
+    hour = 3_600_000_000_000
+    opens = opened.tz_convert("UTC").as_unit("ns").asi8
+    receipts = observed.tz_convert("UTC").as_unit("ns").asi8
+    if (opens % hour).any() or (receipts % 1000).any() or (receipts < opens + hour).any():
+        return exact()
+    return pd.Series(pd.to_datetime(-(-receipts // hour) * hour + latency_bars * hour, utc=True), index=index)
 
 
 def execution_frames(program, frames, *, observed_clocks=None):

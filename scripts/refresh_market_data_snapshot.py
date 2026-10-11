@@ -9,6 +9,10 @@ Requires network access to fapi/api.binance.com and data.binance.vision.
 Usage:
   python scripts/refresh_market_data_snapshot.py --snapshot data/snapshots/refresh_20261008
   python scripts/refresh_market_data_snapshot.py --snapshot ... --only futures_context
+  python scripts/refresh_market_data_snapshot.py --snapshot data/snapshots/refresh_20261011       --seed-from data/snapshots/refresh_20261008 --backfill-start 2022-01-01
+
+Every step honours --backfill-start: daily Vision partitions that already
+exist are skipped, so seeding from an earlier snapshot downloads only gaps.
 """
 from __future__ import annotations
 
@@ -29,6 +33,21 @@ sys.path.insert(0, str(ROOT / "data"))
 
 STEPS = ("historical", "futures_context", "mark_5m", "metrics", "open_interest", "aggtrades", "spot", "orderbook")
 HOURLY_CONTEXTS = ("funding", "mark_price", "index_price", "premium_index")
+AGGTRADE_WORKERS = 4
+
+
+def seed_from(snapshot, source):
+    """Copy an earlier snapshot (incl. its repaired candles/partitions); never overwrite."""
+    for path in sorted(source.rglob("*")):
+        relative = path.relative_to(source)
+        if not path.is_file() or relative.parts[0] in {".snapshots", "reports", "superseded"} or relative.name == "manifest.json":
+            continue
+        if any(part == ".snapshots" for part in relative.parts):
+            continue
+        target = snapshot / relative
+        if not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, target)
 
 
 def seed(snapshot, symbols):
@@ -93,7 +112,10 @@ def run_futures_context(snapshot, symbols, start):
 def run_mark_5m(snapshot, symbols, start):
     from update_futures_context import update_context
     for s in symbols:
-        report = update_context(s, "mark_price", days=days_since(start), timeframe="5m", full=False,
+        path = snapshot / "futures_context" / f"{s}USDT_mark_price_5m.parquet"
+        first = first_last(path)[0] if path.exists() else None
+        full = first is None or first > pd.Timestamp(start, tz="UTC")
+        report = update_context(s, "mark_price", days=days_since(start), timeframe="5m", full=full,
                                 context_dir=snapshot / "futures_context")
         print(s, "mark_price_5m", report["fetched_rows"], report["validation_errors"] or "OK")
 
@@ -153,12 +175,11 @@ def run_open_interest(snapshot, symbols, start):
 def run_aggtrades(snapshot, symbols, start):
     from update_aggtrades import update_aggtrades
     yesterday = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%d")
-    for market, role, begin in (("futures", "microstructure", start), ("spot", "microstructure_spot", None)):
+    for market, role in (("futures", "microstructure"), ("spot", "microstructure_spot")):
         for s in symbols:
-            existing = snapshot / role / f"{s}USDT_aggtrades_1h.parquet"
-            first = begin or (first_last(existing)[1].strftime("%Y-%m-%d") if existing.exists() else start)
-            report = update_aggtrades(s, market=market, start_date=first, end_date=yesterday,
-                                      context_dir=snapshot / role, timeframe="1h", workers=4)
+            # Existing daily partitions are skipped, so the full range costs only its gaps.
+            report = update_aggtrades(s, market=market, start_date=start, end_date=yesterday,
+                                      context_dir=snapshot / role, timeframe="1h", workers=AGGTRADE_WORKERS)
             print(s, market, "aggtrades", {k: report.get(k) for k in ("start_date", "end_date", "fetched_partitions", "rows")})
 
 
@@ -166,6 +187,12 @@ def run_spot(snapshot, symbols, start):
     import update_spot_historical as us
     us.OUTPUT_DIR = snapshot / "spot_historical"
     for s in symbols:
+        path = us.OUTPUT_DIR / f"{s}USDT_1h.parquet"
+        if path.exists() and first_last(path)[0] > pd.Timestamp(start, tz="UTC"):
+            # The updater only appends; refetch the whole range and keep the old copy aside.
+            aside = snapshot / "superseded" / "spot_historical" / path.name
+            aside.parent.mkdir(parents=True, exist_ok=True)
+            path.replace(aside)
         print(s, "spot", us.update_symbol(s, timeframe="1h", days=days_since(start)).get("rows"))
 
 
@@ -173,16 +200,14 @@ def run_orderbook(snapshot, symbols, start):
     from update_orderbook_context import update_orderbook_context
     yesterday = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%d")
     for s in symbols:
-        existing = snapshot / "orderbook_context" / f"{s}USDT_bookdepth_1h.parquet"
-        first = first_last(existing)[1].strftime("%Y-%m-%d") if existing.exists() else start
-        report = update_orderbook_context(s, start_date=first, end_date=yesterday, context_dir=snapshot / "orderbook_context")
+        report = update_orderbook_context(s, start_date=start, end_date=yesterday, context_dir=snapshot / "orderbook_context")
         print(s, "bookdepth", {k: report.get(k) for k in ("start_date", "end_date", "rows")})
 
 
 def manifest(snapshot):
     rows = []
     for path in sorted(snapshot.rglob("*.parquet")):
-        if any(part.startswith("daily_") for part in path.parts):
+        if any(part.startswith("daily_") or part == "superseded" for part in path.parts):
             continue
         first, last, count = first_last(path)
         rows.append(dict(path=path.relative_to(ROOT).as_posix(), sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
@@ -201,9 +226,16 @@ def main():
     parser.add_argument("--symbols", nargs="+", default=["BTC", "ETH", "SOL"])
     parser.add_argument("--backfill-start", default="2023-09-01")
     parser.add_argument("--only", nargs="+", choices=STEPS, default=list(STEPS))
+    parser.add_argument("--seed-from", help="earlier snapshot to copy first instead of the canonical data/ files")
+    parser.add_argument("--aggtrade-workers", type=int, default=AGGTRADE_WORKERS, help="parallel daily archives held in memory")
     args = parser.parse_args()
+    globals()["AGGTRADE_WORKERS"] = max(1, args.aggtrade_workers)
     snapshot = (ROOT / args.snapshot).resolve()
     snapshot.relative_to((ROOT / "data").resolve())
+    if args.seed_from:
+        source = (ROOT / args.seed_from).resolve(strict=True)
+        source.relative_to((ROOT / "data" / "snapshots").resolve())
+        seed_from(snapshot, source)
     seed(snapshot, args.symbols)
     for step in STEPS:
         if step in args.only:

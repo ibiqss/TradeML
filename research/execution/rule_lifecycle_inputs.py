@@ -167,7 +167,9 @@ def validate_frame_inputs(frame, *, expected_contract=None, detach=True):
     owners = value["measurements"]
     if not isinstance(owners, dict) or set(owners) != set(contract["checkpoints"]):
         raise ValueError("checkpoint measurements differ from their owner roster")
-    keys = {stamp.isoformat() for stamp in index}
+    iso = [stamp.isoformat() for stamp in index]
+    keys = set(iso)
+    closes = pd.DatetimeIndex(index).tz_convert("UTC").asi8 + 3_600_000_000_000
     for owner, policy in contract["checkpoints"].items():
         rows = owners[owner]
         if policy is None:
@@ -177,9 +179,9 @@ def validate_frame_inputs(frame, *, expected_contract=None, detach=True):
         if not isinstance(rows, dict) or set(rows) != keys:
             raise ValueError("checkpoint measurements must cover every exact engine bar")
         names = {row["feature"] for row in policy["conditions"]} - {POSITION_RETURN}
-        previous = {}
-        for opened in index:
-            envelope = rows[opened.isoformat()]
+        receipts = {name: [] for name in names}
+        for key in iso:
+            envelope = rows[key]
             if not isinstance(envelope, dict) or set(envelope) != names:
                 raise ValueError("checkpoint measurement fields differ from consumed features")
             for name, item in envelope.items():
@@ -187,10 +189,13 @@ def validate_frame_inputs(frame, *, expected_contract=None, detach=True):
                     raise ValueError("exact checkpoint value/availability envelope required")
                 if item["value"] is not None:
                     _number(item["value"], "checkpoint value")
-                available = _utc(item["available_at"], "checkpoint receipt")
-                if available < opened + pd.Timedelta(hours=1) or available < previous.get(name, available):
-                    raise ValueError("checkpoint receipt precedes close or moves backwards")
-                previous[name] = available
+                receipts[name].append(item["available_at"])
+        # Receipts per feature: one vectorised parse (exact scalar path for any doubtful value),
+        # at/after each bar's close and never moving backwards.
+        for name in sorted(receipts):
+            available = _utc_nanoseconds(receipts[name], "checkpoint receipt")
+            if len(available) and ((available < closes).any() or (np.diff(available) < 0).any()):
+                raise ValueError("checkpoint receipt precedes close or moves backwards")
     if v2:
         for roster, inputs in V2_ROSTERS.items():
             owners = value[inputs]

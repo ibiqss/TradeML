@@ -100,6 +100,25 @@ def _recompute_controls(root, plan, case_ids):
     return {case["case_id"]: run_case(plan, prepared, case) for case in validate_protocol(plan)["cases"] if case["case_id"] in case_ids}
 
 
+# Seeded audit (user decision 2026-10-11): every non-randomized control and
+# AUDIT_SAMPLE cases of each randomized kind are recomputed from raw inputs;
+# every outcome/claim is still hash-verified and provenance-checked, and any
+# recomputed mismatch rejects the whole roster.
+AUDIT_METHOD = "seeded_control_audit_v1"
+AUDIT_SAMPLE = 50
+RANDOMIZED_KINDS = ("random", "monte_carlo")
+
+
+def _audit_case_ids(cases, outcomes, binding):
+    """All non-randomized cases + a sample fixed by the written outcome hashes (unknown before they exist)."""
+    seed = gov.digest(dict(method=AUDIT_METHOD, binding=binding, outcomes=[ref["sha256"] for ref in outcomes]))
+    chosen = {case["case_id"] for case in cases if case["kind"] not in RANDOMIZED_KINDS}
+    for kind in RANDOMIZED_KINDS:
+        ids = sorted(case["case_id"] for case in cases if case["kind"] == kind)
+        chosen |= set(sorted(ids, key=lambda case_id: gov.digest(dict(seed=seed, case=case_id)))[:AUDIT_SAMPLE])
+    return chosen
+
+
 def _controls(root, plan, selected, ref, prepared, workers=1):
     if ref is None: return None
     from research.validation.rule_controls import validate_protocol, run_case, SOURCE as CONTROL_SOURCE, BLOCK_SOURCE, SCHEMA as CONTROL_SCHEMA
@@ -122,10 +141,12 @@ def _controls(root, plan, selected, ref, prepared, workers=1):
     results, errors, payloads = {}, [], []
     for case, outcome in zip(settings["cases"], outcomes, strict=True):
         payloads.append(gov._read_verified_json(root, outcome))
-    completed_ids = [case["case_id"] for case, payload in zip(settings["cases"], payloads) if payload.get("status") == "COMPLETED"]
+    audited = _audit_case_ids(settings["cases"], outcomes, binding)
+    completed_ids = [case["case_id"] for case, payload in zip(settings["cases"], payloads)
+                     if payload.get("status") == "COMPLETED" and case["case_id"] in audited]
     recomputed = {}
     if workers > 1 and len(completed_ids) > workers:
-        # Every completed control is still recomputed from raw inputs; only spread over processes.
+        # The audited controls are recomputed from raw inputs; only spread over processes.
         import multiprocessing
         from concurrent.futures import ProcessPoolExecutor
         shares = [set(completed_ids[i::workers]) for i in range(workers)]
@@ -145,10 +166,13 @@ def _controls(root, plan, selected, ref, prepared, workers=1):
                 raise ValueError("failed control must preserve its reason")
             errors.append(case["case_id"])
         elif payload.get("status") == "COMPLETED":
-            expected = recomputed[case["case_id"]] if case["case_id"] in recomputed else run_case(plan, prepared, case)
-            if payload.get("result") != expected:
-                raise ValueError("generic control content differs from raw lifecycle recomputation")
-            results[case["case_id"]] = expected
+            if not isinstance(payload.get("result"), dict) or payload["result"].get("case") != case:
+                raise ValueError("control result does not belong to its preregistered case")
+            if case["case_id"] in audited:
+                expected = recomputed[case["case_id"]] if case["case_id"] in recomputed else run_case(plan, prepared, case)
+                if payload.get("result") != expected:
+                    raise ValueError("generic control content differs from raw lifecycle recomputation")
+            results[case["case_id"]] = payload["result"]
         else: raise ValueError("unknown generic control outcome")
     if summary.get("claimed_cases") != len(outcomes) or summary.get("completed_cases") != len(results) or summary.get("errors") != len(errors):
         raise ValueError("generic control summary hides a claimed outcome")
@@ -167,7 +191,9 @@ def _controls(root, plan, selected, ref, prepared, workers=1):
     if summary.get("random_control") != expected_random or summary.get("monte_carlo") != expected_mc or summary.get("scientific_status") != "NOT_VALIDATED" or summary.get("shadow_allowed") is not False or summary.get("live_allowed") is not False:
         raise ValueError("generic control summary/status differs from recomputed outcomes")
     # Recompute thresholds from the outcomes, never trust summary greens.
-    return dict(settings=settings, results=results, errors=errors, artifact=ref)
+    verification = dict(method=AUDIT_METHOD, sample_per_randomized_kind=AUDIT_SAMPLE,
+                        recomputed=sorted(audited & set(results)), hash_verified=len(outcomes))
+    return dict(settings=settings, results=results, errors=errors, artifact=ref, verification=verification)
 
 
 def measure(root, plan, selected, controls_ref=None, workers=1):
@@ -262,7 +288,8 @@ def measure(root, plan, selected, controls_ref=None, workers=1):
         p90 = float(np.quantile([r["metrics"]["final_equity_usdt"] for r in randoms], .9)) if randoms else None
         random_status = "NON_COMPARABLE" if not random_complete else "FAIL" if actual <= p90 else "PASS" if facts and len(randoms) >= 1000 else "NOT_VALIDATED"
         gates["random_p90_beaten"] = _gate(random_status, "Same eligible OOS decision clock and lifecycle; 1000 complete null runs and dated funding/receipt facts required for PASS.",
-            actual_final_equity_usdt=actual, random_p90_final_equity_usdt=p90, runs=len(randoms), required_runs=1000, controls=controls_ref)
+            actual_final_equity_usdt=actual, random_p90_final_equity_usdt=p90, runs=len(randoms), required_runs=1000, controls=controls_ref,
+            control_verification=controls["verification"])
         timing_complete = complete([base, *delays], 5)
         best_shift = max(r["metrics"]["final_equity_usdt"] for r in delays if r is not None) if any(r is not None for r in delays) else None
         gates["timing_controls"] = _gate("NON_COMPARABLE" if not timing_complete else "FAIL" if actual <= best_shift or random_status == "FAIL"
@@ -300,7 +327,8 @@ def measure(root, plan, selected, controls_ref=None, workers=1):
             "PASS" if facts and len(mc) >= 1000 else "NOT_VALIDATED",
             "Synchronized weekly raw/mark/funding blocks; signals recomputed from synthetic raw paths; continuous wallet/stop lifecycle, never iid trades.",
             runs=len(mc), required_runs=1000, p95_drawdown_pct=p95, p05_terminal_equity_usdt=p05, initial_equity_usdt=profile["initial_equity_usdt"], threshold_pct=profile["max_total_drawdown_pct"], block_bars=168,
-            signal_basis=settings["monte_carlo_signal_basis"], lifecycle=settings["lifecycle"], conditional_market_model=True)
+            signal_basis=settings["monte_carlo_signal_basis"], lifecycle=settings["lifecycle"], conditional_market_model=True,
+            control_verification=controls["verification"])
     measured = dict(schema_version=SCHEMA, strategy_identity_hash=plan["strategy_identity"]["identity_hash"],
         selected_result=selected["selected_result_ref"], controls=controls_ref, gates=gates)
     if len(_MEASUREMENTS) >= 4: _MEASUREMENTS.pop(next(iter(_MEASUREMENTS)))

@@ -182,6 +182,16 @@ def _rank_key(seed: int, run_index: int, symbol: str, stamp: str) -> bytes:
     ).encode("utf-8")).digest()
 
 
+def _sample_setup_indices(index, eligible, count, symbol, *, seed: int, run_index: int) -> set[int]:
+    """Positions of the ``count`` eligible bars ranked first for this seed/run (the sampled setups)."""
+    clock_stamps = [index[position].isoformat() for position in eligible]
+    ranked = sorted(
+        zip(eligible, clock_stamps),
+        key=lambda item: (_rank_key(seed, run_index, symbol, item[1]), item[1]),
+    )
+    return {position for position, _stamp in ranked[:count]}
+
+
 def _sample_setup_frames(
     frames: Mapping[str, pd.DataFrame],
     eligible_indices: Mapping[str, list[int]],
@@ -193,13 +203,8 @@ def _sample_setup_frames(
     sampled_frames: dict[str, pd.DataFrame] = {}
     for symbol in sorted(frames):
         source = frames[symbol]
-        eligible = eligible_indices[symbol]
-        clock_stamps = [source.index[index].isoformat() for index in eligible]
-        ranked = sorted(
-            zip(eligible, clock_stamps),
-            key=lambda item: (_rank_key(seed, run_index, symbol, item[1]), item[1]),
-        )
-        selected = {index for index, _stamp in ranked[: setup_counts[symbol]]}
+        selected = _sample_setup_indices(source.index, eligible_indices[symbol], setup_counts[symbol], symbol,
+                                         seed=seed, run_index=run_index)
         sampled = source.copy(deep=True)
         sampled["setup"] = [int(index in selected) for index in range(len(source))]
         sampled_frames[symbol] = sampled
