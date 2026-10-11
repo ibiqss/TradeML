@@ -1660,6 +1660,32 @@ def _write_manifest(
     )
 
 
+_DEFERRED_RESULTS = threading.local()
+
+
+@contextlib.contextmanager
+def _defer_result_validation():
+    """Collect registered-result replays found while a store lock is held.
+
+    Read-only callers run them after releasing the lock: a replay takes minutes, and every other
+    process reading or claiming in the same store would otherwise time out on the lock. The result
+    copies were read (hash-verified) under the lock; their execution artifacts are content-addressed.
+    """
+    previous = getattr(_DEFERRED_RESULTS, "queue", None)
+    queue: list[tuple[Any, ...]] = []
+    _DEFERRED_RESULTS.queue = queue
+    try:
+        yield queue
+    finally:
+        _DEFERRED_RESULTS.queue = previous
+
+
+def _run_deferred_results(queue: list[tuple[Any, ...]]) -> None:
+    from analysis.strategy_factory.research_governance import validate_registered_trial_result
+    for root_path, result, receipt, plan in queue:
+        validate_registered_trial_result(root_path, result, receipt, plan)
+
+
 def _validate_outcome(
     root_path: Path,
     outcome: Any,
@@ -1767,7 +1793,11 @@ def _validate_outcome(
             or _is_registered_long_execution_plan(plan)
             or _is_registered_short_execution_plan(plan)
         ):
-            validate_registered_trial_result(root_path, result, receipt, plan)
+            queue = getattr(_DEFERRED_RESULTS, "queue", None)
+            if queue is not None:
+                queue.append((root_path, result, _json_copy(receipt), plan))
+            else:
+                validate_registered_trial_result(root_path, result, receipt, plan)
 
     unsigned = {key: value for key, value in outcome.items() if key != "outcome_hash"}
     expected_hash = _digest(unsigned)
@@ -2257,39 +2287,49 @@ def verify_trial_receipt(
     directory = _store_directory(root_path, experiment_id, create=False)
     if directory is None:
         raise ValueError("trial receipt has no durable store")
-    with _store_lock(directory):
-        receipts = _read_manifest(
-            directory,
-            experiment_id=experiment_id,
-            registration_hash=registration_hash,
-            registered_at=registered_at,
-            max_trials=max_trials,
-            expected_period_ids=period_ids,
-            plan=plan,
-        )
-        seal = _read_seal(
-            directory,
-            experiment_id=experiment_id,
-            registration_hash=registration_hash,
-            registered_at=registered_at,
-            max_trials=max_trials,
-            expected_period_ids=period_ids,
-            plan=plan,
-        )
-        _check_sealed_receipts(receipts, seal)
-        outcomes = _read_outcomes(
-            root_path,
-            directory,
-            experiment_id=experiment_id,
-            registration_hash=registration_hash,
-            receipts=receipts,
-            plan=plan,
-        )
-        _check_sealed_manifest(receipts, outcomes, seal)
-        persisted = next((item for item in receipts if item["trial_id"] == receipt["trial_id"]), None)
-        if persisted is None or persisted != receipt:
-            raise ValueError("trial receipt does not match its durable claim")
+    with _defer_result_validation() as deferred:
+        with _store_lock(directory):
+            persisted = _verify_receipt_locked(directory, root_path, receipt, experiment_id=experiment_id,
+                registration_hash=registration_hash, registered_at=registered_at, max_trials=max_trials,
+                period_ids=period_ids, plan=plan)
+        _run_deferred_results(deferred)
     return {"status": "TRIAL_RECEIPT_VALID", "receipt": _json_copy(persisted)}
+
+
+def _verify_receipt_locked(directory, root_path, receipt, *, experiment_id, registration_hash, registered_at,
+                           max_trials, period_ids, plan):
+    receipts = _read_manifest(
+        directory,
+        experiment_id=experiment_id,
+        registration_hash=registration_hash,
+        registered_at=registered_at,
+        max_trials=max_trials,
+        expected_period_ids=period_ids,
+        plan=plan,
+    )
+    seal = _read_seal(
+        directory,
+        experiment_id=experiment_id,
+        registration_hash=registration_hash,
+        registered_at=registered_at,
+        max_trials=max_trials,
+        expected_period_ids=period_ids,
+        plan=plan,
+    )
+    _check_sealed_receipts(receipts, seal)
+    outcomes = _read_outcomes(
+        root_path,
+        directory,
+        experiment_id=experiment_id,
+        registration_hash=registration_hash,
+        receipts=receipts,
+        plan=plan,
+    )
+    _check_sealed_manifest(receipts, outcomes, seal)
+    persisted = next((item for item in receipts if item["trial_id"] == receipt["trial_id"]), None)
+    if persisted is None or persisted != receipt:
+        raise ValueError("trial receipt does not match its durable claim")
+    return persisted
 
 
 def _sealed_result(seal: dict[str, Any]) -> dict[str, Any]:
@@ -2386,38 +2426,41 @@ def get_sealed_trial_receipts(
     directory = _store_directory(root_path, experiment_id, create=False)
     if directory is None:
         raise ValueError("trial receipts have not been sealed")
-    with _store_lock(directory, create=False):
-        receipts = _read_manifest(
-            directory,
-            experiment_id=experiment_id,
-            registration_hash=registration_hash,
-            registered_at=registered_at,
-            max_trials=max_trials,
-            expected_period_ids=period_ids,
-            plan=plan,
-        )
-        seal = _read_seal(
-            directory,
-            experiment_id=experiment_id,
-            registration_hash=registration_hash,
-            registered_at=registered_at,
-            max_trials=max_trials,
-            expected_period_ids=period_ids,
-            plan=plan,
-        )
-        if seal is None:
-            raise ValueError("trial receipts have not been sealed")
-        _check_sealed_receipts(receipts, seal)
-        outcomes = _read_outcomes(
-            root_path,
-            directory,
-            experiment_id=experiment_id,
-            registration_hash=registration_hash,
-            receipts=receipts,
-            plan=plan,
-        )
-        _check_sealed_manifest(receipts, outcomes, seal)
-        return _sealed_result(seal)
+    with _defer_result_validation() as deferred:
+        with _store_lock(directory, create=False):
+            receipts = _read_manifest(
+                directory,
+                experiment_id=experiment_id,
+                registration_hash=registration_hash,
+                registered_at=registered_at,
+                max_trials=max_trials,
+                expected_period_ids=period_ids,
+                plan=plan,
+            )
+            seal = _read_seal(
+                directory,
+                experiment_id=experiment_id,
+                registration_hash=registration_hash,
+                registered_at=registered_at,
+                max_trials=max_trials,
+                expected_period_ids=period_ids,
+                plan=plan,
+            )
+            if seal is None:
+                raise ValueError("trial receipts have not been sealed")
+            _check_sealed_receipts(receipts, seal)
+            outcomes = _read_outcomes(
+                root_path,
+                directory,
+                experiment_id=experiment_id,
+                registration_hash=registration_hash,
+                receipts=receipts,
+                plan=plan,
+            )
+            _check_sealed_manifest(receipts, outcomes, seal)
+            sealed = _sealed_result(seal)
+        _run_deferred_results(deferred)
+    return sealed
 
 
 def get_sealed_trial_receipt_artifacts(
