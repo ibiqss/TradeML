@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import posixpath
 import importlib.metadata
 import json
 import math
@@ -256,8 +257,11 @@ def publish_terminal_report(project_root: str | Path, registration_ref: dict[str
     human += ["", "## Gates", "", "| Gate | Status | Reason |", "|---|---|---|"]
     human += [f"| {name} | {check['status']} | {check.get('reason', 'Current persisted measurement validated.')} |" for name, check in checks.items()]
     human += ["", "## Every claimed trial", ""]
-    human += [f"- `{trial['trial_id']}`: {trial['status']}; [{trial['artifact']['path']}]({(root / trial['artifact']['path']).as_posix()}). {trial.get('reason') or ''}" for trial in trials]
-    human += ["", f"Ledger: [{ledger_ref['path']}]({(root / ledger_ref['path']).as_posix()}).", "",
+    # Links are relative to the report itself: the published bytes must not depend on where the
+    # repository lives (a frozen-source worktree re-publishes and byte-compares the same report).
+    link = lambda path: posixpath.relpath(path, base.as_posix())
+    human += [f"- `{trial['trial_id']}`: {trial['status']}; [{trial['artifact']['path']}]({link(trial['artifact']['path'])}). {trial.get('reason') or ''}" for trial in trials]
+    human += ["", f"Ledger: [{ledger_ref['path']}]({link(ledger_ref['path'])}).", "",
               ("Unresolved scientific/market-fact checks continue to block shadow/live. Risk execution is not exchange liquidation/depth validation."
                if economic or rule else "Next: finalize selected-trial validation evidence; define/register a separate risk profile before portfolio/MC acceptance. No server or live activation."), ""]
     human_ref = _publish_text(root, (base / "research_report.md").as_posix(), "\n".join(human))
