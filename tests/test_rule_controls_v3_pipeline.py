@@ -88,3 +88,20 @@ def test_v3_gates_reject_a_claim_beyond_the_stopping_point(tmp_path):
     with pytest.raises(ValueError, match="beyond the sequential stopping point"):
         publish_gates(tmp_path, report, controls_ref=assessment)
     assert selected  # parent report stayed authentic
+
+
+def test_v3_parallel_pool_matches_sequential_run(tmp_path):
+    """One persistent pool across sequential batches yields the same outcomes and decision as workers=1."""
+    from analysis.strategy_factory import research_governance as gov
+    from research.validation.rule_controls import execute
+    summaries, results = {}, {}
+    for name, workers in (("sequential", 1), ("parallel", 2)):
+        root = tmp_path / name
+        root.mkdir()
+        plan, report = _registered(root, random_runs=6, batch_runs=3, bootstrap_runs=1000)
+        summary = gov._read_verified_json(root, execute(root, report, workers=workers))
+        summaries[name] = {k: summary[k] for k in ("claimed_cases", "completed_cases", "errors", "random_control", "bootstrap")}
+        results[name] = [{k: v for k, v in gov._read_verified_json(root, ref).items() if k in ("status", "case", "result", "reason")}
+                         for ref in summary["outcomes"]]
+    assert summaries["parallel"] == summaries["sequential"]
+    assert results["parallel"] == results["sequential"]

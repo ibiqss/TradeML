@@ -34,7 +34,9 @@ class StreamArchiveWriter:
             str(key): max(1, int(value))
             for key, value in (retention_days_by_stream or {}).items()
         }
-        self._last_prune = 0.0
+        # None = never pruned. (0.0 skipped the first prune for an hour after boot on Windows,
+        # where time.monotonic() is the system uptime.)
+        self._last_prune: float | None = None
         self._write_counts: dict[str, int] = defaultdict(int)
         self._last_write_at: dict[str, str] = {}
         self._last_path: dict[str, str] = {}
@@ -233,7 +235,7 @@ class StreamArchiveWriter:
         """Bound raw stream retention; SQLite/candle snapshots remain intact."""
 
         now = time.monotonic()
-        if now - self._last_prune < 3600:
+        if self._last_prune is not None and now - self._last_prune < 3600:
             return
         self._last_prune = now
         for path in self.root.rglob("*.jsonl"):

@@ -16,6 +16,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import time
 import sqlite3
 import tempfile
 from typing import Any
@@ -1709,7 +1710,7 @@ def build_forward_capture_artifacts(
     capture_bytes = _json_artifact_bytes(capture_payload)
     _write_new_file_atomically(staging / "capture.json", capture_bytes)
     try:
-        os.rename(staging, output)
+        _publish_directory(staging, output)
     except FileExistsError as exc:
         raise FileExistsError(f"refusing non-unique forward evidence output: {output}") from exc
     capture_ref = {
@@ -2331,6 +2332,24 @@ def _readonly_uri(path: Path) -> str:
     return path.resolve().as_uri() + "?mode=ro"
 
 
+def _publish_directory(staging: Path, target: Path, *, attempts: int = 20) -> None:
+    """Atomic directory rename; on Windows retry while a scanner/indexer briefly holds a new file.
+
+    A held handle makes the rename fail with PermissionError ("access denied") even though every
+    writer closed its files. The target must still not exist: a concurrent publisher wins outright.
+    """
+    for attempt in range(attempts):
+        if target.exists():
+            raise FileExistsError(f"refusing non-unique output: {target}")
+        try:
+            os.rename(staging, target)
+            return
+        except PermissionError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(0.05 * (attempt + 1))
+
+
 def open_readonly_sqlite(path: Path, *, timeout_seconds: float = 10.0) -> sqlite3.Connection:
     """Open SQLite in URI read-only mode and forbid accidental connection writes."""
 
@@ -2470,7 +2489,7 @@ def freeze_sqlite_snapshot(
             os.fsync(handle.fileno())
         if target.exists():
             raise FileExistsError(f"refusing non-unique snapshot output: {target}")
-        staging.rename(target)
+        _publish_directory(staging, target)
         return target / "manifest.json"
     except Exception:
         if staging is not None and staging.exists():

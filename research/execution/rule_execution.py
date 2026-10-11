@@ -37,7 +37,15 @@ CORE_SOURCES = frozenset({MODULE, "research/strategies/rule_program.py", "resear
     "data/historical_loader.py", "data/historical_schema.py", "data/candle_clock.py", "data/decision_schedule.py",
     "research/validation/rule_reference.py", "research/validation/rule_gates.py", "research/validation/rule_evidence.py", "research/execution/rule_release.py",
     "live_trading/core/rule_observer.py", "live_trading/strategies/declarative.py", "data/candle_observation_store.py"}) | RUNTIME_SOURCES
+# key -> canonical JSON text of the worker payload. A hit is re-parsed (cheaper than deep-copying the
+# multi-hundred-MB nested payload, and the payload came from the worker's JSON output anyway).
 _VERIFIED_REPLAYS = {}
+
+
+def _replay_text(payload):
+    return json.dumps(payload, separators=(",", ":"))
+
+
 LIFECYCLE_SOURCES = CORE_SOURCES | frozenset({
     "research/strategies/rule_primitives.py", "research/strategies/rule_expression_graph.py",
     "research/strategies/rule_lifecycle_contract.py", "research/execution/rule_lifecycle.py",
@@ -587,13 +595,13 @@ def execute_rule_trial_isolated(plan, spec, receipt, inputs, *, project_root):
         # Cache computations, never authentication. Rehash all exact input
         # bytes on every hit; result callers receive detached copies.
         verify_registered_inputs(Path(project_root), plan["inputs"])
-        return copy.deepcopy(_VERIFIED_REPLAYS[key])
+        return json.loads(_VERIFIED_REPLAYS[key])
     from research.execution import evidence_cache
     stored = evidence_cache.get("rule_replay", key)
     if stored is not None:
         # Same authentication as an in-memory hit; the value came from an earlier process.
         verify_registered_inputs(Path(project_root), plan["inputs"])
-        _VERIFIED_REPLAYS[key] = copy.deepcopy(stored)
+        _VERIFIED_REPLAYS[key] = _replay_text(stored)
         return stored
     with tempfile.TemporaryDirectory(prefix="tradebotu-registered-rule-") as temporary:
         stage = Path(temporary)
@@ -640,7 +648,7 @@ def convert(v):
         payload = json.loads((stage / "output.json").read_text(encoding="utf-8"))
         if len(_VERIFIED_REPLAYS) >= 4:
             _VERIFIED_REPLAYS.pop(next(iter(_VERIFIED_REPLAYS)))
-        _VERIFIED_REPLAYS[key] = copy.deepcopy(payload)
+        _VERIFIED_REPLAYS[key] = _replay_text(payload)
         evidence_cache.put("rule_replay", key, payload)
         return payload
 

@@ -449,37 +449,46 @@ def _run_slot(root, registration, plan, inputs, base, binding, case, prepared):
         return runner._publish_json_artifact(root, target, payload)
 
 
+_WORKER_STATE = {}
+
+
 def _slot_worker(root, source_report_ref, case_ids):
-    """Process-pool entry: authenticate independently, prepare once, run its share of slots."""
+    """Process-pool entry: authenticate independently, prepare once per worker process, run its share.
+
+    A pool kept alive across sequential batches reuses the worker's own authentication and
+    prepared inputs (the same single authentication a v2 worker used for its whole share).
+    """
     root = Path(root)
-    registration, plan, settings, _, inputs, base, binding = _control_context(root, source_report_ref)
-    # Prepare once, then drop the verified raw input bytes for the worker's lifetime.
-    prepared = [prepare(plan, inputs)]
-    del inputs
+    key = gov.digest(dict(root=str(root.resolve()), report=source_report_ref))
+    if key not in _WORKER_STATE:
+        registration, plan, settings, _, inputs, base, binding = _control_context(root, source_report_ref)
+        # Prepare once, then drop the verified raw input bytes for the worker's lifetime.
+        _WORKER_STATE.clear()
+        _WORKER_STATE[key] = (registration, plan, settings, base, binding, [prepare(plan, inputs)])
+        del inputs
+    registration, plan, settings, base, binding, prepared = _WORKER_STATE[key]
     for case in settings["cases"]:
         if case["case_id"] in case_ids:
             _run_slot(root, registration, plan, None, base, binding, case, prepared)
     return len(case_ids)
 
 
-def _run_roster(root, source_report_ref, context, cases, workers):
-    """Claim/compute/publish ``cases`` in order (spread over processes when asked); returns their outcome refs.
+def _run_roster(root, source_report_ref, context, cases, workers, pool=None):
+    """Claim/compute/publish ``cases`` in order; with a pool, workers compute and outcomes are read back.
 
-    ``context`` is the mutable [registration, plan, settings, winner, inputs, base, binding] list: verified
-    input bytes are released while workers run and the context is re-authenticated afterwards.
+    ``context`` is the mutable [registration, plan, settings, winner, inputs, base, binding] list; while a
+    pool is used the main process holds no verified input bytes and re-authenticates only if a slot
+    still has to be computed here.
     """
-    registration, plan, settings, winner, inputs, base, binding = context
+    base = context[5]
     pending = [case["case_id"] for case in cases if not (root / base / case["case_id"] / "outcome.json").exists()]
-    if workers > 1 and len(pending) > 1:
-        import multiprocessing
-        from concurrent.futures import ProcessPoolExecutor
+    if pool is not None and pending:
         shares = [pending[i::workers] for i in range(workers) if pending[i::workers]]
-        context[4] = inputs = None
-        with ProcessPoolExecutor(max_workers=len(shares), mp_context=multiprocessing.get_context("spawn")) as pool:
-            for future in [pool.submit(_slot_worker, str(root), source_report_ref, set(share)) for share in shares]:
-                future.result()
+        for future in [pool.submit(_slot_worker, str(root), source_report_ref, set(share)) for share in shares]:
+            future.result()
+    if context[4] is None and any(not (root / base / case["case_id"] / "outcome.json").exists() for case in cases):
         context[:] = _control_context(root, source_report_ref)
-        registration, plan, settings, winner, inputs, base, binding = context
+    registration, plan, settings, winner, inputs, base, binding = context
     prepared = [None]
     return [_run_slot(root, registration, plan, inputs, base, binding, case, prepared) for case in cases]
 
@@ -492,17 +501,28 @@ def _execute_sequential(root, source_report_ref, context, workers):
     settings, base_dir, binding = context[2], context[5], context[6]
     fixed = [case for case in settings["cases"] if case["kind"] != "random"]
     randoms = [case for case in settings["cases"] if case["kind"] == "random"]
-    outcomes = _run_roster(root, source_report_ref, context, fixed, workers)
-    values = [gov._read_verified_json(root, ref) for ref in outcomes]
-    baseline = next(value for value in values if value["case"]["case_id"] == "baseline")
-    random_values, decision = [], v3_random_decision(baseline, [], settings)
-    for point in v3.boundaries(settings["sequential"]):
-        if decision["terminal"]:
-            break
-        refs = _run_roster(root, source_report_ref, context, randoms[len(random_values):point], workers)
-        outcomes += refs
-        random_values += [gov._read_verified_json(root, ref) for ref in refs]
-        decision = v3_random_decision(baseline, random_values, settings)
+    pool = None
+    if workers > 1:
+        # One pool for the whole sequential run: workers authenticate and prepare once, not per batch.
+        import multiprocessing
+        from concurrent.futures import ProcessPoolExecutor
+        pool = ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context("spawn"))
+        context[4] = None
+    try:
+        outcomes = _run_roster(root, source_report_ref, context, fixed, workers, pool)
+        values = [gov._read_verified_json(root, ref) for ref in outcomes]
+        baseline = next(value for value in values if value["case"]["case_id"] == "baseline")
+        random_values, decision = [], v3_random_decision(baseline, [], settings)
+        for point in v3.boundaries(settings["sequential"]):
+            if decision["terminal"]:
+                break
+            refs = _run_roster(root, source_report_ref, context, randoms[len(random_values):point], workers, pool)
+            outcomes += refs
+            random_values += [gov._read_verified_json(root, ref) for ref in refs]
+            decision = v3_random_decision(baseline, random_values, settings)
+    finally:
+        if pool is not None:
+            pool.shutdown()
     plan = context[1]
     bootstrap = v3_bootstrap(baseline, settings, plan, binding)
     values += random_values

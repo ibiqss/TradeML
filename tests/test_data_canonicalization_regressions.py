@@ -24,6 +24,7 @@ from data.microstructure import (
 )
 from data.update_futures_context import _timeframe_delta, update_context
 from live_trading.core.data_fetcher import DataFetcher
+from live_trading.core.config import BotConfig
 
 
 pytestmark = pytest.mark.unit
@@ -263,6 +264,8 @@ def test_context_update_does_not_write_when_existing_timestamp_is_invalid(tmp_pa
 
 def test_runtime_merge_recomputes_flow_fields_for_rest_only_rows():
     fetcher = object.__new__(DataFetcher)
+    # _merge_candles records closed-candle receipts against the configured timeframe.
+    fetcher.config = BotConfig(timeframe="1h")
     fetcher._candles_lock = Lock()
     fetcher._skew_max_bps = 0.0
     fetcher._skew_events = 0
