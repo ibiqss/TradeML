@@ -1,0 +1,15 @@
+{
+  "decisions": [
+    "breadth filter from the 2026-10-10 conditioning of the registered TREND_LIQ trend trades (t 3.31, q 0.007 over 8 preregistered splits; both halves, every year/coin/side agree)",
+    "LIQ_REBOUND_LONG from the screen-1 F2 long_liquidation set (t 2.03, h72) and the 2021-23 down-shock rebound",
+    "TREND_LONG/TREND_SHORT = P1 C1 rules unchanged; its trend timing alpha (t ~1.4) motivates keeping both sides",
+    "beta-adjusted decision rule; all historical periods are seen, decision is forward-only",
+    "no pre-2022 data; power-limited registration acknowledged (M=1, one trial)",
+    "v2: identical re-registration of trend_breadth_liq_portfolio_20261010_v1 on controls v3 (sequential random null, MTM bootstrap); v1 evidence stays as recorded"
+  ],
+  "schema_version": "trend_breadth_liq_proposal_v1",
+  "sources": [
+    "analysis/strategy_factory/ideas/mechanism_screen_20261009/README.md",
+    "analysis/strategy_factory/ideas/component_search_20261008/PLAN.md"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "checkpoints": [
+    {
+      "checkpoint_id": "F6",
+      "days": 182,
+      "role": "early_stop",
+      "rule": "Reject early if the F6 beta-adjusted alpha t < 0 and the S2 (2x fee/slippage) stress net < 0; otherwise continue."
+    },
+    {
+      "checkpoint_id": "F12",
+      "days": 365,
+      "role": "decision",
+      "rule": "Support requires the F12 beta-adjusted daily MTM alpha t >= 1.645 (one-sided, alpha 0.05) and S2 stress net > 0."
+    }
+  ],
+  "data_policy": "Same Binance sources as refresh_20261008 (1h/5m OHLCV, 1h/5m mark, funding, metrics_5m), downloaded after each checkpoint window; identical program/profile/code bytes; no parameter, symbol or rule change.",
+  "schema_version": "preregistered_forward_lockbox_v1",
+  "source_experiment_id": "trend_breadth_liq_portfolio_20261011_v2",
+  "start_rule": "first_full_utc_day_after_source_registration"
+}

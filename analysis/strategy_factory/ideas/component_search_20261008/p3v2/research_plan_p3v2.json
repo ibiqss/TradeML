@@ -1,0 +1,6240 @@
+{
+  "baseline": {
+    "path": "analysis/strategy_factory/ideas/component_search_20261008/p1/baseline_p1.json",
+    "sha256": "de37ea72ff3c9824ff78e75ae8e465d8cf213fa7867815ea645164bcbd07c1fe"
+  },
+  "blueprint": {
+    "path": "analysis/strategy_factory/ideas/component_search_20261008/p3v2/blueprint_p3v2.json",
+    "sha256": "5d3af034433c40e03fa19a830667b4a5cb3eef0e0dd0ade107334b843eb76b6f"
+  },
+  "candidate_family": "TREND_LIQ_PORTFOLIO",
+  "candidate_id": "TREND_BREADTH_LIQ_PORTFOLIO",
+  "candidate_version": "trend_breadth_v1_20261010",
+  "change_scope": [
+    "mechanism"
+  ],
+  "evaluated_periods": [
+    {
+      "end": "2026-10-08T17:00:00Z",
+      "period_id": "all_seen_by_p1_and_screens",
+      "previously_seen": true,
+      "start": "2023-09-01T00:00:00Z"
+    }
+  ],
+  "executable_source_artifacts": {
+    "entry": {
+      "path": "research/execution/economic_backtrader.py",
+      "sha256": "7c4ea00ee77295bcfecb1cb4ed4b46d65941f7c6b2f8310f009b4948a871a129"
+    },
+    "exit": {
+      "path": "research/execution/economic_backtrader.py",
+      "sha256": "7c4ea00ee77295bcfecb1cb4ed4b46d65941f7c6b2f8310f009b4948a871a129"
+    },
+    "risk": {
+      "path": "research/execution/economic_backtrader.py",
+      "sha256": "7c4ea00ee77295bcfecb1cb4ed4b46d65941f7c6b2f8310f009b4948a871a129"
+    },
+    "signal": {
+      "path": "research/strategies/rule_program.py",
+      "sha256": "51bf2842e730717bf4a57271aa8085a23826fe4a2ea575c16c9635f4c5cad58c"
+    },
+    "sizing": {
+      "path": "research/execution/economic_backtrader.py",
+      "sha256": "7c4ea00ee77295bcfecb1cb4ed4b46d65941f7c6b2f8310f009b4948a871a129"
+    },
+    "suppression": {
+      "path": "research/execution/economic_backtrader.py",
+      "sha256": "7c4ea00ee77295bcfecb1cb4ed4b46d65941f7c6b2f8310f009b4948a871a129"
+    }
+  },
+  "execution": {
+    "adapter": "declarative_shared_engine_v1",
+    "adapter_version": "rule_program_economic_v8",
+    "cohort_policy": "continuous_wallet_signal_cohorts_v1",
+    "entry_latency_bars": 0,
+    "fee_model": "5bps_per_side",
+    "funding_model": "actual_timestamped_events",
+    "max_label_horizon_bars": 289,
+    "monte_carlo_max_drawdown_p95_bps": 1500,
+    "portfolio_initial_equity_usd": 10000,
+    "profile_artifact": {
+      "path": "analysis/strategy_factory/ideas/component_search_20261008/p1/economic_profile_p1_v2.json",
+      "sha256": "6d29a1916a5cb7a88aeb05552cee531ec0ca2b28a232fed527819aa14c28bbaa"
+    },
+    "profile_encoding": "registered_rule_economic_profile_v1",
+    "profile_hash": "4808acd08fc991023aee448309979c9f691b3c11b1e8bbea973fedccfa691b0f",
+    "profile_id": "p1_v2_10k_5m_stop_diagnostic_v1",
+    "program_artifact": {
+      "path": "analysis/strategy_factory/ideas/component_search_20261008/p3/portfolio_p3.json",
+      "sha256": "2d2c6fc77acd150cef3ac16c9c3b7275d76860a489ea9e9500e95a1724d3a791"
+    },
+    "return_basis": "unlevered_fixed_notional_bps",
+    "slippage_model": "5bps_per_side_adverse_5m_stop",
+    "stress_additional_cost_bps": 30,
+    "study_window": {
+      "schema_version": "closed_lifecycle_study_v1",
+      "signal_end": "2026-09-26T00:00:00Z"
+    },
+    "walk_forward_min_net_bps": 0,
+    "wallet_return_basis": "funded_cash_and_mark_equity_usdt"
+  },
+  "experiment_id": "trend_breadth_liq_portfolio_20261011_v2",
+  "falsification": "Not supported if the F12 forward alpha t < 1.645, the F6 early-stop rule fires, or 2x cost stress is not positive. No parameter change; a new idea is a new registration.",
+  "hypothesis": "Fixed rules chosen from previously seen data; one beta-adjusted M=1 test, decided on forward data only.",
+  "input_time_policy": {
+    "decision_clock_policy": "observed_receipt_next_open_v1",
+    "naive_timezone": "UTC"
+  },
+  "inputs": [
+    {
+      "input_kind": "ohlcv_1h",
+      "path": "data/snapshots/refresh_20261008/historical/BTCUSDT_1h.parquet",
+      "role": "data",
+      "sha256": "aacfbf2c75a21fdacfc1b4a37263c74846e2f6aa90c0c4b05abd85230f94e146",
+      "symbol": "BTC"
+    },
+    {
+      "input_kind": "ohlcv_5m",
+      "path": "data/snapshots/refresh_20261008/historical/BTCUSDT_5m.parquet",
+      "role": "data",
+      "sha256": "62e6889a0ee5bbe75f3e265fc033058884f19b1399e41de0b154b11327a1914d",
+      "symbol": "BTC"
+    },
+    {
+      "input_kind": "mark_price_1h",
+      "path": "data/snapshots/refresh_20261008/futures_context/BTCUSDT_mark_price_1h.parquet",
+      "role": "data",
+      "sha256": "6a2c505f63cc5fea114ecd3997168379f773eb36c699771d626c8b2d72c907b4",
+      "symbol": "BTC"
+    },
+    {
+      "input_kind": "mark_price_5m",
+      "path": "data/snapshots/refresh_20261008/futures_context/BTCUSDT_mark_price_5m.parquet",
+      "role": "data",
+      "sha256": "62ac0662226ed8abb611a3e3b6fce4c31944d7a6b35c68feb51405a04a5c8faa",
+      "symbol": "BTC"
+    },
+    {
+      "input_kind": "funding",
+      "path": "data/snapshots/refresh_20261008/derived/BTCUSDT_funding_mark_filled.parquet",
+      "role": "context",
+      "sha256": "d35d2493966d2db1c69398f428c07adaa65d8a2a9971f492d9b3504d04c62fde",
+      "symbol": "BTC"
+    },
+    {
+      "input_kind": "metrics_5m",
+      "path": "data/snapshots/refresh_20261008/futures_context/BTCUSDT_metrics_5m.parquet",
+      "role": "context",
+      "sha256": "bea750b02284e1dd3dcd0d3afdefebf30e510251da901920673abad4ff458751",
+      "symbol": "BTC",
+      "timestamp_column": "create_time"
+    },
+    {
+      "input_kind": "ohlcv_1h",
+      "path": "data/snapshots/refresh_20261008/historical/ETHUSDT_1h.parquet",
+      "role": "data",
+      "sha256": "a188f1d87b50119dbff0bf564b22ef81020b7619e0a38e6ab7cd5a2718b6181f",
+      "symbol": "ETH"
+    },
+    {
+      "input_kind": "ohlcv_5m",
+      "path": "data/snapshots/refresh_20261008/historical/ETHUSDT_5m.parquet",
+      "role": "data",
+      "sha256": "9869351d8b321b1fb82ec02024e37b66e683e0c4d0cd58bbc57f47349a9b89d9",
+      "symbol": "ETH"
+    },
+    {
+      "input_kind": "mark_price_1h",
+      "path": "data/snapshots/refresh_20261008/futures_context/ETHUSDT_mark_price_1h.parquet",
+      "role": "data",
+      "sha256": "43731d2f4540be4e3c64f570b7327125d9b3cf7aadc903d73e7129b802f93cfd",
+      "symbol": "ETH"
+    },
+    {
+      "input_kind": "mark_price_5m",
+      "path": "data/snapshots/refresh_20261008/futures_context/ETHUSDT_mark_price_5m.parquet",
+      "role": "data",
+      "sha256": "1c2e033e3edf568be583eca556ae5029db822c59a9e2d54e34df1cfeeffb6a9c",
+      "symbol": "ETH"
+    },
+    {
+      "input_kind": "funding",
+      "path": "data/snapshots/refresh_20261008/derived/ETHUSDT_funding_mark_filled.parquet",
+      "role": "context",
+      "sha256": "c50e22b47f165e3a90d83d15863b6f3e4d6b7e84db5f19e9c766ef327faf96e7",
+      "symbol": "ETH"
+    },
+    {
+      "input_kind": "metrics_5m",
+      "path": "data/snapshots/refresh_20261008/futures_context/ETHUSDT_metrics_5m.parquet",
+      "role": "context",
+      "sha256": "5d6f0ae7c9f75216c5ba277b634cae5ab7d7eb1a31648c88614494e58448dd33",
+      "symbol": "ETH",
+      "timestamp_column": "create_time"
+    },
+    {
+      "input_kind": "ohlcv_1h",
+      "path": "data/snapshots/refresh_20261008/historical/SOLUSDT_1h.parquet",
+      "role": "data",
+      "sha256": "00f344529cc0e48f1a8ead03f35ec6bb931abcb08d09c5a3d22085278ffbf31d",
+      "symbol": "SOL"
+    },
+    {
+      "input_kind": "ohlcv_5m",
+      "path": "data/snapshots/refresh_20261008/historical/SOLUSDT_5m.parquet",
+      "role": "data",
+      "sha256": "8eb4caa3a5d3b911f38866cc7bde7b4a0f67cb4dec354109faa0d5b5c1e14a26",
+      "symbol": "SOL"
+    },
+    {
+      "input_kind": "mark_price_1h",
+      "path": "data/snapshots/refresh_20261008/futures_context/SOLUSDT_mark_price_1h.parquet",
+      "role": "data",
+      "sha256": "1c290a27b966c83f8883589e9da5c7afd4ea0cbcc140223dd5dacd03570a1848",
+      "symbol": "SOL"
+    },
+    {
+      "input_kind": "mark_price_5m",
+      "path": "data/snapshots/refresh_20261008/futures_context/SOLUSDT_mark_price_5m.parquet",
+      "role": "data",
+      "sha256": "550bd211c89be51f14f1052395be839bf0c5884f98fd239d195f8fcafb543f23",
+      "symbol": "SOL"
+    },
+    {
+      "input_kind": "funding",
+      "path": "data/snapshots/refresh_20261008/derived/SOLUSDT_funding_mark_filled.parquet",
+      "role": "context",
+      "sha256": "95b4666dd1b189ba0a405f9ac794db3909bc0cbbc0ad4a7e3c167d86f29bf043",
+      "symbol": "SOL"
+    },
+    {
+      "input_kind": "metrics_5m",
+      "path": "data/snapshots/refresh_20261008/futures_context/SOLUSDT_metrics_5m.parquet",
+      "role": "context",
+      "sha256": "170bfa0978d55e0128636241cd9aff528528cc3dc7f7a976aaaf0852b5b0ddee",
+      "symbol": "SOL",
+      "timestamp_column": "create_time"
+    },
+    {
+      "path": "data/snapshots/refresh_20261008/derived/funding_mark_fill_provenance.json",
+      "role": "catalog",
+      "sha256": "84ff59bb200a03c6aec537f86922baca62d9760a24092aee7cbd69d7051c012d"
+    },
+    {
+      "path": "analysis/strategy_factory/ideas/component_search_20261008/p3v2/forward_protocol_p3v2.json",
+      "role": "catalog",
+      "sha256": "1ba0489de47d60717d1daf8c183c138af3905f2e1d4bbf25b7c4ae167eba36e2"
+    },
+    {
+      "path": "analysis/strategy_factory/ideas/component_search_20261008/p3v2/proposal_p3v2.json",
+      "role": "catalog",
+      "sha256": "1d732a44813aa7e7933d7b1da03c7a3818128e171898f3599df073bf01c51076"
+    },
+    {
+      "path": "analysis/research_protocol/registrations/p1_component_portfolio_20261009_v1/registration.json",
+      "role": "catalog",
+      "sha256": "6e1c6a65ea36703590b9dc3cab8c2cea9d961f35685c938ce8cd83b452f8e4f5"
+    },
+    {
+      "path": "analysis/research_protocol/registrations/trend_liq_portfolio_20261010_v1/registration.json",
+      "role": "catalog",
+      "sha256": "54b55e366f4dc718a111784f346c7ae9179517c548b78ca091e324e14e0495d9"
+    },
+    {
+      "path": "analysis/strategy_factory/ideas/mechanism_screen_20261009/trend_context_conditioning.json",
+      "role": "catalog",
+      "sha256": "0b95cdfb6f2c597300111782cc60dac6f8fc77fc0a9db6ce1c5fa843188a8d2d"
+    },
+    {
+      "path": "analysis/strategy_factory/ideas/component_search_20261008/p3/calibration_seen_alpha_residual_daily.json",
+      "role": "context",
+      "sha256": "eb9adbeccb5c7cb2d8ee7ab8a2f1651d490e98c1fc2a3e0667f6b39cbd4b3b62"
+    },
+    {
+      "path": "analysis/__init__.py",
+      "role": "code",
+      "sha256": "3279919301317750124b5dc14b927d4b9d9ea74190444ac2ac03aca9a5b2a60e"
+    },
+    {
+      "path": "analysis/pipeline_contracts.py",
+      "role": "code",
+      "sha256": "7771c892d94522ca606b086dd819ecb5ee8dc01a2be5eccf08545e62807c15e4"
+    },
+    {
+      "path": "analysis/strategy_factory/__init__.py",
+      "role": "code",
+      "sha256": "59c67f806678bfcc632c27a5a98f8716c9b0d616c0431f1c55dbb623778afba1"
+    },
+    {
+      "path": "analysis/strategy_factory/backtrader_reference_strategy.py",
+      "role": "code",
+      "sha256": "106dadce534917b873e5bdaf02ddd04bd6590409d76162d6ac742e24086b3c15"
+    },
+    {
+      "path": "analysis/strategy_factory/decision_trace.py",
+      "role": "code",
+      "sha256": "a68504157951846847cbff939926cd5f3cd6997525a93715966884d4774a0e4a"
+    },
+    {
+      "path": "analysis/strategy_factory/ledger_reconciliation.py",
+      "role": "code",
+      "sha256": "61620db1b6da8079f73f8daa132f3f8d435029dd7b274dcf049217adaa7e7b6d"
+    },
+    {
+      "path": "analysis/strategy_factory/regime_contract.py",
+      "role": "code",
+      "sha256": "0384f8fda2ac3cd8f924c0baa266a4f8db1836d0918e943c4c10cc9f18b090ad"
+    },
+    {
+      "path": "analysis/strategy_factory/registered_control_frames.py",
+      "role": "code",
+      "sha256": "78e3666c3b2e15ab3169feebe6586f8729f66d0c19dcd11075a085750e14de67"
+    },
+    {
+      "path": "analysis/strategy_factory/registered_long_economic_execution.py",
+      "role": "code",
+      "sha256": "06012f23999addae8bfd8a6f6afddb3d523805548517cfb8c35d98ae6bc5b289"
+    },
+    {
+      "path": "analysis/strategy_factory/registered_long_execution.py",
+      "role": "code",
+      "sha256": "19bcf781037134546255cb223ac7e85988c0cc296a002813ae6b00b8d34a9f7c"
+    },
+    {
+      "path": "analysis/strategy_factory/registered_long_input_adapter.py",
+      "role": "code",
+      "sha256": "0f596976a1dbc86cb7483f8c1409562d40c37d6ec2cba714ebd4dc3d1c4ada2d"
+    },
+    {
+      "path": "analysis/strategy_factory/registered_long_risk_plan.py",
+      "role": "code",
+      "sha256": "9e46767f2864899adbae57e04ef2396e25c763d0d56f6356fd92f8841e01bc51"
+    },
+    {
+      "path": "analysis/strategy_factory/registered_short_raw_reference.py",
+      "role": "code",
+      "sha256": "d01aa207f2d0b33ebaaad2cc635e473e1c6425c782de2d1624cc18eace1c193e"
+    },
+    {
+      "path": "analysis/strategy_factory/registered_trial_inputs.py",
+      "role": "code",
+      "sha256": "cac7b642f900fe9bf73210a6166481490e7fb26c5a81479da618e85aac17fd91"
+    },
+    {
+      "path": "analysis/strategy_factory/registered_trial_reporting.py",
+      "role": "code",
+      "sha256": "fa9f40a0426cb607c9b910fe8e8825850571e804be61679588a3bb436e39e27a"
+    },
+    {
+      "path": "analysis/strategy_factory/registered_trial_runner.py",
+      "role": "code",
+      "sha256": "73e5a02f20cfc6215b0ea7ba986f434ccd1070291ba1d1bcf990e58f12c8a4cd"
+    },
+    {
+      "path": "analysis/strategy_factory/research_governance.py",
+      "role": "code",
+      "sha256": "2e9c91f05b76f5f353fc8b4e017a30a6608257d70ccfeaa1c2c302676f3b1cd6"
+    },
+    {
+      "path": "analysis/strategy_factory/trial_receipts.py",
+      "role": "code",
+      "sha256": "4fff510b988712a9afdd5a0b9ab0c2700784478a5eae6def118c4cf79e0374a9"
+    },
+    {
+      "path": "data/__init__.py",
+      "role": "code",
+      "sha256": "22e803de94f8d8aa0a6b4365ee21120a9aca2fe46a1b1f89b8a433278c762904"
+    },
+    {
+      "path": "data/candle_clock.py",
+      "role": "code",
+      "sha256": "af1f3753bb836c704c7156e3c8aa65a3c91e7eeff4d590087183edf5ac43453f"
+    },
+    {
+      "path": "data/candle_observation_store.py",
+      "role": "code",
+      "sha256": "20fdf0b31f578c682af45dd1ac8003cd2a1adb7e6c1c077f3afd1aeadcc10f41"
+    },
+    {
+      "path": "data/decision_schedule.py",
+      "role": "code",
+      "sha256": "1072c1f40a5385e0cbe8dfc13c1e047376a5e9fd5ebb8bf3d0320b3610c70dc6"
+    },
+    {
+      "path": "data/historical_loader.py",
+      "role": "code",
+      "sha256": "1e5ba7bd64f64afc8e3691c6b1407cb116111a97a76c2b1deba1887b4ebbda92"
+    },
+    {
+      "path": "data/historical_schema.py",
+      "role": "code",
+      "sha256": "56c05283e48db6947ac757ab7b128443c6fe7723bb9b56788920c8864ac1353a"
+    },
+    {
+      "path": "data/historical_snapshot_store.py",
+      "role": "code",
+      "sha256": "f828fca11fcd198f0ff5acd460d4e74795edfa7a7d6995c90769aa4b1b414bb3"
+    },
+    {
+      "path": "live_trading/core/data_fetcher.py",
+      "role": "code",
+      "sha256": "a4969839fb40ee3b99889155e4888940ffc0da2a0131a6e5a44a90997b0dce3a"
+    },
+    {
+      "path": "live_trading/core/durable_storage.py",
+      "role": "code",
+      "sha256": "3ac401f4bbc66abe7cdfa00f97a36917da66a5c3ec83d0e4c19e7d3a9c319bbd"
+    },
+    {
+      "path": "live_trading/core/entry_schedule.py",
+      "role": "code",
+      "sha256": "3c5ec9f5ce09db270aed12fa1e76abaea4751d19c2566342114f7b7ad34c9858"
+    },
+    {
+      "path": "live_trading/core/frozen_model.py",
+      "role": "code",
+      "sha256": "54ce74a209de1ae99aa4a1f5c36233a730569f4dc626ad98c371a9dea33dbebe"
+    },
+    {
+      "path": "live_trading/core/reference_collector.py",
+      "role": "code",
+      "sha256": "5211378638b28b645197c58ef01fb8dea1151c801d49f082c250577458ecde1d"
+    },
+    {
+      "path": "live_trading/core/reference_market_store.py",
+      "role": "code",
+      "sha256": "75150ed2b29661a4410e8c0f8eb17d5177895fe7ca25403d08448e6198dd83e2"
+    },
+    {
+      "path": "live_trading/core/rule_observer.py",
+      "role": "code",
+      "sha256": "2d36cf6e8fc35612f95eb3b89a1590e45d3a3e894d49c45737920f61c14a1a80"
+    },
+    {
+      "path": "live_trading/core/runtime_store.py",
+      "role": "code",
+      "sha256": "140bcd25c81fcbaabfff8b903cb2580316862755f40b582f567e61d288599e07"
+    },
+    {
+      "path": "live_trading/core/shadow_bundle.py",
+      "role": "code",
+      "sha256": "914378869a56e655724a342167149a49ba12da8974af98eb4bb80a485261da91"
+    },
+    {
+      "path": "live_trading/core/sqlite_connection.py",
+      "role": "code",
+      "sha256": "edec22127e16300646bd62d48e8930ca2d5ec44c071b6edbe4181521ab638fe5"
+    },
+    {
+      "path": "live_trading/rule_worker.py",
+      "role": "code",
+      "sha256": "d118c602967bffed521df08cea3028817bbe99c71a65195285d407329504ef62"
+    },
+    {
+      "path": "live_trading/strategies/__init__.py",
+      "role": "code",
+      "sha256": "e05e9aa09572db747fb641769a708a88d88209ab58e5647603ced3158a267755"
+    },
+    {
+      "path": "live_trading/strategies/declarative.py",
+      "role": "code",
+      "sha256": "ccd653513ab832c9e9ef7674c56be3d7044bb67940998a0e5fde8a5fbcd7523d"
+    },
+    {
+      "path": "research/__init__.py",
+      "role": "code",
+      "sha256": "c95d26a264d27176b296781128ad57470162d6a4bf4b720fe404297bac4aae23"
+    },
+    {
+      "path": "research/execution/__init__.py",
+      "role": "code",
+      "sha256": "0deb1d9c0599c09668f953e48a359ad7b5c07ae6c66dae782eaee1659848cf9d"
+    },
+    {
+      "path": "research/execution/context_inputs.py",
+      "role": "code",
+      "sha256": "f59b776529cc94f33d6adf38274f5ece03225c714b676d83553e8921f9052386"
+    },
+    {
+      "path": "research/execution/decision_trace.py",
+      "role": "code",
+      "sha256": "da2b9dc76f2a65020d6e86670b0e29886cbc94d68079e76f2972a064da444f31"
+    },
+    {
+      "path": "research/execution/economic_backtrader.py",
+      "role": "code",
+      "sha256": "7c4ea00ee77295bcfecb1cb4ed4b46d65941f7c6b2f8310f009b4948a871a129"
+    },
+    {
+      "path": "research/execution/event_broker.py",
+      "role": "code",
+      "sha256": "89d38eac75f1ee48c55ea37f2b3f6a5b66edf06e880acbb7ae03cd8f504f064f"
+    },
+    {
+      "path": "research/execution/event_contract.py",
+      "role": "code",
+      "sha256": "a4735238f604e3d257f5f8076f7a5621a67f3f796e9b6c49429eef03a5d3b726"
+    },
+    {
+      "path": "research/execution/evidence_cache.py",
+      "role": "code",
+      "sha256": "a211ca8af36c4544a21f2c3d0609506671980fe40491ad4c356b4e19f945d1b7"
+    },
+    {
+      "path": "research/execution/long_inputs.py",
+      "role": "code",
+      "sha256": "f8e9680361c6c436cf1794fe97ca708dd4c6d482f2cf3db9fabd7796dddde741"
+    },
+    {
+      "path": "research/execution/registered_inputs.py",
+      "role": "code",
+      "sha256": "b4f782d31c551a73961fc83b4df62d6bc52e2194830cb8b7ebc946e20470e2c1"
+    },
+    {
+      "path": "research/execution/rule_execution.py",
+      "role": "code",
+      "sha256": "7493aa12abd8cbc68d904beb74c840e7f93fcf0541fb155dcaa9888867285647"
+    },
+    {
+      "path": "research/execution/rule_lifecycle.py",
+      "role": "code",
+      "sha256": "ee70aa933b19d14a0808146616b93280f342623d73cc65141bc3e6f4e32dd492"
+    },
+    {
+      "path": "research/execution/rule_lifecycle_inputs.py",
+      "role": "code",
+      "sha256": "823047c96f01299a083bd0e66f0e416d1f4593ee45493f5cd70099559e2733ad"
+    },
+    {
+      "path": "research/execution/rule_release.py",
+      "role": "code",
+      "sha256": "c3dfd702ed5e3e15e0384ed7aa7dd679c0b18ed6cf0783d38ef7fa31c557f542"
+    },
+    {
+      "path": "research/execution/subbar_stops.py",
+      "role": "code",
+      "sha256": "bcaf81f42653164b0e377ef9254b8cbcda305000d55d9f183b2412ae15997879"
+    },
+    {
+      "path": "research/features/__init__.py",
+      "role": "code",
+      "sha256": "a50e3e00c5e3fd04e1c440c02e2adcc3a7989104d762aa131f5cab2522dd9165"
+    },
+    {
+      "path": "research/features/context.py",
+      "role": "code",
+      "sha256": "fba7d9734432ef4bbae726642e9e2dfdabbdcdcb96e3ab53e71d0b9465aa42f4"
+    },
+    {
+      "path": "research/features/hourly.py",
+      "role": "code",
+      "sha256": "3dcb1b0a8c89b40beaa1530fce5769c9a8b5008e5aecca04112977c14b2a5c90"
+    },
+    {
+      "path": "research/features/market_context.py",
+      "role": "code",
+      "sha256": "fdd73b6eeb6d509907a0c2772782d0b4860dc3fa4b8292823c7c6592b8505def"
+    },
+    {
+      "path": "research/features/price_regime.py",
+      "role": "code",
+      "sha256": "9b08478985629ac94f1e5f5b5fa8c69418a3b8f14eea968d76a1924c957fa551"
+    },
+    {
+      "path": "research/features/regimes.py",
+      "role": "code",
+      "sha256": "f51e9c761bf98b862b3542b237a89776c6bc7f581621a60b909612b55815213e"
+    },
+    {
+      "path": "research/strategies/__init__.py",
+      "role": "code",
+      "sha256": "5c610a413f20e91847b72ecf02af601561ef649847f37948e7ba37d75e8aaf95"
+    },
+    {
+      "path": "research/strategies/identities.py",
+      "role": "code",
+      "sha256": "4f518eec3509cb1490a9a7970c7fe5694ec64b2616b07faae58b05b101e3c089"
+    },
+    {
+      "path": "research/strategies/long_core.py",
+      "role": "code",
+      "sha256": "4dda8a63eeb9f92f3d082b9b17e89593e0234d6b3110175ad9cea39f0b8aa6f3"
+    },
+    {
+      "path": "research/strategies/rule_expression_graph.py",
+      "role": "code",
+      "sha256": "aa47bded84adba8f7e193271a84751e143d6ae9aa9da9c2e4a4eaf89eff632cd"
+    },
+    {
+      "path": "research/strategies/rule_lifecycle_contract.py",
+      "role": "code",
+      "sha256": "79a790fd96b7f148e350c64beb558ea05a4ac2328025394910b656284087a146"
+    },
+    {
+      "path": "research/strategies/rule_primitives.py",
+      "role": "code",
+      "sha256": "fefd86841e8a6cb98000525cff07842bcc24fd1f82dab74836ab510ba07d1948"
+    },
+    {
+      "path": "research/strategies/rule_program.py",
+      "role": "code",
+      "sha256": "51bf2842e730717bf4a57271aa8085a23826fe4a2ea575c16c9635f4c5cad58c"
+    },
+    {
+      "path": "research/validation/__init__.py",
+      "role": "code",
+      "sha256": "37c79659e44baf71120cf288d69c8eb3d1644a165ed52a2e246df6437655241d"
+    },
+    {
+      "path": "research/validation/context_blocks.py",
+      "role": "code",
+      "sha256": "c0e23012136a660cb011696264e1a430be3a9b7e4a059229e6fc5dbc26f9e228"
+    },
+    {
+      "path": "research/validation/controls.py",
+      "role": "code",
+      "sha256": "199a2c7155b1f42a56fc337d340e690b264e453414d013cdd703a0dc6584a198"
+    },
+    {
+      "path": "research/validation/correctness.py",
+      "role": "code",
+      "sha256": "e6443685c94d0dd750f2c51df884745bf482a7dff3523d9fada3f1a7e1371756"
+    },
+    {
+      "path": "research/validation/costs.py",
+      "role": "code",
+      "sha256": "476df84268f07d4e5732e03ed6e737b20d06871ffc04a6e047eecc05517bcffd"
+    },
+    {
+      "path": "research/validation/economics.py",
+      "role": "code",
+      "sha256": "6c2aa239478d54fbce13b27bc5abbd6f98dcf895b8ee0c2e97860f3908d6b8fc"
+    },
+    {
+      "path": "research/validation/independent_signal.py",
+      "role": "code",
+      "sha256": "0806c7cd08b1ed05664b1a466aac61d0645d5f9aabae426ff970bd66c51648fb"
+    },
+    {
+      "path": "research/validation/long_independent_signal.py",
+      "role": "code",
+      "sha256": "b97998732702e37b430b8e6ea0889def2d6b0329d4afa77c6e223aef8ffd960f"
+    },
+    {
+      "path": "research/validation/long_reference.py",
+      "role": "code",
+      "sha256": "c61f4ea429c5fd05d095c20c3b75d30bcadefb28429d7a4da1bd78812aaabe6f"
+    },
+    {
+      "path": "research/validation/monte_carlo.py",
+      "role": "code",
+      "sha256": "1d55aafbea094a07600075372ef6e06f444393432e7632fafa562676f0509be9"
+    },
+    {
+      "path": "research/validation/portfolio.py",
+      "role": "code",
+      "sha256": "4e1b0be68f7083d4f5e24ae833fe7cce59ae7bb62b56d768c731d2b577b755a5"
+    },
+    {
+      "path": "research/validation/portfolio_hypothesis.py",
+      "role": "code",
+      "sha256": "58e11a9d396a7d38aca3e4ce8fcd3a59217c891b4adc275de63881d24fbd49e8"
+    },
+    {
+      "path": "research/validation/raw_reference.py",
+      "role": "code",
+      "sha256": "e816a54b495107545e33d30a5025bf3cce65efdf84ae203bce1980bfcdc668b2"
+    },
+    {
+      "path": "research/validation/regime_reference.py",
+      "role": "code",
+      "sha256": "bdadf9131aa5da6b4c739d38792dc133338b1ad97d5d3a971e124473dc8339f1"
+    },
+    {
+      "path": "research/validation/report_successor.py",
+      "role": "code",
+      "sha256": "a2d42fcb6210c789953c5d6e341d42053405b9e8b08786a5c3c895e930d4369f"
+    },
+    {
+      "path": "research/validation/research_feasibility.py",
+      "role": "code",
+      "sha256": "5eeb4ba6b0f3e15e266c805a37b3971c69b1ba386d7f991f33c1821b86f9dd27"
+    },
+    {
+      "path": "research/validation/research_statistics.py",
+      "role": "code",
+      "sha256": "1c4ae6ff881252ec386e91dcd683b4084910fd74871c146af2f2780ca77281f6"
+    },
+    {
+      "path": "research/validation/rule_evidence.py",
+      "role": "code",
+      "sha256": "db1c002bf0c3f0544a1f7f3d6a5a2bdb71b43ed34f9cf94fc90369e94aa1b80f"
+    },
+    {
+      "path": "research/validation/rule_expression_reference.py",
+      "role": "code",
+      "sha256": "0098aede374c9a394927d655e16c6fe676a77166a42ce58e74bbe546b78c952b"
+    },
+    {
+      "path": "research/validation/rule_forward.py",
+      "role": "code",
+      "sha256": "dd1c18452ba2b31298e35b642303c26c7a5a0379708b097bd9139d12424c7005"
+    },
+    {
+      "path": "research/validation/rule_gates.py",
+      "role": "code",
+      "sha256": "f8deb1a2682358392e85b497ef8a4243f3ca42435aedb512fa7f4ef76e40547d"
+    },
+    {
+      "path": "research/validation/rule_lifecycle_reference.py",
+      "role": "code",
+      "sha256": "839e8c47f41d6b5828f9b8378c77b6458c21ae94d1c6f81fb8e110d2de5e180b"
+    },
+    {
+      "path": "research/validation/rule_primitives_reference.py",
+      "role": "code",
+      "sha256": "ec673dd3ea13fe74f0a28270fa2c105e6dfe9ce3ff0ab8032329962c876cebfd"
+    },
+    {
+      "path": "research/validation/rule_reference.py",
+      "role": "code",
+      "sha256": "9563c86c068ef2a8a6ef6667498f24946271fc6f52d6d94292b4d6220562325f"
+    },
+    {
+      "path": "research/validation/walk_forward.py",
+      "role": "code",
+      "sha256": "b9b5643aec20a58f4ebd4f312e7e594f578e407c837d1b5b0acce86c7e11928d"
+    },
+    {
+      "input_kind": "strategy_program",
+      "path": "analysis/strategy_factory/ideas/component_search_20261008/p3/portfolio_p3.json",
+      "role": "execution",
+      "sha256": "2d2c6fc77acd150cef3ac16c9c3b7275d76860a489ea9e9500e95a1724d3a791"
+    },
+    {
+      "path": "analysis/strategy_factory/ideas/component_search_20261008/p1/economic_profile_p1_v2.json",
+      "role": "execution",
+      "sha256": "6d29a1916a5cb7a88aeb05552cee531ec0ca2b28a232fed527819aa14c28bbaa"
+    },
+    {
+      "path": "research/validation/rule_controls.py",
+      "role": "code",
+      "sha256": "f60274439e91cf27699dd98409f171bac74df6ed99c9124058de47457d0e756f"
+    },
+    {
+      "path": "research/validation/financial_portfolio_blocks.py",
+      "role": "code",
+      "sha256": "dd0b61ed51fc2007afef4382203152dbb7f73563e9416c26c52c2e363c110db7"
+    },
+    {
+      "path": "research/validation/economic_assessment.py",
+      "role": "code",
+      "sha256": "f93e4a562415123987fbbacdb44e86ae966145bd49ba5c4e175d45ff8426a1d1"
+    },
+    {
+      "path": "analysis/strategy_factory/registered_control_replay.py",
+      "role": "code",
+      "sha256": "10049e2f8c3daad581cdee3b377fb926234925f7d14e0a7625404768be925984"
+    },
+    {
+      "path": "research/validation/rule_controls_v3.py",
+      "role": "code",
+      "sha256": "bc8cfcb76be5ff47456572c331ff7350a5614714e3f6bbc7171258b65ba872e1"
+    }
+  ],
+  "prior_exposure_note": "v2 re-registration of trend_breadth_liq_portfolio_20261010_v1 with identical rules after its registered raw run (seen). New identity built AFTER inspecting this whole scope, including the registered TREND_LIQ run whose trend trades motivated the breadth filter: P1 (registered 2026-10-09, NOT_SUPPORTED), its beta decomposition and the 2026-10-09/10 mechanism screens (64 tests, none FDR-significant). No period here is untouched; the decision is forward-only by the pinned lockbox. Power-limited registration acknowledged.",
+  "question": "Does the fixed LIQ_REBOUND_LONG + breadth-filtered TREND wallet earn positive daily MTM alpha over the equal-weight BTC/ETH/SOL market?",
+  "research_feasibility": {
+    "alpha": 0.05,
+    "calibration_artifact": {
+      "path": "analysis/strategy_factory/ideas/component_search_20261008/p3/calibration_seen_alpha_residual_daily.json",
+      "sha256": "eb9adbeccb5c7cb2d8ee7ab8a2f1651d490e98c1fc2a3e0667f6b39cbd4b3b62"
+    },
+    "max_hypotheses": 1,
+    "method": "portfolio_daily_sharpe_power_v1",
+    "power": 0.8,
+    "power_limited_acknowledged": true,
+    "prior_haircut": 0.5
+  },
+  "rule_gate_protocol": {
+    "bootstrap": {
+      "mean_block_days": 7,
+      "method": "stationary_bootstrap_daily_mtm_v1",
+      "runs": 10000
+    },
+    "cases": [
+      {
+        "case_id": "baseline",
+        "kind": "baseline"
+      },
+      {
+        "case_id": "forward",
+        "kind": "forward"
+      },
+      {
+        "case_id": "timing_1",
+        "extra_latency": 1,
+        "kind": "timing"
+      },
+      {
+        "case_id": "timing_4",
+        "extra_latency": 4,
+        "kind": "timing"
+      },
+      {
+        "case_id": "timing_12",
+        "extra_latency": 12,
+        "kind": "timing"
+      },
+      {
+        "case_id": "timing_24",
+        "extra_latency": 24,
+        "kind": "timing"
+      },
+      {
+        "case_id": "S1",
+        "extra_latency": 0,
+        "fee_multiplier": 1.5,
+        "funding_debit_multiplier": 1.0,
+        "kind": "stress",
+        "slippage_multiplier": 1.5
+      },
+      {
+        "case_id": "S2",
+        "extra_latency": 0,
+        "fee_multiplier": 2.0,
+        "funding_debit_multiplier": 1.0,
+        "kind": "stress",
+        "slippage_multiplier": 2.0
+      },
+      {
+        "case_id": "S3",
+        "extra_latency": 4,
+        "fee_multiplier": 1.0,
+        "funding_debit_multiplier": 2.0,
+        "kind": "stress",
+        "slippage_multiplier": 1.0
+      },
+      {
+        "case_id": "S4",
+        "extra_latency": 12,
+        "fee_multiplier": 2.0,
+        "funding_debit_multiplier": 2.0,
+        "kind": "stress",
+        "slippage_multiplier": 4.0
+      },
+      {
+        "case_id": "random_0000",
+        "kind": "random",
+        "run_index": 0
+      },
+      {
+        "case_id": "random_0001",
+        "kind": "random",
+        "run_index": 1
+      },
+      {
+        "case_id": "random_0002",
+        "kind": "random",
+        "run_index": 2
+      },
+      {
+        "case_id": "random_0003",
+        "kind": "random",
+        "run_index": 3
+      },
+      {
+        "case_id": "random_0004",
+        "kind": "random",
+        "run_index": 4
+      },
+      {
+        "case_id": "random_0005",
+        "kind": "random",
+        "run_index": 5
+      },
+      {
+        "case_id": "random_0006",
+        "kind": "random",
+        "run_index": 6
+      },
+      {
+        "case_id": "random_0007",
+        "kind": "random",
+        "run_index": 7
+      },
+      {
+        "case_id": "random_0008",
+        "kind": "random",
+        "run_index": 8
+      },
+      {
+        "case_id": "random_0009",
+        "kind": "random",
+        "run_index": 9
+      },
+      {
+        "case_id": "random_0010",
+        "kind": "random",
+        "run_index": 10
+      },
+      {
+        "case_id": "random_0011",
+        "kind": "random",
+        "run_index": 11
+      },
+      {
+        "case_id": "random_0012",
+        "kind": "random",
+        "run_index": 12
+      },
+      {
+        "case_id": "random_0013",
+        "kind": "random",
+        "run_index": 13
+      },
+      {
+        "case_id": "random_0014",
+        "kind": "random",
+        "run_index": 14
+      },
+      {
+        "case_id": "random_0015",
+        "kind": "random",
+        "run_index": 15
+      },
+      {
+        "case_id": "random_0016",
+        "kind": "random",
+        "run_index": 16
+      },
+      {
+        "case_id": "random_0017",
+        "kind": "random",
+        "run_index": 17
+      },
+      {
+        "case_id": "random_0018",
+        "kind": "random",
+        "run_index": 18
+      },
+      {
+        "case_id": "random_0019",
+        "kind": "random",
+        "run_index": 19
+      },
+      {
+        "case_id": "random_0020",
+        "kind": "random",
+        "run_index": 20
+      },
+      {
+        "case_id": "random_0021",
+        "kind": "random",
+        "run_index": 21
+      },
+      {
+        "case_id": "random_0022",
+        "kind": "random",
+        "run_index": 22
+      },
+      {
+        "case_id": "random_0023",
+        "kind": "random",
+        "run_index": 23
+      },
+      {
+        "case_id": "random_0024",
+        "kind": "random",
+        "run_index": 24
+      },
+      {
+        "case_id": "random_0025",
+        "kind": "random",
+        "run_index": 25
+      },
+      {
+        "case_id": "random_0026",
+        "kind": "random",
+        "run_index": 26
+      },
+      {
+        "case_id": "random_0027",
+        "kind": "random",
+        "run_index": 27
+      },
+      {
+        "case_id": "random_0028",
+        "kind": "random",
+        "run_index": 28
+      },
+      {
+        "case_id": "random_0029",
+        "kind": "random",
+        "run_index": 29
+      },
+      {
+        "case_id": "random_0030",
+        "kind": "random",
+        "run_index": 30
+      },
+      {
+        "case_id": "random_0031",
+        "kind": "random",
+        "run_index": 31
+      },
+      {
+        "case_id": "random_0032",
+        "kind": "random",
+        "run_index": 32
+      },
+      {
+        "case_id": "random_0033",
+        "kind": "random",
+        "run_index": 33
+      },
+      {
+        "case_id": "random_0034",
+        "kind": "random",
+        "run_index": 34
+      },
+      {
+        "case_id": "random_0035",
+        "kind": "random",
+        "run_index": 35
+      },
+      {
+        "case_id": "random_0036",
+        "kind": "random",
+        "run_index": 36
+      },
+      {
+        "case_id": "random_0037",
+        "kind": "random",
+        "run_index": 37
+      },
+      {
+        "case_id": "random_0038",
+        "kind": "random",
+        "run_index": 38
+      },
+      {
+        "case_id": "random_0039",
+        "kind": "random",
+        "run_index": 39
+      },
+      {
+        "case_id": "random_0040",
+        "kind": "random",
+        "run_index": 40
+      },
+      {
+        "case_id": "random_0041",
+        "kind": "random",
+        "run_index": 41
+      },
+      {
+        "case_id": "random_0042",
+        "kind": "random",
+        "run_index": 42
+      },
+      {
+        "case_id": "random_0043",
+        "kind": "random",
+        "run_index": 43
+      },
+      {
+        "case_id": "random_0044",
+        "kind": "random",
+        "run_index": 44
+      },
+      {
+        "case_id": "random_0045",
+        "kind": "random",
+        "run_index": 45
+      },
+      {
+        "case_id": "random_0046",
+        "kind": "random",
+        "run_index": 46
+      },
+      {
+        "case_id": "random_0047",
+        "kind": "random",
+        "run_index": 47
+      },
+      {
+        "case_id": "random_0048",
+        "kind": "random",
+        "run_index": 48
+      },
+      {
+        "case_id": "random_0049",
+        "kind": "random",
+        "run_index": 49
+      },
+      {
+        "case_id": "random_0050",
+        "kind": "random",
+        "run_index": 50
+      },
+      {
+        "case_id": "random_0051",
+        "kind": "random",
+        "run_index": 51
+      },
+      {
+        "case_id": "random_0052",
+        "kind": "random",
+        "run_index": 52
+      },
+      {
+        "case_id": "random_0053",
+        "kind": "random",
+        "run_index": 53
+      },
+      {
+        "case_id": "random_0054",
+        "kind": "random",
+        "run_index": 54
+      },
+      {
+        "case_id": "random_0055",
+        "kind": "random",
+        "run_index": 55
+      },
+      {
+        "case_id": "random_0056",
+        "kind": "random",
+        "run_index": 56
+      },
+      {
+        "case_id": "random_0057",
+        "kind": "random",
+        "run_index": 57
+      },
+      {
+        "case_id": "random_0058",
+        "kind": "random",
+        "run_index": 58
+      },
+      {
+        "case_id": "random_0059",
+        "kind": "random",
+        "run_index": 59
+      },
+      {
+        "case_id": "random_0060",
+        "kind": "random",
+        "run_index": 60
+      },
+      {
+        "case_id": "random_0061",
+        "kind": "random",
+        "run_index": 61
+      },
+      {
+        "case_id": "random_0062",
+        "kind": "random",
+        "run_index": 62
+      },
+      {
+        "case_id": "random_0063",
+        "kind": "random",
+        "run_index": 63
+      },
+      {
+        "case_id": "random_0064",
+        "kind": "random",
+        "run_index": 64
+      },
+      {
+        "case_id": "random_0065",
+        "kind": "random",
+        "run_index": 65
+      },
+      {
+        "case_id": "random_0066",
+        "kind": "random",
+        "run_index": 66
+      },
+      {
+        "case_id": "random_0067",
+        "kind": "random",
+        "run_index": 67
+      },
+      {
+        "case_id": "random_0068",
+        "kind": "random",
+        "run_index": 68
+      },
+      {
+        "case_id": "random_0069",
+        "kind": "random",
+        "run_index": 69
+      },
+      {
+        "case_id": "random_0070",
+        "kind": "random",
+        "run_index": 70
+      },
+      {
+        "case_id": "random_0071",
+        "kind": "random",
+        "run_index": 71
+      },
+      {
+        "case_id": "random_0072",
+        "kind": "random",
+        "run_index": 72
+      },
+      {
+        "case_id": "random_0073",
+        "kind": "random",
+        "run_index": 73
+      },
+      {
+        "case_id": "random_0074",
+        "kind": "random",
+        "run_index": 74
+      },
+      {
+        "case_id": "random_0075",
+        "kind": "random",
+        "run_index": 75
+      },
+      {
+        "case_id": "random_0076",
+        "kind": "random",
+        "run_index": 76
+      },
+      {
+        "case_id": "random_0077",
+        "kind": "random",
+        "run_index": 77
+      },
+      {
+        "case_id": "random_0078",
+        "kind": "random",
+        "run_index": 78
+      },
+      {
+        "case_id": "random_0079",
+        "kind": "random",
+        "run_index": 79
+      },
+      {
+        "case_id": "random_0080",
+        "kind": "random",
+        "run_index": 80
+      },
+      {
+        "case_id": "random_0081",
+        "kind": "random",
+        "run_index": 81
+      },
+      {
+        "case_id": "random_0082",
+        "kind": "random",
+        "run_index": 82
+      },
+      {
+        "case_id": "random_0083",
+        "kind": "random",
+        "run_index": 83
+      },
+      {
+        "case_id": "random_0084",
+        "kind": "random",
+        "run_index": 84
+      },
+      {
+        "case_id": "random_0085",
+        "kind": "random",
+        "run_index": 85
+      },
+      {
+        "case_id": "random_0086",
+        "kind": "random",
+        "run_index": 86
+      },
+      {
+        "case_id": "random_0087",
+        "kind": "random",
+        "run_index": 87
+      },
+      {
+        "case_id": "random_0088",
+        "kind": "random",
+        "run_index": 88
+      },
+      {
+        "case_id": "random_0089",
+        "kind": "random",
+        "run_index": 89
+      },
+      {
+        "case_id": "random_0090",
+        "kind": "random",
+        "run_index": 90
+      },
+      {
+        "case_id": "random_0091",
+        "kind": "random",
+        "run_index": 91
+      },
+      {
+        "case_id": "random_0092",
+        "kind": "random",
+        "run_index": 92
+      },
+      {
+        "case_id": "random_0093",
+        "kind": "random",
+        "run_index": 93
+      },
+      {
+        "case_id": "random_0094",
+        "kind": "random",
+        "run_index": 94
+      },
+      {
+        "case_id": "random_0095",
+        "kind": "random",
+        "run_index": 95
+      },
+      {
+        "case_id": "random_0096",
+        "kind": "random",
+        "run_index": 96
+      },
+      {
+        "case_id": "random_0097",
+        "kind": "random",
+        "run_index": 97
+      },
+      {
+        "case_id": "random_0098",
+        "kind": "random",
+        "run_index": 98
+      },
+      {
+        "case_id": "random_0099",
+        "kind": "random",
+        "run_index": 99
+      },
+      {
+        "case_id": "random_0100",
+        "kind": "random",
+        "run_index": 100
+      },
+      {
+        "case_id": "random_0101",
+        "kind": "random",
+        "run_index": 101
+      },
+      {
+        "case_id": "random_0102",
+        "kind": "random",
+        "run_index": 102
+      },
+      {
+        "case_id": "random_0103",
+        "kind": "random",
+        "run_index": 103
+      },
+      {
+        "case_id": "random_0104",
+        "kind": "random",
+        "run_index": 104
+      },
+      {
+        "case_id": "random_0105",
+        "kind": "random",
+        "run_index": 105
+      },
+      {
+        "case_id": "random_0106",
+        "kind": "random",
+        "run_index": 106
+      },
+      {
+        "case_id": "random_0107",
+        "kind": "random",
+        "run_index": 107
+      },
+      {
+        "case_id": "random_0108",
+        "kind": "random",
+        "run_index": 108
+      },
+      {
+        "case_id": "random_0109",
+        "kind": "random",
+        "run_index": 109
+      },
+      {
+        "case_id": "random_0110",
+        "kind": "random",
+        "run_index": 110
+      },
+      {
+        "case_id": "random_0111",
+        "kind": "random",
+        "run_index": 111
+      },
+      {
+        "case_id": "random_0112",
+        "kind": "random",
+        "run_index": 112
+      },
+      {
+        "case_id": "random_0113",
+        "kind": "random",
+        "run_index": 113
+      },
+      {
+        "case_id": "random_0114",
+        "kind": "random",
+        "run_index": 114
+      },
+      {
+        "case_id": "random_0115",
+        "kind": "random",
+        "run_index": 115
+      },
+      {
+        "case_id": "random_0116",
+        "kind": "random",
+        "run_index": 116
+      },
+      {
+        "case_id": "random_0117",
+        "kind": "random",
+        "run_index": 117
+      },
+      {
+        "case_id": "random_0118",
+        "kind": "random",
+        "run_index": 118
+      },
+      {
+        "case_id": "random_0119",
+        "kind": "random",
+        "run_index": 119
+      },
+      {
+        "case_id": "random_0120",
+        "kind": "random",
+        "run_index": 120
+      },
+      {
+        "case_id": "random_0121",
+        "kind": "random",
+        "run_index": 121
+      },
+      {
+        "case_id": "random_0122",
+        "kind": "random",
+        "run_index": 122
+      },
+      {
+        "case_id": "random_0123",
+        "kind": "random",
+        "run_index": 123
+      },
+      {
+        "case_id": "random_0124",
+        "kind": "random",
+        "run_index": 124
+      },
+      {
+        "case_id": "random_0125",
+        "kind": "random",
+        "run_index": 125
+      },
+      {
+        "case_id": "random_0126",
+        "kind": "random",
+        "run_index": 126
+      },
+      {
+        "case_id": "random_0127",
+        "kind": "random",
+        "run_index": 127
+      },
+      {
+        "case_id": "random_0128",
+        "kind": "random",
+        "run_index": 128
+      },
+      {
+        "case_id": "random_0129",
+        "kind": "random",
+        "run_index": 129
+      },
+      {
+        "case_id": "random_0130",
+        "kind": "random",
+        "run_index": 130
+      },
+      {
+        "case_id": "random_0131",
+        "kind": "random",
+        "run_index": 131
+      },
+      {
+        "case_id": "random_0132",
+        "kind": "random",
+        "run_index": 132
+      },
+      {
+        "case_id": "random_0133",
+        "kind": "random",
+        "run_index": 133
+      },
+      {
+        "case_id": "random_0134",
+        "kind": "random",
+        "run_index": 134
+      },
+      {
+        "case_id": "random_0135",
+        "kind": "random",
+        "run_index": 135
+      },
+      {
+        "case_id": "random_0136",
+        "kind": "random",
+        "run_index": 136
+      },
+      {
+        "case_id": "random_0137",
+        "kind": "random",
+        "run_index": 137
+      },
+      {
+        "case_id": "random_0138",
+        "kind": "random",
+        "run_index": 138
+      },
+      {
+        "case_id": "random_0139",
+        "kind": "random",
+        "run_index": 139
+      },
+      {
+        "case_id": "random_0140",
+        "kind": "random",
+        "run_index": 140
+      },
+      {
+        "case_id": "random_0141",
+        "kind": "random",
+        "run_index": 141
+      },
+      {
+        "case_id": "random_0142",
+        "kind": "random",
+        "run_index": 142
+      },
+      {
+        "case_id": "random_0143",
+        "kind": "random",
+        "run_index": 143
+      },
+      {
+        "case_id": "random_0144",
+        "kind": "random",
+        "run_index": 144
+      },
+      {
+        "case_id": "random_0145",
+        "kind": "random",
+        "run_index": 145
+      },
+      {
+        "case_id": "random_0146",
+        "kind": "random",
+        "run_index": 146
+      },
+      {
+        "case_id": "random_0147",
+        "kind": "random",
+        "run_index": 147
+      },
+      {
+        "case_id": "random_0148",
+        "kind": "random",
+        "run_index": 148
+      },
+      {
+        "case_id": "random_0149",
+        "kind": "random",
+        "run_index": 149
+      },
+      {
+        "case_id": "random_0150",
+        "kind": "random",
+        "run_index": 150
+      },
+      {
+        "case_id": "random_0151",
+        "kind": "random",
+        "run_index": 151
+      },
+      {
+        "case_id": "random_0152",
+        "kind": "random",
+        "run_index": 152
+      },
+      {
+        "case_id": "random_0153",
+        "kind": "random",
+        "run_index": 153
+      },
+      {
+        "case_id": "random_0154",
+        "kind": "random",
+        "run_index": 154
+      },
+      {
+        "case_id": "random_0155",
+        "kind": "random",
+        "run_index": 155
+      },
+      {
+        "case_id": "random_0156",
+        "kind": "random",
+        "run_index": 156
+      },
+      {
+        "case_id": "random_0157",
+        "kind": "random",
+        "run_index": 157
+      },
+      {
+        "case_id": "random_0158",
+        "kind": "random",
+        "run_index": 158
+      },
+      {
+        "case_id": "random_0159",
+        "kind": "random",
+        "run_index": 159
+      },
+      {
+        "case_id": "random_0160",
+        "kind": "random",
+        "run_index": 160
+      },
+      {
+        "case_id": "random_0161",
+        "kind": "random",
+        "run_index": 161
+      },
+      {
+        "case_id": "random_0162",
+        "kind": "random",
+        "run_index": 162
+      },
+      {
+        "case_id": "random_0163",
+        "kind": "random",
+        "run_index": 163
+      },
+      {
+        "case_id": "random_0164",
+        "kind": "random",
+        "run_index": 164
+      },
+      {
+        "case_id": "random_0165",
+        "kind": "random",
+        "run_index": 165
+      },
+      {
+        "case_id": "random_0166",
+        "kind": "random",
+        "run_index": 166
+      },
+      {
+        "case_id": "random_0167",
+        "kind": "random",
+        "run_index": 167
+      },
+      {
+        "case_id": "random_0168",
+        "kind": "random",
+        "run_index": 168
+      },
+      {
+        "case_id": "random_0169",
+        "kind": "random",
+        "run_index": 169
+      },
+      {
+        "case_id": "random_0170",
+        "kind": "random",
+        "run_index": 170
+      },
+      {
+        "case_id": "random_0171",
+        "kind": "random",
+        "run_index": 171
+      },
+      {
+        "case_id": "random_0172",
+        "kind": "random",
+        "run_index": 172
+      },
+      {
+        "case_id": "random_0173",
+        "kind": "random",
+        "run_index": 173
+      },
+      {
+        "case_id": "random_0174",
+        "kind": "random",
+        "run_index": 174
+      },
+      {
+        "case_id": "random_0175",
+        "kind": "random",
+        "run_index": 175
+      },
+      {
+        "case_id": "random_0176",
+        "kind": "random",
+        "run_index": 176
+      },
+      {
+        "case_id": "random_0177",
+        "kind": "random",
+        "run_index": 177
+      },
+      {
+        "case_id": "random_0178",
+        "kind": "random",
+        "run_index": 178
+      },
+      {
+        "case_id": "random_0179",
+        "kind": "random",
+        "run_index": 179
+      },
+      {
+        "case_id": "random_0180",
+        "kind": "random",
+        "run_index": 180
+      },
+      {
+        "case_id": "random_0181",
+        "kind": "random",
+        "run_index": 181
+      },
+      {
+        "case_id": "random_0182",
+        "kind": "random",
+        "run_index": 182
+      },
+      {
+        "case_id": "random_0183",
+        "kind": "random",
+        "run_index": 183
+      },
+      {
+        "case_id": "random_0184",
+        "kind": "random",
+        "run_index": 184
+      },
+      {
+        "case_id": "random_0185",
+        "kind": "random",
+        "run_index": 185
+      },
+      {
+        "case_id": "random_0186",
+        "kind": "random",
+        "run_index": 186
+      },
+      {
+        "case_id": "random_0187",
+        "kind": "random",
+        "run_index": 187
+      },
+      {
+        "case_id": "random_0188",
+        "kind": "random",
+        "run_index": 188
+      },
+      {
+        "case_id": "random_0189",
+        "kind": "random",
+        "run_index": 189
+      },
+      {
+        "case_id": "random_0190",
+        "kind": "random",
+        "run_index": 190
+      },
+      {
+        "case_id": "random_0191",
+        "kind": "random",
+        "run_index": 191
+      },
+      {
+        "case_id": "random_0192",
+        "kind": "random",
+        "run_index": 192
+      },
+      {
+        "case_id": "random_0193",
+        "kind": "random",
+        "run_index": 193
+      },
+      {
+        "case_id": "random_0194",
+        "kind": "random",
+        "run_index": 194
+      },
+      {
+        "case_id": "random_0195",
+        "kind": "random",
+        "run_index": 195
+      },
+      {
+        "case_id": "random_0196",
+        "kind": "random",
+        "run_index": 196
+      },
+      {
+        "case_id": "random_0197",
+        "kind": "random",
+        "run_index": 197
+      },
+      {
+        "case_id": "random_0198",
+        "kind": "random",
+        "run_index": 198
+      },
+      {
+        "case_id": "random_0199",
+        "kind": "random",
+        "run_index": 199
+      },
+      {
+        "case_id": "random_0200",
+        "kind": "random",
+        "run_index": 200
+      },
+      {
+        "case_id": "random_0201",
+        "kind": "random",
+        "run_index": 201
+      },
+      {
+        "case_id": "random_0202",
+        "kind": "random",
+        "run_index": 202
+      },
+      {
+        "case_id": "random_0203",
+        "kind": "random",
+        "run_index": 203
+      },
+      {
+        "case_id": "random_0204",
+        "kind": "random",
+        "run_index": 204
+      },
+      {
+        "case_id": "random_0205",
+        "kind": "random",
+        "run_index": 205
+      },
+      {
+        "case_id": "random_0206",
+        "kind": "random",
+        "run_index": 206
+      },
+      {
+        "case_id": "random_0207",
+        "kind": "random",
+        "run_index": 207
+      },
+      {
+        "case_id": "random_0208",
+        "kind": "random",
+        "run_index": 208
+      },
+      {
+        "case_id": "random_0209",
+        "kind": "random",
+        "run_index": 209
+      },
+      {
+        "case_id": "random_0210",
+        "kind": "random",
+        "run_index": 210
+      },
+      {
+        "case_id": "random_0211",
+        "kind": "random",
+        "run_index": 211
+      },
+      {
+        "case_id": "random_0212",
+        "kind": "random",
+        "run_index": 212
+      },
+      {
+        "case_id": "random_0213",
+        "kind": "random",
+        "run_index": 213
+      },
+      {
+        "case_id": "random_0214",
+        "kind": "random",
+        "run_index": 214
+      },
+      {
+        "case_id": "random_0215",
+        "kind": "random",
+        "run_index": 215
+      },
+      {
+        "case_id": "random_0216",
+        "kind": "random",
+        "run_index": 216
+      },
+      {
+        "case_id": "random_0217",
+        "kind": "random",
+        "run_index": 217
+      },
+      {
+        "case_id": "random_0218",
+        "kind": "random",
+        "run_index": 218
+      },
+      {
+        "case_id": "random_0219",
+        "kind": "random",
+        "run_index": 219
+      },
+      {
+        "case_id": "random_0220",
+        "kind": "random",
+        "run_index": 220
+      },
+      {
+        "case_id": "random_0221",
+        "kind": "random",
+        "run_index": 221
+      },
+      {
+        "case_id": "random_0222",
+        "kind": "random",
+        "run_index": 222
+      },
+      {
+        "case_id": "random_0223",
+        "kind": "random",
+        "run_index": 223
+      },
+      {
+        "case_id": "random_0224",
+        "kind": "random",
+        "run_index": 224
+      },
+      {
+        "case_id": "random_0225",
+        "kind": "random",
+        "run_index": 225
+      },
+      {
+        "case_id": "random_0226",
+        "kind": "random",
+        "run_index": 226
+      },
+      {
+        "case_id": "random_0227",
+        "kind": "random",
+        "run_index": 227
+      },
+      {
+        "case_id": "random_0228",
+        "kind": "random",
+        "run_index": 228
+      },
+      {
+        "case_id": "random_0229",
+        "kind": "random",
+        "run_index": 229
+      },
+      {
+        "case_id": "random_0230",
+        "kind": "random",
+        "run_index": 230
+      },
+      {
+        "case_id": "random_0231",
+        "kind": "random",
+        "run_index": 231
+      },
+      {
+        "case_id": "random_0232",
+        "kind": "random",
+        "run_index": 232
+      },
+      {
+        "case_id": "random_0233",
+        "kind": "random",
+        "run_index": 233
+      },
+      {
+        "case_id": "random_0234",
+        "kind": "random",
+        "run_index": 234
+      },
+      {
+        "case_id": "random_0235",
+        "kind": "random",
+        "run_index": 235
+      },
+      {
+        "case_id": "random_0236",
+        "kind": "random",
+        "run_index": 236
+      },
+      {
+        "case_id": "random_0237",
+        "kind": "random",
+        "run_index": 237
+      },
+      {
+        "case_id": "random_0238",
+        "kind": "random",
+        "run_index": 238
+      },
+      {
+        "case_id": "random_0239",
+        "kind": "random",
+        "run_index": 239
+      },
+      {
+        "case_id": "random_0240",
+        "kind": "random",
+        "run_index": 240
+      },
+      {
+        "case_id": "random_0241",
+        "kind": "random",
+        "run_index": 241
+      },
+      {
+        "case_id": "random_0242",
+        "kind": "random",
+        "run_index": 242
+      },
+      {
+        "case_id": "random_0243",
+        "kind": "random",
+        "run_index": 243
+      },
+      {
+        "case_id": "random_0244",
+        "kind": "random",
+        "run_index": 244
+      },
+      {
+        "case_id": "random_0245",
+        "kind": "random",
+        "run_index": 245
+      },
+      {
+        "case_id": "random_0246",
+        "kind": "random",
+        "run_index": 246
+      },
+      {
+        "case_id": "random_0247",
+        "kind": "random",
+        "run_index": 247
+      },
+      {
+        "case_id": "random_0248",
+        "kind": "random",
+        "run_index": 248
+      },
+      {
+        "case_id": "random_0249",
+        "kind": "random",
+        "run_index": 249
+      },
+      {
+        "case_id": "random_0250",
+        "kind": "random",
+        "run_index": 250
+      },
+      {
+        "case_id": "random_0251",
+        "kind": "random",
+        "run_index": 251
+      },
+      {
+        "case_id": "random_0252",
+        "kind": "random",
+        "run_index": 252
+      },
+      {
+        "case_id": "random_0253",
+        "kind": "random",
+        "run_index": 253
+      },
+      {
+        "case_id": "random_0254",
+        "kind": "random",
+        "run_index": 254
+      },
+      {
+        "case_id": "random_0255",
+        "kind": "random",
+        "run_index": 255
+      },
+      {
+        "case_id": "random_0256",
+        "kind": "random",
+        "run_index": 256
+      },
+      {
+        "case_id": "random_0257",
+        "kind": "random",
+        "run_index": 257
+      },
+      {
+        "case_id": "random_0258",
+        "kind": "random",
+        "run_index": 258
+      },
+      {
+        "case_id": "random_0259",
+        "kind": "random",
+        "run_index": 259
+      },
+      {
+        "case_id": "random_0260",
+        "kind": "random",
+        "run_index": 260
+      },
+      {
+        "case_id": "random_0261",
+        "kind": "random",
+        "run_index": 261
+      },
+      {
+        "case_id": "random_0262",
+        "kind": "random",
+        "run_index": 262
+      },
+      {
+        "case_id": "random_0263",
+        "kind": "random",
+        "run_index": 263
+      },
+      {
+        "case_id": "random_0264",
+        "kind": "random",
+        "run_index": 264
+      },
+      {
+        "case_id": "random_0265",
+        "kind": "random",
+        "run_index": 265
+      },
+      {
+        "case_id": "random_0266",
+        "kind": "random",
+        "run_index": 266
+      },
+      {
+        "case_id": "random_0267",
+        "kind": "random",
+        "run_index": 267
+      },
+      {
+        "case_id": "random_0268",
+        "kind": "random",
+        "run_index": 268
+      },
+      {
+        "case_id": "random_0269",
+        "kind": "random",
+        "run_index": 269
+      },
+      {
+        "case_id": "random_0270",
+        "kind": "random",
+        "run_index": 270
+      },
+      {
+        "case_id": "random_0271",
+        "kind": "random",
+        "run_index": 271
+      },
+      {
+        "case_id": "random_0272",
+        "kind": "random",
+        "run_index": 272
+      },
+      {
+        "case_id": "random_0273",
+        "kind": "random",
+        "run_index": 273
+      },
+      {
+        "case_id": "random_0274",
+        "kind": "random",
+        "run_index": 274
+      },
+      {
+        "case_id": "random_0275",
+        "kind": "random",
+        "run_index": 275
+      },
+      {
+        "case_id": "random_0276",
+        "kind": "random",
+        "run_index": 276
+      },
+      {
+        "case_id": "random_0277",
+        "kind": "random",
+        "run_index": 277
+      },
+      {
+        "case_id": "random_0278",
+        "kind": "random",
+        "run_index": 278
+      },
+      {
+        "case_id": "random_0279",
+        "kind": "random",
+        "run_index": 279
+      },
+      {
+        "case_id": "random_0280",
+        "kind": "random",
+        "run_index": 280
+      },
+      {
+        "case_id": "random_0281",
+        "kind": "random",
+        "run_index": 281
+      },
+      {
+        "case_id": "random_0282",
+        "kind": "random",
+        "run_index": 282
+      },
+      {
+        "case_id": "random_0283",
+        "kind": "random",
+        "run_index": 283
+      },
+      {
+        "case_id": "random_0284",
+        "kind": "random",
+        "run_index": 284
+      },
+      {
+        "case_id": "random_0285",
+        "kind": "random",
+        "run_index": 285
+      },
+      {
+        "case_id": "random_0286",
+        "kind": "random",
+        "run_index": 286
+      },
+      {
+        "case_id": "random_0287",
+        "kind": "random",
+        "run_index": 287
+      },
+      {
+        "case_id": "random_0288",
+        "kind": "random",
+        "run_index": 288
+      },
+      {
+        "case_id": "random_0289",
+        "kind": "random",
+        "run_index": 289
+      },
+      {
+        "case_id": "random_0290",
+        "kind": "random",
+        "run_index": 290
+      },
+      {
+        "case_id": "random_0291",
+        "kind": "random",
+        "run_index": 291
+      },
+      {
+        "case_id": "random_0292",
+        "kind": "random",
+        "run_index": 292
+      },
+      {
+        "case_id": "random_0293",
+        "kind": "random",
+        "run_index": 293
+      },
+      {
+        "case_id": "random_0294",
+        "kind": "random",
+        "run_index": 294
+      },
+      {
+        "case_id": "random_0295",
+        "kind": "random",
+        "run_index": 295
+      },
+      {
+        "case_id": "random_0296",
+        "kind": "random",
+        "run_index": 296
+      },
+      {
+        "case_id": "random_0297",
+        "kind": "random",
+        "run_index": 297
+      },
+      {
+        "case_id": "random_0298",
+        "kind": "random",
+        "run_index": 298
+      },
+      {
+        "case_id": "random_0299",
+        "kind": "random",
+        "run_index": 299
+      },
+      {
+        "case_id": "random_0300",
+        "kind": "random",
+        "run_index": 300
+      },
+      {
+        "case_id": "random_0301",
+        "kind": "random",
+        "run_index": 301
+      },
+      {
+        "case_id": "random_0302",
+        "kind": "random",
+        "run_index": 302
+      },
+      {
+        "case_id": "random_0303",
+        "kind": "random",
+        "run_index": 303
+      },
+      {
+        "case_id": "random_0304",
+        "kind": "random",
+        "run_index": 304
+      },
+      {
+        "case_id": "random_0305",
+        "kind": "random",
+        "run_index": 305
+      },
+      {
+        "case_id": "random_0306",
+        "kind": "random",
+        "run_index": 306
+      },
+      {
+        "case_id": "random_0307",
+        "kind": "random",
+        "run_index": 307
+      },
+      {
+        "case_id": "random_0308",
+        "kind": "random",
+        "run_index": 308
+      },
+      {
+        "case_id": "random_0309",
+        "kind": "random",
+        "run_index": 309
+      },
+      {
+        "case_id": "random_0310",
+        "kind": "random",
+        "run_index": 310
+      },
+      {
+        "case_id": "random_0311",
+        "kind": "random",
+        "run_index": 311
+      },
+      {
+        "case_id": "random_0312",
+        "kind": "random",
+        "run_index": 312
+      },
+      {
+        "case_id": "random_0313",
+        "kind": "random",
+        "run_index": 313
+      },
+      {
+        "case_id": "random_0314",
+        "kind": "random",
+        "run_index": 314
+      },
+      {
+        "case_id": "random_0315",
+        "kind": "random",
+        "run_index": 315
+      },
+      {
+        "case_id": "random_0316",
+        "kind": "random",
+        "run_index": 316
+      },
+      {
+        "case_id": "random_0317",
+        "kind": "random",
+        "run_index": 317
+      },
+      {
+        "case_id": "random_0318",
+        "kind": "random",
+        "run_index": 318
+      },
+      {
+        "case_id": "random_0319",
+        "kind": "random",
+        "run_index": 319
+      },
+      {
+        "case_id": "random_0320",
+        "kind": "random",
+        "run_index": 320
+      },
+      {
+        "case_id": "random_0321",
+        "kind": "random",
+        "run_index": 321
+      },
+      {
+        "case_id": "random_0322",
+        "kind": "random",
+        "run_index": 322
+      },
+      {
+        "case_id": "random_0323",
+        "kind": "random",
+        "run_index": 323
+      },
+      {
+        "case_id": "random_0324",
+        "kind": "random",
+        "run_index": 324
+      },
+      {
+        "case_id": "random_0325",
+        "kind": "random",
+        "run_index": 325
+      },
+      {
+        "case_id": "random_0326",
+        "kind": "random",
+        "run_index": 326
+      },
+      {
+        "case_id": "random_0327",
+        "kind": "random",
+        "run_index": 327
+      },
+      {
+        "case_id": "random_0328",
+        "kind": "random",
+        "run_index": 328
+      },
+      {
+        "case_id": "random_0329",
+        "kind": "random",
+        "run_index": 329
+      },
+      {
+        "case_id": "random_0330",
+        "kind": "random",
+        "run_index": 330
+      },
+      {
+        "case_id": "random_0331",
+        "kind": "random",
+        "run_index": 331
+      },
+      {
+        "case_id": "random_0332",
+        "kind": "random",
+        "run_index": 332
+      },
+      {
+        "case_id": "random_0333",
+        "kind": "random",
+        "run_index": 333
+      },
+      {
+        "case_id": "random_0334",
+        "kind": "random",
+        "run_index": 334
+      },
+      {
+        "case_id": "random_0335",
+        "kind": "random",
+        "run_index": 335
+      },
+      {
+        "case_id": "random_0336",
+        "kind": "random",
+        "run_index": 336
+      },
+      {
+        "case_id": "random_0337",
+        "kind": "random",
+        "run_index": 337
+      },
+      {
+        "case_id": "random_0338",
+        "kind": "random",
+        "run_index": 338
+      },
+      {
+        "case_id": "random_0339",
+        "kind": "random",
+        "run_index": 339
+      },
+      {
+        "case_id": "random_0340",
+        "kind": "random",
+        "run_index": 340
+      },
+      {
+        "case_id": "random_0341",
+        "kind": "random",
+        "run_index": 341
+      },
+      {
+        "case_id": "random_0342",
+        "kind": "random",
+        "run_index": 342
+      },
+      {
+        "case_id": "random_0343",
+        "kind": "random",
+        "run_index": 343
+      },
+      {
+        "case_id": "random_0344",
+        "kind": "random",
+        "run_index": 344
+      },
+      {
+        "case_id": "random_0345",
+        "kind": "random",
+        "run_index": 345
+      },
+      {
+        "case_id": "random_0346",
+        "kind": "random",
+        "run_index": 346
+      },
+      {
+        "case_id": "random_0347",
+        "kind": "random",
+        "run_index": 347
+      },
+      {
+        "case_id": "random_0348",
+        "kind": "random",
+        "run_index": 348
+      },
+      {
+        "case_id": "random_0349",
+        "kind": "random",
+        "run_index": 349
+      },
+      {
+        "case_id": "random_0350",
+        "kind": "random",
+        "run_index": 350
+      },
+      {
+        "case_id": "random_0351",
+        "kind": "random",
+        "run_index": 351
+      },
+      {
+        "case_id": "random_0352",
+        "kind": "random",
+        "run_index": 352
+      },
+      {
+        "case_id": "random_0353",
+        "kind": "random",
+        "run_index": 353
+      },
+      {
+        "case_id": "random_0354",
+        "kind": "random",
+        "run_index": 354
+      },
+      {
+        "case_id": "random_0355",
+        "kind": "random",
+        "run_index": 355
+      },
+      {
+        "case_id": "random_0356",
+        "kind": "random",
+        "run_index": 356
+      },
+      {
+        "case_id": "random_0357",
+        "kind": "random",
+        "run_index": 357
+      },
+      {
+        "case_id": "random_0358",
+        "kind": "random",
+        "run_index": 358
+      },
+      {
+        "case_id": "random_0359",
+        "kind": "random",
+        "run_index": 359
+      },
+      {
+        "case_id": "random_0360",
+        "kind": "random",
+        "run_index": 360
+      },
+      {
+        "case_id": "random_0361",
+        "kind": "random",
+        "run_index": 361
+      },
+      {
+        "case_id": "random_0362",
+        "kind": "random",
+        "run_index": 362
+      },
+      {
+        "case_id": "random_0363",
+        "kind": "random",
+        "run_index": 363
+      },
+      {
+        "case_id": "random_0364",
+        "kind": "random",
+        "run_index": 364
+      },
+      {
+        "case_id": "random_0365",
+        "kind": "random",
+        "run_index": 365
+      },
+      {
+        "case_id": "random_0366",
+        "kind": "random",
+        "run_index": 366
+      },
+      {
+        "case_id": "random_0367",
+        "kind": "random",
+        "run_index": 367
+      },
+      {
+        "case_id": "random_0368",
+        "kind": "random",
+        "run_index": 368
+      },
+      {
+        "case_id": "random_0369",
+        "kind": "random",
+        "run_index": 369
+      },
+      {
+        "case_id": "random_0370",
+        "kind": "random",
+        "run_index": 370
+      },
+      {
+        "case_id": "random_0371",
+        "kind": "random",
+        "run_index": 371
+      },
+      {
+        "case_id": "random_0372",
+        "kind": "random",
+        "run_index": 372
+      },
+      {
+        "case_id": "random_0373",
+        "kind": "random",
+        "run_index": 373
+      },
+      {
+        "case_id": "random_0374",
+        "kind": "random",
+        "run_index": 374
+      },
+      {
+        "case_id": "random_0375",
+        "kind": "random",
+        "run_index": 375
+      },
+      {
+        "case_id": "random_0376",
+        "kind": "random",
+        "run_index": 376
+      },
+      {
+        "case_id": "random_0377",
+        "kind": "random",
+        "run_index": 377
+      },
+      {
+        "case_id": "random_0378",
+        "kind": "random",
+        "run_index": 378
+      },
+      {
+        "case_id": "random_0379",
+        "kind": "random",
+        "run_index": 379
+      },
+      {
+        "case_id": "random_0380",
+        "kind": "random",
+        "run_index": 380
+      },
+      {
+        "case_id": "random_0381",
+        "kind": "random",
+        "run_index": 381
+      },
+      {
+        "case_id": "random_0382",
+        "kind": "random",
+        "run_index": 382
+      },
+      {
+        "case_id": "random_0383",
+        "kind": "random",
+        "run_index": 383
+      },
+      {
+        "case_id": "random_0384",
+        "kind": "random",
+        "run_index": 384
+      },
+      {
+        "case_id": "random_0385",
+        "kind": "random",
+        "run_index": 385
+      },
+      {
+        "case_id": "random_0386",
+        "kind": "random",
+        "run_index": 386
+      },
+      {
+        "case_id": "random_0387",
+        "kind": "random",
+        "run_index": 387
+      },
+      {
+        "case_id": "random_0388",
+        "kind": "random",
+        "run_index": 388
+      },
+      {
+        "case_id": "random_0389",
+        "kind": "random",
+        "run_index": 389
+      },
+      {
+        "case_id": "random_0390",
+        "kind": "random",
+        "run_index": 390
+      },
+      {
+        "case_id": "random_0391",
+        "kind": "random",
+        "run_index": 391
+      },
+      {
+        "case_id": "random_0392",
+        "kind": "random",
+        "run_index": 392
+      },
+      {
+        "case_id": "random_0393",
+        "kind": "random",
+        "run_index": 393
+      },
+      {
+        "case_id": "random_0394",
+        "kind": "random",
+        "run_index": 394
+      },
+      {
+        "case_id": "random_0395",
+        "kind": "random",
+        "run_index": 395
+      },
+      {
+        "case_id": "random_0396",
+        "kind": "random",
+        "run_index": 396
+      },
+      {
+        "case_id": "random_0397",
+        "kind": "random",
+        "run_index": 397
+      },
+      {
+        "case_id": "random_0398",
+        "kind": "random",
+        "run_index": 398
+      },
+      {
+        "case_id": "random_0399",
+        "kind": "random",
+        "run_index": 399
+      },
+      {
+        "case_id": "random_0400",
+        "kind": "random",
+        "run_index": 400
+      },
+      {
+        "case_id": "random_0401",
+        "kind": "random",
+        "run_index": 401
+      },
+      {
+        "case_id": "random_0402",
+        "kind": "random",
+        "run_index": 402
+      },
+      {
+        "case_id": "random_0403",
+        "kind": "random",
+        "run_index": 403
+      },
+      {
+        "case_id": "random_0404",
+        "kind": "random",
+        "run_index": 404
+      },
+      {
+        "case_id": "random_0405",
+        "kind": "random",
+        "run_index": 405
+      },
+      {
+        "case_id": "random_0406",
+        "kind": "random",
+        "run_index": 406
+      },
+      {
+        "case_id": "random_0407",
+        "kind": "random",
+        "run_index": 407
+      },
+      {
+        "case_id": "random_0408",
+        "kind": "random",
+        "run_index": 408
+      },
+      {
+        "case_id": "random_0409",
+        "kind": "random",
+        "run_index": 409
+      },
+      {
+        "case_id": "random_0410",
+        "kind": "random",
+        "run_index": 410
+      },
+      {
+        "case_id": "random_0411",
+        "kind": "random",
+        "run_index": 411
+      },
+      {
+        "case_id": "random_0412",
+        "kind": "random",
+        "run_index": 412
+      },
+      {
+        "case_id": "random_0413",
+        "kind": "random",
+        "run_index": 413
+      },
+      {
+        "case_id": "random_0414",
+        "kind": "random",
+        "run_index": 414
+      },
+      {
+        "case_id": "random_0415",
+        "kind": "random",
+        "run_index": 415
+      },
+      {
+        "case_id": "random_0416",
+        "kind": "random",
+        "run_index": 416
+      },
+      {
+        "case_id": "random_0417",
+        "kind": "random",
+        "run_index": 417
+      },
+      {
+        "case_id": "random_0418",
+        "kind": "random",
+        "run_index": 418
+      },
+      {
+        "case_id": "random_0419",
+        "kind": "random",
+        "run_index": 419
+      },
+      {
+        "case_id": "random_0420",
+        "kind": "random",
+        "run_index": 420
+      },
+      {
+        "case_id": "random_0421",
+        "kind": "random",
+        "run_index": 421
+      },
+      {
+        "case_id": "random_0422",
+        "kind": "random",
+        "run_index": 422
+      },
+      {
+        "case_id": "random_0423",
+        "kind": "random",
+        "run_index": 423
+      },
+      {
+        "case_id": "random_0424",
+        "kind": "random",
+        "run_index": 424
+      },
+      {
+        "case_id": "random_0425",
+        "kind": "random",
+        "run_index": 425
+      },
+      {
+        "case_id": "random_0426",
+        "kind": "random",
+        "run_index": 426
+      },
+      {
+        "case_id": "random_0427",
+        "kind": "random",
+        "run_index": 427
+      },
+      {
+        "case_id": "random_0428",
+        "kind": "random",
+        "run_index": 428
+      },
+      {
+        "case_id": "random_0429",
+        "kind": "random",
+        "run_index": 429
+      },
+      {
+        "case_id": "random_0430",
+        "kind": "random",
+        "run_index": 430
+      },
+      {
+        "case_id": "random_0431",
+        "kind": "random",
+        "run_index": 431
+      },
+      {
+        "case_id": "random_0432",
+        "kind": "random",
+        "run_index": 432
+      },
+      {
+        "case_id": "random_0433",
+        "kind": "random",
+        "run_index": 433
+      },
+      {
+        "case_id": "random_0434",
+        "kind": "random",
+        "run_index": 434
+      },
+      {
+        "case_id": "random_0435",
+        "kind": "random",
+        "run_index": 435
+      },
+      {
+        "case_id": "random_0436",
+        "kind": "random",
+        "run_index": 436
+      },
+      {
+        "case_id": "random_0437",
+        "kind": "random",
+        "run_index": 437
+      },
+      {
+        "case_id": "random_0438",
+        "kind": "random",
+        "run_index": 438
+      },
+      {
+        "case_id": "random_0439",
+        "kind": "random",
+        "run_index": 439
+      },
+      {
+        "case_id": "random_0440",
+        "kind": "random",
+        "run_index": 440
+      },
+      {
+        "case_id": "random_0441",
+        "kind": "random",
+        "run_index": 441
+      },
+      {
+        "case_id": "random_0442",
+        "kind": "random",
+        "run_index": 442
+      },
+      {
+        "case_id": "random_0443",
+        "kind": "random",
+        "run_index": 443
+      },
+      {
+        "case_id": "random_0444",
+        "kind": "random",
+        "run_index": 444
+      },
+      {
+        "case_id": "random_0445",
+        "kind": "random",
+        "run_index": 445
+      },
+      {
+        "case_id": "random_0446",
+        "kind": "random",
+        "run_index": 446
+      },
+      {
+        "case_id": "random_0447",
+        "kind": "random",
+        "run_index": 447
+      },
+      {
+        "case_id": "random_0448",
+        "kind": "random",
+        "run_index": 448
+      },
+      {
+        "case_id": "random_0449",
+        "kind": "random",
+        "run_index": 449
+      },
+      {
+        "case_id": "random_0450",
+        "kind": "random",
+        "run_index": 450
+      },
+      {
+        "case_id": "random_0451",
+        "kind": "random",
+        "run_index": 451
+      },
+      {
+        "case_id": "random_0452",
+        "kind": "random",
+        "run_index": 452
+      },
+      {
+        "case_id": "random_0453",
+        "kind": "random",
+        "run_index": 453
+      },
+      {
+        "case_id": "random_0454",
+        "kind": "random",
+        "run_index": 454
+      },
+      {
+        "case_id": "random_0455",
+        "kind": "random",
+        "run_index": 455
+      },
+      {
+        "case_id": "random_0456",
+        "kind": "random",
+        "run_index": 456
+      },
+      {
+        "case_id": "random_0457",
+        "kind": "random",
+        "run_index": 457
+      },
+      {
+        "case_id": "random_0458",
+        "kind": "random",
+        "run_index": 458
+      },
+      {
+        "case_id": "random_0459",
+        "kind": "random",
+        "run_index": 459
+      },
+      {
+        "case_id": "random_0460",
+        "kind": "random",
+        "run_index": 460
+      },
+      {
+        "case_id": "random_0461",
+        "kind": "random",
+        "run_index": 461
+      },
+      {
+        "case_id": "random_0462",
+        "kind": "random",
+        "run_index": 462
+      },
+      {
+        "case_id": "random_0463",
+        "kind": "random",
+        "run_index": 463
+      },
+      {
+        "case_id": "random_0464",
+        "kind": "random",
+        "run_index": 464
+      },
+      {
+        "case_id": "random_0465",
+        "kind": "random",
+        "run_index": 465
+      },
+      {
+        "case_id": "random_0466",
+        "kind": "random",
+        "run_index": 466
+      },
+      {
+        "case_id": "random_0467",
+        "kind": "random",
+        "run_index": 467
+      },
+      {
+        "case_id": "random_0468",
+        "kind": "random",
+        "run_index": 468
+      },
+      {
+        "case_id": "random_0469",
+        "kind": "random",
+        "run_index": 469
+      },
+      {
+        "case_id": "random_0470",
+        "kind": "random",
+        "run_index": 470
+      },
+      {
+        "case_id": "random_0471",
+        "kind": "random",
+        "run_index": 471
+      },
+      {
+        "case_id": "random_0472",
+        "kind": "random",
+        "run_index": 472
+      },
+      {
+        "case_id": "random_0473",
+        "kind": "random",
+        "run_index": 473
+      },
+      {
+        "case_id": "random_0474",
+        "kind": "random",
+        "run_index": 474
+      },
+      {
+        "case_id": "random_0475",
+        "kind": "random",
+        "run_index": 475
+      },
+      {
+        "case_id": "random_0476",
+        "kind": "random",
+        "run_index": 476
+      },
+      {
+        "case_id": "random_0477",
+        "kind": "random",
+        "run_index": 477
+      },
+      {
+        "case_id": "random_0478",
+        "kind": "random",
+        "run_index": 478
+      },
+      {
+        "case_id": "random_0479",
+        "kind": "random",
+        "run_index": 479
+      },
+      {
+        "case_id": "random_0480",
+        "kind": "random",
+        "run_index": 480
+      },
+      {
+        "case_id": "random_0481",
+        "kind": "random",
+        "run_index": 481
+      },
+      {
+        "case_id": "random_0482",
+        "kind": "random",
+        "run_index": 482
+      },
+      {
+        "case_id": "random_0483",
+        "kind": "random",
+        "run_index": 483
+      },
+      {
+        "case_id": "random_0484",
+        "kind": "random",
+        "run_index": 484
+      },
+      {
+        "case_id": "random_0485",
+        "kind": "random",
+        "run_index": 485
+      },
+      {
+        "case_id": "random_0486",
+        "kind": "random",
+        "run_index": 486
+      },
+      {
+        "case_id": "random_0487",
+        "kind": "random",
+        "run_index": 487
+      },
+      {
+        "case_id": "random_0488",
+        "kind": "random",
+        "run_index": 488
+      },
+      {
+        "case_id": "random_0489",
+        "kind": "random",
+        "run_index": 489
+      },
+      {
+        "case_id": "random_0490",
+        "kind": "random",
+        "run_index": 490
+      },
+      {
+        "case_id": "random_0491",
+        "kind": "random",
+        "run_index": 491
+      },
+      {
+        "case_id": "random_0492",
+        "kind": "random",
+        "run_index": 492
+      },
+      {
+        "case_id": "random_0493",
+        "kind": "random",
+        "run_index": 493
+      },
+      {
+        "case_id": "random_0494",
+        "kind": "random",
+        "run_index": 494
+      },
+      {
+        "case_id": "random_0495",
+        "kind": "random",
+        "run_index": 495
+      },
+      {
+        "case_id": "random_0496",
+        "kind": "random",
+        "run_index": 496
+      },
+      {
+        "case_id": "random_0497",
+        "kind": "random",
+        "run_index": 497
+      },
+      {
+        "case_id": "random_0498",
+        "kind": "random",
+        "run_index": 498
+      },
+      {
+        "case_id": "random_0499",
+        "kind": "random",
+        "run_index": 499
+      },
+      {
+        "case_id": "random_0500",
+        "kind": "random",
+        "run_index": 500
+      },
+      {
+        "case_id": "random_0501",
+        "kind": "random",
+        "run_index": 501
+      },
+      {
+        "case_id": "random_0502",
+        "kind": "random",
+        "run_index": 502
+      },
+      {
+        "case_id": "random_0503",
+        "kind": "random",
+        "run_index": 503
+      },
+      {
+        "case_id": "random_0504",
+        "kind": "random",
+        "run_index": 504
+      },
+      {
+        "case_id": "random_0505",
+        "kind": "random",
+        "run_index": 505
+      },
+      {
+        "case_id": "random_0506",
+        "kind": "random",
+        "run_index": 506
+      },
+      {
+        "case_id": "random_0507",
+        "kind": "random",
+        "run_index": 507
+      },
+      {
+        "case_id": "random_0508",
+        "kind": "random",
+        "run_index": 508
+      },
+      {
+        "case_id": "random_0509",
+        "kind": "random",
+        "run_index": 509
+      },
+      {
+        "case_id": "random_0510",
+        "kind": "random",
+        "run_index": 510
+      },
+      {
+        "case_id": "random_0511",
+        "kind": "random",
+        "run_index": 511
+      },
+      {
+        "case_id": "random_0512",
+        "kind": "random",
+        "run_index": 512
+      },
+      {
+        "case_id": "random_0513",
+        "kind": "random",
+        "run_index": 513
+      },
+      {
+        "case_id": "random_0514",
+        "kind": "random",
+        "run_index": 514
+      },
+      {
+        "case_id": "random_0515",
+        "kind": "random",
+        "run_index": 515
+      },
+      {
+        "case_id": "random_0516",
+        "kind": "random",
+        "run_index": 516
+      },
+      {
+        "case_id": "random_0517",
+        "kind": "random",
+        "run_index": 517
+      },
+      {
+        "case_id": "random_0518",
+        "kind": "random",
+        "run_index": 518
+      },
+      {
+        "case_id": "random_0519",
+        "kind": "random",
+        "run_index": 519
+      },
+      {
+        "case_id": "random_0520",
+        "kind": "random",
+        "run_index": 520
+      },
+      {
+        "case_id": "random_0521",
+        "kind": "random",
+        "run_index": 521
+      },
+      {
+        "case_id": "random_0522",
+        "kind": "random",
+        "run_index": 522
+      },
+      {
+        "case_id": "random_0523",
+        "kind": "random",
+        "run_index": 523
+      },
+      {
+        "case_id": "random_0524",
+        "kind": "random",
+        "run_index": 524
+      },
+      {
+        "case_id": "random_0525",
+        "kind": "random",
+        "run_index": 525
+      },
+      {
+        "case_id": "random_0526",
+        "kind": "random",
+        "run_index": 526
+      },
+      {
+        "case_id": "random_0527",
+        "kind": "random",
+        "run_index": 527
+      },
+      {
+        "case_id": "random_0528",
+        "kind": "random",
+        "run_index": 528
+      },
+      {
+        "case_id": "random_0529",
+        "kind": "random",
+        "run_index": 529
+      },
+      {
+        "case_id": "random_0530",
+        "kind": "random",
+        "run_index": 530
+      },
+      {
+        "case_id": "random_0531",
+        "kind": "random",
+        "run_index": 531
+      },
+      {
+        "case_id": "random_0532",
+        "kind": "random",
+        "run_index": 532
+      },
+      {
+        "case_id": "random_0533",
+        "kind": "random",
+        "run_index": 533
+      },
+      {
+        "case_id": "random_0534",
+        "kind": "random",
+        "run_index": 534
+      },
+      {
+        "case_id": "random_0535",
+        "kind": "random",
+        "run_index": 535
+      },
+      {
+        "case_id": "random_0536",
+        "kind": "random",
+        "run_index": 536
+      },
+      {
+        "case_id": "random_0537",
+        "kind": "random",
+        "run_index": 537
+      },
+      {
+        "case_id": "random_0538",
+        "kind": "random",
+        "run_index": 538
+      },
+      {
+        "case_id": "random_0539",
+        "kind": "random",
+        "run_index": 539
+      },
+      {
+        "case_id": "random_0540",
+        "kind": "random",
+        "run_index": 540
+      },
+      {
+        "case_id": "random_0541",
+        "kind": "random",
+        "run_index": 541
+      },
+      {
+        "case_id": "random_0542",
+        "kind": "random",
+        "run_index": 542
+      },
+      {
+        "case_id": "random_0543",
+        "kind": "random",
+        "run_index": 543
+      },
+      {
+        "case_id": "random_0544",
+        "kind": "random",
+        "run_index": 544
+      },
+      {
+        "case_id": "random_0545",
+        "kind": "random",
+        "run_index": 545
+      },
+      {
+        "case_id": "random_0546",
+        "kind": "random",
+        "run_index": 546
+      },
+      {
+        "case_id": "random_0547",
+        "kind": "random",
+        "run_index": 547
+      },
+      {
+        "case_id": "random_0548",
+        "kind": "random",
+        "run_index": 548
+      },
+      {
+        "case_id": "random_0549",
+        "kind": "random",
+        "run_index": 549
+      },
+      {
+        "case_id": "random_0550",
+        "kind": "random",
+        "run_index": 550
+      },
+      {
+        "case_id": "random_0551",
+        "kind": "random",
+        "run_index": 551
+      },
+      {
+        "case_id": "random_0552",
+        "kind": "random",
+        "run_index": 552
+      },
+      {
+        "case_id": "random_0553",
+        "kind": "random",
+        "run_index": 553
+      },
+      {
+        "case_id": "random_0554",
+        "kind": "random",
+        "run_index": 554
+      },
+      {
+        "case_id": "random_0555",
+        "kind": "random",
+        "run_index": 555
+      },
+      {
+        "case_id": "random_0556",
+        "kind": "random",
+        "run_index": 556
+      },
+      {
+        "case_id": "random_0557",
+        "kind": "random",
+        "run_index": 557
+      },
+      {
+        "case_id": "random_0558",
+        "kind": "random",
+        "run_index": 558
+      },
+      {
+        "case_id": "random_0559",
+        "kind": "random",
+        "run_index": 559
+      },
+      {
+        "case_id": "random_0560",
+        "kind": "random",
+        "run_index": 560
+      },
+      {
+        "case_id": "random_0561",
+        "kind": "random",
+        "run_index": 561
+      },
+      {
+        "case_id": "random_0562",
+        "kind": "random",
+        "run_index": 562
+      },
+      {
+        "case_id": "random_0563",
+        "kind": "random",
+        "run_index": 563
+      },
+      {
+        "case_id": "random_0564",
+        "kind": "random",
+        "run_index": 564
+      },
+      {
+        "case_id": "random_0565",
+        "kind": "random",
+        "run_index": 565
+      },
+      {
+        "case_id": "random_0566",
+        "kind": "random",
+        "run_index": 566
+      },
+      {
+        "case_id": "random_0567",
+        "kind": "random",
+        "run_index": 567
+      },
+      {
+        "case_id": "random_0568",
+        "kind": "random",
+        "run_index": 568
+      },
+      {
+        "case_id": "random_0569",
+        "kind": "random",
+        "run_index": 569
+      },
+      {
+        "case_id": "random_0570",
+        "kind": "random",
+        "run_index": 570
+      },
+      {
+        "case_id": "random_0571",
+        "kind": "random",
+        "run_index": 571
+      },
+      {
+        "case_id": "random_0572",
+        "kind": "random",
+        "run_index": 572
+      },
+      {
+        "case_id": "random_0573",
+        "kind": "random",
+        "run_index": 573
+      },
+      {
+        "case_id": "random_0574",
+        "kind": "random",
+        "run_index": 574
+      },
+      {
+        "case_id": "random_0575",
+        "kind": "random",
+        "run_index": 575
+      },
+      {
+        "case_id": "random_0576",
+        "kind": "random",
+        "run_index": 576
+      },
+      {
+        "case_id": "random_0577",
+        "kind": "random",
+        "run_index": 577
+      },
+      {
+        "case_id": "random_0578",
+        "kind": "random",
+        "run_index": 578
+      },
+      {
+        "case_id": "random_0579",
+        "kind": "random",
+        "run_index": 579
+      },
+      {
+        "case_id": "random_0580",
+        "kind": "random",
+        "run_index": 580
+      },
+      {
+        "case_id": "random_0581",
+        "kind": "random",
+        "run_index": 581
+      },
+      {
+        "case_id": "random_0582",
+        "kind": "random",
+        "run_index": 582
+      },
+      {
+        "case_id": "random_0583",
+        "kind": "random",
+        "run_index": 583
+      },
+      {
+        "case_id": "random_0584",
+        "kind": "random",
+        "run_index": 584
+      },
+      {
+        "case_id": "random_0585",
+        "kind": "random",
+        "run_index": 585
+      },
+      {
+        "case_id": "random_0586",
+        "kind": "random",
+        "run_index": 586
+      },
+      {
+        "case_id": "random_0587",
+        "kind": "random",
+        "run_index": 587
+      },
+      {
+        "case_id": "random_0588",
+        "kind": "random",
+        "run_index": 588
+      },
+      {
+        "case_id": "random_0589",
+        "kind": "random",
+        "run_index": 589
+      },
+      {
+        "case_id": "random_0590",
+        "kind": "random",
+        "run_index": 590
+      },
+      {
+        "case_id": "random_0591",
+        "kind": "random",
+        "run_index": 591
+      },
+      {
+        "case_id": "random_0592",
+        "kind": "random",
+        "run_index": 592
+      },
+      {
+        "case_id": "random_0593",
+        "kind": "random",
+        "run_index": 593
+      },
+      {
+        "case_id": "random_0594",
+        "kind": "random",
+        "run_index": 594
+      },
+      {
+        "case_id": "random_0595",
+        "kind": "random",
+        "run_index": 595
+      },
+      {
+        "case_id": "random_0596",
+        "kind": "random",
+        "run_index": 596
+      },
+      {
+        "case_id": "random_0597",
+        "kind": "random",
+        "run_index": 597
+      },
+      {
+        "case_id": "random_0598",
+        "kind": "random",
+        "run_index": 598
+      },
+      {
+        "case_id": "random_0599",
+        "kind": "random",
+        "run_index": 599
+      },
+      {
+        "case_id": "random_0600",
+        "kind": "random",
+        "run_index": 600
+      },
+      {
+        "case_id": "random_0601",
+        "kind": "random",
+        "run_index": 601
+      },
+      {
+        "case_id": "random_0602",
+        "kind": "random",
+        "run_index": 602
+      },
+      {
+        "case_id": "random_0603",
+        "kind": "random",
+        "run_index": 603
+      },
+      {
+        "case_id": "random_0604",
+        "kind": "random",
+        "run_index": 604
+      },
+      {
+        "case_id": "random_0605",
+        "kind": "random",
+        "run_index": 605
+      },
+      {
+        "case_id": "random_0606",
+        "kind": "random",
+        "run_index": 606
+      },
+      {
+        "case_id": "random_0607",
+        "kind": "random",
+        "run_index": 607
+      },
+      {
+        "case_id": "random_0608",
+        "kind": "random",
+        "run_index": 608
+      },
+      {
+        "case_id": "random_0609",
+        "kind": "random",
+        "run_index": 609
+      },
+      {
+        "case_id": "random_0610",
+        "kind": "random",
+        "run_index": 610
+      },
+      {
+        "case_id": "random_0611",
+        "kind": "random",
+        "run_index": 611
+      },
+      {
+        "case_id": "random_0612",
+        "kind": "random",
+        "run_index": 612
+      },
+      {
+        "case_id": "random_0613",
+        "kind": "random",
+        "run_index": 613
+      },
+      {
+        "case_id": "random_0614",
+        "kind": "random",
+        "run_index": 614
+      },
+      {
+        "case_id": "random_0615",
+        "kind": "random",
+        "run_index": 615
+      },
+      {
+        "case_id": "random_0616",
+        "kind": "random",
+        "run_index": 616
+      },
+      {
+        "case_id": "random_0617",
+        "kind": "random",
+        "run_index": 617
+      },
+      {
+        "case_id": "random_0618",
+        "kind": "random",
+        "run_index": 618
+      },
+      {
+        "case_id": "random_0619",
+        "kind": "random",
+        "run_index": 619
+      },
+      {
+        "case_id": "random_0620",
+        "kind": "random",
+        "run_index": 620
+      },
+      {
+        "case_id": "random_0621",
+        "kind": "random",
+        "run_index": 621
+      },
+      {
+        "case_id": "random_0622",
+        "kind": "random",
+        "run_index": 622
+      },
+      {
+        "case_id": "random_0623",
+        "kind": "random",
+        "run_index": 623
+      },
+      {
+        "case_id": "random_0624",
+        "kind": "random",
+        "run_index": 624
+      },
+      {
+        "case_id": "random_0625",
+        "kind": "random",
+        "run_index": 625
+      },
+      {
+        "case_id": "random_0626",
+        "kind": "random",
+        "run_index": 626
+      },
+      {
+        "case_id": "random_0627",
+        "kind": "random",
+        "run_index": 627
+      },
+      {
+        "case_id": "random_0628",
+        "kind": "random",
+        "run_index": 628
+      },
+      {
+        "case_id": "random_0629",
+        "kind": "random",
+        "run_index": 629
+      },
+      {
+        "case_id": "random_0630",
+        "kind": "random",
+        "run_index": 630
+      },
+      {
+        "case_id": "random_0631",
+        "kind": "random",
+        "run_index": 631
+      },
+      {
+        "case_id": "random_0632",
+        "kind": "random",
+        "run_index": 632
+      },
+      {
+        "case_id": "random_0633",
+        "kind": "random",
+        "run_index": 633
+      },
+      {
+        "case_id": "random_0634",
+        "kind": "random",
+        "run_index": 634
+      },
+      {
+        "case_id": "random_0635",
+        "kind": "random",
+        "run_index": 635
+      },
+      {
+        "case_id": "random_0636",
+        "kind": "random",
+        "run_index": 636
+      },
+      {
+        "case_id": "random_0637",
+        "kind": "random",
+        "run_index": 637
+      },
+      {
+        "case_id": "random_0638",
+        "kind": "random",
+        "run_index": 638
+      },
+      {
+        "case_id": "random_0639",
+        "kind": "random",
+        "run_index": 639
+      },
+      {
+        "case_id": "random_0640",
+        "kind": "random",
+        "run_index": 640
+      },
+      {
+        "case_id": "random_0641",
+        "kind": "random",
+        "run_index": 641
+      },
+      {
+        "case_id": "random_0642",
+        "kind": "random",
+        "run_index": 642
+      },
+      {
+        "case_id": "random_0643",
+        "kind": "random",
+        "run_index": 643
+      },
+      {
+        "case_id": "random_0644",
+        "kind": "random",
+        "run_index": 644
+      },
+      {
+        "case_id": "random_0645",
+        "kind": "random",
+        "run_index": 645
+      },
+      {
+        "case_id": "random_0646",
+        "kind": "random",
+        "run_index": 646
+      },
+      {
+        "case_id": "random_0647",
+        "kind": "random",
+        "run_index": 647
+      },
+      {
+        "case_id": "random_0648",
+        "kind": "random",
+        "run_index": 648
+      },
+      {
+        "case_id": "random_0649",
+        "kind": "random",
+        "run_index": 649
+      },
+      {
+        "case_id": "random_0650",
+        "kind": "random",
+        "run_index": 650
+      },
+      {
+        "case_id": "random_0651",
+        "kind": "random",
+        "run_index": 651
+      },
+      {
+        "case_id": "random_0652",
+        "kind": "random",
+        "run_index": 652
+      },
+      {
+        "case_id": "random_0653",
+        "kind": "random",
+        "run_index": 653
+      },
+      {
+        "case_id": "random_0654",
+        "kind": "random",
+        "run_index": 654
+      },
+      {
+        "case_id": "random_0655",
+        "kind": "random",
+        "run_index": 655
+      },
+      {
+        "case_id": "random_0656",
+        "kind": "random",
+        "run_index": 656
+      },
+      {
+        "case_id": "random_0657",
+        "kind": "random",
+        "run_index": 657
+      },
+      {
+        "case_id": "random_0658",
+        "kind": "random",
+        "run_index": 658
+      },
+      {
+        "case_id": "random_0659",
+        "kind": "random",
+        "run_index": 659
+      },
+      {
+        "case_id": "random_0660",
+        "kind": "random",
+        "run_index": 660
+      },
+      {
+        "case_id": "random_0661",
+        "kind": "random",
+        "run_index": 661
+      },
+      {
+        "case_id": "random_0662",
+        "kind": "random",
+        "run_index": 662
+      },
+      {
+        "case_id": "random_0663",
+        "kind": "random",
+        "run_index": 663
+      },
+      {
+        "case_id": "random_0664",
+        "kind": "random",
+        "run_index": 664
+      },
+      {
+        "case_id": "random_0665",
+        "kind": "random",
+        "run_index": 665
+      },
+      {
+        "case_id": "random_0666",
+        "kind": "random",
+        "run_index": 666
+      },
+      {
+        "case_id": "random_0667",
+        "kind": "random",
+        "run_index": 667
+      },
+      {
+        "case_id": "random_0668",
+        "kind": "random",
+        "run_index": 668
+      },
+      {
+        "case_id": "random_0669",
+        "kind": "random",
+        "run_index": 669
+      },
+      {
+        "case_id": "random_0670",
+        "kind": "random",
+        "run_index": 670
+      },
+      {
+        "case_id": "random_0671",
+        "kind": "random",
+        "run_index": 671
+      },
+      {
+        "case_id": "random_0672",
+        "kind": "random",
+        "run_index": 672
+      },
+      {
+        "case_id": "random_0673",
+        "kind": "random",
+        "run_index": 673
+      },
+      {
+        "case_id": "random_0674",
+        "kind": "random",
+        "run_index": 674
+      },
+      {
+        "case_id": "random_0675",
+        "kind": "random",
+        "run_index": 675
+      },
+      {
+        "case_id": "random_0676",
+        "kind": "random",
+        "run_index": 676
+      },
+      {
+        "case_id": "random_0677",
+        "kind": "random",
+        "run_index": 677
+      },
+      {
+        "case_id": "random_0678",
+        "kind": "random",
+        "run_index": 678
+      },
+      {
+        "case_id": "random_0679",
+        "kind": "random",
+        "run_index": 679
+      },
+      {
+        "case_id": "random_0680",
+        "kind": "random",
+        "run_index": 680
+      },
+      {
+        "case_id": "random_0681",
+        "kind": "random",
+        "run_index": 681
+      },
+      {
+        "case_id": "random_0682",
+        "kind": "random",
+        "run_index": 682
+      },
+      {
+        "case_id": "random_0683",
+        "kind": "random",
+        "run_index": 683
+      },
+      {
+        "case_id": "random_0684",
+        "kind": "random",
+        "run_index": 684
+      },
+      {
+        "case_id": "random_0685",
+        "kind": "random",
+        "run_index": 685
+      },
+      {
+        "case_id": "random_0686",
+        "kind": "random",
+        "run_index": 686
+      },
+      {
+        "case_id": "random_0687",
+        "kind": "random",
+        "run_index": 687
+      },
+      {
+        "case_id": "random_0688",
+        "kind": "random",
+        "run_index": 688
+      },
+      {
+        "case_id": "random_0689",
+        "kind": "random",
+        "run_index": 689
+      },
+      {
+        "case_id": "random_0690",
+        "kind": "random",
+        "run_index": 690
+      },
+      {
+        "case_id": "random_0691",
+        "kind": "random",
+        "run_index": 691
+      },
+      {
+        "case_id": "random_0692",
+        "kind": "random",
+        "run_index": 692
+      },
+      {
+        "case_id": "random_0693",
+        "kind": "random",
+        "run_index": 693
+      },
+      {
+        "case_id": "random_0694",
+        "kind": "random",
+        "run_index": 694
+      },
+      {
+        "case_id": "random_0695",
+        "kind": "random",
+        "run_index": 695
+      },
+      {
+        "case_id": "random_0696",
+        "kind": "random",
+        "run_index": 696
+      },
+      {
+        "case_id": "random_0697",
+        "kind": "random",
+        "run_index": 697
+      },
+      {
+        "case_id": "random_0698",
+        "kind": "random",
+        "run_index": 698
+      },
+      {
+        "case_id": "random_0699",
+        "kind": "random",
+        "run_index": 699
+      },
+      {
+        "case_id": "random_0700",
+        "kind": "random",
+        "run_index": 700
+      },
+      {
+        "case_id": "random_0701",
+        "kind": "random",
+        "run_index": 701
+      },
+      {
+        "case_id": "random_0702",
+        "kind": "random",
+        "run_index": 702
+      },
+      {
+        "case_id": "random_0703",
+        "kind": "random",
+        "run_index": 703
+      },
+      {
+        "case_id": "random_0704",
+        "kind": "random",
+        "run_index": 704
+      },
+      {
+        "case_id": "random_0705",
+        "kind": "random",
+        "run_index": 705
+      },
+      {
+        "case_id": "random_0706",
+        "kind": "random",
+        "run_index": 706
+      },
+      {
+        "case_id": "random_0707",
+        "kind": "random",
+        "run_index": 707
+      },
+      {
+        "case_id": "random_0708",
+        "kind": "random",
+        "run_index": 708
+      },
+      {
+        "case_id": "random_0709",
+        "kind": "random",
+        "run_index": 709
+      },
+      {
+        "case_id": "random_0710",
+        "kind": "random",
+        "run_index": 710
+      },
+      {
+        "case_id": "random_0711",
+        "kind": "random",
+        "run_index": 711
+      },
+      {
+        "case_id": "random_0712",
+        "kind": "random",
+        "run_index": 712
+      },
+      {
+        "case_id": "random_0713",
+        "kind": "random",
+        "run_index": 713
+      },
+      {
+        "case_id": "random_0714",
+        "kind": "random",
+        "run_index": 714
+      },
+      {
+        "case_id": "random_0715",
+        "kind": "random",
+        "run_index": 715
+      },
+      {
+        "case_id": "random_0716",
+        "kind": "random",
+        "run_index": 716
+      },
+      {
+        "case_id": "random_0717",
+        "kind": "random",
+        "run_index": 717
+      },
+      {
+        "case_id": "random_0718",
+        "kind": "random",
+        "run_index": 718
+      },
+      {
+        "case_id": "random_0719",
+        "kind": "random",
+        "run_index": 719
+      },
+      {
+        "case_id": "random_0720",
+        "kind": "random",
+        "run_index": 720
+      },
+      {
+        "case_id": "random_0721",
+        "kind": "random",
+        "run_index": 721
+      },
+      {
+        "case_id": "random_0722",
+        "kind": "random",
+        "run_index": 722
+      },
+      {
+        "case_id": "random_0723",
+        "kind": "random",
+        "run_index": 723
+      },
+      {
+        "case_id": "random_0724",
+        "kind": "random",
+        "run_index": 724
+      },
+      {
+        "case_id": "random_0725",
+        "kind": "random",
+        "run_index": 725
+      },
+      {
+        "case_id": "random_0726",
+        "kind": "random",
+        "run_index": 726
+      },
+      {
+        "case_id": "random_0727",
+        "kind": "random",
+        "run_index": 727
+      },
+      {
+        "case_id": "random_0728",
+        "kind": "random",
+        "run_index": 728
+      },
+      {
+        "case_id": "random_0729",
+        "kind": "random",
+        "run_index": 729
+      },
+      {
+        "case_id": "random_0730",
+        "kind": "random",
+        "run_index": 730
+      },
+      {
+        "case_id": "random_0731",
+        "kind": "random",
+        "run_index": 731
+      },
+      {
+        "case_id": "random_0732",
+        "kind": "random",
+        "run_index": 732
+      },
+      {
+        "case_id": "random_0733",
+        "kind": "random",
+        "run_index": 733
+      },
+      {
+        "case_id": "random_0734",
+        "kind": "random",
+        "run_index": 734
+      },
+      {
+        "case_id": "random_0735",
+        "kind": "random",
+        "run_index": 735
+      },
+      {
+        "case_id": "random_0736",
+        "kind": "random",
+        "run_index": 736
+      },
+      {
+        "case_id": "random_0737",
+        "kind": "random",
+        "run_index": 737
+      },
+      {
+        "case_id": "random_0738",
+        "kind": "random",
+        "run_index": 738
+      },
+      {
+        "case_id": "random_0739",
+        "kind": "random",
+        "run_index": 739
+      },
+      {
+        "case_id": "random_0740",
+        "kind": "random",
+        "run_index": 740
+      },
+      {
+        "case_id": "random_0741",
+        "kind": "random",
+        "run_index": 741
+      },
+      {
+        "case_id": "random_0742",
+        "kind": "random",
+        "run_index": 742
+      },
+      {
+        "case_id": "random_0743",
+        "kind": "random",
+        "run_index": 743
+      },
+      {
+        "case_id": "random_0744",
+        "kind": "random",
+        "run_index": 744
+      },
+      {
+        "case_id": "random_0745",
+        "kind": "random",
+        "run_index": 745
+      },
+      {
+        "case_id": "random_0746",
+        "kind": "random",
+        "run_index": 746
+      },
+      {
+        "case_id": "random_0747",
+        "kind": "random",
+        "run_index": 747
+      },
+      {
+        "case_id": "random_0748",
+        "kind": "random",
+        "run_index": 748
+      },
+      {
+        "case_id": "random_0749",
+        "kind": "random",
+        "run_index": 749
+      },
+      {
+        "case_id": "random_0750",
+        "kind": "random",
+        "run_index": 750
+      },
+      {
+        "case_id": "random_0751",
+        "kind": "random",
+        "run_index": 751
+      },
+      {
+        "case_id": "random_0752",
+        "kind": "random",
+        "run_index": 752
+      },
+      {
+        "case_id": "random_0753",
+        "kind": "random",
+        "run_index": 753
+      },
+      {
+        "case_id": "random_0754",
+        "kind": "random",
+        "run_index": 754
+      },
+      {
+        "case_id": "random_0755",
+        "kind": "random",
+        "run_index": 755
+      },
+      {
+        "case_id": "random_0756",
+        "kind": "random",
+        "run_index": 756
+      },
+      {
+        "case_id": "random_0757",
+        "kind": "random",
+        "run_index": 757
+      },
+      {
+        "case_id": "random_0758",
+        "kind": "random",
+        "run_index": 758
+      },
+      {
+        "case_id": "random_0759",
+        "kind": "random",
+        "run_index": 759
+      },
+      {
+        "case_id": "random_0760",
+        "kind": "random",
+        "run_index": 760
+      },
+      {
+        "case_id": "random_0761",
+        "kind": "random",
+        "run_index": 761
+      },
+      {
+        "case_id": "random_0762",
+        "kind": "random",
+        "run_index": 762
+      },
+      {
+        "case_id": "random_0763",
+        "kind": "random",
+        "run_index": 763
+      },
+      {
+        "case_id": "random_0764",
+        "kind": "random",
+        "run_index": 764
+      },
+      {
+        "case_id": "random_0765",
+        "kind": "random",
+        "run_index": 765
+      },
+      {
+        "case_id": "random_0766",
+        "kind": "random",
+        "run_index": 766
+      },
+      {
+        "case_id": "random_0767",
+        "kind": "random",
+        "run_index": 767
+      },
+      {
+        "case_id": "random_0768",
+        "kind": "random",
+        "run_index": 768
+      },
+      {
+        "case_id": "random_0769",
+        "kind": "random",
+        "run_index": 769
+      },
+      {
+        "case_id": "random_0770",
+        "kind": "random",
+        "run_index": 770
+      },
+      {
+        "case_id": "random_0771",
+        "kind": "random",
+        "run_index": 771
+      },
+      {
+        "case_id": "random_0772",
+        "kind": "random",
+        "run_index": 772
+      },
+      {
+        "case_id": "random_0773",
+        "kind": "random",
+        "run_index": 773
+      },
+      {
+        "case_id": "random_0774",
+        "kind": "random",
+        "run_index": 774
+      },
+      {
+        "case_id": "random_0775",
+        "kind": "random",
+        "run_index": 775
+      },
+      {
+        "case_id": "random_0776",
+        "kind": "random",
+        "run_index": 776
+      },
+      {
+        "case_id": "random_0777",
+        "kind": "random",
+        "run_index": 777
+      },
+      {
+        "case_id": "random_0778",
+        "kind": "random",
+        "run_index": 778
+      },
+      {
+        "case_id": "random_0779",
+        "kind": "random",
+        "run_index": 779
+      },
+      {
+        "case_id": "random_0780",
+        "kind": "random",
+        "run_index": 780
+      },
+      {
+        "case_id": "random_0781",
+        "kind": "random",
+        "run_index": 781
+      },
+      {
+        "case_id": "random_0782",
+        "kind": "random",
+        "run_index": 782
+      },
+      {
+        "case_id": "random_0783",
+        "kind": "random",
+        "run_index": 783
+      },
+      {
+        "case_id": "random_0784",
+        "kind": "random",
+        "run_index": 784
+      },
+      {
+        "case_id": "random_0785",
+        "kind": "random",
+        "run_index": 785
+      },
+      {
+        "case_id": "random_0786",
+        "kind": "random",
+        "run_index": 786
+      },
+      {
+        "case_id": "random_0787",
+        "kind": "random",
+        "run_index": 787
+      },
+      {
+        "case_id": "random_0788",
+        "kind": "random",
+        "run_index": 788
+      },
+      {
+        "case_id": "random_0789",
+        "kind": "random",
+        "run_index": 789
+      },
+      {
+        "case_id": "random_0790",
+        "kind": "random",
+        "run_index": 790
+      },
+      {
+        "case_id": "random_0791",
+        "kind": "random",
+        "run_index": 791
+      },
+      {
+        "case_id": "random_0792",
+        "kind": "random",
+        "run_index": 792
+      },
+      {
+        "case_id": "random_0793",
+        "kind": "random",
+        "run_index": 793
+      },
+      {
+        "case_id": "random_0794",
+        "kind": "random",
+        "run_index": 794
+      },
+      {
+        "case_id": "random_0795",
+        "kind": "random",
+        "run_index": 795
+      },
+      {
+        "case_id": "random_0796",
+        "kind": "random",
+        "run_index": 796
+      },
+      {
+        "case_id": "random_0797",
+        "kind": "random",
+        "run_index": 797
+      },
+      {
+        "case_id": "random_0798",
+        "kind": "random",
+        "run_index": 798
+      },
+      {
+        "case_id": "random_0799",
+        "kind": "random",
+        "run_index": 799
+      },
+      {
+        "case_id": "random_0800",
+        "kind": "random",
+        "run_index": 800
+      },
+      {
+        "case_id": "random_0801",
+        "kind": "random",
+        "run_index": 801
+      },
+      {
+        "case_id": "random_0802",
+        "kind": "random",
+        "run_index": 802
+      },
+      {
+        "case_id": "random_0803",
+        "kind": "random",
+        "run_index": 803
+      },
+      {
+        "case_id": "random_0804",
+        "kind": "random",
+        "run_index": 804
+      },
+      {
+        "case_id": "random_0805",
+        "kind": "random",
+        "run_index": 805
+      },
+      {
+        "case_id": "random_0806",
+        "kind": "random",
+        "run_index": 806
+      },
+      {
+        "case_id": "random_0807",
+        "kind": "random",
+        "run_index": 807
+      },
+      {
+        "case_id": "random_0808",
+        "kind": "random",
+        "run_index": 808
+      },
+      {
+        "case_id": "random_0809",
+        "kind": "random",
+        "run_index": 809
+      },
+      {
+        "case_id": "random_0810",
+        "kind": "random",
+        "run_index": 810
+      },
+      {
+        "case_id": "random_0811",
+        "kind": "random",
+        "run_index": 811
+      },
+      {
+        "case_id": "random_0812",
+        "kind": "random",
+        "run_index": 812
+      },
+      {
+        "case_id": "random_0813",
+        "kind": "random",
+        "run_index": 813
+      },
+      {
+        "case_id": "random_0814",
+        "kind": "random",
+        "run_index": 814
+      },
+      {
+        "case_id": "random_0815",
+        "kind": "random",
+        "run_index": 815
+      },
+      {
+        "case_id": "random_0816",
+        "kind": "random",
+        "run_index": 816
+      },
+      {
+        "case_id": "random_0817",
+        "kind": "random",
+        "run_index": 817
+      },
+      {
+        "case_id": "random_0818",
+        "kind": "random",
+        "run_index": 818
+      },
+      {
+        "case_id": "random_0819",
+        "kind": "random",
+        "run_index": 819
+      },
+      {
+        "case_id": "random_0820",
+        "kind": "random",
+        "run_index": 820
+      },
+      {
+        "case_id": "random_0821",
+        "kind": "random",
+        "run_index": 821
+      },
+      {
+        "case_id": "random_0822",
+        "kind": "random",
+        "run_index": 822
+      },
+      {
+        "case_id": "random_0823",
+        "kind": "random",
+        "run_index": 823
+      },
+      {
+        "case_id": "random_0824",
+        "kind": "random",
+        "run_index": 824
+      },
+      {
+        "case_id": "random_0825",
+        "kind": "random",
+        "run_index": 825
+      },
+      {
+        "case_id": "random_0826",
+        "kind": "random",
+        "run_index": 826
+      },
+      {
+        "case_id": "random_0827",
+        "kind": "random",
+        "run_index": 827
+      },
+      {
+        "case_id": "random_0828",
+        "kind": "random",
+        "run_index": 828
+      },
+      {
+        "case_id": "random_0829",
+        "kind": "random",
+        "run_index": 829
+      },
+      {
+        "case_id": "random_0830",
+        "kind": "random",
+        "run_index": 830
+      },
+      {
+        "case_id": "random_0831",
+        "kind": "random",
+        "run_index": 831
+      },
+      {
+        "case_id": "random_0832",
+        "kind": "random",
+        "run_index": 832
+      },
+      {
+        "case_id": "random_0833",
+        "kind": "random",
+        "run_index": 833
+      },
+      {
+        "case_id": "random_0834",
+        "kind": "random",
+        "run_index": 834
+      },
+      {
+        "case_id": "random_0835",
+        "kind": "random",
+        "run_index": 835
+      },
+      {
+        "case_id": "random_0836",
+        "kind": "random",
+        "run_index": 836
+      },
+      {
+        "case_id": "random_0837",
+        "kind": "random",
+        "run_index": 837
+      },
+      {
+        "case_id": "random_0838",
+        "kind": "random",
+        "run_index": 838
+      },
+      {
+        "case_id": "random_0839",
+        "kind": "random",
+        "run_index": 839
+      },
+      {
+        "case_id": "random_0840",
+        "kind": "random",
+        "run_index": 840
+      },
+      {
+        "case_id": "random_0841",
+        "kind": "random",
+        "run_index": 841
+      },
+      {
+        "case_id": "random_0842",
+        "kind": "random",
+        "run_index": 842
+      },
+      {
+        "case_id": "random_0843",
+        "kind": "random",
+        "run_index": 843
+      },
+      {
+        "case_id": "random_0844",
+        "kind": "random",
+        "run_index": 844
+      },
+      {
+        "case_id": "random_0845",
+        "kind": "random",
+        "run_index": 845
+      },
+      {
+        "case_id": "random_0846",
+        "kind": "random",
+        "run_index": 846
+      },
+      {
+        "case_id": "random_0847",
+        "kind": "random",
+        "run_index": 847
+      },
+      {
+        "case_id": "random_0848",
+        "kind": "random",
+        "run_index": 848
+      },
+      {
+        "case_id": "random_0849",
+        "kind": "random",
+        "run_index": 849
+      },
+      {
+        "case_id": "random_0850",
+        "kind": "random",
+        "run_index": 850
+      },
+      {
+        "case_id": "random_0851",
+        "kind": "random",
+        "run_index": 851
+      },
+      {
+        "case_id": "random_0852",
+        "kind": "random",
+        "run_index": 852
+      },
+      {
+        "case_id": "random_0853",
+        "kind": "random",
+        "run_index": 853
+      },
+      {
+        "case_id": "random_0854",
+        "kind": "random",
+        "run_index": 854
+      },
+      {
+        "case_id": "random_0855",
+        "kind": "random",
+        "run_index": 855
+      },
+      {
+        "case_id": "random_0856",
+        "kind": "random",
+        "run_index": 856
+      },
+      {
+        "case_id": "random_0857",
+        "kind": "random",
+        "run_index": 857
+      },
+      {
+        "case_id": "random_0858",
+        "kind": "random",
+        "run_index": 858
+      },
+      {
+        "case_id": "random_0859",
+        "kind": "random",
+        "run_index": 859
+      },
+      {
+        "case_id": "random_0860",
+        "kind": "random",
+        "run_index": 860
+      },
+      {
+        "case_id": "random_0861",
+        "kind": "random",
+        "run_index": 861
+      },
+      {
+        "case_id": "random_0862",
+        "kind": "random",
+        "run_index": 862
+      },
+      {
+        "case_id": "random_0863",
+        "kind": "random",
+        "run_index": 863
+      },
+      {
+        "case_id": "random_0864",
+        "kind": "random",
+        "run_index": 864
+      },
+      {
+        "case_id": "random_0865",
+        "kind": "random",
+        "run_index": 865
+      },
+      {
+        "case_id": "random_0866",
+        "kind": "random",
+        "run_index": 866
+      },
+      {
+        "case_id": "random_0867",
+        "kind": "random",
+        "run_index": 867
+      },
+      {
+        "case_id": "random_0868",
+        "kind": "random",
+        "run_index": 868
+      },
+      {
+        "case_id": "random_0869",
+        "kind": "random",
+        "run_index": 869
+      },
+      {
+        "case_id": "random_0870",
+        "kind": "random",
+        "run_index": 870
+      },
+      {
+        "case_id": "random_0871",
+        "kind": "random",
+        "run_index": 871
+      },
+      {
+        "case_id": "random_0872",
+        "kind": "random",
+        "run_index": 872
+      },
+      {
+        "case_id": "random_0873",
+        "kind": "random",
+        "run_index": 873
+      },
+      {
+        "case_id": "random_0874",
+        "kind": "random",
+        "run_index": 874
+      },
+      {
+        "case_id": "random_0875",
+        "kind": "random",
+        "run_index": 875
+      },
+      {
+        "case_id": "random_0876",
+        "kind": "random",
+        "run_index": 876
+      },
+      {
+        "case_id": "random_0877",
+        "kind": "random",
+        "run_index": 877
+      },
+      {
+        "case_id": "random_0878",
+        "kind": "random",
+        "run_index": 878
+      },
+      {
+        "case_id": "random_0879",
+        "kind": "random",
+        "run_index": 879
+      },
+      {
+        "case_id": "random_0880",
+        "kind": "random",
+        "run_index": 880
+      },
+      {
+        "case_id": "random_0881",
+        "kind": "random",
+        "run_index": 881
+      },
+      {
+        "case_id": "random_0882",
+        "kind": "random",
+        "run_index": 882
+      },
+      {
+        "case_id": "random_0883",
+        "kind": "random",
+        "run_index": 883
+      },
+      {
+        "case_id": "random_0884",
+        "kind": "random",
+        "run_index": 884
+      },
+      {
+        "case_id": "random_0885",
+        "kind": "random",
+        "run_index": 885
+      },
+      {
+        "case_id": "random_0886",
+        "kind": "random",
+        "run_index": 886
+      },
+      {
+        "case_id": "random_0887",
+        "kind": "random",
+        "run_index": 887
+      },
+      {
+        "case_id": "random_0888",
+        "kind": "random",
+        "run_index": 888
+      },
+      {
+        "case_id": "random_0889",
+        "kind": "random",
+        "run_index": 889
+      },
+      {
+        "case_id": "random_0890",
+        "kind": "random",
+        "run_index": 890
+      },
+      {
+        "case_id": "random_0891",
+        "kind": "random",
+        "run_index": 891
+      },
+      {
+        "case_id": "random_0892",
+        "kind": "random",
+        "run_index": 892
+      },
+      {
+        "case_id": "random_0893",
+        "kind": "random",
+        "run_index": 893
+      },
+      {
+        "case_id": "random_0894",
+        "kind": "random",
+        "run_index": 894
+      },
+      {
+        "case_id": "random_0895",
+        "kind": "random",
+        "run_index": 895
+      },
+      {
+        "case_id": "random_0896",
+        "kind": "random",
+        "run_index": 896
+      },
+      {
+        "case_id": "random_0897",
+        "kind": "random",
+        "run_index": 897
+      },
+      {
+        "case_id": "random_0898",
+        "kind": "random",
+        "run_index": 898
+      },
+      {
+        "case_id": "random_0899",
+        "kind": "random",
+        "run_index": 899
+      },
+      {
+        "case_id": "random_0900",
+        "kind": "random",
+        "run_index": 900
+      },
+      {
+        "case_id": "random_0901",
+        "kind": "random",
+        "run_index": 901
+      },
+      {
+        "case_id": "random_0902",
+        "kind": "random",
+        "run_index": 902
+      },
+      {
+        "case_id": "random_0903",
+        "kind": "random",
+        "run_index": 903
+      },
+      {
+        "case_id": "random_0904",
+        "kind": "random",
+        "run_index": 904
+      },
+      {
+        "case_id": "random_0905",
+        "kind": "random",
+        "run_index": 905
+      },
+      {
+        "case_id": "random_0906",
+        "kind": "random",
+        "run_index": 906
+      },
+      {
+        "case_id": "random_0907",
+        "kind": "random",
+        "run_index": 907
+      },
+      {
+        "case_id": "random_0908",
+        "kind": "random",
+        "run_index": 908
+      },
+      {
+        "case_id": "random_0909",
+        "kind": "random",
+        "run_index": 909
+      },
+      {
+        "case_id": "random_0910",
+        "kind": "random",
+        "run_index": 910
+      },
+      {
+        "case_id": "random_0911",
+        "kind": "random",
+        "run_index": 911
+      },
+      {
+        "case_id": "random_0912",
+        "kind": "random",
+        "run_index": 912
+      },
+      {
+        "case_id": "random_0913",
+        "kind": "random",
+        "run_index": 913
+      },
+      {
+        "case_id": "random_0914",
+        "kind": "random",
+        "run_index": 914
+      },
+      {
+        "case_id": "random_0915",
+        "kind": "random",
+        "run_index": 915
+      },
+      {
+        "case_id": "random_0916",
+        "kind": "random",
+        "run_index": 916
+      },
+      {
+        "case_id": "random_0917",
+        "kind": "random",
+        "run_index": 917
+      },
+      {
+        "case_id": "random_0918",
+        "kind": "random",
+        "run_index": 918
+      },
+      {
+        "case_id": "random_0919",
+        "kind": "random",
+        "run_index": 919
+      },
+      {
+        "case_id": "random_0920",
+        "kind": "random",
+        "run_index": 920
+      },
+      {
+        "case_id": "random_0921",
+        "kind": "random",
+        "run_index": 921
+      },
+      {
+        "case_id": "random_0922",
+        "kind": "random",
+        "run_index": 922
+      },
+      {
+        "case_id": "random_0923",
+        "kind": "random",
+        "run_index": 923
+      },
+      {
+        "case_id": "random_0924",
+        "kind": "random",
+        "run_index": 924
+      },
+      {
+        "case_id": "random_0925",
+        "kind": "random",
+        "run_index": 925
+      },
+      {
+        "case_id": "random_0926",
+        "kind": "random",
+        "run_index": 926
+      },
+      {
+        "case_id": "random_0927",
+        "kind": "random",
+        "run_index": 927
+      },
+      {
+        "case_id": "random_0928",
+        "kind": "random",
+        "run_index": 928
+      },
+      {
+        "case_id": "random_0929",
+        "kind": "random",
+        "run_index": 929
+      },
+      {
+        "case_id": "random_0930",
+        "kind": "random",
+        "run_index": 930
+      },
+      {
+        "case_id": "random_0931",
+        "kind": "random",
+        "run_index": 931
+      },
+      {
+        "case_id": "random_0932",
+        "kind": "random",
+        "run_index": 932
+      },
+      {
+        "case_id": "random_0933",
+        "kind": "random",
+        "run_index": 933
+      },
+      {
+        "case_id": "random_0934",
+        "kind": "random",
+        "run_index": 934
+      },
+      {
+        "case_id": "random_0935",
+        "kind": "random",
+        "run_index": 935
+      },
+      {
+        "case_id": "random_0936",
+        "kind": "random",
+        "run_index": 936
+      },
+      {
+        "case_id": "random_0937",
+        "kind": "random",
+        "run_index": 937
+      },
+      {
+        "case_id": "random_0938",
+        "kind": "random",
+        "run_index": 938
+      },
+      {
+        "case_id": "random_0939",
+        "kind": "random",
+        "run_index": 939
+      },
+      {
+        "case_id": "random_0940",
+        "kind": "random",
+        "run_index": 940
+      },
+      {
+        "case_id": "random_0941",
+        "kind": "random",
+        "run_index": 941
+      },
+      {
+        "case_id": "random_0942",
+        "kind": "random",
+        "run_index": 942
+      },
+      {
+        "case_id": "random_0943",
+        "kind": "random",
+        "run_index": 943
+      },
+      {
+        "case_id": "random_0944",
+        "kind": "random",
+        "run_index": 944
+      },
+      {
+        "case_id": "random_0945",
+        "kind": "random",
+        "run_index": 945
+      },
+      {
+        "case_id": "random_0946",
+        "kind": "random",
+        "run_index": 946
+      },
+      {
+        "case_id": "random_0947",
+        "kind": "random",
+        "run_index": 947
+      },
+      {
+        "case_id": "random_0948",
+        "kind": "random",
+        "run_index": 948
+      },
+      {
+        "case_id": "random_0949",
+        "kind": "random",
+        "run_index": 949
+      },
+      {
+        "case_id": "random_0950",
+        "kind": "random",
+        "run_index": 950
+      },
+      {
+        "case_id": "random_0951",
+        "kind": "random",
+        "run_index": 951
+      },
+      {
+        "case_id": "random_0952",
+        "kind": "random",
+        "run_index": 952
+      },
+      {
+        "case_id": "random_0953",
+        "kind": "random",
+        "run_index": 953
+      },
+      {
+        "case_id": "random_0954",
+        "kind": "random",
+        "run_index": 954
+      },
+      {
+        "case_id": "random_0955",
+        "kind": "random",
+        "run_index": 955
+      },
+      {
+        "case_id": "random_0956",
+        "kind": "random",
+        "run_index": 956
+      },
+      {
+        "case_id": "random_0957",
+        "kind": "random",
+        "run_index": 957
+      },
+      {
+        "case_id": "random_0958",
+        "kind": "random",
+        "run_index": 958
+      },
+      {
+        "case_id": "random_0959",
+        "kind": "random",
+        "run_index": 959
+      },
+      {
+        "case_id": "random_0960",
+        "kind": "random",
+        "run_index": 960
+      },
+      {
+        "case_id": "random_0961",
+        "kind": "random",
+        "run_index": 961
+      },
+      {
+        "case_id": "random_0962",
+        "kind": "random",
+        "run_index": 962
+      },
+      {
+        "case_id": "random_0963",
+        "kind": "random",
+        "run_index": 963
+      },
+      {
+        "case_id": "random_0964",
+        "kind": "random",
+        "run_index": 964
+      },
+      {
+        "case_id": "random_0965",
+        "kind": "random",
+        "run_index": 965
+      },
+      {
+        "case_id": "random_0966",
+        "kind": "random",
+        "run_index": 966
+      },
+      {
+        "case_id": "random_0967",
+        "kind": "random",
+        "run_index": 967
+      },
+      {
+        "case_id": "random_0968",
+        "kind": "random",
+        "run_index": 968
+      },
+      {
+        "case_id": "random_0969",
+        "kind": "random",
+        "run_index": 969
+      },
+      {
+        "case_id": "random_0970",
+        "kind": "random",
+        "run_index": 970
+      },
+      {
+        "case_id": "random_0971",
+        "kind": "random",
+        "run_index": 971
+      },
+      {
+        "case_id": "random_0972",
+        "kind": "random",
+        "run_index": 972
+      },
+      {
+        "case_id": "random_0973",
+        "kind": "random",
+        "run_index": 973
+      },
+      {
+        "case_id": "random_0974",
+        "kind": "random",
+        "run_index": 974
+      },
+      {
+        "case_id": "random_0975",
+        "kind": "random",
+        "run_index": 975
+      },
+      {
+        "case_id": "random_0976",
+        "kind": "random",
+        "run_index": 976
+      },
+      {
+        "case_id": "random_0977",
+        "kind": "random",
+        "run_index": 977
+      },
+      {
+        "case_id": "random_0978",
+        "kind": "random",
+        "run_index": 978
+      },
+      {
+        "case_id": "random_0979",
+        "kind": "random",
+        "run_index": 979
+      },
+      {
+        "case_id": "random_0980",
+        "kind": "random",
+        "run_index": 980
+      },
+      {
+        "case_id": "random_0981",
+        "kind": "random",
+        "run_index": 981
+      },
+      {
+        "case_id": "random_0982",
+        "kind": "random",
+        "run_index": 982
+      },
+      {
+        "case_id": "random_0983",
+        "kind": "random",
+        "run_index": 983
+      },
+      {
+        "case_id": "random_0984",
+        "kind": "random",
+        "run_index": 984
+      },
+      {
+        "case_id": "random_0985",
+        "kind": "random",
+        "run_index": 985
+      },
+      {
+        "case_id": "random_0986",
+        "kind": "random",
+        "run_index": 986
+      },
+      {
+        "case_id": "random_0987",
+        "kind": "random",
+        "run_index": 987
+      },
+      {
+        "case_id": "random_0988",
+        "kind": "random",
+        "run_index": 988
+      },
+      {
+        "case_id": "random_0989",
+        "kind": "random",
+        "run_index": 989
+      },
+      {
+        "case_id": "random_0990",
+        "kind": "random",
+        "run_index": 990
+      },
+      {
+        "case_id": "random_0991",
+        "kind": "random",
+        "run_index": 991
+      },
+      {
+        "case_id": "random_0992",
+        "kind": "random",
+        "run_index": 992
+      },
+      {
+        "case_id": "random_0993",
+        "kind": "random",
+        "run_index": 993
+      },
+      {
+        "case_id": "random_0994",
+        "kind": "random",
+        "run_index": 994
+      },
+      {
+        "case_id": "random_0995",
+        "kind": "random",
+        "run_index": 995
+      },
+      {
+        "case_id": "random_0996",
+        "kind": "random",
+        "run_index": 996
+      },
+      {
+        "case_id": "random_0997",
+        "kind": "random",
+        "run_index": 997
+      },
+      {
+        "case_id": "random_0998",
+        "kind": "random",
+        "run_index": 998
+      },
+      {
+        "case_id": "random_0999",
+        "kind": "random",
+        "run_index": 999
+      }
+    ],
+    "controls_window": {
+      "end": "2026-10-08T17:00:00Z",
+      "start": "2023-12-04T00:00:00Z"
+    },
+    "forward_basis": "canonical_continuous_wallet_signal_available_cohorts",
+    "forward_folds": [
+      {
+        "end": "2024-03-04T00:00:00+00:00",
+        "fold_id": "fixed_forward_000",
+        "start": "2023-12-04T00:00:00+00:00"
+      },
+      {
+        "end": "2024-06-04T00:00:00+00:00",
+        "fold_id": "fixed_forward_001",
+        "start": "2024-03-04T00:00:00+00:00"
+      },
+      {
+        "end": "2024-09-04T00:00:00+00:00",
+        "fold_id": "fixed_forward_002",
+        "start": "2024-06-04T00:00:00+00:00"
+      },
+      {
+        "end": "2024-12-04T00:00:00+00:00",
+        "fold_id": "fixed_forward_003",
+        "start": "2024-09-04T00:00:00+00:00"
+      },
+      {
+        "end": "2025-03-04T00:00:00+00:00",
+        "fold_id": "fixed_forward_004",
+        "start": "2024-12-04T00:00:00+00:00"
+      },
+      {
+        "end": "2025-06-04T00:00:00+00:00",
+        "fold_id": "fixed_forward_005",
+        "start": "2025-03-04T00:00:00+00:00"
+      },
+      {
+        "end": "2025-09-04T00:00:00+00:00",
+        "fold_id": "fixed_forward_006",
+        "start": "2025-06-04T00:00:00+00:00"
+      },
+      {
+        "end": "2025-11-05T00:00:00+00:00",
+        "fold_id": "fixed_forward_007",
+        "start": "2025-09-04T00:00:00+00:00"
+      }
+    ],
+    "forward_method": "fixed_rule_forward_no_model_fit_v1",
+    "lifecycle": "continuous_wallet_orders_stops_funding_no_block_join_reset",
+    "random_runs": 1000,
+    "refit_folds": 0,
+    "schema_version": "registered_rule_controls_v3",
+    "scientific_status": "NOT_VALIDATED",
+    "seed": 20261011,
+    "sequential": {
+      "batch_runs": 30,
+      "confidence": 0.975,
+      "max_runs": 1000,
+      "method": "clopper_pearson_batch_bonferroni_v2",
+      "threshold": 0.1
+    }
+  },
+  "schema_version": "research_plan_v2",
+  "scope": {
+    "end": "2026-10-08T17:00:00Z",
+    "regimes": [
+      "ALL"
+    ],
+    "start": "2023-09-01T00:00:00Z",
+    "symbols": [
+      "BTC",
+      "ETH",
+      "SOL"
+    ],
+    "timeframe": "1h"
+  },
+  "seed": 20261011,
+  "selection": {
+    "direction": "max",
+    "max_trials": 1,
+    "metric": "train_score",
+    "objective": "maximize_train_score",
+    "parameter_hash": "9d7151a6fe3198aec22548d863fab9fde92fd121a6182996009794ebf3157bd3",
+    "score_formula": "sum_net_bps",
+    "threshold_source": "train_only",
+    "tie_breaker": "lexicographic_trial_id"
+  },
+  "split": {
+    "embargo_bars": 48,
+    "evaluation_start": "2023-12-04T00:00:00Z",
+    "holdout_previously_seen": true,
+    "holdout_start": "2025-11-05T00:00:00Z",
+    "purge_bars": 290,
+    "train_end": "2023-11-19T00:00:00Z"
+  },
+  "strategy_identity": {
+    "blueprint_hash": "2c32636b8b4eae0c0408b49be67c02da51a22b2a9c784b3add3e2d42155fdfc0",
+    "candidate_id": "TREND_BREADTH_LIQ_PORTFOLIO",
+    "candidate_version": "trend_breadth_v1_20261010",
+    "definition_inputs": {
+      "strategy_program": "2d2c6fc77acd150cef3ac16c9c3b7275d76860a489ea9e9500e95a1724d3a791"
+    },
+    "executable_sources": {
+      "entry": "7c4ea00ee77295bcfecb1cb4ed4b46d65941f7c6b2f8310f009b4948a871a129",
+      "exit": "7c4ea00ee77295bcfecb1cb4ed4b46d65941f7c6b2f8310f009b4948a871a129",
+      "risk": "7c4ea00ee77295bcfecb1cb4ed4b46d65941f7c6b2f8310f009b4948a871a129",
+      "signal": "51bf2842e730717bf4a57271aa8085a23826fe4a2ea575c16c9635f4c5cad58c",
+      "sizing": "7c4ea00ee77295bcfecb1cb4ed4b46d65941f7c6b2f8310f009b4948a871a129",
+      "suppression": "7c4ea00ee77295bcfecb1cb4ed4b46d65941f7c6b2f8310f009b4948a871a129"
+    },
+    "execution_profile_hash": "4808acd08fc991023aee448309979c9f691b3c11b1e8bbea973fedccfa691b0f",
+    "identity_hash": "e84226d253bb48d70699b6be4ea89a7e4a74b276dd8a241ef0358ee35ce0f913",
+    "parameter_hash": "9d7151a6fe3198aec22548d863fab9fde92fd121a6182996009794ebf3157bd3",
+    "schema_version": "tradebotu_strategy_identity_v2"
+  },
+  "trial_specs": [
+    {
+      "parameters": {
+        "economic_profile": {
+          "cost_reserve_usdt": 10.0,
+          "exchange_rules_mode": "continuous_quantity_diagnostic_only",
+          "fee_bps_per_side": 5.0,
+          "initial_equity_usdt": 10000.0,
+          "leverage": 5.0,
+          "margin_per_trade_usdt": 1000.0,
+          "max_daily_drawdown_pct": 10.0,
+          "max_funding_debit_pct": 10.0,
+          "max_gross_exposure_pct": 100.0,
+          "max_maintenance_utilization_pct": 100.0,
+          "max_margin_pct": 100.0,
+          "max_open_stop_risk_pct": 10.0,
+          "max_positions": 3,
+          "max_positions_per_symbol": 1,
+          "max_total_drawdown_pct": 30.0,
+          "max_weekly_drawdown_pct": 15.0,
+          "portfolio_start": null,
+          "schema_version": "fixed_margin_mark_stop_cash_funding_v2",
+          "slippage_bps_per_side": 5.0,
+          "stop_fill_model": "mark_cross_first_5m_close_diagnostic_v1",
+          "stop_fraction": 0.02,
+          "symbol_priority": [
+            "BTC",
+            "ETH",
+            "SOL"
+          ]
+        },
+        "execution_contract": {
+          "cost_bps": 20.0,
+          "delay": 0,
+          "exit_mode": "next_open",
+          "extensions": null,
+          "horizon": 72,
+          "legacy_reservations": false,
+          "loss_pause": false,
+          "rule_lifecycle": {
+            "base_horizon": 72,
+            "base_horizons": {
+              "LIQ_REBOUND_LONG": 72,
+              "TREND_BREADTH_LONG": 72,
+              "TREND_BREADTH_SHORT": 72
+            },
+            "checkpoints": {
+              "LIQ_REBOUND_LONG": null,
+              "TREND_BREADTH_LONG": null,
+              "TREND_BREADTH_SHORT": null
+            },
+            "continuations": {
+              "LIQ_REBOUND_LONG": null,
+              "TREND_BREADTH_LONG": {
+                "max_horizon_bars": 288,
+                "schema_version": "closed_signal_continuation_v1"
+              },
+              "TREND_BREADTH_SHORT": {
+                "max_horizon_bars": 288,
+                "schema_version": "closed_signal_continuation_v1"
+              }
+            },
+            "exposure_limit": {
+              "max_net_exposure_pct": 60.0,
+              "schema_version": "net_directional_exposure_v1"
+            },
+            "link_groups": {
+              "LIQ_REBOUND_LONG": null,
+              "TREND_BREADTH_LONG": null,
+              "TREND_BREADTH_SHORT": null
+            },
+            "loss_pause": null,
+            "maker_entries": {
+              "LIQ_REBOUND_LONG": null,
+              "TREND_BREADTH_LONG": {
+                "maker_fee_bps_per_side": 2.0,
+                "offset_bps": 5.0,
+                "schema_version": "maker_limit_entry_v1",
+                "ttl_bars": 2
+              },
+              "TREND_BREADTH_SHORT": {
+                "maker_fee_bps_per_side": 2.0,
+                "offset_bps": 5.0,
+                "schema_version": "maker_limit_entry_v1",
+                "ttl_bars": 2
+              }
+            },
+            "position_risks": {
+              "LIQ_REBOUND_LONG": {
+                "max_notional_multiple": 3.0,
+                "max_stop_fraction": 0.15,
+                "min_stop_fraction": 0.01,
+                "risk_per_trade_pct": 0.5,
+                "schema_version": "closed_volatility_position_risk_v1",
+                "stop_multiple": 3.0
+              },
+              "TREND_BREADTH_LONG": {
+                "max_notional_multiple": 3.0,
+                "max_stop_fraction": 0.15,
+                "min_stop_fraction": 0.01,
+                "risk_per_trade_pct": 0.5,
+                "schema_version": "closed_volatility_position_risk_v1",
+                "stop_multiple": 3.0
+              },
+              "TREND_BREADTH_SHORT": {
+                "max_notional_multiple": 3.0,
+                "max_stop_fraction": 0.15,
+                "min_stop_fraction": 0.01,
+                "risk_per_trade_pct": 0.5,
+                "schema_version": "closed_volatility_position_risk_v1",
+                "stop_multiple": 3.0
+              }
+            },
+            "risk_budgets": {
+              "LIQ_REBOUND_LONG": {
+                "max_gross_exposure_pct": 30.0,
+                "max_open_stop_risk_pct": 1.5,
+                "schema_version": "component_risk_budget_v1"
+              },
+              "TREND_BREADTH_LONG": {
+                "max_gross_exposure_pct": 60.0,
+                "max_open_stop_risk_pct": 3.0,
+                "schema_version": "component_risk_budget_v1"
+              },
+              "TREND_BREADTH_SHORT": {
+                "max_gross_exposure_pct": 60.0,
+                "max_open_stop_risk_pct": 3.0,
+                "schema_version": "component_risk_budget_v1"
+              }
+            },
+            "schema_version": "rule_engine_lifecycle_contract_v2",
+            "signal_exits": {
+              "LIQ_REBOUND_LONG": null,
+              "TREND_BREADTH_LONG": {
+                "min_hold_bars": 1,
+                "schema_version": "closed_signal_exit_v1"
+              },
+              "TREND_BREADTH_SHORT": {
+                "min_hold_bars": 1,
+                "schema_version": "closed_signal_exit_v1"
+              }
+            },
+            "size_multipliers": {
+              "LIQ_REBOUND_LONG": 1.0,
+              "TREND_BREADTH_LONG": 1.0,
+              "TREND_BREADTH_SHORT": 1.0
+            },
+            "take_profits": {
+              "LIQ_REBOUND_LONG": null,
+              "TREND_BREADTH_LONG": null,
+              "TREND_BREADTH_SHORT": null
+            }
+          },
+          "side": "MIXED"
+        },
+        "lifecycle_source_hashes": {
+          "analysis/pipeline_contracts.py": "7771c892d94522ca606b086dd819ecb5ee8dc01a2be5eccf08545e62807c15e4",
+          "analysis/strategy_factory/backtrader_reference_strategy.py": "106dadce534917b873e5bdaf02ddd04bd6590409d76162d6ac742e24086b3c15",
+          "analysis/strategy_factory/registered_control_frames.py": "78e3666c3b2e15ab3169feebe6586f8729f66d0c19dcd11075a085750e14de67",
+          "data/candle_clock.py": "af1f3753bb836c704c7156e3c8aa65a3c91e7eeff4d590087183edf5ac43453f",
+          "data/candle_observation_store.py": "20fdf0b31f578c682af45dd1ac8003cd2a1adb7e6c1c077f3afd1aeadcc10f41",
+          "data/decision_schedule.py": "1072c1f40a5385e0cbe8dfc13c1e047376a5e9fd5ebb8bf3d0320b3610c70dc6",
+          "data/historical_loader.py": "1e5ba7bd64f64afc8e3691c6b1407cb116111a97a76c2b1deba1887b4ebbda92",
+          "data/historical_schema.py": "56c05283e48db6947ac757ab7b128443c6fe7723bb9b56788920c8864ac1353a",
+          "live_trading/core/data_fetcher.py": "a4969839fb40ee3b99889155e4888940ffc0da2a0131a6e5a44a90997b0dce3a",
+          "live_trading/core/durable_storage.py": "3ac401f4bbc66abe7cdfa00f97a36917da66a5c3ec83d0e4c19e7d3a9c319bbd",
+          "live_trading/core/entry_schedule.py": "3c5ec9f5ce09db270aed12fa1e76abaea4751d19c2566342114f7b7ad34c9858",
+          "live_trading/core/frozen_model.py": "54ce74a209de1ae99aa4a1f5c36233a730569f4dc626ad98c371a9dea33dbebe",
+          "live_trading/core/reference_collector.py": "5211378638b28b645197c58ef01fb8dea1151c801d49f082c250577458ecde1d",
+          "live_trading/core/reference_market_store.py": "75150ed2b29661a4410e8c0f8eb17d5177895fe7ca25403d08448e6198dd83e2",
+          "live_trading/core/rule_observer.py": "2d36cf6e8fc35612f95eb3b89a1590e45d3a3e894d49c45737920f61c14a1a80",
+          "live_trading/core/runtime_store.py": "140bcd25c81fcbaabfff8b903cb2580316862755f40b582f567e61d288599e07",
+          "live_trading/core/shadow_bundle.py": "914378869a56e655724a342167149a49ba12da8974af98eb4bb80a485261da91",
+          "live_trading/core/sqlite_connection.py": "edec22127e16300646bd62d48e8930ca2d5ec44c071b6edbe4181521ab638fe5",
+          "live_trading/rule_worker.py": "d118c602967bffed521df08cea3028817bbe99c71a65195285d407329504ef62",
+          "live_trading/strategies/__init__.py": "e05e9aa09572db747fb641769a708a88d88209ab58e5647603ced3158a267755",
+          "live_trading/strategies/declarative.py": "ccd653513ab832c9e9ef7674c56be3d7044bb67940998a0e5fde8a5fbcd7523d",
+          "research/execution/context_inputs.py": "f59b776529cc94f33d6adf38274f5ece03225c714b676d83553e8921f9052386",
+          "research/execution/economic_backtrader.py": "7c4ea00ee77295bcfecb1cb4ed4b46d65941f7c6b2f8310f009b4948a871a129",
+          "research/execution/event_broker.py": "89d38eac75f1ee48c55ea37f2b3f6a5b66edf06e880acbb7ae03cd8f504f064f",
+          "research/execution/event_contract.py": "a4735238f604e3d257f5f8076f7a5621a67f3f796e9b6c49429eef03a5d3b726",
+          "research/execution/evidence_cache.py": "a211ca8af36c4544a21f2c3d0609506671980fe40491ad4c356b4e19f945d1b7",
+          "research/execution/registered_inputs.py": "b4f782d31c551a73961fc83b4df62d6bc52e2194830cb8b7ebc946e20470e2c1",
+          "research/execution/rule_execution.py": "7493aa12abd8cbc68d904beb74c840e7f93fcf0541fb155dcaa9888867285647",
+          "research/execution/rule_lifecycle.py": "ee70aa933b19d14a0808146616b93280f342623d73cc65141bc3e6f4e32dd492",
+          "research/execution/rule_lifecycle_inputs.py": "823047c96f01299a083bd0e66f0e416d1f4593ee45493f5cd70099559e2733ad",
+          "research/execution/rule_release.py": "c3dfd702ed5e3e15e0384ed7aa7dd679c0b18ed6cf0783d38ef7fa31c557f542",
+          "research/features/market_context.py": "fdd73b6eeb6d509907a0c2772782d0b4860dc3fa4b8292823c7c6592b8505def",
+          "research/features/price_regime.py": "9b08478985629ac94f1e5f5b5fa8c69418a3b8f14eea968d76a1924c957fa551",
+          "research/strategies/rule_expression_graph.py": "aa47bded84adba8f7e193271a84751e143d6ae9aa9da9c2e4a4eaf89eff632cd",
+          "research/strategies/rule_lifecycle_contract.py": "79a790fd96b7f148e350c64beb558ea05a4ac2328025394910b656284087a146",
+          "research/strategies/rule_primitives.py": "fefd86841e8a6cb98000525cff07842bcc24fd1f82dab74836ab510ba07d1948",
+          "research/strategies/rule_program.py": "51bf2842e730717bf4a57271aa8085a23826fe4a2ea575c16c9635f4c5cad58c",
+          "research/validation/context_blocks.py": "c0e23012136a660cb011696264e1a430be3a9b7e4a059229e6fc5dbc26f9e228",
+          "research/validation/regime_reference.py": "bdadf9131aa5da6b4c739d38792dc133338b1ad97d5d3a971e124473dc8339f1",
+          "research/validation/rule_evidence.py": "db1c002bf0c3f0544a1f7f3d6a5a2bdb71b43ed34f9cf94fc90369e94aa1b80f",
+          "research/validation/rule_expression_reference.py": "0098aede374c9a394927d655e16c6fe676a77166a42ce58e74bbe546b78c952b",
+          "research/validation/rule_forward.py": "dd1c18452ba2b31298e35b642303c26c7a5a0379708b097bd9139d12424c7005",
+          "research/validation/rule_gates.py": "f8deb1a2682358392e85b497ef8a4243f3ca42435aedb512fa7f4ef76e40547d",
+          "research/validation/rule_lifecycle_reference.py": "839e8c47f41d6b5828f9b8378c77b6458c21ae94d1c6f81fb8e110d2de5e180b",
+          "research/validation/rule_primitives_reference.py": "ec673dd3ea13fe74f0a28270fa2c105e6dfe9ce3ff0ab8032329962c876cebfd",
+          "research/validation/rule_reference.py": "9563c86c068ef2a8a6ef6667498f24946271fc6f52d6d94292b4d6220562325f"
+        },
+        "market_context_contract": {
+          "bindings": {
+            "oi_level": {
+              "availability": "diagnostic",
+              "column": "sum_open_interest",
+              "diagnostic_delay_seconds": 0,
+              "input_kind": "metrics_5m",
+              "max_age_seconds": 600,
+              "required_for_decision": true,
+              "symbol": "SELF"
+            },
+            "peer_btc_close": {
+              "availability": "diagnostic",
+              "column": "close",
+              "diagnostic_delay_seconds": 0,
+              "input_kind": "ohlcv_1h",
+              "max_age_seconds": 3600,
+              "required_for_decision": true,
+              "symbol": "BTC"
+            },
+            "peer_eth_close": {
+              "availability": "diagnostic",
+              "column": "close",
+              "diagnostic_delay_seconds": 0,
+              "input_kind": "ohlcv_1h",
+              "max_age_seconds": 3600,
+              "required_for_decision": true,
+              "symbol": "ETH"
+            },
+            "peer_sol_close": {
+              "availability": "diagnostic",
+              "column": "close",
+              "diagnostic_delay_seconds": 0,
+              "input_kind": "ohlcv_1h",
+              "max_age_seconds": 3600,
+              "required_for_decision": true,
+              "symbol": "SOL"
+            }
+          },
+          "corrections_policy": "new_snapshot_invalidate_old_evidence",
+          "gap_policy": "block",
+          "join_policy": "latest_observation_received_before_original_decision",
+          "missing_policy": "block",
+          "schema_version": "registered_market_context_v1"
+        },
+        "rule_portfolio": {
+          "components": [
+            {
+              "component_candidate_id": "LIQ_REBOUND_LONG",
+              "component_candidate_version": "trend_breadth_draft_20261010",
+              "component_id": "LIQ_REBOUND_LONG",
+              "component_program_hash": "582b0d176351bb548243c2120529f195e32c0cf5a4e5380317f2e2a674767ec7",
+              "side": "LONG",
+              "symbols": [
+                "BTC",
+                "ETH",
+                "SOL"
+              ]
+            },
+            {
+              "component_candidate_id": "TREND_BREADTH_LONG",
+              "component_candidate_version": "trend_breadth_draft_20261010",
+              "component_id": "TREND_BREADTH_LONG",
+              "component_program_hash": "69571c357ffba8b371e187d5881d4f18622d06ec7afe9dacbdbea94a53e9be53",
+              "side": "LONG",
+              "symbols": [
+                "BTC",
+                "ETH",
+                "SOL"
+              ]
+            },
+            {
+              "component_candidate_id": "TREND_BREADTH_SHORT",
+              "component_candidate_version": "trend_breadth_draft_20261010",
+              "component_id": "TREND_BREADTH_SHORT",
+              "component_program_hash": "7990b682677168d1340aa4cae33a706d152533ea65b27cb788e599b8f8d968ec",
+              "side": "SHORT",
+              "symbols": [
+                "BTC",
+                "ETH",
+                "SOL"
+              ]
+            }
+          ],
+          "conflict_policy": "registered_component_priority_one_net_position",
+          "program_hash": "b4cc3f518aa2f3ced268c8dbaa95eed1552a757db0f9130c09da8db651c06848",
+          "schema_version": "registered_rule_portfolio_binding_v1",
+          "side": "MIXED"
+        }
+      },
+      "seed": 20261011,
+      "trial_config_hash": "296615dae811308399cc1e02843abcd38a158985bbc611c0a94cc289f8fb0df0",
+      "trial_id": "fixed_rules"
+    }
+  ]
+}
