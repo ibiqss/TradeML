@@ -7,6 +7,7 @@ import contextvars
 import copy
 import json
 import numpy as np
+import pandas as pd
 
 from research.validation.rule_primitives_reference import reference_node
 
@@ -41,7 +42,9 @@ def reference_graph(features, frame):
 
 class ReferenceExpressions:
     def __init__(self, features, frame):
-        self._features, self._frame, self._cache = copy.deepcopy(features), frame.copy(), {}
+        # Copy WITHOUT attrs (the DataFrame constructor drops them): frame.copy() would deep-copy the
+        # per-bar context trace first, only to discard it on the next line.
+        self._features, self._frame, self._cache = copy.deepcopy(features), pd.DataFrame(frame, copy=True), {}
         self._frame.attrs = {}
 
     def evaluate(self, node):

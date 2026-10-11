@@ -104,6 +104,7 @@ def _recompute_controls(root, plan, case_ids):
 # AUDIT_SAMPLE cases of each randomized kind are recomputed from raw inputs;
 # every outcome/claim is still hash-verified and provenance-checked, and any
 # recomputed mismatch rejects the whole roster.
+VALIDATION_WORKERS = 2  # processes for control recomputation inside report/gate validation (memory-bound)
 AUDIT_METHOD = "seeded_control_audit_v1"
 AUDIT_SAMPLE = 50
 RANDOMIZED_KINDS = ("random", "monte_carlo")
@@ -180,7 +181,11 @@ def _controls_v3(root, plan, selected, ref, prepared, workers, settings, summary
             raise ValueError("v3 control outcome is not the slot of its roster case")
     if any((root / base / case["case_id"] / "claim.json").exists() for case in randoms[claimed_randoms:]):
         raise ValueError("a random control beyond the sequential stopping point was claimed")
-    results, errors, payloads, verification = _verify_outcomes(root, plan, selected, prepared, workers, cases, outcomes, binding)
+    from research.validation.rule_controls import release_random_bases
+    try:
+        results, errors, payloads, verification = _verify_outcomes(root, plan, selected, prepared, workers, cases, outcomes, binding)
+    finally:
+        release_random_bases()
     baseline = payloads[[case["case_id"] for case in fixed].index("baseline")]
     random_payloads = payloads[len(fixed):]
     # The roster must stop at the FIRST terminal boundary: every earlier boundary continues.
@@ -223,7 +228,11 @@ def _controls(root, plan, selected, ref, prepared, workers=1):
     outcomes = summary.get("outcomes")
     if not isinstance(outcomes, list) or len(outcomes) != len(settings["cases"]) or len({r["path"] for r in outcomes}) != len(outcomes):
         raise ValueError("generic controls must cover the complete unique preregistered roster")
-    results, errors, _, verification = _verify_outcomes(root, plan, selected, prepared, workers, settings["cases"], outcomes, binding)
+    from research.validation.rule_controls import release_random_bases
+    try:
+        results, errors, _, verification = _verify_outcomes(root, plan, selected, prepared, workers, settings["cases"], outcomes, binding)
+    finally:
+        release_random_bases()
     if summary.get("claimed_cases") != len(outcomes) or summary.get("completed_cases") != len(results) or summary.get("errors") != len(errors):
         raise ValueError("generic control summary hides a claimed outcome")
     randoms = [r for r in results.values() if r["case"]["kind"] == "random"]
@@ -413,7 +422,8 @@ def validate_gate(name, evidence, root, context):
     if not isinstance(selected, dict): raise ValueError("generic gate requires selected-trial authority")
     for key in ("selected_trial_id", "selected_receipt_hash", "selected_result_sha256"):
         if evidence.get(key) != selected[key]: raise ValueError("generic gate selected provenance mismatch")
-    expected = measure(root, context["plan"], selected, evidence.get("controls_artifact"))
+    # A cache miss (or audit day) recomputes the seeded control audit: spread it like the chain does.
+    expected = measure(root, context["plan"], selected, evidence.get("controls_artifact"), workers=VALIDATION_WORKERS)
     actual = gov._read_verified_json(root, evidence["measurement_artifact"])
     gate = expected["gates"][name]
     if actual != expected or evidence.get("status") != gate["status"] or evidence.get("measurements") != gate["measurements"]:

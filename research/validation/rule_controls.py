@@ -367,6 +367,11 @@ class _RandomBase:
 _RANDOM_BASES = {}
 
 
+def release_random_bases():
+    """Drop the cached random-control base (it pins the multi-GB prepared inputs) once a roster is done."""
+    _RANDOM_BASES.clear()
+
+
 def _random_base(prepared, program, raw, clocks, left, right, seed):
     """Per-process cache keyed by the prepared input object and the exact case program/window."""
     key = (id(prepared), gov.digest(program), left.isoformat(), right.isoformat(), seed)
@@ -388,7 +393,10 @@ def execute(root, source_report_ref, *, workers=1):
     # Parent reports can acquire more gates without acquiring another budget.
     # Serialize the whole fixed assessment as well as individual case slots.
     with trial_dispatch_lock(root, registration, "rule_control_assessment"):
-        return _execute_locked(root, source_report_ref, workers=workers)
+        try:
+            return _execute_locked(root, source_report_ref, workers=workers)
+        finally:
+            release_random_bases()
 
 
 def _control_context(root, source_report_ref):

@@ -139,7 +139,7 @@ def _epoch_to_timestamp(values: pd.Series) -> pd.Series:
 
 def _all_epoch_milliseconds(values: pd.Series) -> bool:
     """True when every value is an int64 epoch in normalize_timestamp_series' millisecond band."""
-    if not pd.api.types.is_integer_dtype(values.dtype) or values.empty:
+    if not pd.api.types.is_integer_dtype(values.dtype) or values.empty or values.isna().any():
         return False
     magnitude = np.abs(values.to_numpy(dtype=np.int64))
     return bool(((magnitude >= 100_000_000_000) & (magnitude < 100_000_000_000_000)).all())

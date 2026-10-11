@@ -156,9 +156,14 @@ def _validate_signal_rows(rows, index, label, *, numeric=False):
                 raise ValueError(f"{label} value must be boolean or null")
         receipts.append(envelope["available_at"])
     available = _utc_nanoseconds(receipts, f"{label} receipt")
-    closes = pd.DatetimeIndex(index).tz_convert("UTC").asi8 + 3_600_000_000_000
+    closes = _close_nanoseconds(index)
     if len(available) and ((available < closes).any() or (np.diff(available) < 0).any()):
         raise ValueError(f"{label} receipt precedes close or moves backwards")
+
+
+def _close_nanoseconds(index):
+    """Bar closes as UTC epoch NANOseconds (receipts are parsed to ns; a us/ms clock must not shrink them)."""
+    return pd.DatetimeIndex(index).tz_convert("UTC").as_unit("ns").asi8 + 3_600_000_000_000
 
 
 def _utc_nanoseconds(values, label):
@@ -226,7 +231,7 @@ def _validate_frame_inputs(frame, *, expected_contract=None, detach=True):
         raise ValueError("checkpoint measurements differ from their owner roster")
     iso = [stamp.isoformat() for stamp in index]
     keys = set(iso)
-    closes = pd.DatetimeIndex(index).tz_convert("UTC").asi8 + 3_600_000_000_000
+    closes = _close_nanoseconds(index)
     for owner, policy in contract["checkpoints"].items():
         rows = owners[owner]
         if policy is None:

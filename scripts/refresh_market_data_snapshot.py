@@ -188,9 +188,10 @@ def run_spot(snapshot, symbols, start):
     us.OUTPUT_DIR = snapshot / "spot_historical"
     for s in symbols:
         path = us.OUTPUT_DIR / f"{s}USDT_1h.parquet"
-        if path.exists() and first_last(path)[0] > pd.Timestamp(start, tz="UTC"):
-            # The updater only appends; refetch the whole range and keep the old copy aside.
-            aside = snapshot / "superseded" / "spot_historical" / path.name
+        aside = snapshot / "superseded" / "spot_historical" / path.name
+        if path.exists() and not aside.exists() and first_last(path)[0] > pd.Timestamp(start, tz="UTC"):
+            # The updater only appends; refetch the whole range ONCE and keep the old copy aside.
+            # If the exchange cannot reach `start`, later runs append (the superseded copy is never overwritten).
             aside.parent.mkdir(parents=True, exist_ok=True)
             path.replace(aside)
         print(s, "spot", us.update_symbol(s, timeframe="1h", days=days_since(start)).get("rows"))

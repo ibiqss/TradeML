@@ -9,6 +9,25 @@ import numpy as np
 import pandas as pd
 
 
+class _SharedTrace(dict):
+    """Read-only per-bar oracle trace in frame attrs. pandas deep-copies attrs on every derived
+    frame (each column access); copies here share the immutable per-bar records."""
+
+    def __deepcopy__(self, memo):
+        return type(self)(self)
+
+    def __copy__(self):
+        return type(self)(self)
+
+
+class _SharedList(list):
+    def __deepcopy__(self, memo):
+        return type(self)(self)
+
+    def __copy__(self):
+        return type(self)(self)
+
+
 def reference_masks(program, frame, *, extra_rule=None):
     """Setup/eligibility masks; with ``extra_rule`` also that rule's truth/known."""
     if program.get("schema_version") in {"tradebotu_rule_portfolio_v1", "tradebotu_rule_portfolio_v2", "tradebotu_rule_portfolio_v3"}:
@@ -259,5 +278,6 @@ values and blocked decisions are recomputed independently.
             values.append(value)
             trace[opened.isoformat()][alias] = record
         out[alias] = values
-    out.attrs.update(market_context=trace, context_binding=bindings, context_symbol=symbol, context_clock=[v.isoformat() for v in when])
+    out.attrs.update(market_context=_SharedTrace(trace), context_binding=bindings, context_symbol=symbol,
+                     context_clock=_SharedList(v.isoformat() for v in when))
     return out

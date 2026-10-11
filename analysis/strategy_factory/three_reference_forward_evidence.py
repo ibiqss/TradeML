@@ -1712,7 +1712,11 @@ def build_forward_capture_artifacts(
     try:
         _publish_directory(staging, output)
     except FileExistsError as exc:
+        shutil.rmtree(staging, ignore_errors=True)
         raise FileExistsError(f"refusing non-unique forward evidence output: {output}") from exc
+    except Exception:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
     capture_ref = {
         "path": _relative(root, output / "capture.json"),
         "sha256": _sha256_bytes(capture_bytes),

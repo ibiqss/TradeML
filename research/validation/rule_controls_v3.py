@@ -16,6 +16,7 @@ validator (docs/PIPELINE_SPEED_ARCHITECTURE_20261011.md, phase 1):
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import math
 
@@ -60,6 +61,7 @@ def _bisect(function, low, high, iterations=200):
     return (low + high) / 2
 
 
+@functools.lru_cache(maxsize=4096)
 def clopper_pearson(k, n, confidence):
     """One-sided exact bounds: (lower, upper) each at ``confidence``."""
     if type(k) is not int or type(n) is not int or not 0 <= k <= n or n < 1 or not 0.5 < confidence < 1:

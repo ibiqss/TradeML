@@ -9,6 +9,9 @@ import math
 import numpy as np
 
 
+_EXACT_SCALE = 1 << 1074
+
+
 def _solve(matrix, vector):
     """Gaussian elimination with partial pivoting (independent of numpy.linalg)."""
     size = len(vector)
@@ -87,17 +90,33 @@ def reference_node(node, expression):
         raise ValueError("oracle requires a one-dimensional series")
     out = np.full(len(arg), np.nan)
     finite = np.isfinite(arg)
+    # A window's finite values are one contiguous slice of the finite values (same values, same order).
+    finite_values = arg[finite]
+    finite_before = np.concatenate([[0], np.cumsum(finite)]).tolist()
+    exact_prefix = None
+    if op in {"rolling_sum", "rolling_mean"}:
+        # Every finite double is an integer multiple of 2**-1074, so exact window sums are integer
+        # prefix differences; int / int true division rounds correctly, exactly like math.fsum.
+        exact_prefix, running = [0], 0
+        for value in finite_values.tolist():
+            numerator, denominator = value.as_integer_ratio()
+            running += numerator * (_EXACT_SCALE // denominator)
+            exact_prefix.append(running)
     for i in range(len(arg)):
         if op == "clip":
             if math.isfinite(arg[i]): out[i] = min(node["upper"], max(node["lower"], arg[i]))
             continue
-        # The window's finite values as an array slice (no per-element Python loop);
-        # sums stay exact via math.fsum, so every result is bit-identical.
-        window = arg[max(0, i + 1 - node["bars"]):i+1]
-        values = window[finite[max(0, i + 1 - node["bars"]):i+1]]
-        count = len(values)
+        first, last = finite_before[max(0, i + 1 - node["bars"])], finite_before[i + 1]
+        count = last - first
         if count < node["min_periods"]:
             continue
+        if exact_prefix is not None:
+            total = exact_prefix[last] - exact_prefix[first]
+            # A zero exact sum keeps math.fsum's signed zero.
+            value = total / _EXACT_SCALE if total else math.fsum(finite_values[first:last])
+            out[i] = value if op == "rolling_sum" else value / count
+            continue
+        values = finite_values[first:last]
         if op == "rolling_rank":
             if math.isfinite(arg[i]):
                 less = int(np.count_nonzero(values < arg[i]))

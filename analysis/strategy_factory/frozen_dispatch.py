@@ -55,21 +55,34 @@ def registration_for_request(root: Path, action: str, request: dict) -> dict | N
     return runner._canonical_registration(root, reference) if isinstance(reference, dict) else None
 
 
-def _blob(root: Path, tag: str, path: str) -> bytes | None:
-    done = subprocess.run(["git", "-C", str(root), "show", f"{tag}:{path}"], capture_output=True)
-    return done.stdout if done.returncode == 0 else None
+def _blobs(root: Path, tag: str, paths: list[str]) -> dict[str, bytes | None]:
+    """Contents of ``tag:path`` for every path through ONE `git cat-file --batch` process."""
+    request = "".join(f"{tag}:{path}\n" for path in paths).encode("utf-8")
+    output = subprocess.run(["git", "-C", str(root), "cat-file", "--batch"], input=request, capture_output=True, check=True).stdout
+    blobs, cursor = {}, 0
+    for path in paths:
+        end = output.index(b"\n", cursor)
+        header = output[cursor:end].split()
+        cursor = end + 1
+        if len(header) == 2 and header[1] == b"missing":
+            blobs[path] = None
+            continue
+        size = int(header[2])
+        blobs[path] = output[cursor:cursor + size]
+        cursor += size + 1  # content is followed by a newline
+    return blobs
 
 
 def source_tag(root: Path, registration: dict) -> str | None:
     """Newest tag whose tree reproduces every pinned code file exactly."""
     pins = code_pins(registration)
     tags = subprocess.run(["git", "-C", str(root), "tag", "--sort=-creatordate"], capture_output=True, text=True, check=True).stdout.split()
-    # Probe a few pins first so non-matching tags are rejected cheaply.
-    probe = sorted(pins)[:5]
+    probe = sorted(pins)[:5]  # reject non-matching tags cheaply
     for tag in tags:
-        if all((blob := _blob(root, tag, path)) is not None and _sha(blob) == pins[path] for path in probe):
-            if all((blob := _blob(root, tag, path)) is not None and _sha(blob) == digest for path, digest in pins.items()):
-                return tag
+        if any(blob is None or _sha(blob) != pins[path] for path, blob in _blobs(root, tag, probe).items()):
+            continue
+        if all(blob is not None and _sha(blob) == pins[path] for path, blob in _blobs(root, tag, sorted(pins)).items()):
+            return tag
     return None
 
 
