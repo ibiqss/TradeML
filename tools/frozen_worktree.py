@@ -43,7 +43,9 @@ def _copy(source: Path, target: Path) -> None:
     shutil.copy2(source, target)
 
 
-def _experiment_files(base: Path, experiment_id: str):
+def _experiment_files(base: Path, experiment_id: str, *, locks: bool = True):
+    """Every store file of the experiment. Lock sentinels are copied out (stores require them to
+    exist) but never synced back (each tree owns its own lock state)."""
     store = base / STORE
     if not store.is_dir():
         return
@@ -51,7 +53,7 @@ def _experiment_files(base: Path, experiment_id: str):
         folder = kind / experiment_id
         if folder.is_dir():
             for path in sorted(folder.rglob("*")):
-                if path.is_file() and path.suffix != ".lock":
+                if path.is_file() and (locks or path.suffix != ".lock"):
                     yield path.relative_to(base).as_posix()
 
 
@@ -104,7 +106,7 @@ def sync(tag: str, *, dry_run: bool = False) -> dict:
     manifest = json.loads((dest / MANIFEST).read_text(encoding="utf-8"))
     added, updated, conflicts = [], [], []
     for experiment_id in manifest["experiments"]:
-        for relative in _experiment_files(dest, experiment_id):
+        for relative in _experiment_files(dest, experiment_id, locks=False):
             source, target = dest / relative, ROOT / relative
             if not target.exists():
                 added.append(relative)
