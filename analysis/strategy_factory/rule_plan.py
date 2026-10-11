@@ -105,16 +105,26 @@ def preflight(plan, root):
         reason="Static capability is valid, not a scientific PASS or shadow permission.")
 
 
-def lock_rule_controls(plan, root, *, random_runs=1000, monte_carlo_runs=1000):
-    """Add the fixed validation roster before registration, never amend it."""
-    from research.validation.rule_controls import protocol, SOURCE, BLOCK_SOURCE
+def lock_rule_controls(plan, root, *, random_runs=1000, monte_carlo_runs=1000, controls_version=2,
+                       batch_runs=30, bootstrap_runs=10000, mean_block_days=7):
+    """Add the fixed validation roster before registration, never amend it.
+
+    controls_version 3 (docs/PIPELINE_SPEED_ARCHITECTURE_20261011.md): sequential random null
+    (``random_runs`` is the cap) and a daily-MTM risk bootstrap instead of price-path Monte Carlo.
+    """
+    from research.validation.rule_controls import protocol, protocol_v3, SOURCE, BLOCK_SOURCE
+    from research.validation import rule_controls_v3 as v3
+    if controls_version not in (2, 3):
+        raise ValueError("controls_version must be 2 or 3")
     root = Path(root).resolve(strict=True)
     if (root / gov.STORE / plan["experiment_id"] / "registration.json").exists():
         raise ValueError("cannot append controls to an immutable registration")
     result = copy.deepcopy(plan)
-    result["rule_gate_protocol"] = protocol(result, random_runs=random_runs, monte_carlo_runs=monte_carlo_runs)
+    result["rule_gate_protocol"] = (protocol(result, random_runs=random_runs, monte_carlo_runs=monte_carlo_runs) if controls_version == 2 else
+        protocol_v3(result, random_runs=random_runs, batch_runs=batch_runs, bootstrap_runs=bootstrap_runs, mean_block_days=mean_block_days))
+    extra = (v3.SOURCE, "research/validation/portfolio_hypothesis.py") if controls_version == 3 else ()
     for relative in (SOURCE, BLOCK_SOURCE, "research/validation/context_blocks.py", "research/validation/economic_assessment.py",
-                     "analysis/strategy_factory/registered_control_replay.py"):
+                     "analysis/strategy_factory/registered_control_replay.py", *extra):
         if not any(ref.get("role") == "code" and ref["path"] == relative for ref in result["inputs"]):
             result["inputs"].append(dict(path=relative, sha256=gov.file_hash(root / relative), role="code"))
     gov.validate_plan(result, root)

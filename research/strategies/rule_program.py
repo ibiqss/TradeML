@@ -38,6 +38,63 @@ class _ShallowCopyList(list):
     def __copy__(self):
         return type(self)(self)
 
+
+def _read_only(*_, **__):
+    raise TypeError("frozen engine metadata is immutable; build a modified copy instead")
+
+
+class _FrozenDict(dict):
+    """Immutable nested engine metadata: every (deep) copy may share it.
+
+    pandas deep-copies DataFrame.attrs on each derived frame; for per-bar
+    lifecycle inputs that turned every cell read into a full tree copy.
+    Immutability makes sharing safe: a tampering attempt raises instead of
+    leaking into another frame, and JSON/hash bytes equal those of plain dicts.
+    """
+    __slots__ = ()
+    __setitem__ = __delitem__ = clear = pop = popitem = setdefault = update = __ior__ = _read_only
+
+    def __deepcopy__(self, memo):
+        return self
+
+    def __copy__(self):
+        return self
+
+    def __reduce__(self):
+        return (type(self), (dict(self),))
+
+
+class _FrozenList(list):
+    __slots__ = ()
+    __setitem__ = __delitem__ = __iadd__ = __imul__ = append = extend = insert = pop = remove = clear = sort = reverse = _read_only
+
+    def __deepcopy__(self, memo):
+        return self
+
+    def __copy__(self):
+        return self
+
+    def __reduce__(self):
+        return (type(self), (list(self),))
+
+
+def freeze(value):
+    """Recursively immutable copy of plain JSON-like engine metadata."""
+    if isinstance(value, dict):
+        return value if type(value) is _FrozenDict else _FrozenDict((key, freeze(item)) for key, item in value.items())
+    if isinstance(value, list):
+        return value if type(value) is _FrozenList else _FrozenList(freeze(item) for item in value)
+    return value
+
+
+def thaw(value):
+    """Plain mutable copy (for deliberately altered test/tamper copies)."""
+    if isinstance(value, dict):
+        return {key: thaw(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [thaw(item) for item in value]
+    return value
+
 SCHEMA = "tradebotu_rule_program_v1"
 CONTEXT_PROGRAM_SCHEMA = "tradebotu_rule_program_v2"
 LIFECYCLE_PROGRAM_SCHEMA = "tradebotu_rule_program_v3"
@@ -596,13 +653,13 @@ def execution_frames(program, frames, *, observed_clocks=None):
         value.attrs["signal_origins"] = _ShallowCopyDict({k.isoformat(): v.isoformat() for k, v in origins.items()})
         value.attrs["signal_scheduling"] = _ShallowCopyDict(scheduling)
         if decision.components is not None:
-            value.attrs["signal_policies"] = {owner.isoformat(): signal_policy(decision.components[decision.selected_component.loc[origin]]["definition"])
-                for owner, origin in origins.items()}
+            value.attrs["signal_policies"] = _ShallowCopyDict({owner.isoformat(): signal_policy(decision.components[decision.selected_component.loc[origin]]["definition"])
+                for owner, origin in origins.items()})
             from analysis.pipeline_contracts import canonical_hash
             value.attrs["portfolio_program_hash"] = canonical_hash(program)
         if program["schema_version"] in LIFECYCLE_SCHEMAS:
             from research.strategies.rule_lifecycle_contract import engine_inputs
-            # Engine inputs keep true deep-copy semantics: tamper checks deep-copy and alter them.
-            value.attrs["rule_lifecycle_inputs"] = engine_inputs(program, decision, index=value.index)
+            # Immutable, so pandas' per-operation attrs copies share it (see _FrozenDict).
+            value.attrs["rule_lifecycle_inputs"] = freeze(engine_inputs(program, decision, index=value.index))
         output[symbol] = value
     return output, decisions

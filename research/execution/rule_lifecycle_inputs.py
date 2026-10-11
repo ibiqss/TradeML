@@ -6,6 +6,7 @@ The caller must separately supply the registered contract to execute a frame.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 
 import numpy as np
@@ -35,9 +36,33 @@ def signal_policies_present(contract):
     return contract["schema_version"] == CONTRACT_SCHEMA_V2
 
 
+_CANONICAL = dict(ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False)
+_FROZEN_JSON = {}  # id(frozen tree) -> (tree, canonical text); the tree is kept alive so its id stays unique
+
+
+def _frozen(value):
+    from research.strategies.rule_program import _FrozenDict, _FrozenList
+    return type(value) in (_FrozenDict, _FrozenList)
+
+
+def _frozen_json(value):
+    entry = _FROZEN_JSON.get(id(value))
+    if entry is None or entry[0] is not value:
+        if len(_FROZEN_JSON) >= 16:
+            _FROZEN_JSON.clear()
+        entry = _FROZEN_JSON[id(value)] = (value, json.dumps(value, **_CANONICAL))
+    return entry[1]
+
+
 def canonical_bytes(value):
-    return json.dumps(value, ensure_ascii=True, sort_keys=True,
-                      separators=(",", ":"), allow_nan=False).encode("utf-8")
+    """Canonical JSON bytes; immutable (frozen) sub-trees are encoded once and reused verbatim."""
+    if isinstance(value, dict) and all(isinstance(key, str) for key in value) and any(_frozen(item) for item in value.values()):
+        # Same bytes as json.dumps(sort_keys=True, separators=(",", ":")) of the whole mapping.
+        return ("{" + ",".join(json.dumps(key, **_CANONICAL) + ":" + (_frozen_json(item) if _frozen(item) else json.dumps(item, **_CANONICAL))
+                               for key, item in sorted(value.items())) + "}").encode("utf-8")
+    if _frozen(value):
+        return _frozen_json(value).encode("utf-8")
+    return json.dumps(value, **_CANONICAL).encode("utf-8")
 
 
 def validate_contract(value):
@@ -148,7 +173,39 @@ def _utc_nanoseconds(values, label):
     return np.array([_utc(v, label).value for v in values], dtype=np.int64)
 
 
+_VALIDATED = {}  # (id(frozen inputs), engine clock fingerprint, contract digest) -> frozen inputs (kept alive)
+
+
+def _validation_key(value, index, expected_contract):
+    """Validation is a pure function of (immutable inputs, exact clock, contract): key it on exactly those."""
+    if not _frozen(value) or not isinstance(index, pd.DatetimeIndex):
+        return None
+    clock = hashlib.sha256(np.asarray(index.asi8, dtype="<i8").tobytes()).hexdigest()
+    contract = None if expected_contract is None else hashlib.sha256(json.dumps(expected_contract, **_CANONICAL).encode()).hexdigest()
+    return (id(value), str(index.dtype), clock, contract)
+
+
 def validate_frame_inputs(frame, *, expected_contract=None, detach=True):
+    """Validate (and, for mutable inputs, detach) a frame's lifecycle inputs.
+
+    Frozen inputs cannot change, so a successful validation for the same
+    object, clock and contract is remembered; a detached copy of an immutable
+    tree is the tree itself.
+    """
+    key = _validation_key(frame.attrs.get(ATTR), frame.index, expected_contract)
+    if key is not None:
+        entry = _VALIDATED.get(key)
+        if entry is not None and entry is frame.attrs.get(ATTR):
+            return entry
+    result = _validate_frame_inputs(frame, expected_contract=expected_contract, detach=detach)
+    if key is not None:
+        if len(_VALIDATED) >= 16:
+            _VALIDATED.clear()
+        _VALIDATED[key] = frame.attrs.get(ATTR)
+    return result
+
+
+def _validate_frame_inputs(frame, *, expected_contract=None, detach=True):
     value = frame.attrs.get(ATTR)
     v2 = isinstance(value, dict) and value.get("schema_version") == SCHEMA_V2
     keys = {"schema_version", "contract", "measurements"} | (set(V2_ROSTERS.values()) if v2 else set())

@@ -137,6 +137,14 @@ def _epoch_to_timestamp(values: pd.Series) -> pd.Series:
     return normalize_timestamp_series(values)
 
 
+def _all_epoch_milliseconds(values: pd.Series) -> bool:
+    """True when every value is an int64 epoch in normalize_timestamp_series' millisecond band."""
+    if not pd.api.types.is_integer_dtype(values.dtype) or values.empty:
+        return False
+    magnitude = np.abs(values.to_numpy(dtype=np.int64))
+    return bool(((magnitude >= 100_000_000_000) & (magnitude < 100_000_000_000_000)).all())
+
+
 def normalize_aggtrade_frame(
     rows: pd.DataFrame,
     *,
@@ -163,13 +171,20 @@ def normalize_aggtrade_frame(
     if "symbol" in raw.columns:
         _assert_expected_symbol(raw["symbol"], expected=expected_symbol, label="aggtrade input")
     timestamp_values = raw["transact_time"] if "transact_time" in raw else pd.Series(pd.NA, index=raw.index)
-    out["timestamp"] = normalize_timestamp_series(timestamp_values)
+    if _all_epoch_milliseconds(timestamp_values):
+        # Same values as normalize_timestamp_series for an all-millisecond int column, one vectorised call.
+        out["timestamp"] = pd.to_datetime(timestamp_values, unit="ms", utc=True).dt.tz_localize(None)
+    else:
+        out["timestamp"] = normalize_timestamp_series(timestamp_values)
     out["symbol"] = expected_symbol
     out["price"] = pd.to_numeric(raw.get("price"), errors="coerce")
     out["quantity"] = pd.to_numeric(raw.get("quantity"), errors="coerce")
     buyer_maker = raw.get("is_buyer_maker")
     if buyer_maker is None:
         out["is_buyer_maker"] = pd.NA
+    elif buyer_maker.dtype == bool:
+        # Already parsed as booleans: identical to the string mapping below without per-row str ops.
+        out["is_buyer_maker"] = buyer_maker.to_numpy(copy=True)
     else:
         out["is_buyer_maker"] = (
             buyer_maker.astype(str)

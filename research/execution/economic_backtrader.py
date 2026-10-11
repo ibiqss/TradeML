@@ -448,7 +448,13 @@ class EconomicStrategy(ReferenceStrategy):
         return float(equity)
 
     def _periods(self, stamp):
-        return ("day:" + stamp.strftime("%Y-%m-%d"), "week:" + stamp.strftime("%G-%V"))
+        # Called several times per bar for the same few instants; strftime is the cost.
+        memo = self.__dict__.setdefault("_period_memo", {})
+        periods = memo.get(stamp)
+        if periods is None:
+            if len(memo) > 64: memo.clear()
+            periods = memo[stamp] = ("day:" + stamp.strftime("%Y-%m-%d"), "week:" + stamp.strftime("%G-%V"))
+        return periods
 
     def _halted(self, stamp):
         return self.total_halt or self.funding_halt or getattr(self.broker,"halted",False) or bool(set(self._periods(stamp)) & self.period_halts)

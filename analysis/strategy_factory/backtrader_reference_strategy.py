@@ -30,7 +30,8 @@ class SetupFeed(bt.feeds.PandasDirectData):
 
 
 def utc(value):
-    return pd.Timestamp(value).tz_localize("UTC") if pd.Timestamp(value).tzinfo is None else pd.Timestamp(value).tz_convert("UTC")
+    stamp = pd.Timestamp(value)
+    return stamp.tz_localize("UTC") if stamp.tzinfo is None else stamp.tz_convert("UTC")
 
 
 class ReferenceStrategy(bt.Strategy):

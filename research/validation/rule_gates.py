@@ -119,41 +119,22 @@ def _audit_case_ids(cases, outcomes, binding):
     return chosen
 
 
-def _controls(root, plan, selected, ref, prepared, workers=1):
-    if ref is None: return None
-    from research.validation.rule_controls import validate_protocol, run_case, SOURCE as CONTROL_SOURCE, BLOCK_SOURCE, SCHEMA as CONTROL_SCHEMA
-    settings = validate_protocol(plan)
-    inputs = verify_registered_inputs(root, plan["inputs"])
-    paths = [CONTROL_SOURCE, BLOCK_SOURCE, "analysis/strategy_factory/registered_control_replay.py"]
-    if prepared[0].get("context"): paths.append("research/validation/context_blocks.py")
-    for relative in paths:
-        pin = next((r for r in plan["inputs"] if r.get("role") == "code" and r["path"] == relative), None)
-        if pin is None or (Path(__file__).resolve().parents[2] / relative).read_bytes() != inputs.require(pin).verified_bytes:
-            raise ValueError("CAPABILITY_REQUIRED: control validator source version differs from registration")
-    summary = gov._read_verified_json(root, ref)
-    binding = dict(registration_hash=selected["registration_hash"], selected_result=selected["selected_result_ref"],
-        strategy_identity_hash=plan["strategy_identity"]["identity_hash"], protocol_hash=gov.digest(settings))
-    if summary.get("schema_version") != CONTROL_SCHEMA or summary.get("binding") != binding:
-        raise ValueError("generic controls do not bind the selected strategy/registration/protocol")
-    outcomes = summary.get("outcomes")
-    if not isinstance(outcomes, list) or len(outcomes) != len(settings["cases"]) or len({r["path"] for r in outcomes}) != len(outcomes):
-        raise ValueError("generic controls must cover the complete unique preregistered roster")
-    results, errors, payloads = {}, [], []
-    for case, outcome in zip(settings["cases"], outcomes, strict=True):
-        payloads.append(gov._read_verified_json(root, outcome))
-    audited = _audit_case_ids(settings["cases"], outcomes, binding)
-    completed_ids = [case["case_id"] for case, payload in zip(settings["cases"], payloads)
-                     if payload.get("status") == "COMPLETED" and case["case_id"] in audited]
+def _verify_outcomes(root, plan, selected, prepared, workers, cases, outcomes, binding):
+    """Hash/provenance-check every outcome, recompute the seeded audit sample; returns (results, errors, payloads, verification)."""
+    from research.validation.rule_controls import run_case
+    payloads = [gov._read_verified_json(root, outcome) for outcome in outcomes]
+    audited = _audit_case_ids(cases, outcomes, binding)
+    completed_ids = [case["case_id"] for case, payload in zip(cases, payloads) if payload.get("status") == "COMPLETED" and case["case_id"] in audited]
     recomputed = {}
     if workers > 1 and len(completed_ids) > workers:
-        # The audited controls are recomputed from raw inputs; only spread over processes.
         import multiprocessing
         from concurrent.futures import ProcessPoolExecutor
         shares = [set(completed_ids[i::workers]) for i in range(workers)]
         with ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context("spawn")) as pool:
             for part in pool.map(_recompute_controls, [str(root)] * workers, [plan] * workers, shares):
                 recomputed.update(part)
-    for case, outcome, payload in zip(settings["cases"], outcomes, payloads, strict=True):
+    results, errors = {}, []
+    for case, payload in zip(cases, payloads, strict=True):
         claim = gov._read_verified_json(root, payload["claim"])
         if any(value.get("binding") != binding or value.get("case") != case for value in (payload, claim)):
             raise ValueError("control claim/outcome provenance mismatch")
@@ -174,6 +155,75 @@ def _controls(root, plan, selected, ref, prepared, workers=1):
                     raise ValueError("generic control content differs from raw lifecycle recomputation")
             results[case["case_id"]] = payload["result"]
         else: raise ValueError("unknown generic control outcome")
+    verification = dict(method=AUDIT_METHOD, sample_per_randomized_kind=AUDIT_SAMPLE,
+                        recomputed=sorted(audited & set(results)), hash_verified=len(outcomes))
+    return results, errors, payloads, verification
+
+
+def _controls_v3(root, plan, selected, ref, prepared, workers, settings, summary, binding):
+    """v3: fixed cases + a random prefix that must end exactly at the first terminal sequential boundary."""
+    from research.validation.rule_controls import v3_random_decision, v3_bootstrap
+    from research.validation import rule_controls_v3 as v3
+    if summary.get("schema_version") != v3.SCHEMA or summary.get("binding") != binding:
+        raise ValueError("generic controls do not bind the selected strategy/registration/protocol")
+    fixed = [case for case in settings["cases"] if case["kind"] != "random"]
+    randoms = [case for case in settings["cases"] if case["kind"] == "random"]
+    outcomes = summary.get("outcomes")
+    if (not isinstance(outcomes, list) or len(outcomes) < len(fixed) or len(outcomes) > len(settings["cases"])
+            or len({r["path"] for r in outcomes}) != len(outcomes)):
+        raise ValueError("v3 controls must cover the fixed roster and a random prefix")
+    claimed_randoms = len(outcomes) - len(fixed)
+    cases = fixed + randoms[:claimed_randoms]
+    base = Path("analysis/research_protocol/rule_controls") / plan["experiment_id"] / selected["selected_result_ref"]["sha256"]
+    for case, outcome in zip(cases, outcomes, strict=True):
+        if outcome["path"] != (base / case["case_id"] / "outcome.json").as_posix():
+            raise ValueError("v3 control outcome is not the slot of its roster case")
+    if any((root / base / case["case_id"] / "claim.json").exists() for case in randoms[claimed_randoms:]):
+        raise ValueError("a random control beyond the sequential stopping point was claimed")
+    results, errors, payloads, verification = _verify_outcomes(root, plan, selected, prepared, workers, cases, outcomes, binding)
+    baseline = payloads[[case["case_id"] for case in fixed].index("baseline")]
+    random_payloads = payloads[len(fixed):]
+    # The roster must stop at the FIRST terminal boundary: every earlier boundary continues.
+    for point in v3.boundaries(settings["sequential"]):
+        if point >= claimed_randoms: break
+        if v3_random_decision(baseline, random_payloads[:point], settings)["terminal"]:
+            raise ValueError("random controls continued past their sequential stopping point")
+    decision = v3_random_decision(baseline, random_payloads, settings)
+    if not decision["terminal"] or (claimed_randoms and claimed_randoms not in v3.boundaries(settings["sequential"])):
+        raise ValueError("random controls stopped before a terminal sequential boundary")
+    bootstrap = v3_bootstrap(baseline, settings, plan, binding)
+    completed = len(results)
+    expected_random = dict(method=settings["sequential"]["method"], **{k: v for k, v in decision.items() if k != "terminal"})
+    if (summary.get("claimed_cases") != len(outcomes) or summary.get("completed_cases") != completed or summary.get("errors") != len(errors)
+            or summary.get("random_control") != expected_random or summary.get("bootstrap") != bootstrap
+            or summary.get("scientific_status") != "NOT_VALIDATED" or summary.get("shadow_allowed") is not False or summary.get("live_allowed") is not False):
+        raise ValueError("generic control summary/status differs from recomputed outcomes")
+    return dict(settings=settings, results=results, errors=errors, artifact=ref, verification=verification,
+                random_decision=expected_random, bootstrap=bootstrap)
+
+
+def _controls(root, plan, selected, ref, prepared, workers=1):
+    if ref is None: return None
+    from research.validation.rule_controls import validate_protocol, run_case, is_v3, SOURCE as CONTROL_SOURCE, BLOCK_SOURCE, SCHEMA as CONTROL_SCHEMA, SOURCE_V3
+    settings = validate_protocol(plan)
+    inputs = verify_registered_inputs(root, plan["inputs"])
+    paths = [CONTROL_SOURCE, BLOCK_SOURCE, "analysis/strategy_factory/registered_control_replay.py"] + ([SOURCE_V3] if is_v3(settings) else [])
+    if prepared[0].get("context"): paths.append("research/validation/context_blocks.py")
+    for relative in paths:
+        pin = next((r for r in plan["inputs"] if r.get("role") == "code" and r["path"] == relative), None)
+        if pin is None or (Path(__file__).resolve().parents[2] / relative).read_bytes() != inputs.require(pin).verified_bytes:
+            raise ValueError("CAPABILITY_REQUIRED: control validator source version differs from registration")
+    summary = gov._read_verified_json(root, ref)
+    binding = dict(registration_hash=selected["registration_hash"], selected_result=selected["selected_result_ref"],
+        strategy_identity_hash=plan["strategy_identity"]["identity_hash"], protocol_hash=gov.digest(settings))
+    if is_v3(settings):
+        return _controls_v3(root, plan, selected, ref, prepared, workers, settings, summary, binding)
+    if summary.get("schema_version") != CONTROL_SCHEMA or summary.get("binding") != binding:
+        raise ValueError("generic controls do not bind the selected strategy/registration/protocol")
+    outcomes = summary.get("outcomes")
+    if not isinstance(outcomes, list) or len(outcomes) != len(settings["cases"]) or len({r["path"] for r in outcomes}) != len(outcomes):
+        raise ValueError("generic controls must cover the complete unique preregistered roster")
+    results, errors, _, verification = _verify_outcomes(root, plan, selected, prepared, workers, settings["cases"], outcomes, binding)
     if summary.get("claimed_cases") != len(outcomes) or summary.get("completed_cases") != len(results) or summary.get("errors") != len(errors):
         raise ValueError("generic control summary hides a claimed outcome")
     randoms = [r for r in results.values() if r["case"]["kind"] == "random"]
@@ -191,8 +241,6 @@ def _controls(root, plan, selected, ref, prepared, workers=1):
     if summary.get("random_control") != expected_random or summary.get("monte_carlo") != expected_mc or summary.get("scientific_status") != "NOT_VALIDATED" or summary.get("shadow_allowed") is not False or summary.get("live_allowed") is not False:
         raise ValueError("generic control summary/status differs from recomputed outcomes")
     # Recompute thresholds from the outcomes, never trust summary greens.
-    verification = dict(method=AUDIT_METHOD, sample_per_randomized_kind=AUDIT_SAMPLE,
-                        recomputed=sorted(audited & set(results)), hash_verified=len(outcomes))
     return dict(settings=settings, results=results, errors=errors, artifact=ref, verification=verification)
 
 
@@ -218,9 +266,15 @@ def measure(root, plan, selected, controls_ref=None, workers=1):
             outcome = gov._read_verified_json(root, ref)
             gov._read_verified_json(root, outcome["claim"])
             control_hashes += [ref, outcome["claim"]]
-    key = gov.digest(dict(root=str(root), plan=plan, selected_result=selected["selected_result_ref"],
+    from research.execution.evidence_cache import dependency_fingerprint
+    key = gov.digest(dict(root=str(root), plan=plan, dependencies=dependency_fingerprint(), selected_result=selected["selected_result_ref"],
         receipt=selected["selected_receipt"], controls=controls_ref, control_hashes=control_hashes))
     if key in _MEASUREMENTS: return copy.deepcopy(_MEASUREMENTS[key])
+    from research.execution import evidence_cache
+    stored = evidence_cache.get("rule_gate_measure", key)
+    if stored is not None:
+        _MEASUREMENTS[key] = copy.deepcopy(stored)
+        return stored
     execution = gov._read_verified_json(root, result["execution_artifacts"]["execution"])
     engine = execution["economic_engine_result"]
     trace = gov._read_verified_json(root, result["execution_artifacts"]["decision_trace"])
@@ -283,13 +337,20 @@ def measure(root, plan, selected, controls_ref=None, workers=1):
         def complete(rows, expected):
             return len(rows) == expected and all(r is not None and r["metrics"]["lifecycle_status"] == "COMPARABLE" for r in rows)
         facts = observed and funding["status"] == "PASS"
-        random_complete = complete([base, *randoms], settings["random_runs"] + 1)
         actual = base["metrics"]["final_equity_usdt"] if base else None
-        p90 = float(np.quantile([r["metrics"]["final_equity_usdt"] for r in randoms], .9)) if randoms else None
-        random_status = "NON_COMPARABLE" if not random_complete else "FAIL" if actual <= p90 else "PASS" if facts and len(randoms) >= 1000 else "NOT_VALIDATED"
-        gates["random_p90_beaten"] = _gate(random_status, "Same eligible OOS decision clock and lifecycle; 1000 complete null runs and dated funding/receipt facts required for PASS.",
-            actual_final_equity_usdt=actual, random_p90_final_equity_usdt=p90, runs=len(randoms), required_runs=1000, controls=controls_ref,
-            control_verification=controls["verification"])
+        v3_controls = "random_decision" in controls
+        if v3_controls:
+            decision = controls["random_decision"]
+            random_status = decision["status"] if decision["status"] in {"NON_COMPARABLE", "FAIL"} else "PASS" if facts else "NOT_VALIDATED"
+            gates["random_p90_beaten"] = _gate(random_status, "Same eligible OOS decision clock and lifecycle; sequential random null (97.5% Clopper-Pearson batches vs 0.10, v2 p90 rule at the 1000-run cap); dated funding/receipt facts required for PASS.",
+                actual_final_equity_usdt=actual, decision=decision, controls=controls_ref, control_verification=controls["verification"])
+        else:
+            random_complete = complete([base, *randoms], settings["random_runs"] + 1)
+            p90 = float(np.quantile([r["metrics"]["final_equity_usdt"] for r in randoms], .9)) if randoms else None
+            random_status = "NON_COMPARABLE" if not random_complete else "FAIL" if actual <= p90 else "PASS" if facts and len(randoms) >= 1000 else "NOT_VALIDATED"
+            gates["random_p90_beaten"] = _gate(random_status, "Same eligible OOS decision clock and lifecycle; 1000 complete null runs and dated funding/receipt facts required for PASS.",
+                actual_final_equity_usdt=actual, random_p90_final_equity_usdt=p90, runs=len(randoms), required_runs=1000, controls=controls_ref,
+                control_verification=controls["verification"])
         timing_complete = complete([base, *delays], 5)
         best_shift = max(r["metrics"]["final_equity_usdt"] for r in delays if r is not None) if any(r is not None for r in delays) else None
         gates["timing_controls"] = _gate("NON_COMPARABLE" if not timing_complete else "FAIL" if actual <= best_shift or random_status == "FAIL"
@@ -320,6 +381,14 @@ def measure(root, plan, selected, controls_ref=None, workers=1):
             fold_basis=settings["forward_basis"], minimum_complete_windows=2,
             parameter_hash=plan["selection"]["parameter_hash"], train_end=plan["split"]["train_end"],
             purge_bars=plan["split"]["purge_bars"], embargo_bars=plan["split"]["embargo_bars"])
+        if v3_controls:
+            risk = controls["bootstrap"]
+            gates["monte_carlo"] = _gate(risk["status"] if risk["status"] in {"NON_COMPARABLE", "FAIL"} else "PASS" if facts else "NOT_VALIDATED",
+                "RISK BOOTSTRAP (controls v3), not a price-path robustness test: stationary bootstrap of the baseline control's realized daily MTM wallet returns over the OOS window; p95 drawdown and p05 terminal equity vs the registered limits. Rules are not re-run on synthetic markets.",
+                bootstrap=risk, control_verification=controls["verification"])
+    if controls is not None and "random_decision" not in controls:
+        mc = [r for r in controls["results"].values() if r["case"]["kind"] == "monte_carlo"]
+        settings = controls["settings"]
         mc_complete = complete(mc, settings["monte_carlo_runs"])
         p95 = float(np.quantile([r["metrics"]["max_drawdown_pct"] for r in mc], .95)) if mc else None
         p05 = float(np.quantile([r["metrics"]["final_equity_usdt"] for r in mc], .05)) if mc else None
@@ -333,6 +402,7 @@ def measure(root, plan, selected, controls_ref=None, workers=1):
         selected_result=selected["selected_result_ref"], controls=controls_ref, gates=gates)
     if len(_MEASUREMENTS) >= 4: _MEASUREMENTS.pop(next(iter(_MEASUREMENTS)))
     _MEASUREMENTS[key] = copy.deepcopy(measured)
+    evidence_cache.put("rule_gate_measure", key, measured)
     return measured
 
 

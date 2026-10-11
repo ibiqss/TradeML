@@ -209,12 +209,19 @@ def test_v2_inputs_are_hashed_codec_safe_and_bound_to_their_contract():
     replay = run_economic_engine(restored, marks, [], profile(), **engine_config(selected, profile()))
     assert replay["signal_exit_decisions"] == result["signal_exit_decisions"]
     assert replay["continuation_decisions"] == result["continuation_decisions"]
+    from research.strategies.rule_program import thaw, freeze
     changed = copy.deepcopy(compiled)
     first = next(iter(changed["SOL"].attrs[ATTR]["signal_exit_inputs"][SINGLE_OWNER]))
-    changed["SOL"].attrs[ATTR]["signal_exit_inputs"][SINGLE_OWNER][first]["value"] = True
+    with pytest.raises(TypeError):  # shared immutable inputs cannot be altered in place
+        changed["SOL"].attrs[ATTR]["signal_exit_inputs"][SINGLE_OWNER][first]["value"] = True
+    altered = thaw(changed["SOL"].attrs[ATTR])
+    altered["signal_exit_inputs"][SINGLE_OWNER][first]["value"] = True
+    changed["SOL"].attrs[ATTR] = freeze(altered)
     assert hash_engine_inputs(changed) != hash_engine_inputs(compiled)
     missing = copy.deepcopy(compiled)
-    del missing["SOL"].attrs[ATTR]["continuation_inputs"]
+    stripped = thaw(missing["SOL"].attrs[ATTR])
+    del stripped["continuation_inputs"]
+    missing["SOL"].attrs[ATTR] = freeze(stripped)
     with pytest.raises(ValueError):
         run_economic_engine(missing, marks, [], profile(), **engine_config(selected, profile()))
 

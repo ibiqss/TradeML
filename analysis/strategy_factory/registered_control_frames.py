@@ -382,6 +382,11 @@ def deserialize_engine_frames(payload: bytes) -> dict[str, pd.DataFrame]:
                             or (metadata and set(metadata) not in ({"rule_lifecycle_inputs"},
                                 {"rule_lifecycle_inputs", "signal_policies", "portfolio_program_hash"}))):
                         raise ValueError(f"{symbol}: non-canonical or unknown lifecycle metadata fields")
+                    from research.strategies.rule_program import freeze, _ShallowCopyDict
+                    if "rule_lifecycle_inputs" in metadata:
+                        metadata["rule_lifecycle_inputs"] = freeze(metadata["rule_lifecycle_inputs"])
+                    if "signal_policies" in metadata:
+                        metadata["signal_policies"] = _ShallowCopyDict(metadata["signal_policies"])
                     frames[symbol].attrs.update(metadata)
         except (zipfile.BadZipFile, RuntimeError, EOFError, OSError) as exc:
             raise ValueError("malformed engine frame ZIP member") from exc

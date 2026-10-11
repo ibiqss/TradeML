@@ -24,6 +24,10 @@ from research.execution.economic_backtrader import RELEASE_PROFILE_SCHEMAS
 SOURCE = "research/validation/rule_controls.py"
 BLOCK_SOURCE = "research/validation/financial_portfolio_blocks.py"
 SCHEMA = "registered_rule_controls_v2"
+# v3 statistics live in rule_controls_v3, imported only on v3 paths: v2 registrations do not pin that file
+# and their isolated workers stage exactly the pinned closure.
+SCHEMA_V3 = "registered_rule_controls_v3"
+SOURCE_V3 = "research/validation/rule_controls_v3.py"
 
 
 def protocol(plan, *, random_runs=1000, monte_carlo_runs=1000, block_bars=168):
@@ -54,8 +58,28 @@ def protocol(plan, *, random_runs=1000, monte_carlo_runs=1000, block_bars=168):
         scientific_status="NOT_VALIDATED")
 
 
+def protocol_v3(plan, *, random_runs=1000, batch_runs=30, bootstrap_runs=10000, mean_block_days=7):
+    """Controls v3: v2 full-engine cases, sequential random null, MTM bootstrap instead of price-path MC."""
+    from research.validation import rule_controls_v3 as v3
+    base = protocol(plan, random_runs=random_runs, monte_carlo_runs=1)
+    kept = {k: v for k, v in base.items() if k not in {"monte_carlo_runs", "block_bars", "calendar_phase", "monte_carlo_signal_basis"}}
+    return dict(kept, schema_version=v3.SCHEMA, cases=[case for case in base["cases"] if case["kind"] != "monte_carlo"],
+        sequential=v3.sequential_settings(max_runs=random_runs, batch_runs=batch_runs),
+        bootstrap=v3.bootstrap_settings(runs=bootstrap_runs, mean_block_days=mean_block_days))
+
+
+def is_v3(settings):
+    return settings.get("schema_version") == SCHEMA_V3
+
+
 def validate_protocol(plan):
     declared = plan.get("rule_gate_protocol")
+    if isinstance(declared, dict) and is_v3(declared):
+        sequential, bootstrap = declared.get("sequential") or {}, declared.get("bootstrap") or {}
+        if declared != protocol_v3(plan, random_runs=sequential.get("max_runs"), batch_runs=sequential.get("batch_runs"),
+                                   bootstrap_runs=bootstrap.get("runs"), mean_block_days=bootstrap.get("mean_block_days")):
+            raise ValueError("rule controls require their exact preregistered protocol")
+        return declared
     if not isinstance(declared, dict) or declared != protocol(plan, random_runs=declared.get("random_runs"),
             monte_carlo_runs=declared.get("monte_carlo_runs"), block_bars=declared.get("block_bars")):
         raise ValueError("rule controls require their exact preregistered protocol")
@@ -204,11 +228,49 @@ def run_case(plan, prepared, case):
         funding_debit_multiplier=debit_multiplier, **engine_config(program, profile,
             portfolio_wallet_policy=plan["execution"].get("portfolio_wallet_policy")))
     metric = _metric(engine, profile["initial_equity_usdt"])
-    return dict(case=case, metrics=metric, observed_receipts=observed,
+    output = dict(case=case, metrics=metric, observed_receipts=observed,
         signal_window=dict(start=left.isoformat(), end=right.isoformat()),
         ownership_basis="observed_source_available_clock", comparison_scope="preregistered_oos_counterfactual_controls",
         scientific_status="NOT_VALIDATED", numerical_status="NON_COMPARABLE" if metric["lifecycle_status"] != "COMPARABLE" else
             "PASS" if engine["final_equity_usdt"] > profile["initial_equity_usdt"] else "FAIL")
+    if is_v3(settings) and case["kind"] == "baseline":
+        # The v3 risk bootstrap resamples this OOS control wallet's daily MTM returns.
+        from research.validation.portfolio_hypothesis import daily_mtm_returns
+        daily = daily_mtm_returns(engine["wallet_timeline"], [dict(period_id="controls", **settings["controls_window"])])[0]
+        output["daily_mtm_returns"] = [[stamp.isoformat(), float(value)] for stamp, value in daily.items()]
+    return output
+
+
+def v3_random_decision(baseline, randoms, settings):
+    """Sequential decision for a claimed prefix of the random roster (executor and gates share it)."""
+    from research.validation import rule_controls_v3 as v3
+    def comparable(value):
+        return value.get("status") == "COMPLETED" and value["result"]["metrics"]["lifecycle_status"] == "COMPARABLE"
+    if baseline is None or not comparable(baseline):
+        return dict(status="NON_COMPARABLE", reason="baseline_control_not_comparable", runs=len(randoms), terminal=True)
+    if not all(comparable(value) for value in randoms):
+        return dict(status="NON_COMPARABLE", reason="random_control_error_or_non_comparable", runs=len(randoms), terminal=True)
+    if not randoms:
+        return dict(status="CONTINUE", reason="no_random_runs_yet", runs=0, terminal=False)
+    step = v3.decide(baseline["result"]["metrics"]["final_equity_usdt"],
+                     [value["result"]["metrics"]["final_equity_usdt"] for value in randoms], settings["sequential"])
+    return dict(step, terminal=step["status"] != "CONTINUE")
+
+
+def v3_bootstrap(baseline, settings, plan, binding):
+    """Stationary bootstrap of the baseline control wallet; seeded by the protocol seed and binding."""
+    from research.validation import rule_controls_v3 as v3
+    profile = plan["trial_specs"][0]["parameters"]["economic_profile"]
+    if baseline is None or baseline.get("status") != "COMPLETED" or baseline["result"]["metrics"]["lifecycle_status"] != "COMPARABLE":
+        return dict(status="NON_COMPARABLE", reason="baseline_control_not_comparable")
+    try:
+        risk = v3.bootstrap_risk([value for _, value in baseline["result"]["daily_mtm_returns"]], profile["initial_equity_usdt"],
+                                 settings["bootstrap"], gov.digest(dict(seed=settings["seed"], binding=binding)))
+    except ValueError as exc:
+        return dict(status="NON_COMPARABLE", reason=str(exc))
+    failed = risk["p95_drawdown_pct"] > profile["max_total_drawdown_pct"] or risk["p05_terminal_equity_usdt"] <= profile["initial_equity_usdt"]
+    return dict(risk, status="FAIL" if failed else "PASS", threshold_pct=profile["max_total_drawdown_pct"],
+                initial_equity_usdt=profile["initial_equity_usdt"])
 
 
 def _drop_setups(frame, owners):
@@ -343,7 +405,8 @@ def _control_context(root, source_report_ref):
     result = gov._read_verified_json(root, winner["artifact"])
     gov.validate_registered_trial_result(root, result, winner["receipt"], plan)
     inputs = verify_registered_inputs(root, plan["inputs"])
-    for relative in (SOURCE, BLOCK_SOURCE, "analysis/strategy_factory/registered_control_replay.py"):
+    closure = (SOURCE, BLOCK_SOURCE, "analysis/strategy_factory/registered_control_replay.py") + ((SOURCE_V3,) if is_v3(settings) else ())
+    for relative in closure:
         ref = next((ref for ref in plan["inputs"] if ref.get("role") == "code" and ref["path"] == relative), None)
         if ref is None or (Path(__file__).resolve().parents[2] / relative).read_bytes() != inputs.require(ref).verified_bytes:
             raise ValueError("CAPABILITY_REQUIRED: registered control source closure missing/drifted")
@@ -399,6 +462,83 @@ def _slot_worker(root, source_report_ref, case_ids):
     return len(case_ids)
 
 
+def _run_roster(root, source_report_ref, context, cases, workers):
+    """Claim/compute/publish ``cases`` in order (spread over processes when asked); returns their outcome refs.
+
+    ``context`` is the mutable [registration, plan, settings, winner, inputs, base, binding] list: verified
+    input bytes are released while workers run and the context is re-authenticated afterwards.
+    """
+    registration, plan, settings, winner, inputs, base, binding = context
+    pending = [case["case_id"] for case in cases if not (root / base / case["case_id"] / "outcome.json").exists()]
+    if workers > 1 and len(pending) > 1:
+        import multiprocessing
+        from concurrent.futures import ProcessPoolExecutor
+        shares = [pending[i::workers] for i in range(workers) if pending[i::workers]]
+        context[4] = inputs = None
+        with ProcessPoolExecutor(max_workers=len(shares), mp_context=multiprocessing.get_context("spawn")) as pool:
+            for future in [pool.submit(_slot_worker, str(root), source_report_ref, set(share)) for share in shares]:
+                future.result()
+        context[:] = _control_context(root, source_report_ref)
+        registration, plan, settings, winner, inputs, base, binding = context
+    prepared = [None]
+    return [_run_slot(root, registration, plan, inputs, base, binding, case, prepared) for case in cases]
+
+
+def _execute_sequential(root, source_report_ref, context, workers):
+    """v3: full-engine fixed cases, then random batches until the preregistered stopping rule is terminal."""
+    from research.validation import rule_controls_v3 as v3
+    from analysis.strategy_factory import registered_trial_runner as runner
+    from analysis.strategy_factory.registered_trial_reporting import _publish_text
+    settings, base_dir, binding = context[2], context[5], context[6]
+    fixed = [case for case in settings["cases"] if case["kind"] != "random"]
+    randoms = [case for case in settings["cases"] if case["kind"] == "random"]
+    outcomes = _run_roster(root, source_report_ref, context, fixed, workers)
+    values = [gov._read_verified_json(root, ref) for ref in outcomes]
+    baseline = next(value for value in values if value["case"]["case_id"] == "baseline")
+    random_values, decision = [], v3_random_decision(baseline, [], settings)
+    for point in v3.boundaries(settings["sequential"]):
+        if decision["terminal"]:
+            break
+        refs = _run_roster(root, source_report_ref, context, randoms[len(random_values):point], workers)
+        outcomes += refs
+        random_values += [gov._read_verified_json(root, ref) for ref in refs]
+        decision = v3_random_decision(baseline, random_values, settings)
+    plan = context[1]
+    bootstrap = v3_bootstrap(baseline, settings, plan, binding)
+    values += random_values
+    completed = [value for value in values if value["status"] == "COMPLETED"]
+    summary = dict(schema_version=v3.SCHEMA, binding=binding, source_report=source_report_ref, outcomes=outcomes,
+        claimed_cases=len(outcomes), completed_cases=len(completed), errors=len(values) - len(completed),
+        random_control=dict(method=settings["sequential"]["method"], **{k: v for k, v in decision.items() if k != "terminal"}),
+        bootstrap=bootstrap, scientific_status="NOT_VALIDATED", shadow_allowed=False, live_allowed=False,
+        missing_facts=["funding_schedule_completeness", "intrabar_quote_sequence", "depth_partial_fill_capacity", "historical_liquidation_tiers"],
+        reason="Numerical controls are executed, not substituted for the central scientific evidence contracts.")
+    profile = plan["trial_specs"][0]["parameters"]["economic_profile"]
+    lines = [f"# {plan['candidate_id']} — generic financial controls (v3)", "",
+        f"Version: {plan['candidate_version']}; identity: {binding['strategy_identity_hash']}",
+        f"Registered OOS controls: {settings['controls_window']['start']} → {settings['controls_window']['end']}.",
+        f"Initial equity {profile['initial_equity_usdt']} USDT; margin {profile['margin_per_trade_usdt']} USDT; leverage {profile['leverage']}x.",
+        "", "| Case | Execution | Closed trades | Net USDT | MTM DD % | Numerical result |", "|---|---|---:|---:|---:|---|"]
+    for value in values:
+        if value["case"]["kind"] == "random": continue
+        row = value.get("result")
+        if row is None:
+            lines.append(f"| {value['case']['case_id']} | ERROR | — | — | — | {value.get('reason', '')} |")
+        else:
+            metric = row["metrics"]
+            lines.append(f"| {value['case']['case_id']} | {metric['lifecycle_status']} | {metric['closed_trades']} | {metric['net_pnl_usdt']:.6f} | {metric['max_drawdown_pct']:.6f} | {row['numerical_status']} |")
+    random_control = summary["random_control"]
+    lines += ["", f"Random (sequential, {random_control['runs']} of max {settings['sequential']['max_runs']} runs): "
+              f"{random_control['status']} — {random_control['reason']}" + (f"; exceedances {random_control['exceedances']}, "
+              f"97.5% bounds [{random_control['lower']:.4f}, {random_control['upper']:.4f}] vs 0.10" if "exceedances" in random_control else ""),
+        f"Risk bootstrap: {bootstrap}",
+        f"Slots: {summary['claimed_cases']} claimed; {summary['completed_cases']} completed; {summary['errors']} errors. Unclaimed random slots beyond the stopping point are never run.",
+        "", "Scientific: NOT_VALIDATED. Shadow/live remain blocked.", "", f"Parent report: {source_report_ref['path']}",
+        *[f"- {ref['path']} ({ref['sha256']})" for ref in outcomes], ""]
+    summary["human_report"] = _publish_text(root, (base_dir / "assessment.md").as_posix(), "\n".join(lines))
+    return runner._publish_json_artifact(root, (base_dir / "assessment.json").as_posix(), summary)
+
+
 def _execute_locked(root, source_report_ref, *, workers=1):
     """Claim each rostered control before calculation; errors consume slots."""
     from analysis.strategy_factory import registered_trial_runner as runner
@@ -417,6 +557,8 @@ def _execute_locked(root, source_report_ref, *, workers=1):
             selected_result_ref=winner["artifact"], selected_trial_id=winner["trial_id"])
         _controls(root, plan, selected, reference, prepare(plan, inputs), workers=workers)
         return reference
+    if is_v3(settings):
+        return _execute_sequential(root, source_report_ref, [registration, plan, settings, winner, inputs, base, binding], workers)
     pending = [case["case_id"] for case in settings["cases"]
                if not (root / base / case["case_id"] / "outcome.json").exists()]
     if workers > 1 and len(pending) > 1:

@@ -29,7 +29,7 @@ from research.features.market_context import join_context, context_summary
 from research.execution.rule_release import RUNTIME_SOURCES
 
 MODULE = "research/execution/rule_execution.py"
-CORE_SOURCES = frozenset({MODULE, "research/strategies/rule_program.py",
+CORE_SOURCES = frozenset({MODULE, "research/strategies/rule_program.py", "research/execution/evidence_cache.py",
     "research/validation/context_blocks.py", "research/validation/regime_reference.py",
     "research/execution/economic_backtrader.py", "research/execution/registered_inputs.py",
     "analysis/strategy_factory/backtrader_reference_strategy.py",
@@ -183,8 +183,10 @@ def validate_rule_plan(plan, root):
             _one(plan, kind, symbol)
     if "rule_gate_protocol" in plan:
         from research.validation.rule_controls import validate_protocol, SOURCE, BLOCK_SOURCE
-        validate_protocol(plan)
+        settings = validate_protocol(plan)
         required_controls = {SOURCE, BLOCK_SOURCE, "analysis/strategy_factory/registered_control_replay.py"}
+        if settings["schema_version"] == "registered_rule_controls_v3":
+            required_controls |= {"research/validation/rule_controls_v3.py", "research/validation/portfolio_hypothesis.py"}
         if bindings(program): required_controls.add("research/validation/context_blocks.py")
         if not required_controls <= codes.keys():
             raise ValueError("rule controls require their registered source closure")
@@ -578,14 +580,21 @@ def execute_rule_trial(plan, spec, receipt, inputs):
 def execute_rule_trial_isolated(plan, spec, receipt, inputs, *, project_root):
     # Stage captured code only. Data is authenticated inside the worker after
     # the parent has committed the durable claim. Never use mutable imports.
-    from importlib.metadata import version
+    from research.execution.evidence_cache import dependency_fingerprint
     key = gov.digest(dict(root=str(Path(project_root).resolve()), plan=plan, spec=spec, receipt=receipt,
-        dependencies={name: version(name) for name in ("pandas", "numpy", "backtrader")}))
+        dependencies=dependency_fingerprint()))
     if key in _VERIFIED_REPLAYS:
         # Cache computations, never authentication. Rehash all exact input
         # bytes on every hit; result callers receive detached copies.
         verify_registered_inputs(Path(project_root), plan["inputs"])
         return copy.deepcopy(_VERIFIED_REPLAYS[key])
+    from research.execution import evidence_cache
+    stored = evidence_cache.get("rule_replay", key)
+    if stored is not None:
+        # Same authentication as an in-memory hit; the value came from an earlier process.
+        verify_registered_inputs(Path(project_root), plan["inputs"])
+        _VERIFIED_REPLAYS[key] = copy.deepcopy(stored)
+        return stored
     with tempfile.TemporaryDirectory(prefix="tradebotu-registered-rule-") as temporary:
         stage = Path(temporary)
         for ref in plan["inputs"]:
@@ -632,6 +641,7 @@ def convert(v):
         if len(_VERIFIED_REPLAYS) >= 4:
             _VERIFIED_REPLAYS.pop(next(iter(_VERIFIED_REPLAYS)))
         _VERIFIED_REPLAYS[key] = copy.deepcopy(payload)
+        evidence_cache.put("rule_replay", key, payload)
         return payload
 
 

@@ -49,10 +49,18 @@ def comparison(root, plan, *, prepared=None, independent_frames=None):
     # Inputs and implementation were re-authenticated above on every call; only
     # the deterministic recomputation from those exact bytes is reused in-process
     # (report validation, gates and the portfolio test each ask for it again).
-    key = gov.digest(dict(root=str(Path(root).resolve()), plan=plan))
+    from research.execution.evidence_cache import dependency_fingerprint
+    key = gov.digest(dict(root=str(Path(root).resolve()), plan=plan, dependencies=dependency_fingerprint()))
     if key in _COMPARISONS:
         return copy.deepcopy(_COMPARISONS[key])
+    from research.execution import evidence_cache
+    stored = evidence_cache.get("rule_comparison", key)
+    if stored is not None:
+        _COMPARISONS.clear()
+        _COMPARISONS[key] = copy.deepcopy(stored)
+        return stored
     result = _compute(plan, inputs, refs, prepared, independent_frames)
+    evidence_cache.put("rule_comparison", key, result)
     _COMPARISONS.clear()
     _COMPARISONS[key] = copy.deepcopy(result)
     return result

@@ -5869,6 +5869,16 @@ def main():
     )
     parser.add_argument("path", type=Path)
     args = parser.parse_args()
+    from analysis.strategy_factory import frozen_dispatch
+    if args.action in frozen_dispatch.REGISTERED_ACTIONS and not os.environ.get(frozen_dispatch.INSIDE_FROZEN):
+        # An older registration runs on the exact source it pinned (its git tag), not on drifted main code.
+        try:
+            pinned = frozen_dispatch.registration_for_request(ROOT, args.action, read(args.path))
+            if pinned is not None and frozen_dispatch.code_drift(ROOT, pinned):
+                raise SystemExit(frozen_dispatch.dispatch(ROOT, pinned, [args.action, str(args.path.resolve())]))
+        except (ValueError, KeyError, TypeError, OSError) as exc:
+            print(json.dumps({"status": "BLOCKED_REPORT_CONTRACT", "error": str(exc), "live_eligibility": "BLOCKED"}))
+            raise SystemExit(2)
     try:
         if args.action == "rule-forward":
             from research.validation.rule_forward import publish
@@ -5899,10 +5909,17 @@ def main():
         elif args.action == "rule-lock-controls":
             from analysis.strategy_factory.rule_plan import lock_rule_controls
             request = read(args.path)
-            if not isinstance(request, dict) or set(request) != {"plan", "random_runs", "monte_carlo_runs"}:
-                raise ValueError("rule-lock-controls requires plan, random_runs and monte_carlo_runs before registration")
-            print(json.dumps(lock_rule_controls(request["plan"], ROOT,
-                random_runs=request["random_runs"], monte_carlo_runs=request["monte_carlo_runs"]), indent=2))
+            v3_keys = {"plan", "controls_version", "random_runs"}
+            v3_optional = {"batch_runs", "bootstrap_runs", "mean_block_days"}
+            if isinstance(request, dict) and request.get("controls_version") == 3 and v3_keys <= set(request) <= v3_keys | v3_optional:
+                print(json.dumps(lock_rule_controls(request["plan"], ROOT, controls_version=3, random_runs=request["random_runs"],
+                    **{key: request[key] for key in v3_optional & set(request)}), indent=2))
+            elif not isinstance(request, dict) or set(request) != {"plan", "random_runs", "monte_carlo_runs"}:
+                raise ValueError("rule-lock-controls requires plan, random_runs and monte_carlo_runs (v2), "
+                                 "or plan, controls_version=3 and random_runs (+ batch_runs/bootstrap_runs/mean_block_days)")
+            else:
+                print(json.dumps(lock_rule_controls(request["plan"], ROOT,
+                    random_runs=request["random_runs"], monte_carlo_runs=request["monte_carlo_runs"]), indent=2))
         elif args.action == "rule-preflight":
             from analysis.strategy_factory.rule_plan import preflight
             print(json.dumps(preflight(read(args.path), ROOT), indent=2))

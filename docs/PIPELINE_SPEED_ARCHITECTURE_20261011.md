@@ -1,6 +1,7 @@
 # Pipeline speed architecture — 2026-10-11
 
 Status: APPROVED by the maintainer (2026-10-11), executed in the order below.
+Progress: phases 0-4 implemented 2026-10-11 (phase 0 committed 844c75fa); phase 5 in progress.
 Every phase is a pure speed/architecture change unless it says "protocol":
 results of existing registrations must stay byte-identical, proven by an
 old-vs-new digest comparison on real registered inputs before commit.
@@ -32,16 +33,16 @@ for existing registrations.
   random-setup null (same eligible OOS owner bars and counts, full engine:
   stops, maker fills, funding, wallet caps), run in preregistered batches of
   B = 30 cases in run-index order. After each batch, with k = runs whose final
-  equity >= baseline out of n: stop PASS if the one-sided 97.5% Clopper-Pearson
-  upper bound of k/n is < 0.10, stop FAIL if the lower bound is > 0.10, else
+  equity >= baseline out of n: stop PASS if the one-sided Clopper-Pearson
+  (confidence 1 - 0.025/K for K = 34 preregistered looks, Bonferroni) upper bound of k/n is < 0.10, stop FAIL if the lower bound is > 0.10, else
   continue up to n_max = 1000 (then the v2 p90 rule decides). A clearly good or
-  clearly bad candidate stops after 30-90 engine runs; only candidates near
+  clearly bad candidate stops after 30-90 engine runs (zero exceedances: PASS at 90); only candidates near
   the threshold pay for more. Gates verify the stopping rule exactly: every
   case below the stop index completed, none above it claimed, and no earlier
   batch boundary would already have stopped.
   (Rejected alternative: a numpy trade-relocation null - 5m stop, maker and
   checkpoint path effects make it only approximate.)
-* **Drawdown/terminal risk (MC):** stationary bootstrap (mean block 7 days)
+* **Drawdown/terminal risk (reported under the `monte_carlo` gate name, but a RISK bootstrap of the realized return stream, not a price-path robustness test):** stationary bootstrap (mean block 7 days)
   of the baseline daily MTM wallet returns over the OOS window, 10 000 paths:
   p95 max DD and p05 terminal equity vs the registered limits. Runs for the
   5m stop model too (v2 synthetic-price MC is CAPABILITY_REQUIRED there).
@@ -79,16 +80,23 @@ evidence: reports keep citing their own artifacts.
 Acceptance: chain run twice → second run reuses; tampered entry detected;
 results identical to uncached.
 
-## Phase 4 — Lean frames + typed execution metadata
+## Phase 4 — Immutable engine metadata (narrowed, done)
 
-Execution frames carry numeric columns only. `signal_origins`,
-`signal_scheduling`, `signal_policies`, `portfolio_program_hash`,
-`rule_lifecycle_inputs` move to an immutable `ExecutionInputs` object passed
-next to the frames (engine, controls, trace, oracle). Hash functions read the
-same content from the object, so `engine_input_hash`/`economic_input_hash`
-values do not change. Removes the attrs deep-copy class of slowdowns.
-Acceptance: all hashes identical on fixtures and the three registrations;
-full suite green.
+Moving `signal_origins`/`signal_policies`/`rule_lifecycle_inputs` out of
+`DataFrame.attrs` would touch 12+ modules including the runtime observer and
+the archived `engine_frames` format. The trap itself is the deep copy pandas
+makes of attrs on every derived frame, so instead:
+
+* `rule_lifecycle_inputs` is a recursively immutable `_FrozenDict`/`_FrozenList`
+  (`research/strategies/rule_program.py: freeze/thaw`): a deep copy returns the
+  same object (O(1)), in-place tampering raises `TypeError`, JSON and therefore
+  every hash are byte-identical to plain dicts, pickling round-trips.
+* `signal_policies` joins `signal_origins`/`signal_scheduling` as a
+  `_ShallowCopyDict`; archives restored by `deserialize_engine_frames` get the
+  same types.
+
+Tamper tests now replace the attr with an altered `freeze(thaw(...))` copy and
+also assert that in-place mutation is refused.
 
 ## Phase 5 — numpy engine kernel, backtrader as oracle
 

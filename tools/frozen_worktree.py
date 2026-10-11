@@ -84,6 +84,21 @@ def create(tag: str, experiments: list[str]) -> dict:
     return dict(worktree=str(dest), commit=commit, code_pins_verified=pins, files_copied=len(copied))
 
 
+def pull(tag: str) -> dict:
+    """Copy main-store evidence created after ``create`` (e.g. a newer report) into the worktree; never overwrite."""
+    dest = FROZEN / tag
+    manifest = json.loads((dest / MANIFEST).read_text(encoding="utf-8"))
+    pulled = 0
+    for experiment_id in manifest["experiments"]:
+        for relative in _experiment_files(ROOT, experiment_id):
+            if not (dest / relative).exists():
+                _copy(ROOT / relative, dest / relative)
+                manifest["copied"][relative] = _sha(dest / relative)
+                pulled += 1
+    (dest / MANIFEST).write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+    return dict(pulled=pulled)
+
+
 def sync(tag: str, *, dry_run: bool = False) -> dict:
     dest = FROZEN / tag
     manifest = json.loads((dest / MANIFEST).read_text(encoding="utf-8"))
@@ -115,11 +130,14 @@ def main() -> int:
     making = sub.add_parser("create")
     making.add_argument("tag")
     making.add_argument("experiments", nargs="+")
+    pulling = sub.add_parser("pull")
+    pulling.add_argument("tag")
     syncing = sub.add_parser("sync")
     syncing.add_argument("tag")
     syncing.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
-    result = create(args.tag, args.experiments) if args.action == "create" else sync(args.tag, dry_run=args.dry_run)
+    result = (create(args.tag, args.experiments) if args.action == "create" else pull(args.tag) if args.action == "pull"
+              else sync(args.tag, dry_run=args.dry_run))
     print(json.dumps(result, indent=2))
     return 1 if result.get("conflicts") else 0
 
