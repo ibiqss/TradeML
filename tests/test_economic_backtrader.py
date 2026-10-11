@@ -281,3 +281,25 @@ def test_entry_bar_halt_at_midnight_closes_before_new_day_entry():
     assert result["trades"][0]["exit_time"] == frame.index[24].isoformat()
     assert result["trades"][0]["exit_reason"] == "WALLET_RISK_HALT"
     assert len(result["trades"]) == 1
+
+
+def test_intrabar_stop_does_not_charge_another_symbols_later_funding():
+    """Hourly stop model: SOL's intrabar stop settles only SOL's in-hour funding. BTC gaps through its stop at
+    the same open and exits BEFORE its in-hour settlement, so it must not pay it."""
+    from research.execution.economic_backtrader import PORTFOLIO_PROFILE_SCHEMA
+    frames, marks = inputs()
+    frames["BTC"], marks["BTC"] = frames["SOL"].copy(), marks["SOL"].copy()
+    t = frames["SOL"].index
+    marks["SOL"].loc[t[2], "low"] = 97.            # SOL: intrabar mark cross, no gap
+    frames["SOL"].loc[t[2], "low"] = 96.
+    for collection in (frames, marks):             # BTC: opens through its stop
+        collection["BTC"].loc[t[2], ["open", "high", "low", "close"]] = [90., 91., 89., 90.]
+    settings = profile()
+    settings.update(schema_version=PORTFOLIO_PROFILE_SCHEMA, symbol_priority=["SOL", "BTC"], max_positions=2,
+                    max_positions_per_symbol=1, max_open_stop_risk_pct=50., max_gross_exposure_pct=80., max_margin_pct=20.)
+    event = dict(symbol="BTC", timestamp=t[2] + pd.Timedelta(minutes=30), funding_rate=.001, mark_price=90.)
+    result = execute(frames, marks, [event], settings=settings)
+    btc = next(row for row in result["trades"] if row["symbol"] == "BTC")
+    assert btc["stop_gap"] is True and btc["exit_time"] == t[2].isoformat()
+    assert btc["funding_pnl_usdt"] == 0.0
+    assert not [row for row in result["funding_cash_events"] if row["symbol"] == "BTC"]

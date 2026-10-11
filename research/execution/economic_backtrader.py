@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import deque
 from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
+import functools
 import math
 import hashlib
 import json
@@ -213,7 +214,7 @@ class EconomicBroker(bt.brokers.BackBroker):
         if hasattr(self, "facts"):
             from research.execution.event_contract import maintenance
             return maintenance(self.facts["maintenance"], symbol, now, notional)
-        rules = [r for r in (self.exchange_rules or {}).get(symbol, []) if utc(r["valid_from"]) <= now < utc(r["valid_until"])]
+        rules = [r for r in (self.exchange_rules or {}).get(symbol, []) if _utc_text(r["valid_from"]) <= now < _utc_text(r["valid_until"])]
         return notional*rules[0]["maintenance_rate"] if len(rules) == 1 else 0.0
 
     def _fund(self, *, inside, symbol=None, through=None):
@@ -315,7 +316,9 @@ class EconomicBroker(bt.brokers.BackBroker):
         if not cross:
             return
         if not gap:
-            self._fund(inside=True)
+            # Only THIS leg's in-hour settlement precedes its intrabar fill; another symbol may still
+            # exit at this open (gap) and must not be charged a settlement after its exit.
+            self._fund(inside=True, symbol=data._name)
         # Unknown mark/trade intrabar alignment: use the adverse executable
         # trade-candle extreme, never an invented guaranteed stop-price fill.
         price = popen if gap else plow if long else phigh
@@ -473,7 +476,7 @@ class EconomicStrategy(ReferenceStrategy):
 
     def _dated_rule(self, symbol, now):
         matches = [row for row in (self.p.exchange_rules or {}).get(symbol, [])
-                   if utc(row["valid_from"]) <= now < utc(row["valid_until"])]
+                   if _utc_text(row["valid_from"]) <= now < _utc_text(row["valid_until"])]
         if len(matches) > 1:
             raise ValueError("overlapping historical exchange rules")
         return matches[0] if matches else None
@@ -968,7 +971,7 @@ class EconomicStrategy(ReferenceStrategy):
             data = self.getdatabyname(symbol)
             if not len(data) or not bool(data.setup[0]) or not bool(data.context_available[0]):
                 continue
-            before_start = self.profile["portfolio_start"] is not None and now < pd.Timestamp(self.profile["portfolio_start"])
+            before_start = self.profile["portfolio_start"] is not None and now < _utc_text(self.profile["portfolio_start"])
             reason = ("before_preregistered_portfolio_start" if before_start else
                       "risk_halt" if self._halted(now) else "common_wallet_position_limit" if symbol in occupied or len(occupied | chosen) >= position_limit(self.profile) else None)
             if reason:
@@ -998,6 +1001,13 @@ class EconomicStrategy(ReferenceStrategy):
 _CANONICAL_JSON = dict(sort_keys=True, separators=(",", ":"), allow_nan=False)
 _FRAGMENT_SLOT = "\x00economic_input_fragment:"
 _FRAGMENTS = {}
+_FRAGMENT_BUDGET_BYTES = 768 * 1024 * 1024  # a 3-year 5m stop fragment is ~200 MB
+
+
+@functools.lru_cache(maxsize=4096)
+def _utc_text(value):
+    """utc() of an immutable profile/rule timestamp string, parsed once per process."""
+    return utc(value)
 
 
 def _table_json_fragment(label, tables, columns, build):
@@ -1013,28 +1023,37 @@ def _table_json_fragment(label, tables, columns, build):
         table = tables[name]
         selected = list(table.columns) if columns is None else columns
         if table.index.dtype == object or any(table[c].dtype == object for c in selected):
-            return json.dumps(build(), **_CANONICAL_JSON)
+            return json.dumps(build(), **_CANONICAL_JSON).encode("utf-8")
         digest.update(repr((name, str(table.index.dtype), selected, [str(table[c].dtype) for c in selected])).encode())
         digest.update(np.asarray(table.index.asi8).tobytes())
         for column in selected:
             digest.update(np.ascontiguousarray(table[column].to_numpy()).tobytes())
     key = digest.hexdigest()
     if key not in _FRAGMENTS:
-        if len(_FRAGMENTS) >= 8:
+        fragment = json.dumps(build(), **_CANONICAL_JSON).encode("utf-8")
+        if sum(map(len, _FRAGMENTS.values())) + len(fragment) > _FRAGMENT_BUDGET_BYTES:
             _FRAGMENTS.clear()
-        _FRAGMENTS[key] = json.dumps(build(), **_CANONICAL_JSON)
+        _FRAGMENTS[key] = fragment
     return _FRAGMENTS[key]
 
 
-def _with_fragments(source, fragments):
-    """Canonical JSON of ``source`` with each slot string replaced by its pre-serialized fragment."""
+def _hash_with_fragments(source, fragments):
+    """SHA-256 of the canonical JSON of ``source`` with each slot replaced by its pre-serialized
+    fragment, fed incrementally (the full text of the 5m tables is never concatenated)."""
     text = json.dumps(source, **_CANONICAL_JSON)
+    positions = []
     for name, fragment in fragments.items():
         slot = json.dumps(_FRAGMENT_SLOT + name)
         if text.count(slot) != 1:
             raise RuntimeError("economic input hash fragment slot is not unique")
-        text = text.replace(slot, fragment)
-    return text
+        positions.append((text.index(slot), len(slot), fragment))
+    hasher, cursor = hashlib.sha256(), 0
+    for start, length, fragment in sorted(positions, key=lambda item: item[0]):
+        hasher.update(text[cursor:start].encode("utf-8"))
+        hasher.update(fragment)
+        cursor = start + length
+    hasher.update(text[cursor:].encode("utf-8"))
+    return hasher.hexdigest()
 
 
 def run_economic_engine(frames, marks, funding_events, profile, *, exchange_rules=None, funding_debit_multiplier=1., rule_lifecycle=None, portfolio_wallet_policy=None, **config):
@@ -1163,7 +1182,7 @@ def run_economic_engine(frames, marks, funding_events, profile, *, exchange_rule
                 if opened < mark.index[0]: continue  # Fresh pre-scope seed only.
                 if opened not in mark.index or not float(mark.loc[opened,"low"])-1e-9 <= row["mark_price"] <= float(mark.loc[opened,"high"])+1e-9:
                     raise ValueError("observed mark contradicts its source-hour mark snapshot")
-    economic_input_hash = hashlib.sha256(_with_fragments(financial_source, fragments).encode()).hexdigest()
+    economic_input_hash = _hash_with_fragments(financial_source, fragments)
     cerebro = bt.Cerebro(stdstats=False, cheat_on_open=True)
     if event_facts is not None:
         from research.execution.event_broker import ObservedEventBroker

@@ -35,7 +35,46 @@ def _all_close(a, b, rel_tol=1e-10, abs_tol=1e-9):
     return bool(close.all())
 
 
+_VALIDATED = {}  # content fingerprint -> validated read-only copies (shared by every engine run on them)
+
+
+def _fingerprint(subbars, frames, marks):
+    """Exact identity of everything validate_subbars reads; None when a value is not plain numeric."""
+    import hashlib
+    digest = hashlib.sha256()
+    try:
+        for symbol in sorted(frames):
+            for label, table in (("frame", frames[symbol]), ("mark", marks[symbol]),
+                                 *((f"sub:{name}", subbars[symbol][name]) for name in sorted(subbars[symbol]))):
+                columns = [c for c in COLUMNS if c in table.columns]
+                digest.update(repr((symbol, label, str(table.index.dtype), list(table.columns),
+                                    [str(table[c].dtype) for c in columns])).encode())
+                digest.update(np.asarray(table.index.asi8).tobytes())
+                for column in columns:
+                    values = table[column].to_numpy()
+                    if values.dtype == object:
+                        return None
+                    digest.update(np.ascontiguousarray(values).tobytes())
+    except (AttributeError, KeyError, TypeError):
+        return None  # malformed input: let the full validation produce its own error
+    return digest.hexdigest()
+
+
 def validate_subbars(subbars, frames, marks):
+    """Validate (once per exact content) and return read-only copies of the 5m trade/mark tables."""
+    plain = (isinstance(subbars, dict) and isinstance(frames, dict) and isinstance(marks, dict)
+             and set(subbars) == set(frames) and all(isinstance(pair, dict) for pair in subbars.values()))
+    key = _fingerprint(subbars, frames, marks) if plain else None
+    if key is not None and key in _VALIDATED:
+        return _VALIDATED[key]
+    result = _validate_subbars(subbars, frames, marks)
+    if key is not None:
+        _VALIDATED.clear()  # one dataset per process at a time
+        _VALIDATED[key] = result
+    return result
+
+
+def _validate_subbars(subbars, frames, marks):
     if not isinstance(subbars, dict) or set(subbars) != set(frames):
         raise ValueError("5m stops require exact symbol coverage of mark AND traded subbars")
     result = {}

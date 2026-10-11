@@ -541,19 +541,24 @@ def execute_rule_trial(plan, spec, receipt, inputs):
         origins = frames[symbol].attrs["signal_origins"]
         owners = {v: k for k, v in origins.items()}
         scheduling = frames[symbol].attrs["signal_scheduling"]
-        for stamp in raw[symbol].index:
-            signal = bool(decision.setup.loc[stamp])
-            observed_here = raw[symbol].attrs.get("receipt_observed", False)
+        index = raw[symbol].index
+        # Each decision series read once by label (KeyError on a missing bar, as per-stamp .loc).
+        setup_at, eligible_at, reason_at = (decision.setup.loc[index].tolist(), decision.eligible.loc[index].tolist(),
+                                            decision.reason.loc[index].tolist())
+        decided_at, entry_at = decision.decision_at.loc[index].tolist(), decision.entry_at.loc[index].tolist()
+        observed_here = raw[symbol].attrs.get("receipt_observed", False)
+        for position, stamp in enumerate(index):
+            signal = bool(setup_at[position])
             record = DecisionRecord(candidate_id=identity.candidate_id, symbol=symbol, timeframe="1h",
-                decision="SIGNAL" if signal else "NO_SIGNAL" if decision.eligible.loc[stamp] else "BLOCKED",
-                reason=str(decision.reason.loc[stamp]), bar_open=stamp.isoformat(),
+                decision="SIGNAL" if signal else "NO_SIGNAL" if eligible_at[position] else "BLOCKED",
+                reason=str(reason_at[position]), bar_open=stamp.isoformat(),
                 bar_close=(stamp + pd.Timedelta(hours=1)).isoformat(),
-                available_at=decision.decision_at.loc[stamp].isoformat() if observed_here else None,
-                decision_at=decision.decision_at.loc[stamp].isoformat(), strategy_identity_hash=identity.identity_hash)
+                available_at=decided_at[position].isoformat() if observed_here else None,
+                decision_at=decided_at[position].isoformat(), strategy_identity_hash=identity.identity_hash)
             owner = owners.get(stamp.isoformat())
             execution = engine_decisions.get((symbol, owner)) if owner else None
             trace_rows.append(dict(record=record.to_dict(), availability_basis=raw[symbol].attrs["clock_basis"],
-                scheduled_entry_at=decision.entry_at.loc[stamp].isoformat(), source_setup=signal,
+                scheduled_entry_at=entry_at[position].isoformat(), source_setup=signal,
                 scheduling=scheduling.get(stamp.isoformat(), "not_signaled"), engine_owner_bar=owner,
                 engine_decision=execution))
             if bindings(program):
