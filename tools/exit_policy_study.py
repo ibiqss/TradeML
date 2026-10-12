@@ -81,6 +81,7 @@ def entries():
         f = frames[s]
         f["btc_ret_24h_z"] = frames["BTC"]["ret_24h_z"]
         a = cv.extras(f, s)
+        a["_index"] = f.index
         a2 = wf.extend(ps.arrays(f), f)
         for x in ps.simulate(a2, f.index, wf.build("K2", (0.5, 0.5, 12, 72), a2, s)):
             out["K2"].append((s, a, int(f.index.get_loc(x["t"])), -1.0, x["t"]))

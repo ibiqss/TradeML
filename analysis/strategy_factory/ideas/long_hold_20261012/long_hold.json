@@ -1,0 +1,145 @@
+{
+ "schema_version": "long_hold_v1",
+ "status": "EXPLORATION_ONLY_NOT_EVIDENCE",
+ "hypotheses_commit": "d13dad93",
+ "report": {
+  "K2": {
+   "policies": {
+    "FIXED_72": {
+     "train_bps": 259.2,
+     "test_bps": 194.9,
+     "train_n": 33,
+     "test_n": 35,
+     "test_win": 0.486
+    },
+    "FIXED_120": {
+     "train_bps": 389.4,
+     "test_bps": 200.1,
+     "train_n": 33,
+     "test_n": 35,
+     "test_win": 0.486
+    },
+    "FIXED_168": {
+     "train_bps": 548.5,
+     "test_bps": 275.0,
+     "train_n": 33,
+     "test_n": 35,
+     "test_win": 0.429
+    },
+    "MECHANISM_120": {
+     "train_bps": 411.3,
+     "test_bps": 205.9,
+     "train_n": 33,
+     "test_n": 35,
+     "test_win": 0.514
+    },
+    "MECHANISM_168": {
+     "train_bps": 387.2,
+     "test_bps": 255.8,
+     "train_n": 33,
+     "test_n": 35,
+     "test_win": 0.457
+    },
+    "TARGET_R3_168": {
+     "train_bps": 247.7,
+     "test_bps": 151.3,
+     "train_n": 33,
+     "test_n": 35,
+     "test_win": 0.457
+    },
+    "TRAIL24_168": {
+     "train_bps": 293.8,
+     "test_bps": 173.0,
+     "train_n": 33,
+     "test_n": 35,
+     "test_win": 0.4
+    }
+   },
+   "chosen": "FIXED_168",
+   "context_null": {
+    "FIXED_72": {
+     "pool": 6086,
+     "pool_mean_bps": -8.7,
+     "null_p90_bps": 93.5,
+     "share_ge_real": 0.0085
+    },
+    "FIXED_168": {
+     "pool": 6086,
+     "pool_mean_bps": -5.6,
+     "null_p90_bps": 124.2,
+     "share_ge_real": 0.0035
+    }
+   },
+   "passed": true
+  },
+  "C4": {
+   "policies": {
+    "FIXED_72": {
+     "train_bps": 115.7,
+     "test_bps": 190.9,
+     "train_n": 33,
+     "test_n": 33,
+     "test_win": 0.545
+    },
+    "FIXED_120": {
+     "train_bps": 193.0,
+     "test_bps": 156.6,
+     "train_n": 33,
+     "test_n": 33,
+     "test_win": 0.455
+    },
+    "FIXED_168": {
+     "train_bps": 259.3,
+     "test_bps": 182.2,
+     "train_n": 33,
+     "test_n": 33,
+     "test_win": 0.424
+    },
+    "MECHANISM_120": {
+     "train_bps": 180.4,
+     "test_bps": 103.9,
+     "train_n": 33,
+     "test_n": 33,
+     "test_win": 0.515
+    },
+    "MECHANISM_168": {
+     "train_bps": 192.4,
+     "test_bps": 140.4,
+     "train_n": 33,
+     "test_n": 33,
+     "test_win": 0.515
+    },
+    "TARGET_R3_168": {
+     "train_bps": 102.8,
+     "test_bps": 209.3,
+     "train_n": 33,
+     "test_n": 33,
+     "test_win": 0.515
+    },
+    "TRAIL24_168": {
+     "train_bps": 157.1,
+     "test_bps": 57.1,
+     "train_n": 33,
+     "test_n": 33,
+     "test_win": 0.364
+    }
+   },
+   "chosen": "FIXED_168",
+   "context_null": {
+    "FIXED_72": {
+     "pool": 12206,
+     "pool_mean_bps": 2.3,
+     "null_p90_bps": 104.9,
+     "share_ge_real": 0.0145
+    },
+    "FIXED_168": {
+     "pool": 12206,
+     "pool_mean_bps": 0.7,
+     "null_p90_bps": 127.6,
+     "share_ge_real": 0.0445
+    }
+   },
+   "passed": false
+  }
+ }
+}
