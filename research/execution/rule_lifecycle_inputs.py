@@ -138,16 +138,20 @@ def owner_horizons(contract):
     return dict(bases)
 
 
-def _validate_signal_rows(rows, index, label, *, numeric=False):
+_ENVELOPE = frozenset({"value", "available_at"})
+
+
+def _validate_signal_rows(rows, index, label, *, numeric=False, keys=None, key_set=None, closes=None):
     """Every bar carries a boolean-or-null (or finite-or-null numeric) envelope
     received at/after its close."""
-    keys = [stamp.isoformat() for stamp in index]
-    if not isinstance(rows, dict) or set(rows) != set(keys):
+    keys = [stamp.isoformat() for stamp in index] if keys is None else keys
+    key_set = set(keys) if key_set is None else key_set
+    if not isinstance(rows, dict) or rows.keys() != key_set:
         raise ValueError(f"{label} must cover every exact engine bar")
     receipts = []
     for key in keys:
         envelope = rows[key]
-        if not isinstance(envelope, dict) or set(envelope) != {"value", "available_at"}:
+        if not isinstance(envelope, dict) or envelope.keys() != _ENVELOPE:
             raise ValueError(f"exact {label} value/availability envelope required")
         if envelope["value"] is not None:
             if numeric:
@@ -156,7 +160,7 @@ def _validate_signal_rows(rows, index, label, *, numeric=False):
                 raise ValueError(f"{label} value must be boolean or null")
         receipts.append(envelope["available_at"])
     available = _utc_nanoseconds(receipts, f"{label} receipt")
-    closes = _close_nanoseconds(index)
+    closes = _close_nanoseconds(index) if closes is None else closes
     if len(available) and ((available < closes).any() or (np.diff(available) < 0).any()):
         raise ValueError(f"{label} receipt precedes close or moves backwards")
 
@@ -207,6 +211,8 @@ def validate_frame_inputs(frame, *, expected_contract=None, detach=True):
         if len(_VALIDATED) >= 16:
             _VALIDATED.clear()
         _VALIDATED[key] = frame.attrs.get(ATTR)
+        # Checking against a contract runs every contract-free check too.
+        _VALIDATED[(*key[:3], None)] = frame.attrs.get(ATTR)
     return result
 
 
@@ -238,16 +244,16 @@ def _validate_frame_inputs(frame, *, expected_contract=None, detach=True):
             if rows != {}:
                 raise ValueError("absent checkpoint cannot consume measurement inputs")
             continue
-        if not isinstance(rows, dict) or set(rows) != keys:
+        if not isinstance(rows, dict) or rows.keys() != keys:
             raise ValueError("checkpoint measurements must cover every exact engine bar")
         names = {row["feature"] for row in policy["conditions"]} - {POSITION_RETURN}
         receipts = {name: [] for name in names}
         for key in iso:
             envelope = rows[key]
-            if not isinstance(envelope, dict) or set(envelope) != names:
+            if not isinstance(envelope, dict) or envelope.keys() != names:
                 raise ValueError("checkpoint measurement fields differ from consumed features")
             for name, item in envelope.items():
-                if not isinstance(item, dict) or set(item) != {"value", "available_at"}:
+                if not isinstance(item, dict) or item.keys() != _ENVELOPE:
                     raise ValueError("exact checkpoint value/availability envelope required")
                 if item["value"] is not None:
                     _number(item["value"], "checkpoint value")
@@ -268,7 +274,8 @@ def _validate_frame_inputs(frame, *, expected_contract=None, detach=True):
                     if owners[owner] != {}:
                         raise ValueError(f"absent {roster} policy cannot consume inputs")
                     continue
-                _validate_signal_rows(owners[owner], index, inputs, numeric=roster in RISK_ROSTERS)
+                _validate_signal_rows(owners[owner], index, inputs, numeric=roster in RISK_ROSTERS,
+                                      keys=iso, key_set=keys, closes=closes)
     # Callers that only read (hash/codec) skip the full defensive copy of every bar's envelopes.
     return copy.deepcopy(value) if detach else value
 
@@ -288,5 +295,4 @@ reuse a lifecycle input hash. Ordinary legacy attrs remain non-authoritative.
     for key in ("signal_policies", "portfolio_program_hash"):
         if key in frame.attrs:
             value[key] = copy.deepcopy(frame.attrs[key])
-    canonical_bytes(value)
     return value

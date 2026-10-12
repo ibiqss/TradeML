@@ -7,6 +7,7 @@ see completed cash outcomes, never unrealized PnL or labels from a future exit.
 from __future__ import annotations
 
 import copy
+import functools
 import math
 from bisect import bisect_left, bisect_right, insort
 from datetime import timedelta
@@ -165,6 +166,12 @@ def _number(value, label):
 def _utc(value, label):
     if not isinstance(value, str):
         raise ValueError(f"{label}: explicit UTC timestamp string required")
+    return _utc_text(value, label)
+
+
+@functools.lru_cache(maxsize=1 << 16)
+def _utc_text(value, label):
+    """Parsed once per (text, label): the engine re-reads the same receipt/decision instants every bar."""
     try:
         stamp = pd.Timestamp(value)
     except (ValueError, TypeError, OverflowError) as exc:

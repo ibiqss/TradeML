@@ -141,6 +141,21 @@ def validate_exchange_rules(rules, symbols):
             raise ValueError("overlapping historical exchange rules")
 
 
+_HOUR = pd.Timedelta(hours=1)
+_NANOSECOND = pd.Timedelta(nanoseconds=1)
+_BAR_TIMES = {}
+
+
+def _bar_time(number):
+    """``utc(bt.num2date(number))``, converted once per bar clock value (read many times per bar)."""
+    stamp = _BAR_TIMES.get(number)
+    if stamp is None:
+        if len(_BAR_TIMES) > 1_000_000:
+            _BAR_TIMES.clear()
+        stamp = _BAR_TIMES[number] = utc(bt.num2date(number))
+    return stamp
+
+
 class EconomicFeed(SetupFeed):
     lines = ("mark_open", "mark_high", "mark_low", "mark_close")
     params = (("mark_open", 10), ("mark_high", 11), ("mark_low", 12), ("mark_close", 13))
@@ -221,9 +236,9 @@ class EconomicBroker(bt.brokers.BackBroker):
         for data in self.cerebro.datas:
             if not len(data) or (symbol is not None and data._name != symbol):
                 continue
-            now = utc(bt.num2date(data.datetime[0]))
+            now = _bar_time(data.datetime[0])
             bucket = self.funding.get((data._name, now), ())
-            if through is not None and through == now + pd.Timedelta(hours=1):
+            if through is not None and through == now + _HOUR:
                 bucket = [*bucket, *self.funding.get((data._name, through), ())]
             for event in bucket:
                 if (event["timestamp"] > now) != inside:
@@ -300,7 +315,7 @@ class EconomicBroker(bt.brokers.BackBroker):
         long = order.issell()
         if self.profile["stop_fill_model"] == SUBBAR_STOP_MODEL:
             from research.execution.subbar_stops import first_stop
-            opened = utc(bt.num2date(data.datetime[0]))
+            opened = _bar_time(data.datetime[0])
             fill = first_stop(self.stop_subbars[data._name], opened, pcreated, long=long)
             if fill is None:
                 return
@@ -354,6 +369,9 @@ class EconomicStrategy(ReferenceStrategy):
         if self.p.rule_lifecycle is not None and self.p.rule_lifecycle["loss_pause"] is not None:
             from research.execution.rule_lifecycle import ClosedLossPause
             self.loss_state = ClosedLossPause(self.p.rule_lifecycle["loss_pause"])
+
+    def stamp(self, data):
+        return _bar_time(data.datetime[0])
 
     def _loss_pause_blocks(self, available):
         if self.p.rule_lifecycle is None:
@@ -453,10 +471,12 @@ class EconomicStrategy(ReferenceStrategy):
     def _periods(self, stamp):
         # Called several times per bar for the same few instants; strftime is the cost.
         memo = self.__dict__.setdefault("_period_memo", {})
-        periods = memo.get(stamp)
+        # Both labels depend only on the UTC calendar date: key UTC instants by their day number.
+        key = stamp.value // 86_400_000_000_000 if stamp.tzinfo is not None and str(stamp.tzinfo) == "UTC" else stamp
+        periods = memo.get(key)
         if periods is None:
             if len(memo) > 64: memo.clear()
-            periods = memo[stamp] = ("day:" + stamp.strftime("%Y-%m-%d"), "week:" + stamp.strftime("%G-%V"))
+            periods = memo[key] = ("day:" + stamp.strftime("%Y-%m-%d"), "week:" + stamp.strftime("%G-%V"))
         return periods
 
     def _halted(self, stamp):
@@ -890,7 +910,7 @@ class EconomicStrategy(ReferenceStrategy):
             identifier = hashlib.sha256(canonical_bytes(dict(symbol=symbol,
                 entry_time=row["entry_time"], side=side, component_id=row.get("component_id"),
                 lifecycle=self.p.rule_lifecycle))).hexdigest()
-            observed = max(self.stamp(data) for data in self.datas if len(data)) + pd.Timedelta(hours=1)
+            observed = max(self.stamp(data) for data in self.datas if len(data)) + _HOUR
             event = dict(trade_id=identifier, net_return_bps=row["net_return_bps"],
                          outcome_available_at=outcome.isoformat(), observed_at=observed.isoformat())
             if observed < outcome:
@@ -906,7 +926,7 @@ class EconomicStrategy(ReferenceStrategy):
                 self.pause_until = max(self.pause_until, outcome + pd.Timedelta(hours=48))
 
     def next(self):
-        now = max(self.stamp(data) for data in self.datas if len(data)) + pd.Timedelta(hours=1)
+        now = max(self.stamp(data) for data in self.datas if len(data)) + _HOUR
         equity = self._equity()
         self.peak = max(self.peak, equity)
         dd = 100 * (self.peak - equity) / self.peak
@@ -923,7 +943,7 @@ class EconomicStrategy(ReferenceStrategy):
                     self.total_halt = True
                     if not any(row["period"] == name for row in self.breaches):
                         self.breaches.append(dict(period=name,time=now.isoformat(),measured_pct=actual if math.isfinite(actual) else None,limit_pct=limit))
-        for period, limit in zip(self._periods(now - pd.Timedelta(nanoseconds=1)),
+        for period, limit in zip(self._periods(now - _NANOSECOND),
                                  (self.profile["max_daily_drawdown_pct"], self.profile["max_weekly_drawdown_pct"])):
             baseline = self.timeline[-1]["equity_usdt"] if self.timeline else self.profile["initial_equity_usdt"]
             self.period_peaks[period] = max(self.period_peaks.get(period, baseline), equity)
@@ -946,7 +966,7 @@ class EconomicStrategy(ReferenceStrategy):
         self.funding_halt = debits > self.profile["initial_equity_usdt"] * self.profile["max_funding_debit_pct"] / 100
         # A breach on the last candle of a UTC day/week must still flatten;
         # the new period permits new entries only after the old risk exit.
-        if self._halted(now) or self._halted(now - pd.Timedelta(nanoseconds=1)):
+        if self._halted(now) or self._halted(now - _NANOSECOND):
             self.entry_queue.clear()
             for symbol in list(self.real):
                 data = self.getdatabyname(symbol)
@@ -988,7 +1008,8 @@ class EconomicStrategy(ReferenceStrategy):
                 policy = self.p.signal_policies[row["symbol"]].get(row["bar_open"])
                 if policy is not None: row.update(policy)
             if self.p.rule_lifecycle is not None:
-                row.update(loss_pause_blocked=self._loss_pause_blocks(pd.Timestamp(row["decision_at"])),
+                # Without a loss state nothing can block; skip parsing the decision instant.
+                row.update(loss_pause_blocked=False if self.loss_state is None else self._loss_pause_blocks(pd.Timestamp(row["decision_at"])),
                            loss_pause_until=None if self.loss_state is None else self.loss_state.pause_until)
         for symbol, (value, _) in changed.items():
             self.getdatabyname(symbol).setup[0] = value
@@ -1010,6 +1031,24 @@ def _utc_text(value):
     return utc(value)
 
 
+class _Fragment:
+    """Lazily serialized ``json.dumps(build())`` with a content key (None: not content-addressable)."""
+    __slots__ = ("key", "_build")
+
+    def __init__(self, key, build):
+        self.key, self._build = key, build
+
+    def bytes(self):
+        if self.key is None:
+            return _encode_fragment(self._build())
+        if self.key not in _FRAGMENTS:
+            fragment = _encode_fragment(self._build())
+            if sum(map(len, _FRAGMENTS.values())) + len(fragment) > _FRAGMENT_BUDGET_BYTES:
+                _FRAGMENTS.clear()
+            _FRAGMENTS[self.key] = fragment
+        return _FRAGMENTS[self.key]
+
+
 def _table_json_fragment(label, tables, columns, build):
     """``json.dumps(build())`` memoized on the exact content of ``tables``.
 
@@ -1023,18 +1062,49 @@ def _table_json_fragment(label, tables, columns, build):
         table = tables[name]
         selected = list(table.columns) if columns is None else columns
         if table.index.dtype == object or any(table[c].dtype == object for c in selected):
-            return json.dumps(build(), **_CANONICAL_JSON).encode("utf-8")
+            return _Fragment(None, build)
         digest.update(repr((name, str(table.index.dtype), selected, [str(table[c].dtype) for c in selected])).encode())
         digest.update(np.asarray(table.index.asi8).tobytes())
         for column in selected:
             digest.update(np.ascontiguousarray(table[column].to_numpy()).tobytes())
-    key = digest.hexdigest()
-    if key not in _FRAGMENTS:
-        fragment = json.dumps(build(), **_CANONICAL_JSON).encode("utf-8")
-        if sum(map(len, _FRAGMENTS.values())) + len(fragment) > _FRAGMENT_BUDGET_BYTES:
-            _FRAGMENTS.clear()
-        _FRAGMENTS[key] = fragment
-    return _FRAGMENTS[key]
+    return _Fragment(digest.hexdigest(), build)
+
+
+_INPUT_HASHES = {}
+
+
+@functools.lru_cache(maxsize=1)
+def _serializer_identity():
+    """The fragment JSON is produced by this file: any edit to it changes every cached hash key."""
+    from pathlib import Path
+    return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+
+
+def _encode_fragment(value):
+    """Canonical JSON bytes; a builder may return its already-canonical text."""
+    return value.encode("utf-8") if isinstance(value, str) else json.dumps(value, **_CANONICAL_JSON).encode("utf-8")
+
+
+def _iso_json_list(index):
+    """``json.dumps([t.isoformat() for t in index])`` (canonical separators); UTC whole seconds vectorised."""
+    index = pd.DatetimeIndex(index)
+    if len(index) and index.tz is not None and str(index.tz) == "UTC":
+        ns = index.as_unit("ns").asi8
+        if (ns % 10**9 == 0).all():
+            text = np.datetime_as_string(ns.astype("datetime64[ns]"), unit="s").tolist()
+            return '["' + '+00:00","'.join(text) + '+00:00"]'
+    return json.dumps([stamp.isoformat() for stamp in index], **_CANONICAL_JSON)
+
+
+def _ohlc_json(table, columns=None):
+    """``json.dumps(dict(times=[...isoformat], values=table[columns].to_numpy().tolist()))`` as canonical text."""
+    values = (table if columns is None else table[columns]).to_numpy().tolist()
+    return '{"times":' + _iso_json_list(table.index) + ',"values":' + json.dumps(values, **_CANONICAL_JSON) + "}"
+
+
+def _symbol_json(parts):
+    """Canonical JSON object text from {key: canonical value text}, keys sorted like sort_keys."""
+    return "{" + ",".join(json.dumps(key) + ":" + parts[key] for key in sorted(parts)) + "}"
 
 
 def _hash_with_fragments(source, fragments):
@@ -1047,13 +1117,33 @@ def _hash_with_fragments(source, fragments):
         if text.count(slot) != 1:
             raise RuntimeError("economic input hash fragment slot is not unique")
         positions.append((text.index(slot), len(slot), fragment))
+    cache_key = None
+    if all(fragment.key is not None for fragment in fragments.values()):
+        # Same digest without re-serializing the multi-million-row tables: keyed by the exact
+        # text, every fragment's content key, this serializer's bytes and the library versions.
+        from research.execution import evidence_cache
+        cache_key = hashlib.sha256(json.dumps(dict(text_sha256=hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            fragments={name: fragment.key for name, fragment in fragments.items()}, serializer=_serializer_identity(),
+            dependencies=evidence_cache.dependency_fingerprint()), **_CANONICAL_JSON).encode()).hexdigest()
+        if cache_key in _INPUT_HASHES:
+            return _INPUT_HASHES[cache_key]
+        stored = evidence_cache.get("economic_input_hash", cache_key)
+        if stored is not None:
+            _INPUT_HASHES[cache_key] = stored
+            return stored
     hasher, cursor = hashlib.sha256(), 0
     for start, length, fragment in sorted(positions, key=lambda item: item[0]):
         hasher.update(text[cursor:start].encode("utf-8"))
-        hasher.update(fragment)
+        hasher.update(fragment.bytes())
         cursor = start + length
     hasher.update(text[cursor:].encode("utf-8"))
-    return hasher.hexdigest()
+    digest = hasher.hexdigest()
+    if cache_key is not None:
+        if len(_INPUT_HASHES) >= 256:
+            _INPUT_HASHES.clear()
+        _INPUT_HASHES[cache_key] = digest
+        evidence_cache.put("economic_input_hash", cache_key, digest)
+    return digest
 
 
 def run_economic_engine(frames, marks, funding_events, profile, *, exchange_rules=None, funding_debit_multiplier=1., rule_lifecycle=None, portfolio_wallet_policy=None, **config):
@@ -1156,8 +1246,7 @@ def run_economic_engine(frames, marks, funding_events, profile, *, exchange_rule
     # The large immutable OHLC groups enter the hash as their canonical JSON
     # text, memoized on exact table content (identical bytes, no re-encoding).
     fragments = dict(marks=_table_json_fragment("marks", {symbol: marks[symbol] for symbol in marks}, ["open", "high", "low", "close"],
-        lambda: {symbol: dict(times=[stamp.isoformat() for stamp in marks[symbol].index],
-            values=marks[symbol][["open", "high", "low", "close"]].to_numpy().tolist()) for symbol in sorted(marks)}))
+        lambda: _symbol_json({symbol: _ohlc_json(marks[symbol], ["open", "high", "low", "close"]) for symbol in marks})))
     base_input_hash = hash_engine_inputs(frames)  # frames are not mutated below; reused in the output
     financial_source = dict(profile=profile, exchange_rules=event_facts or exchange_rules,
         base_input_hash=base_input_hash, marks=_FRAGMENT_SLOT + "marks",
@@ -1170,8 +1259,8 @@ def run_economic_engine(frames, marks, funding_events, profile, *, exchange_rule
     if stop_subbars is not None:
         fragments["stop_subbars"] = _table_json_fragment("stop_subbars",
             {f"{symbol}\x00{kind}": table for symbol, pair in stop_subbars.items() for kind, table in pair.items()}, None,
-            lambda: {symbol: {kind: dict(times=[t.isoformat() for t in table.index], values=table.to_numpy().tolist())
-                for kind, table in pair.items()} for symbol, pair in stop_subbars.items()})
+            lambda: _symbol_json({symbol: _symbol_json({kind: _ohlc_json(table) for kind, table in pair.items()})
+                for symbol, pair in stop_subbars.items()}))
         financial_source["stop_subbars"] = _FRAGMENT_SLOT + "stop_subbars"
     if funding_debit_multiplier != 1: financial_source["funding_debit_multiplier"] = funding_debit_multiplier
     if event_facts is not None:

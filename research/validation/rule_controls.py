@@ -337,7 +337,8 @@ class _RandomBase:
             allowed = {symbol: eligible[symbol] for symbol in source}
             counts = {symbol: int(frame["setup"].to_numpy(dtype=bool)[allowed[symbol]].sum()) for symbol, frame in source.items()}
             component_seed = int(gov.digest(dict(seed=seed, component=component["component_id"])), 16)
-            self.components.append((component, {s: f.index for s, f in source.items()}, allowed, counts, component_seed))
+            stamps = {s: [f.index[p].isoformat() for p in allowed[s]] for s, f in source.items()}  # run-index independent
+            self.components.append((component, {s: f.index for s, f in source.items()}, allowed, counts, component_seed, stamps))
 
     def sample(self, run_index):
         from analysis.strategy_factory.registered_control_replay import _sample_setup_frames, _sample_setup_indices
@@ -347,11 +348,11 @@ class _RandomBase:
         # Setup flags live in plain arrays until the end: every pandas cell read
         # would deep-copy the frame's lifecycle attrs (seconds per bar).
         flags = {symbol: np.zeros(len(frame), dtype=bool) for symbol, frame in output.items()}
-        for component, indexes, allowed, counts, component_seed in self.components:
+        for component, indexes, allowed, counts, component_seed, stamps in self.components:
             policy = signal_policy(component)
             for symbol in sorted(indexes):
                 selected = _sample_setup_indices(indexes[symbol], allowed[symbol], counts[symbol], symbol,
-                                                 seed=component_seed, run_index=run_index)
+                                                 seed=component_seed, run_index=run_index, clock_stamps=stamps[symbol])
                 attrs, taken = output[symbol].attrs, flags[symbol]
                 for position in sorted(selected):
                     if taken[position]: continue

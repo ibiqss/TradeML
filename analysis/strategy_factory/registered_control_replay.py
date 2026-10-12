@@ -182,14 +182,38 @@ def _rank_key(seed: int, run_index: int, symbol: str, stamp: str) -> bytes:
     ).encode("utf-8")).digest()
 
 
-def _sample_setup_indices(index, eligible, count, symbol, *, seed: int, run_index: int) -> set[int]:
-    """Positions of the ``count`` eligible bars ranked first for this seed/run (the sampled setups)."""
-    clock_stamps = [index[position].isoformat() for position in eligible]
-    ranked = sorted(
-        zip(eligible, clock_stamps),
-        key=lambda item: (_rank_key(seed, run_index, symbol, item[1]), item[1]),
-    )
-    return {position for position, _stamp in ranked[:count]}
+def _rank_keys(seed: int, run_index: int, symbol: str, stamps) -> list[bytes]:
+    """``[_rank_key(seed, run_index, symbol, s) for s in stamps]``: only the stamp varies in the canonical payload."""
+    marker = "@@bar_open_utc@@"
+    template = json.dumps({
+        "algorithm": _SAMPLING_ALGORITHM,
+        "plan_seed": str(seed),
+        "run_index": run_index,
+        "symbol": symbol,
+        "bar_open_utc": marker,
+    }, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    if template.count(marker) != 1:
+        return [_rank_key(seed, run_index, symbol, stamp) for stamp in stamps]
+    head, tail = template.split('"' + marker + '"')
+    keys = []
+    for stamp in stamps:
+        # Printable ASCII without quotes/backslashes needs no JSON escaping; anything else takes the encoder.
+        plain = stamp.isascii() and stamp.isprintable() and '"' not in stamp and "\\" not in stamp
+        text = '"' + stamp + '"' if plain else json.dumps(stamp, ensure_ascii=False)
+        keys.append(hashlib.sha256((head + text + tail).encode("utf-8")).digest())
+    return keys
+
+
+def _sample_setup_indices(index, eligible, count, symbol, *, seed: int, run_index: int, clock_stamps=None) -> set[int]:
+    """Positions of the ``count`` eligible bars ranked first for this seed/run (the sampled setups).
+
+    ``clock_stamps`` may carry the precomputed ``index[position].isoformat()`` of every eligible position.
+    """
+    if clock_stamps is None:
+        clock_stamps = [index[position].isoformat() for position in eligible]
+    keys = _rank_keys(seed, run_index, symbol, clock_stamps)
+    ranked = sorted(zip(keys, clock_stamps, eligible))
+    return {position for _key, _stamp, position in ranked[:count]}
 
 
 def _sample_setup_frames(
