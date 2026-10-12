@@ -1,0 +1,65 @@
+{
+ "period": [
+  "2026-09-10T20:00:21.841927+00:00",
+  "2026-10-12T19:00:25.276469+00:00"
+ ],
+ "trades": 30,
+ "total_net_usdt_per_100": -75.82,
+ "per_candidate": {
+  "LONG_FROZEN_CORE_69K": {
+   "trades": 13,
+   "net_bps": -91.4,
+   "win_rate": 0.385,
+   "net_usdt_per_100": -11.88
+  },
+  "SHORT_CAUSAL_RANKER_SIDEWAYS_H96": {
+   "trades": 6,
+   "net_bps": -338.0,
+   "win_rate": 0.333,
+   "net_usdt_per_100": -20.28
+  },
+  "SHORT_CAUSAL_RANKER_TRANSITION_H96": {
+   "trades": 11,
+   "net_bps": -397.0,
+   "win_rate": 0.182,
+   "net_usdt_per_100": -43.67
+  }
+ },
+ "execution": {
+  "entry_slip_bps": {
+   "count": 30.0,
+   "mean": 0.69,
+   "std": 3.23,
+   "min": -5.6,
+   "25%": -1.52,
+   "50%": 0.01,
+   "75%": 2.87,
+   "max": 7.94
+  },
+  "exit_slip_bps": {
+   "count": 28.0,
+   "mean": -0.73,
+   "std": 6.1,
+   "min": -27.88,
+   "25%": -1.71,
+   "50%": -0.17,
+   "75%": 2.53,
+   "max": 5.96
+  },
+  "latency_s": {
+   "count": 30.0,
+   "mean": 13.5,
+   "std": 3.9,
+   "min": 8.3,
+   "25%": 10.8,
+   "50%": 12.8,
+   "75%": 15.0,
+   "max": 21.8
+  },
+  "notional_usdt": 100.0
+ },
+ "ignored_signals": {
+  "paper_position_or_pending_exists": 176,
+  "realized_loss_window_pause": 3
+ }
+}
