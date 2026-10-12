@@ -1,0 +1,107 @@
+{
+ "schema_version": "intraday_atlas_v1",
+ "status": "EXPLORATION_ONLY_NOT_EVIDENCE",
+ "hypotheses_commit": "fd3f4f44",
+ "decision_points": 1449050,
+ "summary": {
+  "taker": {
+   "discovered": 0,
+   "passed": 0,
+   "cells": []
+  },
+  "maker": {
+   "discovered": 0,
+   "passed": 0,
+   "cells": []
+  }
+ },
+ "curves": {},
+ "gross_sign_consistency": {
+  "15dk": 0.738,
+  "30dk": 0.684,
+  "1s": 0.629,
+  "4s": 0.549
+ },
+ "largest_test_gross": [
+  {
+   "cell": "G1_impuls=b\u00fcy\u00fck + G7_vol=d\u00fc\u015f\u00fck",
+   "direction": "TAK\u0130P",
+   "horizon": "1s",
+   "gross_train_bps": 3.94,
+   "gross_test_bps": -10.93,
+   "n_test": 1720
+  },
+  {
+   "cell": "G1_impuls=b\u00fcy\u00fck + G7_vol=d\u00fc\u015f\u00fck",
+   "direction": "FADE",
+   "horizon": "1s",
+   "gross_train_bps": -3.94,
+   "gross_test_bps": 10.93,
+   "n_test": 1720
+  },
+  {
+   "cell": "G1_impuls=b\u00fcy\u00fck + G7_vol=d\u00fc\u015f\u00fck",
+   "direction": "TAK\u0130P",
+   "horizon": "4s",
+   "gross_train_bps": 23.56,
+   "gross_test_bps": -9.67,
+   "n_test": 1720
+  },
+  {
+   "cell": "G1_impuls=b\u00fcy\u00fck + G7_vol=d\u00fc\u015f\u00fck",
+   "direction": "FADE",
+   "horizon": "4s",
+   "gross_train_bps": -23.56,
+   "gross_test_bps": 9.67,
+   "n_test": 1720
+  },
+  {
+   "cell": "G6_\u00f6nceki_saat=devam + G7_vol=y\u00fcksek",
+   "direction": "TAK\u0130P",
+   "horizon": "4s",
+   "gross_train_bps": -5.71,
+   "gross_test_bps": 8.27,
+   "n_test": 24890
+  },
+  {
+   "cell": "G6_\u00f6nceki_saat=devam + G7_vol=y\u00fcksek",
+   "direction": "FADE",
+   "horizon": "4s",
+   "gross_train_bps": 5.71,
+   "gross_test_bps": -8.27,
+   "n_test": 24890
+  },
+  {
+   "cell": "G1_impuls=b\u00fcy\u00fck + G3_spot_ak\u0131\u015f=kar\u015f\u0131",
+   "direction": "TAK\u0130P",
+   "horizon": "4s",
+   "gross_train_bps": -2.22,
+   "gross_test_bps": -7.71,
+   "n_test": 8846
+  },
+  {
+   "cell": "G1_impuls=b\u00fcy\u00fck + G3_spot_ak\u0131\u015f=kar\u015f\u0131",
+   "direction": "FADE",
+   "horizon": "4s",
+   "gross_train_bps": 2.22,
+   "gross_test_bps": 7.71,
+   "n_test": 8846
+  },
+  {
+   "cell": "G1_impuls=b\u00fcy\u00fck + G8_seans=Avrupa",
+   "direction": "TAK\u0130P",
+   "horizon": "4s",
+   "gross_train_bps": -18.6,
+   "gross_test_bps": -7.26,
+   "n_test": 6501
+  },
+  {
+   "cell": "G1_impuls=b\u00fcy\u00fck + G8_seans=Avrupa",
+   "direction": "FADE",
+   "horizon": "4s",
+   "gross_train_bps": 18.6,
+   "gross_test_bps": 7.26,
+   "n_test": 6501
+  }
+ ]
+}
