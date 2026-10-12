@@ -40,6 +40,7 @@ if str(ROOT) not in sys.path:
 from analysis.strategy_factory.research_experiment import normalize_frame
 from analysis.strategy_factory.event_study_core import DEFAULT_INITIAL_EQUITY_BPS
 from analysis.pipeline_contracts import canonical_hash
+from analysis.strategy_factory.research_governance import _declared_artifact, _first_artifact
 from tools.validation_environment import build_report as build_environment_report
 
 

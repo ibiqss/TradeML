@@ -75,6 +75,10 @@ def _regime_at(frame: pd.DataFrame, position: int) -> Any:
     table = frame.attrs.get("_contract_regime_table")
     if table is None or int(position) >= len(table):
         return None
+    try:
+        return _clean(table.iloc[int(position)].get("regime_id"))
+    except (AttributeError, IndexError, KeyError):
+        return None
 
 
 def _oi_freshness(frame: pd.DataFrame, position: int, prefix: str) -> dict[str, Any]:
@@ -109,10 +113,6 @@ def _oi_freshness(frame: pd.DataFrame, position: int, prefix: str) -> dict[str, 
         ),
         f"{prefix}oi_missing_reason": reason,
     }
-    try:
-        return _clean(table.iloc[int(position)].get("regime_id"))
-    except (AttributeError, IndexError, KeyError):
-        return None
 
 
 def _trade_id(row: pd.Series) -> str:
