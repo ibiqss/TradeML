@@ -292,3 +292,19 @@ def test_partial_entry_does_not_double_count_closing_reserve():
     assert usage["open_stop_risk_usdt"] == pytest.approx(2.09)
     assert usage["pending_cash_usdt"] == pytest.approx(8.04)
     assert usage["closing_cost_reserve_usdt"] == pytest.approx(1.01)
+
+
+def test_a_leg_exiting_at_this_open_carries_no_stop_distance_into_entry_risk():
+    # SOL's timed exit and ETH's entry share one open; SOL's stop was cancelled for that exit.
+    # Counting SOL at the profile's fixed stop (2.075% total) would breach 1.8%; its real
+    # remaining risk is the closing cost and reserve only (1.575%), as in _wallet_limits.
+    frames, marks, p, rules = basket()
+    t = frames["SOL"].index
+    for symbol in ("ETH", "BTC"):
+        frames[symbol]["setup"] = 0
+    frames["ETH"].loc[t[3], "setup"] = 1
+    p["max_open_stop_risk_pct"] = 1.8
+    r = run(frames, marks, p, rules)
+    assert [row["symbol"] for row in r["trades"]] == ["SOL", "ETH"]
+    assert r["trades"][0]["exit_time"] == r["trades"][1]["entry_time"] == t[4].isoformat()
+    assert not any(e.get("reason") == "aggregate_open_stop_risk_limit" for e in r["events"])

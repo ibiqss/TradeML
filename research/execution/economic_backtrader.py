@@ -202,7 +202,13 @@ class EconomicBroker(bt.brokers.BackBroker):
             margin += abs(p.size)*p.price/self.profile["leverage"]
             protection = self.protective_orders.get(data)
             sign = 1 if p.size > 0 else -1
-            stop = protection.created.price if protection is not None and protection.alive() else p.price*(1-sign*self.profile["stop_fraction"])
+            if protection is not None and protection.alive():
+                stop = protection.created.price
+            elif protection is not None:
+                # Protection cancelled for this leg's pending exit: no stop distance, as in _wallet_limits.
+                stop = mark
+            else:
+                stop = p.price*(1-sign*self.profile["stop_fraction"])
             stop_risk += abs(p.size)*max(0., sign*(mark-stop)) + notional*rate + self.profile["cost_reserve_usdt"]
             closing_cash += notional*rate + self.profile["cost_reserve_usdt"]
             mm += self._maintenance(data._name, now, notional)
