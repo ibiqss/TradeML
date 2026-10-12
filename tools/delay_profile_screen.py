@@ -174,11 +174,15 @@ def _measure(data, events, horizon, delay, drift_cache):
 
 
 def _t_day(excess, days):
+    """t of the EVENT-weighted mean with day-clustered errors (not the mean of daily means)."""
     if len(excess) < 3:
         return 0.0
-    daily = pd.Series(excess, index=days).groupby(level=0).mean().to_numpy()
-    sd = daily.std(ddof=1)
-    return float(daily.mean() / (sd / math.sqrt(len(daily)))) if sd > 0 else 0.0
+    residual = pd.Series(excess - excess.mean(), index=days).groupby(level=0).sum().to_numpy()
+    clusters = len(residual)
+    if clusters < 3:
+        return 0.0
+    variance = (residual ** 2).sum() / len(excess) ** 2 * clusters / (clusters - 1)
+    return float(excess.mean() / math.sqrt(variance)) if variance > 0 else 0.0
 
 
 def _null(data, events, horizon, rng):
