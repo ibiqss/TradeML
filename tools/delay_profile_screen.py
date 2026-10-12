@@ -66,6 +66,61 @@ def candidates(prices, metrics):
     return out
 
 
+def candidates_round2(prices, metrics):
+    """Round 2 (fixed 2026-10-12 before running): two never-screened ideas left by the earlier agent's
+    long_core_variants_20261008/additional_mechanisms.json (structure_retest_confirmation, flow_absorption_proxy).
+    Flow comes from the 1h kline taker buy/sell QUOTE volume (available from 2020, unlike aggTrades)."""
+    from tools.mechanism_screen_2023 import SNAP
+    out = {}
+    for horizon in (24, 72):
+        for label, side in (("long", 1), ("short", -1)):
+            events = {}
+            for s in SYMBOLS:
+                px = prices[s]
+                if side == 1:
+                    level = px["high"].rolling(72).max().shift(1)
+                    broke = px["close"] > level
+                else:
+                    level = px["low"].rolling(72).min().shift(1)
+                    broke = px["close"] < level
+                breakout_level = level.where(broke)
+                hits = []
+                close, low, high = px["close"].to_numpy(), px["low"].to_numpy(), px["high"].to_numpy()
+                breaks = np.flatnonzero(broke.fillna(False).to_numpy())
+                last_used = -1
+                for b in breaks:
+                    if b <= last_used:
+                        continue
+                    lvl = breakout_level.iat[b]
+                    for r in range(b + 1, min(b + 7, len(px))):
+                        retest = low[r] <= lvl if side == 1 else high[r] >= lvl
+                        if retest:
+                            if (close[r] > lvl) if side == 1 else (close[r] < lvl):
+                                hits.append(r)
+                                last_used = r
+                            break  # the first retest decides: reclaimed or failed
+                events[s] = pd.Series(side, index=px.index[hits])
+            out[f"retest_reclaim_{label}_h{horizon}"] = (events, horizon,
+                "72h range break, retest of the level within 6 bars, close back beyond it")
+        for label, side in (("selling_absorbed_long", 1), ("buying_absorbed_short", -1)):
+            events = {}
+            for s in SYMBOLS:
+                k = pd.read_parquet(SNAP / f"historical/{s}USDT_1h.parquet")
+                k.index = pd.to_datetime(k["timestamp"], utc=True)
+                k = k.sort_index().reindex(prices[s].index)
+                delta = (k["taker_buy_quote_volume"] - k["taker_sell_quote_volume"]).rolling(6).sum()
+                ratio = delta / k["quote_volume"].rolling(6).sum()
+                move = prices[s]["close"].pct_change(6).abs()
+                flow_rank = ratio.rolling(720, min_periods=360).rank(pct=True)
+                move_rank = move.rolling(720, min_periods=360).rank(pct=True)
+                extreme = flow_rank <= .05 if side == 1 else flow_rank >= .95
+                hit = extreme & (move_rank <= .30)
+                events[s] = pd.Series(side, index=prices[s].index[hit.fillna(False).to_numpy()])
+            out[f"flow_{label}_h{horizon}"] = (events, horizon,
+                "extreme 6h signed taker flow with a small 6h price response: the aggressor side was absorbed")
+    return out
+
+
 def _arrays(prices, funding):
     """Per symbol: open prices, per-bar funding cash prefix sums, window mask and drift by horizon."""
     start, end = pd.Timestamp(START, tz="UTC"), pd.Timestamp(END, tz="UTC")
@@ -163,6 +218,7 @@ def main():
     parser.add_argument("out")
     parser.add_argument("--start", default=START, help="window start (a replication window must be fixed before running)")
     parser.add_argument("--end", default=END, help="window end, exclusive")
+    parser.add_argument("--round", type=int, default=1, choices=(1, 2), help="fixed candidate round")
     args = parser.parse_args()
     import tools.mechanism_screen_2023 as screen
     START = screen.START = args.start
@@ -171,7 +227,8 @@ def main():
     data = _arrays(prices, funding)
     rng = np.random.default_rng(SEED)
     results = []
-    for name, (events, horizon, rationale) in candidates(prices, metrics).items():
+    roster = candidates(prices, metrics) if args.round == 1 else candidates_round2(prices, metrics)
+    for name, (events, horizon, rationale) in roster.items():
         drift_cache = {}
         profile = []
         for delay in DELAYS:
