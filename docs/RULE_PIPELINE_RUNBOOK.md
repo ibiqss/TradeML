@@ -71,6 +71,19 @@ generic çalışmaya kopyalama; sabit kural forward'ına model refit deme.
 6. `validate` sonucundaki sözleşme geçerliliği ile bilimsel kapı statülerini ayrı
    oku. Her FAIL/NOT_VALIDATED/NON_COMPARABLE ölçüm ve gerekçesiyle rapordadır.
    Yazılım testlerinin geçmesi gerçek bir adayın bu kapılardan geçtiği değildir.
+7. Uzun koşular (`execute`, `rule-controls`, `rule-gates`) oturumdan bağımsız
+   başlatılır; claim edilip sonucu yazılamayan slot tekrar koşturulamadığı için
+   terminal/agent oturumunun kapanması bir kontrol slotunu kalıcı olarak yakar:
+
+   ```text
+   python tools/detached_job.py start <ad> -- .venv/Scripts/python.exe -m analysis.strategy_factory.research_governance rule-controls <request.json>
+   python tools/detached_job.py status <ad>
+   ```
+
+   Çıktı/çıkış kodu `.runtime/jobs/<ad>-<UTC>/` altındadır; koşu sürerken Windows
+   uykusu engellenir (süreç başına, kalıcı ayar değil). Motor varsayılanı lean
+   Backtrader eşdeğeridir; `TRADEBOTU_ENGINE=backtrader` eski motoru zorlar,
+   `verify` her koşuda ikisini karşılaştırır.
 
 ## 3. Paket ve çalışma zamanı
 
