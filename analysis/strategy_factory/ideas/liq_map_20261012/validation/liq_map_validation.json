@@ -1,0 +1,53 @@
+{
+ "BTC": {
+  "hours": 7067,
+  "start": "2023-06-25 02:00:00+00:00",
+  "end": "2024-10-14 06:00:00+00:00",
+  "long": {
+   "hourly_spearman": 0.457,
+   "daily_spearman": 0.757,
+   "model_nonzero_hours": 0.105,
+   "top1pct_model_hours_in_real_top5pct": 0.761
+  },
+  "short": {
+   "hourly_spearman": 0.481,
+   "daily_spearman": 0.735,
+   "model_nonzero_hours": 0.124,
+   "top1pct_model_hours_in_real_top5pct": 0.592
+  }
+ },
+ "ETH": {
+  "hours": 5482,
+  "start": "2023-06-25 04:00:00+00:00",
+  "end": "2024-10-14 06:00:00+00:00",
+  "long": {
+   "hourly_spearman": 0.564,
+   "daily_spearman": 0.805,
+   "model_nonzero_hours": 0.166,
+   "top1pct_model_hours_in_real_top5pct": 0.709
+  },
+  "short": {
+   "hourly_spearman": 0.568,
+   "daily_spearman": 0.701,
+   "model_nonzero_hours": 0.18,
+   "top1pct_model_hours_in_real_top5pct": 0.636
+  }
+ },
+ "SOL": {
+  "hours": 2834,
+  "start": "2023-06-25 14:00:00+00:00",
+  "end": "2024-10-14 05:00:00+00:00",
+  "long": {
+   "hourly_spearman": 0.788,
+   "daily_spearman": 0.766,
+   "model_nonzero_hours": 0.51,
+   "top1pct_model_hours_in_real_top5pct": 0.552
+  },
+  "short": {
+   "hourly_spearman": 0.837,
+   "daily_spearman": 0.796,
+   "model_nonzero_hours": 0.385,
+   "top1pct_model_hours_in_real_top5pct": 0.207
+  }
+ }
+}
