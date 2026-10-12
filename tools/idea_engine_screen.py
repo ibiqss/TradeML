@@ -26,6 +26,12 @@ SNAP = ROOT / "data/snapshots/refresh_20261008"
 PROFILE = ROOT / "analysis/strategy_factory/ideas/component_search_20261008/p1/economic_profile_p1_v2.json"
 SYMBOLS = ("BTC", "ETH", "SOL")
 WINDOWS = {"A": ("2023-09-01", "2026-10-08"), "B": ("2022-01-01", "2023-09-01")}
+# Measurement profile for fixed-size signals (2026-10-12 fix: the P1 profile's fixed 5 000 USDT legs at a
+# 100% gross cap and its 30% drawdown halt stopped 97 of 148 first-pass runs early). Same stop/fill/
+# funding/costs; 2 000 notional legs (3 legs = 60% of equity); risk halts off so every signal is measured.
+SCREEN_PROFILE = dict(margin_per_trade_usdt=400.0, max_gross_exposure_pct=100.0, max_margin_pct=100.0,
+                      max_total_drawdown_pct=100.0, max_daily_drawdown_pct=100.0, max_weekly_drawdown_pct=100.0,
+                      max_funding_debit_pct=100.0, max_open_stop_risk_pct=100.0, max_maintenance_utilization_pct=100.0)
 _BASE = {}
 
 
@@ -76,7 +82,7 @@ def run_set(window, name, side, horizon, signals):
         setup[positions[positions >= 0]] = 1
         frame["setup"], frame["oi6"], frame["shock"], frame["context_available"] = setup, 0.0, 0.0, True
         frames[s] = frame
-    profile = json.loads(PROFILE.read_text(encoding="utf-8"))
+    profile = dict(json.loads(PROFILE.read_text(encoding="utf-8")), **SCREEN_PROFILE)
     engine = run_economic_engine(frames, marks, events, profile, exchange_rules=dict(filters=None, stop_subbars=pairs),
                                  side="LONG" if side == 1 else "SHORT", delay=0, horizon=horizon, extensions=None,
                                  loss_pause=False, legacy_reservations=False, exit_mode="next_open", cost_bps=20.0)

@@ -28,7 +28,7 @@ def main():
     order = sorted(measured, key=lambda k: -measured[k]["t"])
     positive_both = [k for k in order if measured[k]["mean_net_bps"] > 0 and B.get(k, {}).get("mean_net_bps", -1) > 0]
     lines = ["# Önceki agent'ın fikirleri, bizim fonlanmış motorumuzda", "",
-             "Profil: P1 kayıtlı ekonomik profili (10 000 USDT, 1 000 × 5 teminat, en fazla 3 pozisyon, %2 mark stop, 5m stop modeli, gerçek funding).",
+             "Profil: P1 profili + ölçüm ayarı (SCREEN_PROFILE): 10 000 USDT, 400 × 5 = 2 000 USDT pozisyon, en fazla 3 pozisyon, %2 mark stop, 5m stop modeli, gerçek funding; DD durdurmaları kapalı (ölçüm).",
              "A = 2023-09 → 2026-10 gerçek mark; B = 2022-01 → 2023-08 mark yerine işlem fiyatı. t = işlem ortalaması / güne göre kümelenmiş SE.", "",
              f"Ölçülen (A'da ≥ {MIN_TRADES} işlem): {len(measured)} küme; en iyi q_BH {min(q.values()):.3f}; iki pencerede de net pozitif: {len(positive_both)}." if q else "", "",
              "| küme | A işlem | A net bps/işlem | A t | A PF | A net USDT | A DD % | q_BH | B işlem | B net bps | B t |",
