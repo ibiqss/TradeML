@@ -19,7 +19,7 @@ import pandas as pd
 
 from analysis.strategy_factory.backtrader_reference_strategy import (
     ReferenceStrategy, SetupFeed, _validated_engine_frame, _validate_engine_config,
-    hash_engine_inputs, utc,
+    hash_engine_inputs, utc, _iso,
 )
 
 
@@ -391,11 +391,12 @@ class EconomicStrategy(ReferenceStrategy):
             raise RuntimeError("signal lifecycle requires actual open broker position ownership")
         owner = row.get("component_id", SINGLE_OWNER)
         inputs = self.p.lifecycle_inputs[data._name]
-        stamp = self.stamp(data).isoformat()
+        stamp = _iso(self.stamp(data))
+        decided = _iso(available)
         exit_policy = self.p.rule_lifecycle["signal_exits"][owner]
         if exit_policy is not None:
             decision = signal_exit_decision(exit_policy, base_horizon=active["base_horizon"], age=age, horizon=active["horizon"],
-                decision_at=available.isoformat(), envelope=inputs["signal_exit_inputs"][owner][stamp])
+                decision_at=decided, envelope=inputs["signal_exit_inputs"][owner][stamp])
             if decision["status"] != "NOT_DUE":
                 self.signal_exit_decisions.append(dict(symbol=data._name, entry_time=row["entry_time"], owner=owner, **decision))
             if decision["status"] == "EXIT":
@@ -408,7 +409,7 @@ class EconomicStrategy(ReferenceStrategy):
         policy = self.p.rule_lifecycle["continuations"][owner]
         if policy is not None and age == active["horizon"]:
             decision = continuation_decision(policy, base_horizon=active["base_horizon"], age=age, horizon=active["horizon"],
-                decision_at=available.isoformat(), envelope=inputs["continuation_inputs"][owner][stamp])
+                decision_at=decided, envelope=inputs["continuation_inputs"][owner][stamp])
             self.continuation_decisions.append(dict(symbol=data._name, entry_time=row["entry_time"], owner=owner, **decision))
             if decision["status"] == "CONTINUED":
                 active["horizon"] = decision["horizon_bars"]
@@ -1073,6 +1074,15 @@ def _table_json_fragment(label, tables, columns, build):
 _INPUT_HASHES = {}
 
 
+def _optional_execution_module(name):
+    """An optional helper module, or None: isolated adapter workers stage only their own pinned sources."""
+    import importlib
+    try:
+        return importlib.import_module("research.execution." + name)
+    except ImportError:
+        return None
+
+
 @functools.lru_cache(maxsize=1)
 def _serializer_identity():
     """The fragment JSON is produced by this file: any edit to it changes every cached hash key."""
@@ -1083,6 +1093,16 @@ def _serializer_identity():
 def _encode_fragment(value):
     """Canonical JSON bytes; a builder may return its already-canonical text."""
     return value.encode("utf-8") if isinstance(value, str) else json.dumps(value, **_CANONICAL_JSON).encode("utf-8")
+
+
+def _iso_texts(index):
+    """``[t.isoformat() for t in index]``; UTC whole seconds vectorised."""
+    index = pd.DatetimeIndex(index)
+    if len(index) and index.tz is not None and str(index.tz) == "UTC":
+        ns = index.as_unit("ns").asi8
+        if (ns % 10**9 == 0).all():
+            return [text + "+00:00" for text in np.datetime_as_string(ns.astype("datetime64[ns]"), unit="s").tolist()]
+    return [stamp.isoformat() for stamp in index]
 
 
 def _iso_json_list(index):
@@ -1118,10 +1138,10 @@ def _hash_with_fragments(source, fragments):
             raise RuntimeError("economic input hash fragment slot is not unique")
         positions.append((text.index(slot), len(slot), fragment))
     cache_key = None
-    if all(fragment.key is not None for fragment in fragments.values()):
+    evidence_cache = _optional_execution_module("evidence_cache")
+    if evidence_cache is not None and all(fragment.key is not None for fragment in fragments.values()):
         # Same digest without re-serializing the multi-million-row tables: keyed by the exact
         # text, every fragment's content key, this serializer's bytes and the library versions.
-        from research.execution import evidence_cache
         cache_key = hashlib.sha256(json.dumps(dict(text_sha256=hashlib.sha256(text.encode("utf-8")).hexdigest(),
             fragments={name: fragment.key for name, fragment in fragments.items()}, serializer=_serializer_identity(),
             dependencies=evidence_cache.dependency_fingerprint()), **_CANONICAL_JSON).encode()).hexdigest()
@@ -1146,7 +1166,59 @@ def _hash_with_fragments(source, fragments):
     return digest
 
 
-def run_economic_engine(frames, marks, funding_events, profile, *, exchange_rules=None, funding_debit_multiplier=1., rule_lifecycle=None, portfolio_wallet_policy=None, **config):
+_ENGINE_BACKEND = "backtrader"  # the lean twin (research/execution/lean_backtrader.py) runs this source with "lean"
+LEAN_AUDIT_KIND = "lean_engine_audit"
+
+
+def _same_output(left, right):
+    """Exact structural equality of two engine outputs (types included; NaN equals NaN)."""
+    if type(left) is not type(right):
+        return False
+    if isinstance(left, dict):
+        return left.keys() == right.keys() and all(_same_output(left[key], right[key]) for key in left)
+    if isinstance(left, (list, tuple)):
+        return len(left) == len(right) and all(_same_output(a, b) for a, b in zip(left, right))
+    if isinstance(left, float) and math.isnan(left):
+        return math.isnan(right)
+    return left == right
+
+
+def run_economic_engine(frames, marks, funding_events, profile, **kwargs):
+    """The funded engine. By default the same strategy/broker source runs on the lean
+    Backtrader drop-in; ``TRADEBOTU_ENGINE=backtrader`` forces Backtrader itself and
+    ``verify`` runs both. A rotating sample of lean runs (keyed by the economic input
+    hash, see evidence_cache.audit_due) is re-run on Backtrader and must be identical."""
+    import os
+    mode = os.environ.get("TRADEBOTU_ENGINE", "lean")
+    if mode not in {"lean", "backtrader", "verify"}:
+        raise ValueError("TRADEBOTU_ENGINE must be lean, backtrader or verify")
+    observed = isinstance(profile, dict) and profile.get("stop_fill_model") == "observed_depth_mark_events_v1"
+    if _ENGINE_BACKEND != "backtrader" or mode == "backtrader" or observed:
+        return _run_economic_engine(frames, marks, funding_events, profile, **kwargs)
+    import copy
+    import itertools
+    from backtrader.order import OrderBase
+    evidence_cache, lean_backtrader = (_optional_execution_module(name) for name in ("evidence_cache", "lean_backtrader"))
+    if evidence_cache is None or lean_backtrader is None:
+        return _run_economic_engine(frames, marks, funding_events, profile, **kwargs)  # sources not staged here
+    first_ref = next(copy.copy(OrderBase.refbasis))  # peek: order refs are a process-global counter
+    try:
+        lean = lean_backtrader.twin()._run_economic_engine(frames, marks, funding_events, profile, **kwargs)
+    except ValueError as exc:
+        if not str(exc).startswith(lean_backtrader.UNSUPPORTED):
+            raise
+        OrderBase.refbasis = itertools.count(first_ref)
+        return _run_economic_engine(frames, marks, funding_events, profile, **kwargs)  # outside the lean scope
+    if mode == "verify" or evidence_cache.audit_due(LEAN_AUDIT_KIND, lean["economic_input_hash"]):
+        after_lean = next(copy.copy(OrderBase.refbasis))
+        OrderBase.refbasis = itertools.count(first_ref)  # the reference run draws the same refs
+        reference = _run_economic_engine(frames, marks, funding_events, profile, **kwargs)
+        if next(copy.copy(OrderBase.refbasis)) != after_lean or not _same_output(lean, reference):
+            raise RuntimeError("lean engine output differs from Backtrader for economic input " + lean["economic_input_hash"])
+    return lean
+
+
+def _run_economic_engine(frames, marks, funding_events, profile, *, exchange_rules=None, funding_debit_multiplier=1., rule_lifecycle=None, portfolio_wallet_policy=None, **config):
     """Same shared strategy lifecycle/broker, extended before any orders execute."""
     profile = validate_profile(profile)
     single_compat = (portfolio_wallet_policy == "explicit_single_position_v1_compatibility"
@@ -1203,7 +1275,7 @@ def run_economic_engine(frames, marks, funding_events, profile, *, exchange_rule
             program_hash = frame.attrs.get("portfolio_program_hash")
             if not isinstance(selected, dict) or not isinstance(program_hash,str) or len(program_hash) != 64 or any(c not in "0123456789abcdef" for c in program_hash):
                 raise ValueError("mixed signals require their registered program and component ownership")
-            bar_keys = {t.isoformat() for t in frame.index}
+            bar_keys = set(_iso_texts(frame.index))
             for key, policy in selected.items():
                 if (key not in bar_keys or not isinstance(policy, dict)
                         or set(policy) != {"side", "component_id", "component_candidate_id", "component_candidate_version", "component_program_hash"}
@@ -1301,7 +1373,8 @@ def run_economic_engine(frames, marks, funding_events, profile, *, exchange_rule
             raise ValueError("mark snapshot must cover every exact execution candle")
         if not all(pd.api.types.is_numeric_dtype(mark[column]) and not pd.api.types.is_bool_dtype(mark[column]) for column in mark.columns):
             raise ValueError("mark prices must be numeric")
-        if (not all(math.isfinite(float(v)) and float(v) > 0 for v in mark.to_numpy().flat)
+        values = mark.to_numpy(dtype=float)
+        if (not (np.isfinite(values).all() and (values > 0).all())
                 or (mark.high < mark[["open", "close"]].max(axis=1)).any()
                 or (mark.low > mark[["open", "close"]].min(axis=1)).any()):
             raise ValueError("invalid mark OHLC envelope")
@@ -1313,7 +1386,7 @@ def run_economic_engine(frames, marks, funding_events, profile, *, exchange_rule
     result = cerebro.run(runonce=False, preload=False)[0]
     if result.errors:
         raise RuntimeError(str(result.errors))
-    expected = {(symbol, stamp.isoformat()) for symbol, frame in frames.items() for stamp in frame.index}
+    expected = {(symbol, text) for symbol, frame in frames.items() for text in _iso_texts(frame.index)}
     actual = {(row["symbol"], row["bar_open"]) for row in result.decisions}
     if expected != actual or len(result.decisions) != len(expected):
         raise RuntimeError("economic decision trace incomplete or duplicated")

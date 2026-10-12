@@ -114,13 +114,25 @@ def first_stop(pair, opened, stop_price, *, long):
     # slice, not an O(history) boolean scan for every held hourly bar.
     mark, trade = _columns(pair["mark"]), _columns(pair["trade"])
     start = pd.Timestamp(opened).value
-    lo = int(np.searchsorted(mark["ns"], start, side="left"))
-    hi = int(np.searchsorted(mark["ns"], start + 55 * 60 * 10**9, side="right"))  # .loc[opened:opened+55min]
-    crossed = mark["low"][lo:hi] <= stop_price if long else mark["high"][lo:hi] >= stop_price
-    hits = np.flatnonzero(crossed)
-    if not len(hits):
-        return None
-    j = lo + int(hits[0])
+    end = start + 55 * 60 * 10**9
+    if mark["grid"] is not None:
+        # Regular 5m grid: the .loc[opened:opened+55min] bounds are arithmetic, and a
+        # dozen scalar comparisons are cheaper than numpy calls (identical float compares).
+        first, step, count = mark["grid"]
+        lo = min(max(-((first - start) // step), 0), count)
+        hi = min(max((end - first) // step + 1, 0), count)
+        side = mark["low_list"] if long else mark["high_list"]
+        j = next((p for p in range(lo, hi) if (side[p] <= stop_price if long else side[p] >= stop_price)), None)
+        if j is None:
+            return None
+    else:
+        lo = int(np.searchsorted(mark["ns"], start, side="left"))
+        hi = int(np.searchsorted(mark["ns"], end, side="right"))  # .loc[opened:opened+55min]
+        crossed = mark["low"][lo:hi] <= stop_price if long else mark["high"][lo:hi] >= stop_price
+        hits = np.flatnonzero(crossed)
+        if not len(hits):
+            return None
+        j = lo + int(hits[0])
     when = pair["mark"].index[j]
     gap = mark["open"][j] <= stop_price if long else mark["open"][j] >= stop_price
     k = int(np.searchsorted(trade["ns"], mark["ns"][j], side="left"))
@@ -140,6 +152,10 @@ def _columns(table):
     entry = _COLUMNS.get(id(table))
     if entry is None or entry[0]() is not table:
         arrays = dict(ns=table.index.as_unit("ns").asi8, **{name: table[name].to_numpy(dtype=float) for name in COLUMNS})
+        ns = arrays["ns"]
+        regular = len(ns) > 1 and bool((np.diff(ns) == ns[1] - ns[0]).all()) and ns[1] > ns[0]
+        arrays.update(grid=(int(ns[0]), int(ns[1] - ns[0]), len(ns)) if regular else None,
+                      low_list=arrays["low"].tolist(), high_list=arrays["high"].tolist())
         key = id(table)
         entry = (weakref.ref(table, lambda _, key=key: _COLUMNS.pop(key, None)), arrays)  # dropped with its table
         _COLUMNS[key] = entry

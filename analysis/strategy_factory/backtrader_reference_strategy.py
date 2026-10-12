@@ -9,6 +9,7 @@ opportunity clock even for paused/skipped opportunities; it is not a fill.
 from __future__ import annotations
 
 from collections import deque
+from datetime import timezone as _timezone
 import hashlib
 import math
 from collections.abc import Mapping
@@ -32,6 +33,22 @@ class SetupFeed(bt.feeds.PandasDirectData):
 def utc(value):
     stamp = pd.Timestamp(value)
     return stamp.tz_localize("UTC") if stamp.tzinfo is None else stamp.tz_convert("UTC")
+
+
+_HOUR = pd.Timedelta(hours=1)
+_ISO = {}
+
+
+def _iso(stamp):
+    """``stamp.isoformat()``, remembered for UTC instants (the same bar instants are formatted many times)."""
+    if stamp.tzinfo is not _timezone.utc:
+        return stamp.isoformat()
+    text = _ISO.get(stamp.value)
+    if text is None:
+        if len(_ISO) > 1_000_000:
+            _ISO.clear()
+        text = _ISO[stamp.value] = stamp.isoformat()
+    return text
 
 
 class ReferenceStrategy(bt.Strategy):
@@ -134,7 +151,7 @@ class ReferenceStrategy(bt.Strategy):
             if self.last_seen.get(symbol) == i:
                 continue
             self.last_seen[symbol] = i
-            available = now+pd.Timedelta(hours=1)
+            available = now+_HOUR
             pending = self.pending.get(symbol)
             if pending and i == pending["entry_i"]:
                 if symbol in self.active:
@@ -203,8 +220,8 @@ class ReferenceStrategy(bt.Strategy):
                 extra = {"rule_component": policy} if policy else {}
                 action(data=data, size=1.0, coc=False, kind="entry", signal_time=pending["signal_time"], **extra)
             self.decisions.append(dict(
-                symbol=symbol, bar_open=now.isoformat(), bar_close=available.isoformat(),
-                decision_at=available.isoformat(), decision=decision, reason=reason,
+                symbol=symbol, bar_open=_iso(now), bar_close=_iso(available),
+                decision_at=_iso(available), decision=decision, reason=reason,
                 setup=setup, availability_basis="bar-close-assumed",
             ))
 

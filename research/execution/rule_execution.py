@@ -31,7 +31,7 @@ from research.execution.rule_release import RUNTIME_SOURCES
 MODULE = "research/execution/rule_execution.py"
 CORE_SOURCES = frozenset({MODULE, "research/strategies/rule_program.py", "research/execution/evidence_cache.py",
     "research/validation/context_blocks.py", "research/validation/regime_reference.py",
-    "research/execution/economic_backtrader.py", "research/execution/registered_inputs.py",
+    "research/execution/economic_backtrader.py", "research/execution/lean_backtrader.py", "research/execution/registered_inputs.py",
     "analysis/strategy_factory/backtrader_reference_strategy.py",
     "analysis/strategy_factory/registered_control_frames.py", "analysis/pipeline_contracts.py",
     "data/historical_loader.py", "data/historical_schema.py", "data/candle_clock.py", "data/decision_schedule.py",
