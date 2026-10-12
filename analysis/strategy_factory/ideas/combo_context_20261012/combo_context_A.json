@@ -1,0 +1,450 @@
+[
+ {
+  "state": "S1_crowded_long",
+  "horizon": 24,
+  "events": 68,
+  "net_bps": 14.0,
+  "excess_bps": 36.6,
+  "t": 0.81,
+  "p": 0.41577765890721796,
+  "by_symbol": {
+   "BTC": 35,
+   "ETH": 19,
+   "SOL": 14
+  },
+  "halves": {
+   "H1": {
+    "events": 25,
+    "net_bps": 85.4,
+    "excess_bps": 109.1
+   },
+   "H2": {
+    "events": 43,
+    "net_bps": -27.5,
+    "excess_bps": -5.5
+   }
+  },
+  "q_bh": 0.5562,
+  "passed": false
+ },
+ {
+  "state": "S1_crowded_long",
+  "horizon": 72,
+  "events": 53,
+  "net_bps": 104.2,
+  "excess_bps": 132.8,
+  "t": 1.76,
+  "p": 0.0778628177010201,
+  "by_symbol": {
+   "BTC": 28,
+   "ETH": 15,
+   "SOL": 10
+  },
+  "halves": {
+   "H1": {
+    "events": 20,
+    "net_bps": 228.9,
+    "excess_bps": 260.4
+   },
+   "H2": {
+    "events": 33,
+    "net_bps": 28.7,
+    "excess_bps": 55.5
+   }
+  },
+  "q_bh": 0.3115,
+  "passed": false
+ },
+ {
+  "state": "S2_crowded_short",
+  "horizon": 24,
+  "events": 55,
+  "net_bps": 20.8,
+  "excess_bps": 33.4,
+  "t": 0.75,
+  "p": 0.45191419482175776,
+  "by_symbol": {
+   "BTC": 34,
+   "ETH": 10,
+   "SOL": 11
+  },
+  "halves": {
+   "H1": {
+    "events": 20,
+    "net_bps": 133.9,
+    "excess_bps": 143.1
+   },
+   "H2": {
+    "events": 35,
+    "net_bps": -43.8,
+    "excess_bps": -29.3
+   }
+  },
+  "q_bh": 0.5562,
+  "passed": false
+ },
+ {
+  "state": "S2_crowded_short",
+  "horizon": 72,
+  "events": 45,
+  "net_bps": 68.4,
+  "excess_bps": 67.0,
+  "t": 0.79,
+  "p": 0.4324279894606009,
+  "by_symbol": {
+   "BTC": 24,
+   "ETH": 10,
+   "SOL": 11
+  },
+  "halves": {
+   "H1": {
+    "events": 17,
+    "net_bps": 120.8,
+    "excess_bps": 108.3
+   },
+   "H2": {
+    "events": 28,
+    "net_bps": 36.6,
+    "excess_bps": 41.9
+   }
+  },
+  "q_bh": 0.5562,
+  "passed": false
+ },
+ {
+  "state": "S3_capitulation_absorption",
+  "horizon": 24,
+  "events": 50,
+  "net_bps": 88.9,
+  "excess_bps": 100.8,
+  "t": 1.03,
+  "p": 0.3017158953510477,
+  "by_symbol": {
+   "BTC": 20,
+   "ETH": 17,
+   "SOL": 13
+  },
+  "halves": {
+   "H1": {
+    "events": 29,
+    "net_bps": -53.0,
+    "excess_bps": -43.1
+   },
+   "H2": {
+    "events": 21,
+    "net_bps": 285.0,
+    "excess_bps": 299.4
+   }
+  },
+  "q_bh": 0.5364,
+  "passed": false
+ },
+ {
+  "state": "S3_capitulation_absorption",
+  "horizon": 72,
+  "events": 49,
+  "net_bps": 174.0,
+  "excess_bps": 170.3,
+  "t": 1.08,
+  "p": 0.2788535544398967,
+  "by_symbol": {
+   "BTC": 19,
+   "ETH": 17,
+   "SOL": 13
+  },
+  "halves": {
+   "H1": {
+    "events": 28,
+    "net_bps": -29.9,
+    "excess_bps": -41.0
+   },
+   "H2": {
+    "events": 21,
+    "net_bps": 445.9,
+    "excess_bps": 452.0
+   }
+  },
+  "q_bh": 0.5364,
+  "passed": false
+ },
+ {
+  "state": "S4_squeeze_exhaustion",
+  "horizon": 24,
+  "events": 9,
+  "net_bps": -174.1,
+  "excess_bps": -154.4,
+  "t": -1.85,
+  "p": 0.06388852935485678,
+  "by_symbol": {
+   "BTC": 4,
+   "ETH": 4,
+   "SOL": 1
+  },
+  "halves": {
+   "H1": {
+    "events": 7,
+    "net_bps": -94.3,
+    "excess_bps": -74.8
+   },
+   "H2": {
+    "events": 2,
+    "net_bps": -453.4,
+    "excess_bps": -433.0
+   }
+  },
+  "q_bh": 0.3115,
+  "passed": false
+ },
+ {
+  "state": "S4_squeeze_exhaustion",
+  "horizon": 72,
+  "events": 8,
+  "net_bps": -455.6,
+  "excess_bps": -434.2,
+  "t": -2.16,
+  "p": 0.030734108600758647,
+  "by_symbol": {
+   "BTC": 3,
+   "ETH": 4,
+   "SOL": 1
+  },
+  "halves": {
+   "H1": {
+    "events": 6,
+    "net_bps": -321.1,
+    "excess_bps": -299.8
+   },
+   "H2": {
+    "events": 2,
+    "net_bps": -859.0,
+    "excess_bps": -837.7
+   }
+  },
+  "q_bh": 0.2459,
+  "passed": false
+ },
+ {
+  "state": "S5_trend_pullback",
+  "horizon": 24,
+  "events": 124,
+  "net_bps": 10.6,
+  "excess_bps": 24.1,
+  "t": 0.66,
+  "p": 0.5063184956103013,
+  "by_symbol": {
+   "BTC": 39,
+   "ETH": 41,
+   "SOL": 44
+  },
+  "halves": {
+   "H1": {
+    "events": 58,
+    "net_bps": 88.9,
+    "excess_bps": 98.8
+   },
+   "H2": {
+    "events": 66,
+    "net_bps": -58.2,
+    "excess_bps": -41.6
+   }
+  },
+  "q_bh": 0.5786,
+  "passed": false
+ },
+ {
+  "state": "S5_trend_pullback",
+  "horizon": 72,
+  "events": 105,
+  "net_bps": -94.5,
+  "excess_bps": -93.3,
+  "t": -1.56,
+  "p": 0.1188888094043723,
+  "by_symbol": {
+   "BTC": 34,
+   "ETH": 37,
+   "SOL": 34
+  },
+  "halves": {
+   "H1": {
+    "events": 47,
+    "net_bps": 16.7,
+    "excess_bps": 8.6
+   },
+   "H2": {
+    "events": 58,
+    "net_bps": -184.7,
+    "excess_bps": -175.9
+   }
+  },
+  "q_bh": 0.3804,
+  "passed": false
+ },
+ {
+  "state": "S6_spot_led_rally",
+  "horizon": 24,
+  "events": 361,
+  "net_bps": 7.2,
+  "excess_bps": 22.4,
+  "t": 1.14,
+  "p": 0.25399107695421685,
+  "by_symbol": {
+   "BTC": 131,
+   "ETH": 123,
+   "SOL": 107
+  },
+  "halves": {
+   "H1": {
+    "events": 61,
+    "net_bps": 16.8,
+    "excess_bps": 26.6
+   },
+   "H2": {
+    "events": 300,
+    "net_bps": 5.3,
+    "excess_bps": 21.5
+   }
+  },
+  "q_bh": 0.5364,
+  "passed": false
+ },
+ {
+  "state": "S6_spot_led_rally",
+  "horizon": 72,
+  "events": 192,
+  "net_bps": 41.7,
+  "excess_bps": 46.8,
+  "t": 0.88,
+  "p": 0.37835125223043287,
+  "by_symbol": {
+   "BTC": 67,
+   "ETH": 66,
+   "SOL": 59
+  },
+  "halves": {
+   "H1": {
+    "events": 37,
+    "net_bps": 139.6,
+    "excess_bps": 129.1
+   },
+   "H2": {
+    "events": 155,
+    "net_bps": 18.4,
+    "excess_bps": 27.2
+   }
+  },
+  "q_bh": 0.5562,
+  "passed": false
+ },
+ {
+  "state": "S7_leverage_led_rally",
+  "horizon": 24,
+  "events": 45,
+  "net_bps": -28.8,
+  "excess_bps": -6.3,
+  "t": -0.13,
+  "p": 0.9004811125769911,
+  "by_symbol": {
+   "BTC": 15,
+   "ETH": 16,
+   "SOL": 14
+  },
+  "halves": {
+   "H1": {
+    "events": 11,
+    "net_bps": 70.6,
+    "excess_bps": 95.6
+   },
+   "H2": {
+    "events": 34,
+    "net_bps": -60.9,
+    "excess_bps": -39.3
+   }
+  },
+  "q_bh": 0.9005,
+  "passed": false
+ },
+ {
+  "state": "S7_leverage_led_rally",
+  "horizon": 72,
+  "events": 39,
+  "net_bps": -91.1,
+  "excess_bps": -62.9,
+  "t": -0.56,
+  "p": 0.5778207506265336,
+  "by_symbol": {
+   "BTC": 13,
+   "ETH": 15,
+   "SOL": 11
+  },
+  "halves": {
+   "H1": {
+    "events": 10,
+    "net_bps": -12.5,
+    "excess_bps": 23.2
+   },
+   "H2": {
+    "events": 29,
+    "net_bps": -118.2,
+    "excess_bps": -92.6
+   }
+  },
+  "q_bh": 0.6163,
+  "passed": false
+ },
+ {
+  "state": "S8_squeeze_break",
+  "horizon": 24,
+  "events": 41,
+  "net_bps": 56.7,
+  "excess_bps": 76.6,
+  "t": 1.09,
+  "p": 0.2736826633725862,
+  "by_symbol": {
+   "BTC": 18,
+   "ETH": 16,
+   "SOL": 7
+  },
+  "halves": {
+   "H1": {
+    "events": 20,
+    "net_bps": 74.2,
+    "excess_bps": 93.8
+   },
+   "H2": {
+    "events": 21,
+    "net_bps": 40.0,
+    "excess_bps": 60.1
+   }
+  },
+  "q_bh": 0.5364,
+  "passed": false
+ },
+ {
+  "state": "S8_squeeze_break",
+  "horizon": 72,
+  "events": 40,
+  "net_bps": 231.6,
+  "excess_bps": 251.4,
+  "t": 2.16,
+  "p": 0.03065572591486676,
+  "by_symbol": {
+   "BTC": 17,
+   "ETH": 16,
+   "SOL": 7
+  },
+  "halves": {
+   "H1": {
+    "events": 20,
+    "net_bps": 206.9,
+    "excess_bps": 225.7
+   },
+   "H2": {
+    "events": 20,
+    "net_bps": 256.3,
+    "excess_bps": 277.1
+   }
+  },
+  "q_bh": 0.2459,
+  "passed": false
+ }
+]
