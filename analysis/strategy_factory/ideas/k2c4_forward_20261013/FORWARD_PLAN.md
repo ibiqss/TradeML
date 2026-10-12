@@ -1,4 +1,19 @@
-# K2 + C4 forward kilit defteri — plan (2026-10-12'de, kilit başlangıcından önce yazıldı)
+# K2 + C4 forward kilit defteri — plan
+
+> **v1 GERİ ÇEKİLDİ (2026-10-12, başlamadan önce).** Dış review: v1'in giriş üreticisi, tutma süresinin gelecek barları oluşmadan
+> kararı listelemiyordu; karar ancak geç ve geriye tarihli görünebiliyordu. Ayrıca veri katmanında eskimiş değer taşıma ve
+> USDT/USD'siz Coinbase primi düzeltildi (commit 490b9781). v1 etiketi `k2c4-forward-source-20261013` yalnız tarihçe içindir.
+>
+> **v2 (geçerli):** başlangıç **2026-10-14T00:00:00Z**; kod etiketi **k2c4-forward-source-v2-20261014**.
+> Kararlar `tools/k2c4_core.decisions` ile (nedensel, gelecek bar gerekmez) üretilir ve ilk görüldükleri veri sonu zamanıyla
+> `analysis/strategy_factory/ideas/k2c4_forward_20261013/decisions.jsonl` dosyasına **yalnız eklenerek** yazılır; sonuçlar yalnız bu
+> günlükten `tools/k2c4_core.execute` ile hesaplanır (coin başına tek pozisyon K2+C4 ortak, yapısal stop, K2 168h, C4 72h).
+> Çalıştırma:
+> `python tools/k2c4_forward.py --snapshot data/snapshots/<yeni> --newdata data/snapshots/<yeni-newdata> --usdt data/snapshots/<usdtusd>`
+> `  --log analysis/strategy_factory/ideas/k2c4_forward_20261013/decisions.jsonl --out analysis/strategy_factory/ideas/k2c4_forward_20261013/ledger_<tarih>.json`
+> Karar kuralı ve erken durdurma aşağıdaki gibi (v2 için de geçerli); "kilit başlangıcı" 2026-10-14 okunur.
+
+## v1 metni (tarihçe)
 
 Durum: keşif adayı forward gözlemi. Kayıtlı deney değil (K2/C4 henüz yönetilen motorda kural programı değil);
 `config/pipeline_freeze.json` değişmez — canlı sinyal, shadow çalışma zamanı veya emir yok.
