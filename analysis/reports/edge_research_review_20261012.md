@@ -3,6 +3,23 @@
 BTC/ETH/SOL perp (Binance USD-M), veri 2022-01 → 2026-10. Hepsi **keşif seviyesi**; hiçbiri kayıtlı deney (registered run)
 veya canlı/shadow kanıtı değildir. Canlı emir yok, `config/pipeline_freeze.json` değişmedi.
 
+## 0. Review sonrası güncelleme (2026-10-12, aynı gün)
+
+Dış review'un bulduğu dört kod hatası düzeltildi ve K2/C4 yeniden ölçüldü. **Bu bölüm aşağıdaki rakamların yerine geçer.**
+- Düzeltmeler (commit 490b9781): `known()` artık 2 saatten eski değeri taşımıyor; likidasyon haritası ve hacim profili ızgaraları sabit
+  çapalı (gelecek fiyat geçmişi değiştirmiyor); Coinbase primi USDT/USD ile düzeltildi; K2/C4 için tek nedensel karar üretici + tek
+  yürütme modeli (`tools/k2c4_core.py`); nedensellik testleri `tests/test_research_causality.py`.
+- Yeniden ölçüm (`analysis/strategy_factory/ideas/k2c4_reeval_20261012/RESULTS.md`):
+  - K2 72h test **+114 bps** (önce +195), K2 168h +243, C4 +196 (değişmedi).
+  - Ortak cüzdanda K2+C4: test 57–59 işlem, +159 / +234 bps; 7 günlük blok t 2.3–2.4; ortak cüzdan rastgele null payı ≤ 0.002.
+  - BTC katkısı her sette zayıf (−10 … +71 bps); kazanç ETH ve SOL'den.
+  - **Deflated Sharpe ile hiçbir set anlamlı değil** (en iyisi N=100 deneme varsayımında DSR 0.43). Doğru ifade:
+    "keşif kapılarını geçti, kanıt değil".
+- Forward defteri v1 başlamadan geri çekildi (kararı geç ve geriye tarihli listeliyordu). v2: ekleme-yalnız karar günlüğü,
+  başlangıç 2026-10-14, etiket `k2c4-forward-source-v2-20261014`.
+- Sıradaki: önceden kayıtlı bağlam katkı ayrıştırması (trend + tetik, + OI, + CVD, + funding/Coinbase, tek tek çıkarma).
+- Likidasyon haritası doğrulaması (§5'teki korelasyon) eşzamanlıdır; gelecek likidasyonu öngördüğünü göstermez.
+
 ## 1. Yöntem ve disiplin
 
 - **Önce kural, sonra sonuç:** Her çalışmanın kuralları ve geçme şartları sonuç hesaplanmadan `HYPOTHESES.md` olarak commit'lendi.
@@ -41,7 +58,7 @@ veya canlı/shadow kanıtı değildir. Canlı emir yok, `config/pipeline_freeze.
 
 Her çalışmanın kuralları ve sonuçları `analysis/strategy_factory/ideas/<çalışma>_20261012/{HYPOTHESES,RESULTS}.md` içinde.
 
-## 3. Geçen adaylar
+## 3. Keşif kapılarını geçen adaylar (rakamlar review öncesi; güncel hali §0)
 
 İkisi de aynı mekanizma: **trendin tersine kaldıraçla binen kalabalığın sıkışması.**
 
@@ -121,7 +138,7 @@ Ayrıntılar: `analysis/strategy_factory/ideas/server_review_20261012/RESULTS.md
   - Sunucu shadow'u ancak bunlardan ve freeze kararından sonra.
 - **Veri:** Eksik futures aggTrades (2022–23 boşlukları) indirilecek. Gerçek likidasyon arşivi birkaç ay içinde M1–M3'ü yeniden test etmeye yeter.
 
-## 7. Kapanan yollar (tekrar önerilmemeli)
+## 7. Bu veri / ölçek / maliyet altında başarı gösterilemeyen yollar (kalıcı hüküm değil)
 
 İndikatör taramaları, rejim seçici, stablecoin likidite kapısı, ML (ridge/GBM), saat/seans/funding saati kalıpları,
 range/mean-reversion oyunları, likidasyon süpürmesi sonrası dönüş, mekanizmanın 4h/1h ölçeğe hızlandırılması,
