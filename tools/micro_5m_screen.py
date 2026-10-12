@@ -190,9 +190,16 @@ def summarize(name, family, rows, split):
     filled = frame[frame.filled]
 
     def day_t(values, days):
-        daily = pd.Series(values.to_numpy(), index=days.to_numpy()).groupby(level=0).mean()
-        sd = daily.std(ddof=1)
-        return float(daily.mean() / (sd / math.sqrt(len(daily)))) if len(daily) > 2 and sd > 0 else 0.0
+        """t of the EVENT-weighted mean (each trade is one equal-size position) with day-clustered errors."""
+        x = values.to_numpy(dtype=float)
+        if len(x) < 3:
+            return 0.0
+        residual = pd.Series(x - x.mean(), index=days.to_numpy()).groupby(level=0).sum().to_numpy()
+        clusters = len(residual)
+        if clusters < 3:
+            return 0.0
+        variance = (residual ** 2).sum() / len(x) ** 2 * clusters / (clusters - 1)
+        return float(x.mean() / math.sqrt(variance)) if variance > 0 else 0.0
     t_maker = day_t(filled["maker_excess"], filled["day"]) if len(filled) > 2 else 0.0
     halves = [filled[filled.day < split]["maker_excess"].mean(), filled[filled.day >= split]["maker_excess"].mean()]
     return dict(out, status="MEASURED", fill_rate=float(frame.filled.mean()),
@@ -236,7 +243,7 @@ def main():
                    sets_tested=len(ordered), discovery=ordered, replication=results["replication"])
     (out / "micro_5m_screen.json").write_text(json.dumps(payload, indent=1, default=str), encoding="utf-8")
     lines = [f"# 5m microstructure screen (maker entry model) — {len(ordered)} fixed sets", "",
-             "excess = vs same-side drift (maker: vs drift of filled bars); net = gross - round-trip cost; t day-clustered.", "",
+             "excess = vs same-side drift (maker: vs drift of filled bars); net = gross - round-trip cost; t = event mean / day-clustered SE.", "",
              "| set | n | fill % | taker net | maker excess | maker net | t | q_BH | halves | repl. maker excess | repl. t |",
              "|---|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|"]
     for r in ordered:
