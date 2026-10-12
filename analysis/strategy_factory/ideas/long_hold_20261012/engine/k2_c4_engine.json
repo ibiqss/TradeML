@@ -1,0 +1,303 @@
+{
+ "status": "EXPLORATION_ONLY_NOT_EVIDENCE",
+ "train_median_stop": {
+  "K2": 0.0296,
+  "C4": 0.0307
+ },
+ "runs": [
+  {
+   "window": "A",
+   "set": "K2_SHORT",
+   "stop_fraction": 0.0296,
+   "trades": 28,
+   "net_usdt": 1388.3,
+   "mean_net_bps": 247.9,
+   "win_rate": 0.5,
+   "max_dd_pct": 4.07,
+   "stop_share": 0.5,
+   "funding_usdt": 16.3,
+   "mean_notional_usdt": 0.0,
+   "by_year": {
+    "2023": -55.4,
+    "2024": 699.4,
+    "2025": 22.3,
+    "2026": 722.1
+   }
+  },
+  {
+   "window": "A",
+   "set": "K2_SHORT",
+   "stop_fraction": 0.02,
+   "trades": 28,
+   "net_usdt": 1164.0,
+   "mean_net_bps": 207.8,
+   "win_rate": 0.393,
+   "max_dd_pct": 3.61,
+   "stop_share": 0.607,
+   "funding_usdt": 10.9,
+   "mean_notional_usdt": 0.0,
+   "by_year": {
+    "2023": -42.8,
+    "2024": 699.4,
+    "2025": -124.2,
+    "2026": 631.5
+   }
+  },
+  {
+   "window": "A",
+   "set": "K2_SHORT",
+   "stop_fraction": 0.1,
+   "trades": 28,
+   "net_usdt": 1953.2,
+   "mean_net_bps": 348.8,
+   "win_rate": 0.679,
+   "max_dd_pct": 9.04,
+   "stop_share": 0.143,
+   "funding_usdt": 25.9,
+   "mean_notional_usdt": 0.0,
+   "by_year": {
+    "2023": -165.5,
+    "2024": 699.4,
+    "2025": 743.4,
+    "2026": 675.9
+   }
+  },
+  {
+   "window": "B",
+   "set": "K2_SHORT",
+   "stop_fraction": 0.0296,
+   "trades": 24,
+   "net_usdt": 3341.6,
+   "mean_net_bps": 696.2,
+   "win_rate": 0.417,
+   "max_dd_pct": 7.9,
+   "stop_share": 0.542,
+   "funding_usdt": -294.1,
+   "mean_notional_usdt": 0.0,
+   "by_year": {
+    "2022": 3868.3,
+    "2023": -526.7
+   }
+  },
+  {
+   "window": "B",
+   "set": "K2_SHORT",
+   "stop_fraction": 0.02,
+   "trades": 24,
+   "net_usdt": 3126.0,
+   "mean_net_bps": 651.2,
+   "win_rate": 0.333,
+   "max_dd_pct": 5.25,
+   "stop_share": 0.667,
+   "funding_usdt": -10.9,
+   "mean_notional_usdt": 0.0,
+   "by_year": {
+    "2022": 3210.4,
+    "2023": -84.4
+   }
+  },
+  {
+   "window": "B",
+   "set": "K2_SHORT",
+   "stop_fraction": 0.1,
+   "trades": 24,
+   "net_usdt": 3392.9,
+   "mean_net_bps": 706.9,
+   "win_rate": 0.583,
+   "max_dd_pct": 9.65,
+   "stop_share": 0.292,
+   "funding_usdt": -326.9,
+   "mean_notional_usdt": 0.0,
+   "by_year": {
+    "2022": 4045.7,
+    "2023": -652.8
+   }
+  },
+  {
+   "window": "A",
+   "set": "C4_SHORT",
+   "stop_fraction": 0.0307,
+   "trades": 24,
+   "net_usdt": 441.8,
+   "mean_net_bps": 92.0,
+   "win_rate": 0.5,
+   "max_dd_pct": 4.83,
+   "stop_share": 0.458,
+   "funding_usdt": 1.3,
+   "mean_notional_usdt": 0.0,
+   "by_year": {
+    "2023": 5.7,
+    "2024": -185.0,
+    "2025": 643.9,
+    "2026": -22.8
+   }
+  },
+  {
+   "window": "A",
+   "set": "C4_SHORT",
+   "stop_fraction": 0.02,
+   "trades": 24,
+   "net_usdt": 331.1,
+   "mean_net_bps": 69.0,
+   "win_rate": 0.375,
+   "max_dd_pct": 4.78,
+   "stop_share": 0.583,
+   "funding_usdt": 0.5,
+   "mean_notional_usdt": 0.0,
+   "by_year": {
+    "2023": 5.7,
+    "2024": -103.5,
+    "2025": 517.2,
+    "2026": -88.2
+   }
+  },
+  {
+   "window": "A",
+   "set": "C4_SHORT",
+   "stop_fraction": 0.1,
+   "trades": 24,
+   "net_usdt": 386.0,
+   "mean_net_bps": 80.4,
+   "win_rate": 0.583,
+   "max_dd_pct": 6.44,
+   "stop_share": 0.125,
+   "funding_usdt": 3.1,
+   "mean_notional_usdt": 0.0,
+   "by_year": {
+    "2023": 5.7,
+    "2024": -35.7,
+    "2025": 556.0,
+    "2026": -140.0
+   }
+  },
+  {
+   "window": "B",
+   "set": "C4_SHORT",
+   "stop_fraction": 0.0307,
+   "trades": 14,
+   "net_usdt": -577.2,
+   "mean_net_bps": -206.1,
+   "win_rate": 0.214,
+   "max_dd_pct": 12.6,
+   "stop_share": 0.714,
+   "funding_usdt": 0.1,
+   "mean_notional_usdt": 0.0,
+   "by_year": {
+    "2022": -70.0,
+    "2023": -507.2
+   }
+  },
+  {
+   "window": "B",
+   "set": "C4_SHORT",
+   "stop_fraction": 0.02,
+   "trades": 14,
+   "net_usdt": -325.7,
+   "mean_net_bps": -116.3,
+   "win_rate": 0.214,
+   "max_dd_pct": 10.56,
+   "stop_share": 0.714,
+   "funding_usdt": 0.1,
+   "mean_notional_usdt": 0.0,
+   "by_year": {
+    "2022": 157.5,
+    "2023": -483.3
+   }
+  },
+  {
+   "window": "B",
+   "set": "C4_SHORT",
+   "stop_fraction": 0.1,
+   "trades": 14,
+   "net_usdt": -581.2,
+   "mean_net_bps": -207.6,
+   "win_rate": 0.429,
+   "max_dd_pct": 14.56,
+   "stop_share": 0.214,
+   "funding_usdt": -14.8,
+   "mean_notional_usdt": 0.0,
+   "by_year": {
+    "2022": 13.6,
+    "2023": -594.8
+   }
+  },
+  {
+   "window": "A",
+   "set": "C4_LONG",
+   "stop_fraction": 0.0307,
+   "trades": 17,
+   "net_usdt": 637.9,
+   "mean_net_bps": 187.6,
+   "win_rate": 0.471,
+   "max_dd_pct": 6.07,
+   "stop_share": 0.412,
+   "funding_usdt": -29.3,
+   "mean_notional_usdt": 0.0,
+   "by_year": {
+    "2023": 695.4,
+    "2024": -397.2,
+    "2025": 290.0,
+    "2026": 49.7
+   }
+  },
+  {
+   "window": "A",
+   "set": "C4_LONG",
+   "stop_fraction": 0.02,
+   "trades": 17,
+   "net_usdt": 674.2,
+   "mean_net_bps": 198.3,
+   "win_rate": 0.353,
+   "max_dd_pct": 4.7,
+   "stop_share": 0.588,
+   "funding_usdt": -18.2,
+   "mean_notional_usdt": 0.0,
+   "by_year": {
+    "2023": 604.6,
+    "2024": -300.7,
+    "2025": 320.6,
+    "2026": 49.7
+   }
+  },
+  {
+   "window": "A",
+   "set": "C4_LONG",
+   "stop_fraction": 0.1,
+   "trades": 17,
+   "net_usdt": 1015.5,
+   "mean_net_bps": 298.7,
+   "win_rate": 0.706,
+   "max_dd_pct": 4.67,
+   "stop_share": 0.059,
+   "funding_usdt": -40.4,
+   "mean_notional_usdt": 0.0,
+   "by_year": {
+    "2023": 695.4,
+    "2024": -155.9,
+    "2025": 426.3,
+    "2026": 49.7
+   }
+  },
+  {
+   "window": "B",
+   "set": "C4_LONG",
+   "stop_fraction": 0.0307,
+   "trades": 0,
+   "net_usdt": 0.0
+  },
+  {
+   "window": "B",
+   "set": "C4_LONG",
+   "stop_fraction": 0.02,
+   "trades": 0,
+   "net_usdt": 0.0
+  },
+  {
+   "window": "B",
+   "set": "C4_LONG",
+   "stop_fraction": 0.1,
+   "trades": 0,
+   "net_usdt": 0.0
+  }
+ ]
+}
