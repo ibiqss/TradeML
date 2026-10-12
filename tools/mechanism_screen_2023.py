@@ -114,11 +114,18 @@ def summarize(name, family, rows, note=""):
         x = np.asarray(x, dtype=float)
         return float(x.mean() / (x.std(ddof=1) / math.sqrt(len(x)))) if len(x) > 1 and x.std(ddof=1) > 0 else 0.0
     t_event, t_day = t_of(excess), t_of(days.to_numpy())
-    t_used = t_event if abs(t_event) < abs(t_day) else t_day   # the more conservative magnitude
+    # 2026-10-12: the decision statistic is the EVENT-weighted mean (each trade one equal position) with
+    # day-clustered errors. The former min(|t_event|, |t_day|) mixed two estimands: the mean of daily
+    # means can even take the opposite sign of the trade mean when events cluster on volatile days.
+    residual = pd.Series(excess - excess.mean(), index=[r["entry"].floor("D") for r in rows]).groupby(level=0).sum().to_numpy()
+    clusters = len(residual)
+    variance = (residual ** 2).sum() / len(excess) ** 2 * clusters / (clusters - 1) if clusters > 2 else 0.0
+    t_used = float(excess.mean() / math.sqrt(variance)) if variance > 0 else 0.0
     first = [r["excess_bps"] for r in rows if r["entry"] < SPLIT]
     second = [r["excess_bps"] for r in rows if r["entry"] >= SPLIT]
     direction = 1 if t_used >= 0 else -1
     return dict(out, status="MEASURED", direction="as_defined" if direction == 1 else "reversed",
+                t_statistic="event_mean_day_clustered_se_v2", t_min_event_or_day_v1=t_event if abs(t_event) < abs(t_day) else t_day,
                 mean_gross_bps=float(gross.mean()), mean_excess_bps=float(excess.mean()),
                 directional_net_bps=float(direction * gross.mean() - COST_BPS),
                 std_bps=float(gross.std(ddof=1)), t_event=t_event, t_day_clustered=t_day, t_used=t_used,
