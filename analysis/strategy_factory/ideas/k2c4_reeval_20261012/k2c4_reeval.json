@@ -1,0 +1,1177 @@
+{
+ "schema_version": "k2c4_reeval_v1",
+ "status": "EXPLORATION_ONLY_NOT_EVIDENCE",
+ "plan_commit": "c89fd0ef",
+ "raw_decisions": {
+  "BTC": {
+   "K2": 49,
+   "C4": 58
+  },
+  "ETH": {
+   "K2": 39,
+   "C4": 88
+  },
+  "SOL": {
+   "K2": 58,
+   "C4": 75
+  }
+ },
+ "K2_72": {
+  "K2": {
+   "skipped": 89,
+   "pending": 0,
+   "train": {
+    "trades": 24,
+    "net_bps": 419.5,
+    "win": 0.417,
+    "t_week_cluster": 1.57,
+    "by_year": {
+     "2022": [
+      21,
+      509.3
+     ],
+     "2023": [
+      3,
+      -208.6
+     ]
+    }
+   },
+   "train_by_coin": {
+    "BTC": {
+     "trades": 8,
+     "net_bps": 27.0,
+     "win": 0.375,
+     "t_week_cluster": 0.14,
+     "by_year": {
+      "2022": [
+       8,
+       27.0
+      ]
+     }
+    },
+    "ETH": {
+     "trades": 8,
+     "net_bps": 461.7,
+     "win": 0.375,
+     "t_week_cluster": 1.09,
+     "by_year": {
+      "2022": [
+       6,
+       686.6
+      ],
+      "2023": [
+       2,
+       -212.9
+      ]
+     }
+    },
+    "SOL": {
+     "trades": 8,
+     "net_bps": 769.9,
+     "win": 0.5,
+     "t_week_cluster": 1.33,
+     "by_year": {
+      "2022": [
+       7,
+       908.5
+      ],
+      "2023": [
+       1,
+       -199.9
+      ]
+     }
+    }
+   },
+   "test": {
+    "trades": 33,
+    "net_bps": 113.7,
+    "win": 0.515,
+    "t_week_cluster": 1.24,
+    "by_year": {
+     "2024": [
+      4,
+      328.3
+     ],
+     "2025": [
+      24,
+      37.4
+     ],
+     "2026": [
+      5,
+      308.3
+     ]
+    }
+   },
+   "test_by_coin": {
+    "BTC": {
+     "trades": 9,
+     "net_bps": -10.0,
+     "win": 0.222,
+     "t_week_cluster": -0.08,
+     "by_year": {
+      "2024": [
+       3,
+       82.8
+      ],
+      "2025": [
+       5,
+       -34.6
+      ],
+      "2026": [
+       1,
+       -165.2
+      ]
+     }
+    },
+    "ETH": {
+     "trades": 12,
+     "net_bps": 138.7,
+     "win": 0.583,
+     "t_week_cluster": 0.8,
+     "by_year": {
+      "2024": [
+       1,
+       1064.9
+      ],
+      "2025": [
+       10,
+       20.5
+      ],
+      "2026": [
+       1,
+       394.4
+      ]
+     }
+    },
+    "SOL": {
+     "trades": 12,
+     "net_bps": 181.5,
+     "win": 0.667,
+     "t_week_cluster": 1.44,
+     "by_year": {
+      "2025": [
+       9,
+       96.2
+      ],
+      "2026": [
+       3,
+       437.4
+      ]
+     }
+    }
+   },
+   "test_portfolio": {
+    "days": 733,
+    "annual_pct": 4.67,
+    "nw_t_lag14": 1.32,
+    "dsr": [
+     {
+      "n_trials": 100,
+      "daily_sr": 0.0501,
+      "annual_sr": 0.96,
+      "null_max_annual_sr": 1.79,
+      "dsr": 0.114
+     },
+     {
+      "n_trials": 500,
+      "daily_sr": 0.0501,
+      "annual_sr": 0.96,
+      "null_max_annual_sr": 2.15,
+      "dsr": 0.041
+     },
+     {
+      "n_trials": 2000,
+      "daily_sr": 0.0501,
+      "annual_sr": 0.96,
+      "null_max_annual_sr": 2.43,
+      "dsr": 0.016
+     }
+    ]
+   },
+   "wallet_random_null": {
+    "draws": 1000,
+    "real_total_net_pct": 37.5,
+    "null_median_pct": -5.7,
+    "null_p90_pct": 28.5,
+    "share_ge_real": 0.051
+   }
+  },
+  "C4": {
+   "skipped": 147,
+   "pending": 0,
+   "train": {
+    "trades": 40,
+    "net_bps": 126.6,
+    "win": 0.4,
+    "t_week_cluster": 1.11,
+    "by_year": {
+     "2022": [
+      15,
+      174.9
+     ],
+     "2023": [
+      15,
+      256.3
+     ],
+     "2024": [
+      10,
+      -140.4
+     ]
+    }
+   },
+   "train_by_coin": {
+    "BTC": {
+     "trades": 14,
+     "net_bps": 84.6,
+     "win": 0.357,
+     "t_week_cluster": 1.1,
+     "by_year": {
+      "2022": [
+       2,
+       305.0
+      ],
+      "2023": [
+       7,
+       96.4
+      ],
+      "2024": [
+       5,
+       -19.9
+      ]
+     }
+    },
+    "ETH": {
+     "trades": 15,
+     "net_bps": -100.0,
+     "win": 0.2,
+     "t_week_cluster": -0.8,
+     "by_year": {
+      "2022": [
+       7,
+       24.5
+      ],
+      "2023": [
+       4,
+       -14.9
+      ],
+      "2024": [
+       4,
+       -402.8
+      ]
+     }
+    },
+    "SOL": {
+     "trades": 11,
+     "net_bps": 488.9,
+     "win": 0.727,
+     "t_week_cluster": 1.75,
+     "by_year": {
+      "2022": [
+       6,
+       306.9
+      ],
+      "2023": [
+       4,
+       807.6
+      ],
+      "2024": [
+       1,
+       306.8
+      ]
+     }
+    }
+   },
+   "test": {
+    "trades": 34,
+    "net_bps": 196.0,
+    "win": 0.559,
+    "t_week_cluster": 1.89,
+    "by_year": {
+     "2024": [
+      8,
+      15.0
+     ],
+     "2025": [
+      18,
+      264.6
+     ],
+     "2026": [
+      8,
+      222.6
+     ]
+    }
+   },
+   "test_by_coin": {
+    "BTC": {
+     "trades": 11,
+     "net_bps": 33.9,
+     "win": 0.455,
+     "t_week_cluster": 0.36,
+     "by_year": {
+      "2024": [
+       6,
+       26.2
+      ],
+      "2025": [
+       4,
+       -66.3
+      ],
+      "2026": [
+       1,
+       481.0
+      ]
+     }
+    },
+    "ETH": {
+     "trades": 12,
+     "net_bps": 299.9,
+     "win": 0.667,
+     "t_week_cluster": 2.19,
+     "by_year": {
+      "2024": [
+       2,
+       -18.6
+      ],
+      "2025": [
+       8,
+       343.4
+      ],
+      "2026": [
+       2,
+       444.5
+      ]
+     }
+    },
+    "SOL": {
+     "trades": 11,
+     "net_bps": 244.8,
+     "win": 0.545,
+     "t_week_cluster": 1.44,
+     "by_year": {
+      "2025": [
+       6,
+       380.3
+      ],
+      "2026": [
+       5,
+       82.2
+      ]
+     }
+    }
+   },
+   "test_portfolio": {
+    "days": 798,
+    "annual_pct": 7.62,
+    "nw_t_lag14": 1.9,
+    "dsr": [
+     {
+      "n_trials": 100,
+      "daily_sr": 0.0534,
+      "annual_sr": 1.02,
+      "null_max_annual_sr": 1.71,
+      "dsr": 0.108
+     },
+     {
+      "n_trials": 500,
+      "daily_sr": 0.0534,
+      "annual_sr": 1.02,
+      "null_max_annual_sr": 2.06,
+      "dsr": 0.031
+     },
+     {
+      "n_trials": 2000,
+      "daily_sr": 0.0534,
+      "annual_sr": 1.02,
+      "null_max_annual_sr": 2.33,
+      "dsr": 0.009
+     }
+    ]
+   },
+   "wallet_random_null": {
+    "draws": 1000,
+    "real_total_net_pct": 66.6,
+    "null_median_pct": -2.4,
+    "null_p90_pct": 35.3,
+    "share_ge_real": 0.01
+   }
+  },
+  "K2+C4": {
+   "skipped": 253,
+   "pending": 0,
+   "train": {
+    "trades": 55,
+    "net_bps": 254.9,
+    "win": 0.418,
+    "t_week_cluster": 1.86,
+    "by_year": {
+     "2022": [
+      29,
+      408.6
+     ],
+     "2023": [
+      16,
+      223.5
+     ],
+     "2024": [
+      10,
+      -140.4
+     ]
+    }
+   },
+   "train_by_coin": {
+    "BTC": {
+     "trades": 21,
+     "net_bps": 68.1,
+     "win": 0.381,
+     "t_week_cluster": 0.77,
+     "by_year": {
+      "2022": [
+       9,
+       94.9
+      ],
+      "2023": [
+       7,
+       96.4
+      ],
+      "2024": [
+       5,
+       -19.9
+      ]
+     }
+    },
+    "ETH": {
+     "trades": 19,
+     "net_bps": 111.6,
+     "win": 0.263,
+     "t_week_cluster": 0.53,
+     "by_year": {
+      "2022": [
+       10,
+       406.1
+      ],
+      "2023": [
+       5,
+       -65.9
+      ],
+      "2024": [
+       4,
+       -402.8
+      ]
+     }
+    },
+    "SOL": {
+     "trades": 15,
+     "net_bps": 698.1,
+     "win": 0.667,
+     "t_week_cluster": 2.05,
+     "by_year": {
+      "2022": [
+       10,
+       693.5
+      ],
+      "2023": [
+       4,
+       807.6
+      ],
+      "2024": [
+       1,
+       306.8
+      ]
+     }
+    }
+   },
+   "test": {
+    "trades": 59,
+    "net_bps": 159.4,
+    "win": 0.525,
+    "t_week_cluster": 2.43,
+    "by_year": {
+     "2024": [
+      12,
+      119.4
+     ],
+     "2025": [
+      36,
+      157.8
+     ],
+     "2026": [
+      11,
+      208.5
+     ]
+    }
+   },
+   "test_by_coin": {
+    "BTC": {
+     "trades": 18,
+     "net_bps": 46.1,
+     "win": 0.389,
+     "t_week_cluster": 0.58,
+     "by_year": {
+      "2024": [
+       9,
+       45.1
+      ],
+      "2025": [
+       7,
+       15.6
+      ],
+      "2026": [
+       2,
+       157.9
+      ]
+     }
+    },
+    "ETH": {
+     "trades": 20,
+     "net_bps": 252.6,
+     "win": 0.6,
+     "t_week_cluster": 2.06,
+     "by_year": {
+      "2024": [
+       3,
+       342.5
+      ],
+      "2025": [
+       15,
+       209.0
+      ],
+      "2026": [
+       2,
+       444.5
+      ]
+     }
+    },
+    "SOL": {
+     "trades": 21,
+     "net_bps": 167.8,
+     "win": 0.571,
+     "t_week_cluster": 2.03,
+     "by_year": {
+      "2025": [
+       14,
+       174.0
+      ],
+      "2026": [
+       7,
+       155.5
+      ]
+     }
+    }
+   },
+   "test_portfolio": {
+    "days": 798,
+    "annual_pct": 10.75,
+    "nw_t_lag14": 2.41,
+    "dsr": [
+     {
+      "n_trials": 100,
+      "daily_sr": 0.0672,
+      "annual_sr": 1.28,
+      "null_max_annual_sr": 1.71,
+      "dsr": 0.226
+     },
+     {
+      "n_trials": 500,
+      "daily_sr": 0.0672,
+      "annual_sr": 1.28,
+      "null_max_annual_sr": 2.06,
+      "dsr": 0.085
+     },
+     {
+      "n_trials": 2000,
+      "daily_sr": 0.0672,
+      "annual_sr": 1.28,
+      "null_max_annual_sr": 2.33,
+      "dsr": 0.033
+     }
+    ]
+   },
+   "wallet_random_null": {
+    "draws": 1000,
+    "real_total_net_pct": 94.1,
+    "null_median_pct": -5.2,
+    "null_p90_pct": 40.7,
+    "share_ge_real": 0.002
+   }
+  }
+ },
+ "K2_168": {
+  "K2": {
+   "skipped": 93,
+   "pending": 0,
+   "train": {
+    "trades": 22,
+    "net_bps": 811.3,
+    "win": 0.409,
+    "t_week_cluster": 1.82,
+    "by_year": {
+     "2022": [
+      19,
+      972.3
+     ],
+     "2023": [
+      3,
+      -208.6
+     ]
+    }
+   },
+   "train_by_coin": {
+    "BTC": {
+     "trades": 7,
+     "net_bps": 292.1,
+     "win": 0.286,
+     "t_week_cluster": 0.57,
+     "by_year": {
+      "2022": [
+       7,
+       292.1
+      ]
+     }
+    },
+    "ETH": {
+     "trades": 7,
+     "net_bps": 666.0,
+     "win": 0.429,
+     "t_week_cluster": 1.19,
+     "by_year": {
+      "2022": [
+       5,
+       1017.6
+      ],
+      "2023": [
+       2,
+       -212.9
+      ]
+     }
+    },
+    "SOL": {
+     "trades": 8,
+     "net_bps": 1392.6,
+     "win": 0.5,
+     "t_week_cluster": 1.83,
+     "by_year": {
+      "2022": [
+       7,
+       1620.0
+      ],
+      "2023": [
+       1,
+       -199.9
+      ]
+     }
+    }
+   },
+   "test": {
+    "trades": 31,
+    "net_bps": 243.2,
+    "win": 0.484,
+    "t_week_cluster": 1.54,
+    "by_year": {
+     "2024": [
+      4,
+      798.2
+     ],
+     "2025": [
+      22,
+      103.9
+     ],
+     "2026": [
+      5,
+      412.4
+     ]
+    }
+   },
+   "test_by_coin": {
+    "BTC": {
+     "trades": 9,
+     "net_bps": 39.3,
+     "win": 0.222,
+     "t_week_cluster": 0.26,
+     "by_year": {
+      "2024": [
+       3,
+       158.3
+      ],
+      "2025": [
+       5,
+       8.7
+      ],
+      "2026": [
+       1,
+       -165.2
+      ]
+     }
+    },
+    "ETH": {
+     "trades": 11,
+     "net_bps": 397.9,
+     "win": 0.636,
+     "t_week_cluster": 1.28,
+     "by_year": {
+      "2024": [
+       1,
+       2718.0
+      ],
+      "2025": [
+       9,
+       112.2
+      ],
+      "2026": [
+       1,
+       648.6
+      ]
+     }
+    },
+    "SOL": {
+     "trades": 11,
+     "net_bps": 255.5,
+     "win": 0.545,
+     "t_week_cluster": 1.11,
+     "by_year": {
+      "2025": [
+       8,
+       153.9
+      ],
+      "2026": [
+       3,
+       526.3
+      ]
+     }
+    }
+   },
+   "test_portfolio": {
+    "days": 733,
+    "annual_pct": 9.39,
+    "nw_t_lag14": 1.61,
+    "dsr": [
+     {
+      "n_trials": 100,
+      "daily_sr": 0.0687,
+      "annual_sr": 1.31,
+      "null_max_annual_sr": 1.79,
+      "dsr": 0.234
+     },
+     {
+      "n_trials": 500,
+      "daily_sr": 0.0687,
+      "annual_sr": 1.31,
+      "null_max_annual_sr": 2.15,
+      "dsr": 0.098
+     },
+     {
+      "n_trials": 2000,
+      "daily_sr": 0.0687,
+      "annual_sr": 1.31,
+      "null_max_annual_sr": 2.43,
+      "dsr": 0.043
+     }
+    ]
+   },
+   "wallet_random_null": {
+    "draws": 1000,
+    "real_total_net_pct": 75.4,
+    "null_median_pct": -4.0,
+    "null_p90_pct": 37.2,
+    "share_ge_real": 0.007
+   }
+  },
+  "C4": {
+   "skipped": 147,
+   "pending": 0,
+   "train": {
+    "trades": 40,
+    "net_bps": 126.6,
+    "win": 0.4,
+    "t_week_cluster": 1.11,
+    "by_year": {
+     "2022": [
+      15,
+      174.9
+     ],
+     "2023": [
+      15,
+      256.3
+     ],
+     "2024": [
+      10,
+      -140.4
+     ]
+    }
+   },
+   "train_by_coin": {
+    "BTC": {
+     "trades": 14,
+     "net_bps": 84.6,
+     "win": 0.357,
+     "t_week_cluster": 1.1,
+     "by_year": {
+      "2022": [
+       2,
+       305.0
+      ],
+      "2023": [
+       7,
+       96.4
+      ],
+      "2024": [
+       5,
+       -19.9
+      ]
+     }
+    },
+    "ETH": {
+     "trades": 15,
+     "net_bps": -100.0,
+     "win": 0.2,
+     "t_week_cluster": -0.8,
+     "by_year": {
+      "2022": [
+       7,
+       24.5
+      ],
+      "2023": [
+       4,
+       -14.9
+      ],
+      "2024": [
+       4,
+       -402.8
+      ]
+     }
+    },
+    "SOL": {
+     "trades": 11,
+     "net_bps": 488.9,
+     "win": 0.727,
+     "t_week_cluster": 1.75,
+     "by_year": {
+      "2022": [
+       6,
+       306.9
+      ],
+      "2023": [
+       4,
+       807.6
+      ],
+      "2024": [
+       1,
+       306.8
+      ]
+     }
+    }
+   },
+   "test": {
+    "trades": 34,
+    "net_bps": 196.0,
+    "win": 0.559,
+    "t_week_cluster": 1.89,
+    "by_year": {
+     "2024": [
+      8,
+      15.0
+     ],
+     "2025": [
+      18,
+      264.6
+     ],
+     "2026": [
+      8,
+      222.6
+     ]
+    }
+   },
+   "test_by_coin": {
+    "BTC": {
+     "trades": 11,
+     "net_bps": 33.9,
+     "win": 0.455,
+     "t_week_cluster": 0.36,
+     "by_year": {
+      "2024": [
+       6,
+       26.2
+      ],
+      "2025": [
+       4,
+       -66.3
+      ],
+      "2026": [
+       1,
+       481.0
+      ]
+     }
+    },
+    "ETH": {
+     "trades": 12,
+     "net_bps": 299.9,
+     "win": 0.667,
+     "t_week_cluster": 2.19,
+     "by_year": {
+      "2024": [
+       2,
+       -18.6
+      ],
+      "2025": [
+       8,
+       343.4
+      ],
+      "2026": [
+       2,
+       444.5
+      ]
+     }
+    },
+    "SOL": {
+     "trades": 11,
+     "net_bps": 244.8,
+     "win": 0.545,
+     "t_week_cluster": 1.44,
+     "by_year": {
+      "2025": [
+       6,
+       380.3
+      ],
+      "2026": [
+       5,
+       82.2
+      ]
+     }
+    }
+   },
+   "test_portfolio": {
+    "days": 798,
+    "annual_pct": 7.62,
+    "nw_t_lag14": 1.9,
+    "dsr": [
+     {
+      "n_trials": 100,
+      "daily_sr": 0.0534,
+      "annual_sr": 1.02,
+      "null_max_annual_sr": 1.71,
+      "dsr": 0.108
+     },
+     {
+      "n_trials": 500,
+      "daily_sr": 0.0534,
+      "annual_sr": 1.02,
+      "null_max_annual_sr": 2.06,
+      "dsr": 0.031
+     },
+     {
+      "n_trials": 2000,
+      "daily_sr": 0.0534,
+      "annual_sr": 1.02,
+      "null_max_annual_sr": 2.33,
+      "dsr": 0.009
+     }
+    ]
+   },
+   "wallet_random_null": {
+    "draws": 1000,
+    "real_total_net_pct": 66.6,
+    "null_median_pct": -1.9,
+    "null_p90_pct": 33.5,
+    "share_ge_real": 0.006
+   }
+  },
+  "K2+C4": {
+   "skipped": 257,
+   "pending": 0,
+   "train": {
+    "trades": 53,
+    "net_bps": 350.6,
+    "win": 0.415,
+    "t_week_cluster": 1.8,
+    "by_year": {
+     "2022": [
+      27,
+      607.8
+     ],
+     "2023": [
+      16,
+      223.5
+     ],
+     "2024": [
+      10,
+      -140.4
+     ]
+    }
+   },
+   "train_by_coin": {
+    "BTC": {
+     "trades": 20,
+     "net_bps": 177.5,
+     "win": 0.35,
+     "t_week_cluster": 1.01,
+     "by_year": {
+      "2022": [
+       8,
+       371.8
+      ],
+      "2023": [
+       7,
+       96.4
+      ],
+      "2024": [
+       5,
+       -19.9
+      ]
+     }
+    },
+    "ETH": {
+     "trades": 18,
+     "net_bps": 154.9,
+     "win": 0.278,
+     "t_week_cluster": 0.61,
+     "by_year": {
+      "2022": [
+       9,
+       525.5
+      ],
+      "2023": [
+       5,
+       -65.9
+      ],
+      "2024": [
+       4,
+       -402.8
+      ]
+     }
+    },
+    "SOL": {
+     "trades": 15,
+     "net_bps": 816.2,
+     "win": 0.667,
+     "t_week_cluster": 2.07,
+     "by_year": {
+      "2022": [
+       10,
+       870.6
+      ],
+      "2023": [
+       4,
+       807.6
+      ],
+      "2024": [
+       1,
+       306.8
+      ]
+     }
+    }
+   },
+   "test": {
+    "trades": 57,
+    "net_bps": 233.6,
+    "win": 0.509,
+    "t_week_cluster": 2.31,
+    "by_year": {
+     "2024": [
+      12,
+      276.1
+     ],
+     "2025": [
+      34,
+      206.4
+     ],
+     "2026": [
+      11,
+      271.3
+     ]
+    }
+   },
+   "test_by_coin": {
+    "BTC": {
+     "trades": 18,
+     "net_bps": 70.7,
+     "win": 0.389,
+     "t_week_cluster": 0.77,
+     "by_year": {
+      "2024": [
+       9,
+       70.2
+      ],
+      "2025": [
+       7,
+       46.5
+      ],
+      "2026": [
+       2,
+       157.9
+      ]
+     }
+    },
+    "ETH": {
+     "trades": 19,
+     "net_bps": 403.7,
+     "win": 0.632,
+     "t_week_cluster": 2.13,
+     "by_year": {
+      "2024": [
+       3,
+       893.6
+      ],
+      "2025": [
+       14,
+       292.9
+      ],
+      "2026": [
+       2,
+       444.5
+      ]
+     }
+    },
+    "SOL": {
+     "trades": 20,
+     "net_bps": 218.5,
+     "win": 0.5,
+     "t_week_cluster": 1.62,
+     "by_year": {
+      "2025": [
+       13,
+       199.3
+      ],
+      "2026": [
+       7,
+       254.3
+      ]
+     }
+    }
+   },
+   "test_portfolio": {
+    "days": 798,
+    "annual_pct": 15.22,
+    "nw_t_lag14": 2.53,
+    "dsr": [
+     {
+      "n_trials": 100,
+      "daily_sr": 0.0843,
+      "annual_sr": 1.61,
+      "null_max_annual_sr": 1.71,
+      "dsr": 0.428
+     },
+     {
+      "n_trials": 500,
+      "daily_sr": 0.0843,
+      "annual_sr": 1.61,
+      "null_max_annual_sr": 2.06,
+      "dsr": 0.209
+     },
+     {
+      "n_trials": 2000,
+      "daily_sr": 0.0843,
+      "annual_sr": 1.61,
+      "null_max_annual_sr": 2.33,
+      "dsr": 0.099
+     }
+    ]
+   },
+   "wallet_random_null": {
+    "draws": 1000,
+    "real_total_net_pct": 133.1,
+    "null_median_pct": -4.3,
+    "null_p90_pct": 46.0,
+    "share_ge_real": 0.0
+   }
+  }
+ }
+}
