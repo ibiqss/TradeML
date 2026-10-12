@@ -183,12 +183,25 @@ def _aware_utc(values):
     return index.tz_convert("UTC")
 
 
+_ISO_LISTS = {}  # exact instants -> their ISO texts (each context column of one table shares one clock)
+
+
 def _iso_list(index):
-    """Timestamp.isoformat() for every instant (whole seconds take the vectorised path)."""
+    """Timestamp.isoformat() for every instant (whole seconds take the vectorised path); callers only read it."""
     index = index.as_unit("ns")  # asi8 below is read as epoch nanoseconds
-    if (index.asi8 % 10**9 == 0).all():
-        return [text + "+00:00" for text in np.datetime_as_string(index.asi8.astype("datetime64[ns]"), unit="s").tolist()]
-    return [stamp.isoformat() for stamp in index]
+    ns = index.asi8
+    key = (str(index.tz), hashlib.sha256(np.ascontiguousarray(ns).tobytes()).hexdigest())
+    cached = _ISO_LISTS.get(key)
+    if cached is not None:
+        return cached
+    if (ns % 10**9 == 0).all():
+        texts = [text + "+00:00" for text in np.datetime_as_string(ns.astype("datetime64[ns]"), unit="s").tolist()]
+    else:
+        texts = [stamp.isoformat() for stamp in index]
+    if len(_ISO_LISTS) >= 8:
+        _ISO_LISTS.clear()
+    _ISO_LISTS[key] = texts
+    return texts
 
 
 def _finite(series):

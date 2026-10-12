@@ -307,12 +307,14 @@ def _context_price_path(table, start, end, symbol):
     fields = ("open", "high", "low", "close", "volume")
     if not table.index.equals(pd.date_range(start, end, inclusive="left", freq="h")):
         raise ValueError(f"NON_COMPARABLE: {symbol} context price path lacks the exact registered hourly scope")
-    if not set(fields) <= set(table.columns) or not all(
-        complete_observation("ohlcv_1h", dict(zip(fields, row, strict=True)))
-        for row in table.loc[:, list(fields)].itertuples(index=False, name=None)
-    ):
+    if not set(fields) <= set(table.columns):
         raise ValueError(f"NON_COMPARABLE: {symbol} context price path contains invalid OHLCV")
-    return {stamp.isoformat(): [float(row.open), float(row.close)] for stamp, row in table.iterrows()}
+    from research.execution.context_inputs import _complete_mask, _iso_list
+    # Column-wise complete_observation("ohlcv_1h", row) for every row (same checks).
+    if not bool(_complete_mask("ohlcv_1h", table.loc[:, list(fields)]).all()):
+        raise ValueError(f"NON_COMPARABLE: {symbol} context price path contains invalid OHLCV")
+    opens, closes = table["open"].astype(float).tolist(), table["close"].astype(float).tolist()
+    return {text: [o, c] for text, o, c in zip(_iso_list(table.index), opens, closes)}
 
 
 def prepare(plan, inputs, *, context_joiner=join_context):
