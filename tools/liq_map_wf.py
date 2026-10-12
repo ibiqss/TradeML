@@ -22,6 +22,8 @@ import cvd_oi_wf as cv  # noqa: E402
 import playbook2_wf as p2  # noqa: E402
 
 WIDTH = 0.0025
+GRID_LNMIN = math.log(0.01)
+GRID_BINS = int(math.ceil((math.log(1e6) - GRID_LNMIN) / WIDTH)) + 1
 LEVERAGE = np.array([10.0, 25.0, 50.0])
 F_LONG, F_SHORT = 1 - 0.9 / LEVERAGE, 1 + 0.9 / LEVERAGE
 XS = (0.02, 0.03, 0.05)
@@ -35,9 +37,8 @@ GRIDS = {
 
 def build_map(high, low, close, volume, buy, oi):
     n = len(close)
-    lo_all, hi_all = np.nanmin(low), np.nanmax(high)
-    lnmin = math.log(lo_all * 0.5)
-    bins = int(math.ceil((math.log(hi_all * 1.5) - lnmin) / WIDTH)) + 1
+    lnmin = GRID_LNMIN  # fixed anchor: a later price can never move earlier bins (2026-10-12 review fix)
+    bins = GRID_BINS
     centers = np.exp(lnmin + (np.arange(bins) + 0.5) * WIDTH)
     book_l, book_s = np.zeros((3, bins)), np.zeros((3, bins))
     out = {k: np.full(n, np.nan) for k in [f"LL{int(x*100)}" for x in XS] + [f"SL{int(x*100)}" for x in XS] + ["uw_long", "uw_short", "short_share", "liq_l", "liq_s"]}

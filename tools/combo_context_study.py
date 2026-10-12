@@ -6,6 +6,8 @@ this tool was run. Exploration only, not evidence.
 Time convention: every series is indexed by the moment it becomes known ("known time", hourly grid). An hourly
 bar opened at T is known at T+1h; OI snapshots at their timestamp; funding settled at f is known at ceil(f, 1h);
 5m metrics at create_time+5m; stablecoin day D at D+1 01:00. Decisions are taken at 4-hour known times.
+2026-10-12 review fixes: as-of values older than MAX_AGE (2h; stablecoins 3 days) are missing, not carried forward;
+the Coinbase premium is Coinbase X-USD / (Binance X-USDT * Coinbase USDT-USD) - 1 (data/snapshots/usdtusd_20261012).
 Interpretation fixed here (the plan says "funding z"): funding z = 90-day z-score of the last 24h funding sum.
 
 Usage: python tools/combo_context_study.py OUT_DIR [--null-draws 20] [--part A|B|AB]
@@ -29,6 +31,8 @@ from indicator_sweep import nw_alpha, sharpe, cut  # noqa: E402
 
 SNAP = ROOT / "data/snapshots/refresh_20261011"
 NEW = ROOT / "data/snapshots/newdata_20261012"
+USDT_USD = ROOT / "data/snapshots/usdtusd_20261012"
+MAX_AGE = pd.Timedelta(hours=2)
 SYMBOLS = ("BTC", "ETH", "SOL")
 START, END = pd.Timestamp("2022-01-01", tz="UTC"), pd.Timestamp("2026-10-11", tz="UTC")
 A_HALVES = {"H1": ("2022-03-01", "2024-07-01"), "H2": ("2024-07-01", "2026-10-11")}
@@ -47,10 +51,14 @@ def _utc(values):
     return t.dt.tz_localize("UTC") if getattr(t.dt, "tz", None) is None else t.dt.tz_convert("UTC")
 
 
-def known(series, grid):
-    """As-of value of a known-time indexed series on the hourly grid."""
+def known(series, grid, max_age=None):
+    """As-of value of a known-time indexed series on the grid; values older than max_age (default MAX_AGE) are NaN."""
     s = series[~series.index.duplicated(keep="last")].sort_index()
-    return s.reindex(s.index.union(grid)).ffill().reindex(grid)
+    union = s.index.union(grid)
+    values = s.reindex(union).ffill().reindex(grid)
+    seen = pd.Series(s.index, index=s.index).reindex(union).ffill().reindex(grid)
+    age = pd.Series(grid, index=grid) - seen
+    return values.where(age <= (MAX_AGE if max_age is None else max_age))
 
 
 def z(x, win=Z_WIN, minp=Z_MIN):
@@ -112,7 +120,8 @@ def coin_frame(s, grid, btc=None):
     spot = known(read(SNAP / f"spot_historical/{s}USDT_1h.parquet", ["close"], shift=HOUR)["close"], grid)
     f["basis_z"] = z((c / spot - 1).rolling(24).mean())
     cb = known(read(NEW / f"coinbase/{s}-USD_1h.parquet", ["close"], shift=HOUR)["close"], grid)
-    f["cb_premium_z"] = z((cb / spot - 1).rolling(24).mean())
+    usdt = known(read(USDT_USD / "coinbase/USDT-USD_1h.parquet", ["close"], shift=HOUR)["close"], grid)
+    f["cb_premium_z"] = z((cb / (spot * usdt) - 1).rolling(24, min_periods=18).mean())
     by_oi = known(read(NEW / f"bybit/{s}USDT_open_interest_1h.parquet", ["open_interest"])["open_interest"], grid)
     f["bybit_oi_24h"] = np.log(by_oi / by_oi.shift(24))
     by_f = funding_hourly(NEW / f"bybit/{s}USDT_funding.parquet", grid)
@@ -137,7 +146,7 @@ def stable_growth(grid):
     s = pd.Series(s["circulating_usd"].astype(float).to_numpy(), index=_utc(s["timestamp"]).dt.normalize()).sort_index()
     g = pd.DataFrame(dict(stable_7d=s.pct_change(7), stable_30d=s.pct_change(30)))
     g.index = g.index + pd.Timedelta(days=1) + HOUR
-    return pd.DataFrame({k: known(v, grid) for k, v in g.items()})
+    return pd.DataFrame({k: known(v, grid, max_age=pd.Timedelta(days=3)) for k, v in g.items()})
 
 
 def build():

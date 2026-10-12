@@ -61,8 +61,8 @@ def avwap(anchor, cum_pv, cum_v):
 
 def value_area(high, low, volume, days):
     n = len(high)
-    lnmin = math.log(np.nanmin(low) * 0.5)
-    bins = int(math.ceil((math.log(np.nanmax(high) * 1.5) - lnmin) / WIDTH)) + 1
+    lnmin = math.log(0.01)  # fixed anchor: later prices never move earlier bins (2026-10-12 review fix)
+    bins = int(math.ceil((math.log(1e6) - lnmin) / WIDTH)) + 1
     hist = np.zeros(bins)
     poc, vah, val = np.full(n, np.nan), np.full(n, np.nan), np.full(n, np.nan)
     edges = lambda h, l: (min(max(int((math.log(l) - lnmin) / WIDTH), 0), bins - 1), min(max(int((math.log(h) - lnmin) / WIDTH), 0), bins - 1))
