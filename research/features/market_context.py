@@ -161,7 +161,7 @@ def _utc_ns(values):
         raise ValueError("context clocks must be explicitly timezone aware") from exc
     if index.tz is None or index.isna().any():
         raise ValueError("context clocks must be explicitly timezone aware")
-    return index.tz_convert("UTC").asi8
+    return index.tz_convert("UTC").as_unit("ns").asi8
 
 
 def join_context(bindings, symbol, frame, clock, sources):
@@ -176,7 +176,7 @@ implicit resampling, neutral values, backfill or timestamp-only join.
     out = frame.copy()
     records = {stamp.isoformat(): {} for stamp in frame.index}
     decision_clock = pd.Series([utc(v) for v in clock], index=clock.index).cummax()
-    when_ns = pd.DatetimeIndex(decision_clock).asi8
+    when_ns = pd.DatetimeIndex(decision_clock).as_unit("ns").asi8
     stamps = [stamp.isoformat() for stamp in frame.index]
     derived = {}
     for alias, binding in bindings.items():

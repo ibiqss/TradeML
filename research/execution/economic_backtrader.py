@@ -1158,8 +1158,9 @@ def run_economic_engine(frames, marks, funding_events, profile, *, exchange_rule
     fragments = dict(marks=_table_json_fragment("marks", {symbol: marks[symbol] for symbol in marks}, ["open", "high", "low", "close"],
         lambda: {symbol: dict(times=[stamp.isoformat() for stamp in marks[symbol].index],
             values=marks[symbol][["open", "high", "low", "close"]].to_numpy().tolist()) for symbol in sorted(marks)}))
+    base_input_hash = hash_engine_inputs(frames)  # frames are not mutated below; reused in the output
     financial_source = dict(profile=profile, exchange_rules=event_facts or exchange_rules,
-        base_input_hash=hash_engine_inputs(frames), marks=_FRAGMENT_SLOT + "marks",
+        base_input_hash=base_input_hash, marks=_FRAGMENT_SLOT + "marks",
         funding=[{**event, "timestamp": event["timestamp"].isoformat()} for key in sorted(buckets)
                  for event in buckets[key]])
     if policies is not None:
@@ -1248,7 +1249,7 @@ def run_economic_engine(frames, marks, funding_events, profile, *, exchange_rule
     if violations:
         raise RuntimeError("economic lifecycle violates exit ownership/deadline: " + str(violations))
     output = dict(trades=result.rows, events=result.audit, orders=result.orders, decisions=result.decisions,
-        engine_input_hash=hash_engine_inputs(frames), economic_input_hash=economic_input_hash, unfinished=result.unfinished,
+        engine_input_hash=base_input_hash, economic_input_hash=economic_input_hash, unfinished=result.unfinished,
         funding_cash_events=broker.cash_events, wallet_timeline=result.timeline, risk_breaches=result.breaches,
         risk_exit_requests=result.risk_exit_requests, lifecycle_violations=violations,
         final_cash_usdt=cash, final_equity_usdt=result._equity(), broker_cash_match=flat,

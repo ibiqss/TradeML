@@ -297,6 +297,13 @@ def _json_safe(value: Any) -> Any:
         return {key: _json_safe(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
         return [_json_safe(item) for item in value]
+    import numpy as np
+    import pandas as pd
+    if isinstance(value, (np.datetime64, np.timedelta64)) or value is pd.NaT:
+        # ``datetime64[ns].item()`` is an int, and NaT.isoformat() is "NaT": neither is a timestamp.
+        if pd.isna(value):
+            raise ValueError("missing timestamp in registered trial artifact")
+        return pd.Timestamp(value).isoformat() if isinstance(value, np.datetime64) else pd.Timedelta(value).isoformat()
     item_method = getattr(value, "item", None)
     if callable(item_method):
         return _json_safe(item_method())

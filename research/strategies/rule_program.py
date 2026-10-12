@@ -446,7 +446,7 @@ def evaluate_program(program, frame, *, observed_available_at=None, symbol=None)
     frame.index = frame.index.tz_convert("UTC")
     if len(frame) > 1 and not (frame.index.to_series().diff().dropna() == pd.Timedelta(hours=1)).all():
         raise ValueError("NON_COMPARABLE: missing/off-grid raw bars")
-    if (frame.index.asi8 % 3_600_000_000_000 != 0).any():  # UTC index: whole-hour epoch nanoseconds
+    if (frame.index.as_unit("ns").asi8 % 3_600_000_000_000 != 0).any():  # whole-hour epoch nanoseconds, any index unit
         raise ValueError("hourly raw bars must align with UTC grid")
     if not set(program["fields"]).issubset(frame.columns):
         raise ValueError("CAPABILITY_REQUIRED: required market field missing")

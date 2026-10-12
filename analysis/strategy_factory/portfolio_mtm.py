@@ -363,7 +363,7 @@ def bootstrap_mtm_path(report, *, runs=10000, seed=42, block_days=7, max_dd_pct=
     returns = equity[1:] / equity[:-1]
     if not np.isfinite(returns).all() or (returns <= 0).any():
         raise ValueError("MTM path contains invalid equity returns")
-    day = (stamps.asi8 - stamps[0].value) // pd.Timedelta("1D").value
+    day = (stamps.as_unit("ns").asi8 - stamps[0].value) // pd.Timedelta("1D").value
     day = day.astype("int64")
     # Only complete 24-hour blocks are eligible for resampling.  A path that
     # ends halfway through its final day must not contribute a shorter block

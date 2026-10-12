@@ -54,6 +54,16 @@ def test_maximum_exposure_counts_each_component_extension():
     assert maximum_horizon(dict(exit=dict(horizon_bars=48))) == 48
 
 
+def test_maximum_exposure_reserves_the_maker_fill_window():
+    # The hold counts from the maker fill, which may come up to ttl bars after the planned open.
+    from research.strategies.rule_lifecycle_contract import SCHEMA_V2, V2_FIELDS
+    maker = dict(schema_version="maker_limit_entry_v1", offset_bps=5., ttl_bars=2, maker_fee_bps_per_side=2.)
+    resting = dict(dict.fromkeys(V2_FIELDS), schema_version=SCHEMA_V2, checkpoint_features={}, maker_entry=maker)
+    child = dict(exit=dict(horizon_bars=48), lifecycle=resting)
+    assert maximum_horizon(child) == 50
+    assert maximum_horizon(dict(exit=dict(horizon_bars=48), components=[dict(program=child)])) == 50
+
+
 def test_portfolio_loss_policy_equal_and_detached_from_components():
     components = [dict(program=dict(lifecycle=lifecycle())), dict(program=dict(lifecycle=lifecycle()))]
     selected = portfolio_loss_policy(components)

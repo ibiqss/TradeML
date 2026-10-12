@@ -500,9 +500,14 @@ def run_raw(program, raw, clocks, marks, events, profile, rules=None, *, signal_
     frames, decisions = execution_frames(program, raw, observed_clocks=clocks)
     if signal_start is not None:
         for symbol, frame in frames.items():
+            decision = decisions[symbol]
             for owner, origin in frame.attrs["signal_origins"].items():
-                if decisions[symbol].decision_at.loc[pd.Timestamp(origin)] < signal_start:
+                if decision.decision_at.loc[pd.Timestamp(origin)] < signal_start:
                     frame.loc[pd.Timestamp(owner), "setup"] = False
+            # The trace must not call a setup the engine never received "scheduled" (mirrors signal_end).
+            for stamp in decision.setup.index[decision.setup]:
+                if decision.decision_at.loc[stamp] < signal_start:
+                    frame.attrs["signal_scheduling"][stamp.isoformat()] = "before_preregistered_signal_start"
     if signal_end is not None:
         for symbol, frame in frames.items():
             decision = decisions[symbol]

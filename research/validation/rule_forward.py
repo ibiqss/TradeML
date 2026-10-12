@@ -120,7 +120,14 @@ def recompute(raw, expected):
             if event_id != canonical_hash(dict(decision_id=decision_id,kind=kind,body=value)): raise ValueError("forward lifecycle event hash mismatch")
             if value.get("strategy_identity_hash") != binding["identity"]: raise ValueError("forward lifecycle event strategy mismatch")
             kinds[kind] = kinds.get(kind,0)+1
-        complete = window_end is not None and end >= window_end+pd.Timedelta(hours=binding["program"]["exit"]["horizon_bars"]+binding["program"]["entry"]["latency_bars"]+2)
+        # Lifecycle programs can hold past the base exit (checkpoint extensions, continuations): the window is
+        # complete only after the LONGEST registered holding time has run off.
+        from research.strategies.rule_program import LIFECYCLE_SCHEMAS
+        horizon = binding["program"]["exit"]["horizon_bars"]
+        if binding["program"]["schema_version"] in LIFECYCLE_SCHEMAS:
+            from research.strategies.rule_lifecycle_contract import maximum_horizon
+            horizon = maximum_horizon(binding["program"])
+        complete = window_end is not None and end >= window_end+pd.Timedelta(hours=horizon+binding["program"]["entry"]["latency_bars"]+2)
         status = "DIAGNOSTIC_NOT_PREREGISTERED" if policy is None else "FORWARD_IN_PROGRESS" if not complete else "FORWARD_WINDOW_COMPLETE"
         return dict(schema_version=SCHEMA,strategy_identity_hash=binding["identity"],start=start.isoformat(),end=end.isoformat(),
             status=status,window_end=window_end.isoformat() if window_end is not None else None,forward_policy=policy,

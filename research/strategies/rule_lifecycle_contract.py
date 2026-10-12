@@ -136,14 +136,20 @@ def validate_lifecycle(value, *, base_horizon, visit_expression, visit_rule=None
 
 
 def maximum_horizon(program):
-    """Planning/runoff must reserve extended exposure, not just the base exit."""
+    """Planning/runoff must reserve extended exposure, not just the base exit.
+
+    Bars from the planned entry open to the last possible exit: a resting maker
+    entry may fill up to its TTL later, and the hold counts from that fill.
+    """
     base = program["exit"]["horizon_bars"]
     if "components" in program:
         return max([base] + [maximum_horizon(component["program"]) for component in program["components"]])
     lifecycle = program.get("lifecycle", {})
     extension = lifecycle.get("checkpoint_extension")
     continuation = continuation_engine_policy(lifecycle)
-    return max([base] + ([extension["horizon_bars"]] if extension else []) + ([continuation["max_horizon_bars"]] if continuation else []))
+    maker = lifecycle.get("maker_entry") if is_v2(lifecycle) else None
+    held = max([base] + ([extension["horizon_bars"]] if extension else []) + ([continuation["max_horizon_bars"]] if continuation else []))
+    return held + (maker["ttl_bars"] if maker else 0)
 
 
 def _owners(program):
@@ -200,6 +206,7 @@ def numeric_inputs(*, index, decision_clock, eligible, values):
 def _iso_strings(stamps):
     """Timestamp.isoformat() for every element; whole seconds take the vectorised path."""
     index = pd.DatetimeIndex(stamps)
+    index = index.as_unit("ns")  # asi8 below is read as epoch nanoseconds
     if index.tz is not None and str(index.tz) == "UTC" and (index.asi8 % 10**9 == 0).all():
         return [text + "+00:00" for text in np.datetime_as_string(index.asi8.astype("datetime64[ns]"), unit="s").tolist()]
     return [stamp.isoformat() for stamp in index]

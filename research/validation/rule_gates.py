@@ -351,7 +351,7 @@ def measure(root, plan, selected, controls_ref=None, workers=1):
         if v3_controls:
             decision = controls["random_decision"]
             random_status = decision["status"] if decision["status"] in {"NON_COMPARABLE", "FAIL"} else "PASS" if facts else "NOT_VALIDATED"
-            gates["random_p90_beaten"] = _gate(random_status, "Same eligible OOS decision clock and lifecycle; sequential random null (97.5% Clopper-Pearson batches vs 0.10, v2 p90 rule at the 1000-run cap); dated funding/receipt facts required for PASS.",
+            gates["random_p90_beaten"] = _gate(random_status, "Same eligible OOS decision clock and lifecycle; sequential random null (per-look Clopper-Pearson bounds on the exceedance rate vs 0.10, Bonferroni-split for a family-wise 97.5% one-sided confidence; v2 p90 rule at the 1000-run cap); dated funding/receipt facts required for PASS.",
                 actual_final_equity_usdt=actual, decision=decision, controls=controls_ref, control_verification=controls["verification"])
         else:
             random_complete = complete([base, *randoms], settings["random_runs"] + 1)

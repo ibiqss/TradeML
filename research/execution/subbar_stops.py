@@ -139,7 +139,7 @@ def _columns(table):
     """Numpy views of a validated 5m table, built once per table object (never mutated after validation)."""
     entry = _COLUMNS.get(id(table))
     if entry is None or entry[0]() is not table:
-        arrays = dict(ns=table.index.asi8, **{name: table[name].to_numpy(dtype=float) for name in COLUMNS})
+        arrays = dict(ns=table.index.as_unit("ns").asi8, **{name: table[name].to_numpy(dtype=float) for name in COLUMNS})
         key = id(table)
         entry = (weakref.ref(table, lambda _, key=key: _COLUMNS.pop(key, None)), arrays)  # dropped with its table
         _COLUMNS[key] = entry
