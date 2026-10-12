@@ -1,0 +1,135 @@
+{
+ "schema_version": "levels_wf_v1",
+ "status": "EXPLORATION_ONLY_NOT_EVIDENCE",
+ "hypotheses_commit": "daacf5ab",
+ "playbooks": {
+  "V1": {
+   "eligible_points": 50,
+   "grid_test_median_bps": 30.7,
+   "grid_test_positive_share": 0.84,
+   "chosen_params": [
+    0.005,
+    60,
+    2,
+    168
+   ],
+   "plateau_bps": 178.7,
+   "train": {
+    "trades": 42,
+    "net_bps": 180.7,
+    "t": 1.3,
+    "win_rate": 0.429
+   },
+   "test": {
+    "trades": 60,
+    "net_bps": 102.8,
+    "t": 0.99,
+    "win_rate": 0.367
+   },
+   "timing_null": {
+    "pool": 48761,
+    "pool_mean_bps": -1.0,
+    "null_median_bps": -7.4,
+    "share_ge_real": 0.078
+   },
+   "q_bh_one_sided": 0.4237,
+   "passed": false
+  },
+  "V2": {
+   "eligible_points": 12,
+   "grid_test_median_bps": 2.6,
+   "grid_test_positive_share": 0.568,
+   "chosen_params": [
+    30,
+    4,
+    0.5,
+    24
+   ],
+   "plateau_bps": 13.9,
+   "train": {
+    "trades": 31,
+    "net_bps": 16.9,
+    "t": 0.38,
+    "win_rate": 0.419
+   },
+   "test": {
+    "trades": 22,
+    "net_bps": -6.1,
+    "t": -0.15,
+    "win_rate": 0.455
+   },
+   "timing_null": {
+    "pool": 10811,
+    "pool_mean_bps": -5.8,
+    "null_median_bps": -7.6,
+    "share_ge_real": 0.484
+   },
+   "q_bh_one_sided": 0.5596,
+   "passed": false
+  },
+  "V3": {
+   "eligible_points": 71,
+   "grid_test_median_bps": 35.3,
+   "grid_test_positive_share": 0.901,
+   "chosen_params": [
+    30,
+    2,
+    1,
+    72
+   ],
+   "plateau_bps": 129.2,
+   "train": {
+    "trades": 106,
+    "net_bps": 166.2,
+    "t": 2.08,
+    "win_rate": 0.509
+   },
+   "test": {
+    "trades": 79,
+    "net_bps": 76.2,
+    "t": 0.8,
+    "win_rate": 0.43
+   },
+   "timing_null": {
+    "pool": 48999,
+    "pool_mean_bps": 0.7,
+    "null_median_bps": -2.2,
+    "share_ge_real": 0.078
+   },
+   "q_bh_one_sided": 0.4237,
+   "passed": false
+  },
+  "V4": {
+   "eligible_points": 9,
+   "grid_test_median_bps": 7.1,
+   "grid_test_positive_share": 0.691,
+   "chosen_params": [
+    6,
+    1,
+    1,
+    24
+   ],
+   "plateau_bps": 5.2,
+   "train": {
+    "trades": 31,
+    "net_bps": 5.2,
+    "t": 0.09,
+    "win_rate": 0.452
+   },
+   "test": {
+    "trades": 19,
+    "net_bps": 6.9,
+    "t": 0.15,
+    "win_rate": 0.474
+   },
+   "timing_null": {
+    "pool": 9112,
+    "pool_mean_bps": -1.4,
+    "null_median_bps": -4.7,
+    "share_ge_real": 0.4205
+   },
+   "q_bh_one_sided": 0.5596,
+   "passed": false
+  }
+ }
+}
