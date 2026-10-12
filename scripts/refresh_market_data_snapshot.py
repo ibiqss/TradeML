@@ -34,6 +34,7 @@ sys.path.insert(0, str(ROOT / "data"))
 STEPS = ("historical", "futures_context", "mark_5m", "metrics", "open_interest", "aggtrades", "spot", "orderbook")
 HOURLY_CONTEXTS = ("funding", "mark_price", "index_price", "premium_index")
 AGGTRADE_WORKERS = 4
+AGGTRADE_MARKETS = ("futures", "spot")
 
 
 def seed_from(snapshot, source):
@@ -176,6 +177,8 @@ def run_aggtrades(snapshot, symbols, start):
     from update_aggtrades import update_aggtrades
     yesterday = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%d")
     for market, role in (("futures", "microstructure"), ("spot", "microstructure_spot")):
+        if market not in AGGTRADE_MARKETS:
+            continue
         for s in symbols:
             # Existing daily partitions are skipped, so the full range costs only its gaps.
             report = update_aggtrades(s, market=market, start_date=start, end_date=yesterday,
@@ -229,7 +232,10 @@ def main():
     parser.add_argument("--only", nargs="+", choices=STEPS, default=list(STEPS))
     parser.add_argument("--seed-from", help="earlier snapshot to copy first instead of the canonical data/ files")
     parser.add_argument("--aggtrade-workers", type=int, default=AGGTRADE_WORKERS, help="parallel daily archives held in memory")
+    parser.add_argument("--aggtrade-markets", nargs="+", choices=("futures", "spot"), default=["futures", "spot"],
+                        help="aggTrades markets to fill (spot history is ~25x larger to download)")
     args = parser.parse_args()
+    globals()["AGGTRADE_MARKETS"] = tuple(args.aggtrade_markets)
     globals()["AGGTRADE_WORKERS"] = max(1, args.aggtrade_workers)
     snapshot = (ROOT / args.snapshot).resolve()
     snapshot.relative_to((ROOT / "data").resolve())
