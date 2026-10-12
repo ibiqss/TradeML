@@ -13,6 +13,8 @@ from research.execution.economic_backtrader import validate_profile, RELEASE_PRO
 RUNTIME_SOURCES = frozenset({
     "research/strategies/rule_program.py", "research/execution/rule_execution.py",
     "research/execution/economic_backtrader.py", "research/execution/registered_inputs.py",
+    # The engine runs on the lean drop-in and may use the evidence cache and 5m stop model.
+    "research/execution/lean_backtrader.py", "research/execution/evidence_cache.py", "research/execution/subbar_stops.py",
     "research/execution/rule_release.py", "analysis/strategy_factory/backtrader_reference_strategy.py",
     "research/execution/event_contract.py", "research/execution/event_broker.py",
     "analysis/strategy_factory/registered_control_frames.py", "analysis/pipeline_contracts.py",
