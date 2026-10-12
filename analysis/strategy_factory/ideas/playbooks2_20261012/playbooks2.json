@@ -1,0 +1,117 @@
+{
+ "schema_version": "playbook2_wf_v1",
+ "status": "EXPLORATION_ONLY_NOT_EVIDENCE",
+ "hypotheses_commit": "34297952",
+ "playbooks": {
+  "K9": {
+   "eligible_points": 0,
+   "grid_test_median_bps": 55.6,
+   "grid_test_positive_share": 0.667,
+   "q_bh_one_sided": null,
+   "passed": false
+  },
+  "K10": {
+   "eligible_points": 0,
+   "grid_test_median_bps": -16.8,
+   "grid_test_positive_share": 0.148,
+   "q_bh_one_sided": null,
+   "passed": false
+  },
+  "K11": {
+   "eligible_points": 5,
+   "grid_test_median_bps": -16.9,
+   "grid_test_positive_share": 0.012,
+   "chosen_params": [
+    2,
+    16,
+    1,
+    12
+   ],
+   "plateau_bps": 2.2,
+   "train": {
+    "trades": 588,
+    "net_bps": 14.9,
+    "t": 1.27,
+    "win_rate": 0.396
+   },
+   "test": {
+    "trades": 646,
+    "net_bps": -2.6,
+    "t": -0.29,
+    "win_rate": 0.418
+   },
+   "timing_null": {
+    "pool": 24360,
+    "pool_mean_bps": -11.2,
+    "null_median_bps": -11.4,
+    "share_ge_real": 0.169
+   },
+   "q_bh_one_sided": 0.9049,
+   "passed": false
+  },
+  "K12": {
+   "eligible_points": 10,
+   "grid_test_median_bps": -8.5,
+   "grid_test_positive_share": 0.111,
+   "chosen_params": [
+    1,
+    0.25,
+    12,
+    11
+   ],
+   "plateau_bps": 21.3,
+   "train": {
+    "trades": 159,
+    "net_bps": 32.2,
+    "t": 0.67,
+    "win_rate": 0.484
+   },
+   "test": {
+    "trades": 136,
+    "net_bps": -16.9,
+    "t": -0.34,
+    "win_rate": 0.515
+   },
+   "timing_null": {
+    "pool": 1084,
+    "pool_mean_bps": -3.4,
+    "null_median_bps": -4.9,
+    "share_ge_real": 0.7045
+   },
+   "q_bh_one_sided": 0.9049,
+   "passed": false
+  },
+  "K14": {
+   "eligible_points": 10,
+   "grid_test_median_bps": -20.7,
+   "grid_test_positive_share": 0.0,
+   "chosen_params": [
+    1,
+    4,
+    1,
+    4
+   ],
+   "plateau_bps": 9.1,
+   "train": {
+    "trades": 193,
+    "net_bps": 32.3,
+    "t": 1.92,
+    "win_rate": 0.446
+   },
+   "test": {
+    "trades": 339,
+    "net_bps": -10.7,
+    "t": -1.31,
+    "win_rate": 0.351
+   },
+   "timing_null": {
+    "pool": 2148,
+    "pool_mean_bps": -14.3,
+    "null_median_bps": -14.5,
+    "share_ge_real": 0.335
+   },
+   "q_bh_one_sided": 0.9049,
+   "passed": false
+  }
+ }
+}

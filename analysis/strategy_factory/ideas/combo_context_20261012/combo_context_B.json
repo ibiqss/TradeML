@@ -1,0 +1,346 @@
+{
+ "B24": {
+  "annual_pct": -2.64,
+  "sharpe": -0.08,
+  "max_dd_pct": -45.32,
+  "alpha_annual_pct": -0.19,
+  "beta": -0.038,
+  "alpha_t": -0.01,
+  "halves": {
+   "B_H1": {
+    "alpha_annual_pct": -12.73,
+    "alpha_t": -0.59,
+    "sharpe": -0.45
+   },
+   "B_H2": {
+    "alpha_annual_pct": 8.75,
+    "alpha_t": 0.4,
+    "sharpe": 0.24
+   }
+  },
+  "exposure": 0.354,
+  "long_share": 0.16,
+  "mean_monthly_ic": 0.0345,
+  "ic_t": 2.07,
+  "null_alpha_t": [
+   -1.99,
+   -2.65,
+   -1.2,
+   -2.22,
+   -1.98,
+   -1.44,
+   -1.3,
+   -1.81,
+   -2.21,
+   -0.9,
+   -0.54,
+   -1.6,
+   -1.59,
+   -1.73,
+   -1.27,
+   -2.15,
+   -0.34,
+   -2.23,
+   -2.27,
+   -1.93
+  ],
+  "null_max": -0.34,
+  "passed": false,
+  "top_gain": [
+   [
+    "stable_30d",
+    15.4
+   ],
+   [
+    "stable_7d",
+    11.2
+   ],
+   [
+    "cb_premium_z",
+    8.4
+   ],
+   [
+    "dvol_minus_rv30",
+    8.3
+   ],
+   [
+    "volume_z",
+    7.5
+   ],
+   [
+    "btc_ret_7d",
+    6.8
+   ],
+   [
+    "btc_ret_24h",
+    6.8
+   ],
+   [
+    "dow",
+    6.3
+   ],
+   [
+    "funding_7d",
+    5.5
+   ],
+   [
+    "dvol_pct90",
+    5.3
+   ],
+   [
+    "toptrader_z",
+    5.2
+   ],
+   [
+    "rv7_rv90",
+    5.1
+   ],
+   [
+    "ret_28d",
+    4.9
+   ],
+   [
+    "ret_7d",
+    4.7
+   ],
+   [
+    "oi_72h",
+    4.6
+   ]
+  ],
+  "top_interactions": [
+   [
+    "stable_7d",
+    "stable_30d",
+    2.371
+   ],
+   [
+    "dist_hi20",
+    "stable_30d",
+    2.326
+   ],
+   [
+    "volume_z",
+    "cb_premium_z",
+    2.151
+   ],
+   [
+    "cb_premium_z",
+    "btc_tsmom",
+    2.071
+   ],
+   [
+    "cb_premium_z",
+    "stable_7d",
+    1.97
+   ],
+   [
+    "cb_premium_z",
+    "stable_30d",
+    1.916
+   ],
+   [
+    "funding_7d",
+    "stable_30d",
+    1.716
+   ],
+   [
+    "dist_lo20",
+    "dvol_pct90",
+    1.435
+   ],
+   [
+    "dvol_minus_rv30",
+    "stable_7d",
+    1.42
+   ],
+   [
+    "global_ls_z",
+    "dow",
+    1.328
+   ],
+   [
+    "dist_lo20",
+    "dow",
+    1.264
+   ],
+   [
+    "stable_30d",
+    "dow",
+    1.26
+   ]
+  ]
+ },
+ "B72": {
+  "annual_pct": 8.57,
+  "sharpe": 0.3,
+  "max_dd_pct": -39.7,
+  "alpha_annual_pct": 9.64,
+  "beta": -0.017,
+  "alpha_t": 0.61,
+  "halves": {
+   "B_H1": {
+    "alpha_annual_pct": -21.76,
+    "alpha_t": -1.13,
+    "sharpe": -0.69
+   },
+   "B_H2": {
+    "alpha_annual_pct": 35.36,
+    "alpha_t": 1.53,
+    "sharpe": 1.14
+   }
+  },
+  "exposure": 0.314,
+  "long_share": 0.15,
+  "mean_monthly_ic": 0.0214,
+  "ic_t": 0.8,
+  "null_alpha_t": [
+   -0.05,
+   0.15,
+   0.25,
+   -0.2,
+   0.29,
+   -1.05,
+   0.12,
+   -0.54,
+   -0.03,
+   -0.48,
+   -0.3,
+   -0.92,
+   -0.69,
+   -0.88,
+   0.08,
+   -0.66,
+   0.11,
+   -1.03,
+   -0.34,
+   -0.42
+  ],
+  "null_max": 0.29,
+  "passed": false,
+  "top_gain": [
+   [
+    "stable_30d",
+    109.2
+   ],
+   [
+    "dvol_minus_rv30",
+    61.7
+   ],
+   [
+    "funding_7d",
+    47.0
+   ],
+   [
+    "toptrader_z",
+    45.5
+   ],
+   [
+    "cb_premium_z",
+    43.0
+   ],
+   [
+    "stable_7d",
+    42.9
+   ],
+   [
+    "rv7_rv90",
+    36.7
+   ],
+   [
+    "btc_ret_7d",
+    30.8
+   ],
+   [
+    "dvol_pct90",
+    29.6
+   ],
+   [
+    "ret_28d",
+    26.2
+   ],
+   [
+    "dist_hi20",
+    24.7
+   ],
+   [
+    "dist_lo20",
+    19.0
+   ],
+   [
+    "rel_btc_7d",
+    17.2
+   ],
+   [
+    "oi_72h",
+    13.7
+   ],
+   [
+    "ret_7d",
+    13.6
+   ]
+  ],
+  "top_interactions": [
+   [
+    "cb_premium_z",
+    "stable_30d",
+    8.52
+   ],
+   [
+    "dist_hi20",
+    "stable_30d",
+    8.169
+   ],
+   [
+    "stable_7d",
+    "stable_30d",
+    8.034
+   ],
+   [
+    "funding_7d",
+    "stable_30d",
+    7.017
+   ],
+   [
+    "btc_ret_7d",
+    "stable_30d",
+    6.508
+   ],
+   [
+    "dvol_minus_rv30",
+    "stable_30d",
+    5.428
+   ],
+   [
+    "btc_ret_7d",
+    "btc_tsmom",
+    5.364
+   ],
+   [
+    "rv7_rv90",
+    "stable_30d",
+    5.089
+   ],
+   [
+    "dvol_pct90",
+    "stable_30d",
+    4.85
+   ],
+   [
+    "ret_28d",
+    "stable_30d",
+    4.064
+   ],
+   [
+    "toptrader_z",
+    "stable_30d",
+    4.056
+   ],
+   [
+    "dvol_pct90",
+    "dvol_minus_rv30",
+    3.635
+   ]
+  ]
+ }
+}
