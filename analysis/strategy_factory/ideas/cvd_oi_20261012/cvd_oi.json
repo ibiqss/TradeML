@@ -1,0 +1,85 @@
+{
+ "schema_version": "cvd_oi_wf_v1",
+ "status": "EXPLORATION_ONLY_NOT_EVIDENCE",
+ "hypotheses_commit": "a016d041",
+ "playbooks": {
+  "C1": {
+   "eligible_points": 0,
+   "grid_test_median_bps": -161.3,
+   "grid_test_positive_share": 0.31,
+   "q_bh_one_sided": null,
+   "passed": false
+  },
+  "C2": {
+   "eligible_points": 0,
+   "grid_test_median_bps": 36.1,
+   "grid_test_positive_share": 0.5,
+   "q_bh_one_sided": null,
+   "passed": false
+  },
+  "C3": {
+   "eligible_points": 3,
+   "grid_test_median_bps": 1.7,
+   "grid_test_positive_share": 0.556,
+   "chosen_params": [
+    1,
+    2,
+    72,
+    48
+   ],
+   "plateau_bps": -24.9,
+   "train": {
+    "trades": 109,
+    "net_bps": 17.4,
+    "t": 0.41,
+    "win_rate": 0.248
+   },
+   "test": {
+    "trades": 87,
+    "net_bps": 41.6,
+    "t": 1.29,
+    "win_rate": 0.276
+   },
+   "timing_null": {
+    "pool": 59763,
+    "pool_mean_bps": -5.3,
+    "null_median_bps": -5.8,
+    "share_ge_real": 0.122
+   },
+   "q_bh_one_sided": 0.0985,
+   "passed": false
+  },
+  "C4": {
+   "eligible_points": 17,
+   "grid_test_median_bps": 78.4,
+   "grid_test_positive_share": 1.0,
+   "chosen_params": [
+    1.5,
+    0.5,
+    0,
+    72
+   ],
+   "plateau_bps": 82.2,
+   "train": {
+    "trades": 33,
+    "net_bps": 115.7,
+    "t": 0.9,
+    "win_rate": 0.394
+   },
+   "test": {
+    "trades": 33,
+    "net_bps": 190.9,
+    "t": 1.92,
+    "win_rate": 0.545
+   },
+   "timing_null": {
+    "pool": 48999,
+    "pool_mean_bps": 0.7,
+    "null_median_bps": -8.2,
+    "share_ge_real": 0.014
+   },
+   "q_bh_one_sided": 0.0549,
+   "passed": true
+  }
+ }
+}

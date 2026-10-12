@@ -148,21 +148,21 @@ def stats(trades):
     return dict(trades=len(net), net_bps=round(float(net.mean() * 1e4), 1), t=None if t is None else round(t, 2), win_rate=round(float((net > 0).mean()), 3))
 
 
-def main():
+def run(grids, spec_fn, extras_fn, out, name, commit):
+    """Walk-forward selection, test and context timing null for one family of playbooks."""
     sys.stdout.reconfigure(encoding="utf-8")
-    out = Path(sys.argv[1])
     frames, _ = cc.build()
-    data = {s: (extras(frames[s], s), frames[s].index) for s in cc.SYMBOLS}
+    data = {s: (extras_fn(frames[s], s), frames[s].index) for s in cc.SYMBOLS}
     print("features ready", flush=True)
     rng = np.random.default_rng(SEED)
     report = {}
-    for code, grid in GRIDS.items():
+    for code, grid in grids.items():
         points = {}
         for idx in itertools.product(range(3), repeat=4):
             params = tuple(grid[k][idx[k]] for k in range(4))
             trades = []
             for s, (a, index) in data.items():
-                trades += [dict(x, symbol=s) for x in simulate(a, index, spec(code, params, a))]
+                trades += [dict(x, symbol=s) for x in simulate(a, index, spec_fn(code, params, a))]
             points[idx] = dict(params=params, train=stats([x for x in trades if x["t"] < SPLIT]), test=stats([x for x in trades if x["t"] >= SPLIT]))
         def plateau(idx):
             vals = [points[idx]["train"]["net_bps"]]
@@ -184,7 +184,7 @@ def main():
             # context timing null on the test period with the chosen parameters
             pool = []
             for s, (a, index) in data.items():
-                side, _, _, _, _, _, H, ctx = spec(code, cp["params"], a)
+                side, _, _, _, _, _, H, ctx = spec_fn(code, cp["params"], a)
                 for e in np.flatnonzero(np.nan_to_num(ctx).astype(bool) & (index >= SPLIT)):
                     if e + H < len(index) and side[e] != 0:
                         r = trade(a, e, float(side[e]), H)
@@ -207,12 +207,17 @@ def main():
         v["passed"] = bool(te.get("trades", 0) >= 20 and (te.get("net_bps") or 0) > 0 and v["q_bh_one_sided"] is not None and v["q_bh_one_sided"] <= .10
                            and te["net_bps"] > (v["grid_test_median_bps"] or 0) and tn.get("share_ge_real", 1) <= .10)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "playbooks2.json").write_text(json.dumps(dict(schema_version="playbook2_wf_v1", status="EXPLORATION_ONLY_NOT_EVIDENCE",
-                                                         hypotheses_commit="34297952", playbooks=report), indent=1, default=str), encoding="utf-8")
+    (out / f"{name}.json").write_text(json.dumps(dict(schema_version=f"{name}_wf_v1", status="EXPLORATION_ONLY_NOT_EVIDENCE",
+                                                         hypotheses_commit=commit, playbooks=report), indent=1, default=str), encoding="utf-8")
     for k, v in report.items():
         print(k, v.get("chosen_params"), "train", v.get("train"), "test", v.get("test"), "q", v["q_bh_one_sided"], "median", v["grid_test_median_bps"],
               "null", v.get("timing_null"), "PASS" if v["passed"] else "fail", flush=True)
 
+    return report
+
+
+def main():
+    run(GRIDS, spec, extras, Path(sys.argv[1]), "playbooks2", "34297952")
 
 if __name__ == "__main__":
     main()
