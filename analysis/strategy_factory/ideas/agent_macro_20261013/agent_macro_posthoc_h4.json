@@ -1,0 +1,84 @@
+{
+ "selection": {
+  "base_sharpe_dd": [
+   1.421,
+   -25.29
+  ],
+  "event_masked_sharpe_dd": [
+   1.515,
+   -23.801
+  ],
+  "n_event_days": 73,
+  "event_day_mean_bps": -8.74,
+  "other_day_mean_bps": 14.16,
+  "event_day_t": -0.43,
+  "by_kind": {
+   "FOMC": {
+    "n": 30,
+    "mean_bps": 6.09
+   },
+   "CPI": {
+    "n": 44,
+    "mean_bps": -20.86
+   }
+  },
+  "placebo": {
+   "draws": 1000,
+   "real_sharpe_gain": 0.094,
+   "real_dd_gain": 1.49,
+   "placebo_sharpe_gain_mean": 0.074,
+   "placebo_sharpe_gain_p95": 0.206,
+   "p_sharpe_gain": 0.418,
+   "p_dd_gain": 0.401,
+   "p_both": 0.212
+  }
+ },
+ "test_11m": {
+  "base_sharpe_dd": [
+   1.41,
+   -17.842
+  ],
+  "event_masked_sharpe_dd": [
+   1.359,
+   -18.106
+  ],
+  "n_event_days": 17,
+  "event_day_mean_bps": 11.77,
+  "other_day_mean_bps": 13.87,
+  "event_day_t": 0.51,
+  "by_kind": {
+   "FOMC": {
+    "n": 7,
+    "mean_bps": -46.41
+   },
+   "CPI": {
+    "n": 10,
+    "mean_bps": 52.49
+   }
+  }
+ },
+ "last_3m": {
+  "base_sharpe_dd": [
+   0.585,
+   -7.019
+  ],
+  "event_masked_sharpe_dd": [
+   0.742,
+   -6.316
+  ],
+  "n_event_days": 5,
+  "event_day_mean_bps": -17.48,
+  "other_day_mean_bps": 4.82,
+  "event_day_t": -0.93,
+  "by_kind": {
+   "FOMC": {
+    "n": 2,
+    "mean_bps": -3.6
+   },
+   "CPI": {
+    "n": 3,
+    "mean_bps": -26.74
+   }
+  }
+ }
+}

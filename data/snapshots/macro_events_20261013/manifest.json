@@ -1,0 +1,64 @@
+{
+ "schema_version": "macro_events_v1",
+ "created": "2026-10-13",
+ "window": [
+  "2022-01-01",
+  "2026-10-11"
+ ],
+ "builder": "tools/agent_macro_calendar.py",
+ "sources": {
+  "bls_cpi_archive_via_wayback.html": {
+   "sha256": "e522ffbbd037e18febae96b978ac1873617661e9e75a8f5f6ac6b4271ffd6c43",
+   "bytes": 128514
+  },
+  "bls_cpi_schedule_via_wayback.html": {
+   "sha256": "cece37b1f964eed1cd51215764a55fb26e310da31b441ab9c65758989c9afc17",
+   "bytes": 55389
+  },
+  "federalreserve_fomccalendars.html": {
+   "sha256": "4b15b5e122155600e8ec8ef1cb29269c26b7ff3c0988cba24d8a862856bca323",
+   "bytes": 165751
+  }
+ },
+ "urls": {
+  "fomc": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+  "cpi_archive": "https://web.archive.org/web/2026id_/https://www.bls.gov/bls/news-release/cpi.htm",
+  "cpi_schedule": "https://web.archive.org/web/2026id_/https://www.bls.gov/schedule/news_release/cpi.htm"
+ },
+ "release_time_rule": {
+  "FOMC": "14:00 America/New_York, last meeting day",
+  "CPI": "08:30 America/New_York"
+ },
+ "excluded": [
+  "2025 August 22 (notation vote)"
+ ],
+ "counts_by_year": {
+  "2022": {
+   "CPI": 12,
+   "FOMC": 8
+  },
+  "2023": {
+   "CPI": 12,
+   "FOMC": 8
+  },
+  "2024": {
+   "CPI": 12,
+   "FOMC": 8
+  },
+  "2025": {
+   "CPI": 11,
+   "FOMC": 8
+  },
+  "2026": {
+   "CPI": 9,
+   "FOMC": 6
+  }
+ },
+ "n_events": 94,
+ "notes": [
+  "All dates parsed from fetched pages; none from memory.",
+  "October 2025 CPI was not published (2025 appropriations lapse); September 2025 CPI released 2025-10-24.",
+  "events.csv sha256 below."
+ ],
+ "events_csv_sha256": "35cde9770b55f7f9f3d6d4fd5b8c6c92103604fd1e5a5901fba77eecf1c666c4"
+}
