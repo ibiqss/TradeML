@@ -1,0 +1,1386 @@
+{
+ "schema_version": "k2c4_ablation_v1",
+ "status": "EXPLORATION_ONLY_NOT_EVIDENCE",
+ "plan_commit": "7747f35a",
+ "K2_72h": {
+  "variants": {
+   "T+TR": {
+    "raw_decisions": 6016,
+    "skipped_coin_busy": 4957,
+    "full": {
+     "trades": 1044,
+     "net_bps": 4.1,
+     "win": 0.347,
+     "t_week": 0.18,
+     "ci90": [
+      -34.3,
+      42.9
+     ]
+    },
+    "train": {
+     "trades": 498,
+     "net_bps": 9.2,
+     "win": 0.367,
+     "t_week": 0.24,
+     "ci90": [
+      -49.7,
+      71.7
+     ]
+    },
+    "test": {
+     "trades": 546,
+     "net_bps": -0.6,
+     "win": 0.328,
+     "t_week": -0.02,
+     "ci90": [
+      -43.3,
+      47.2
+     ]
+    },
+    "test_by_coin": {
+     "BTC": -24.6,
+     "ETH": 34.4,
+     "SOL": -11.4
+    },
+    "test_by_coin_n": {
+     "BTC": 182,
+     "ETH": 181,
+     "SOL": 183
+    },
+    "test_null_share": 0.354
+   },
+   "BASE": {
+    "raw_decisions": 1599,
+    "skipped_coin_busy": 1136,
+    "full": {
+     "trades": 451,
+     "net_bps": 38.8,
+     "win": 0.341,
+     "t_week": 1.04,
+     "ci90": [
+      -18.3,
+      103.2
+     ]
+    },
+    "train": {
+     "trades": 186,
+     "net_bps": 47.5,
+     "win": 0.323,
+     "t_week": 0.65,
+     "ci90": [
+      -68.7,
+      170.7
+     ]
+    },
+    "test": {
+     "trades": 265,
+     "net_bps": 32.7,
+     "win": 0.355,
+     "t_week": 0.87,
+     "ci90": [
+      -25.5,
+      97.5
+     ]
+    },
+    "test_by_coin": {
+     "BTC": 10.6,
+     "ETH": 39.6,
+     "SOL": 47.9
+    },
+    "test_by_coin_n": {
+     "BTC": 87,
+     "ETH": 93,
+     "SOL": 85
+    },
+    "test_null_share": 0.03
+   },
+   "BASE+OI": {
+    "raw_decisions": 522,
+    "skipped_coin_busy": 346,
+    "full": {
+     "trades": 174,
+     "net_bps": 102.0,
+     "win": 0.402,
+     "t_week": 1.8,
+     "ci90": [
+      13.3,
+      200.3
+     ]
+    },
+    "train": {
+     "trades": 78,
+     "net_bps": 118.1,
+     "win": 0.385,
+     "t_week": 1.1,
+     "ci90": [
+      -37.1,
+      316.8
+     ]
+    },
+    "test": {
+     "trades": 96,
+     "net_bps": 88.9,
+     "win": 0.417,
+     "t_week": 1.56,
+     "ci90": [
+      1.3,
+      183.0
+     ]
+    },
+    "test_by_coin": {
+     "BTC": -24.8,
+     "ETH": 184.1,
+     "SOL": 81.9
+    },
+    "test_by_coin_n": {
+     "BTC": 32,
+     "ETH": 40,
+     "SOL": 24
+    },
+    "test_null_share": 0.02
+   },
+   "BASE+FU": {
+    "raw_decisions": 806,
+    "skipped_coin_busy": 545,
+    "full": {
+     "trades": 253,
+     "net_bps": 89.4,
+     "win": 0.387,
+     "t_week": 1.55,
+     "ci90": [
+      2.7,
+      183.5
+     ]
+    },
+    "train": {
+     "trades": 111,
+     "net_bps": 117.4,
+     "win": 0.378,
+     "t_week": 1.03,
+     "ci90": [
+      -59.7,
+      324.6
+     ]
+    },
+    "test": {
+     "trades": 142,
+     "net_bps": 67.5,
+     "win": 0.394,
+     "t_week": 1.31,
+     "ci90": [
+      -9.3,
+      155.1
+     ]
+    },
+    "test_by_coin": {
+     "BTC": 47.7,
+     "ETH": 111.9,
+     "SOL": 49.6
+    },
+    "test_by_coin_n": {
+     "BTC": 44,
+     "ETH": 42,
+     "SOL": 56
+    },
+    "test_null_share": 0.01
+   },
+   "BASE+TK": {
+    "raw_decisions": 1453,
+    "skipped_coin_busy": 1007,
+    "full": {
+     "trades": 434,
+     "net_bps": 43.7,
+     "win": 0.353,
+     "t_week": 1.13,
+     "ci90": [
+      -14.6,
+      109.0
+     ]
+    },
+    "train": {
+     "trades": 177,
+     "net_bps": 59.4,
+     "win": 0.333,
+     "t_week": 0.78,
+     "ci90": [
+      -62.0,
+      186.3
+     ]
+    },
+    "test": {
+     "trades": 257,
+     "net_bps": 32.8,
+     "win": 0.366,
+     "t_week": 0.83,
+     "ci90": [
+      -28.2,
+      98.2
+     ]
+    },
+    "test_by_coin": {
+     "BTC": 13.2,
+     "ETH": 34.0,
+     "SOL": 51.9
+    },
+    "test_by_coin_n": {
+     "BTC": 85,
+     "ETH": 91,
+     "SOL": 81
+    },
+    "test_null_share": 0.022
+   },
+   "BASE+CB": {
+    "raw_decisions": 811,
+    "skipped_coin_busy": 539,
+    "full": {
+     "trades": 267,
+     "net_bps": 86.8,
+     "win": 0.36,
+     "t_week": 1.79,
+     "ci90": [
+      17.5,
+      172.8
+     ]
+    },
+    "train": {
+     "trades": 109,
+     "net_bps": 114.1,
+     "win": 0.339,
+     "t_week": 1.15,
+     "ci90": [
+      -35.9,
+      283.1
+     ]
+    },
+    "test": {
+     "trades": 158,
+     "net_bps": 68.0,
+     "win": 0.373,
+     "t_week": 1.48,
+     "ci90": [
+      -2.2,
+      146.0
+     ]
+    },
+    "test_by_coin": {
+     "BTC": -3.3,
+     "ETH": 108.7,
+     "SOL": 98.9
+    },
+    "test_by_coin_n": {
+     "BTC": 53,
+     "ETH": 55,
+     "SOL": 50
+    },
+    "test_null_share": 0.01
+   },
+   "FULL": {
+    "raw_decisions": 146,
+    "skipped_coin_busy": 89,
+    "full": {
+     "trades": 57,
+     "net_bps": 242.5,
+     "win": 0.474,
+     "t_week": 1.95,
+     "ci90": [
+      57.7,
+      473.1
+     ]
+    },
+    "train": {
+     "trades": 24,
+     "net_bps": 419.5,
+     "win": 0.417,
+     "t_week": 1.57,
+     "ci90": [
+      23.4,
+      896.8
+     ]
+    },
+    "test": {
+     "trades": 33,
+     "net_bps": 113.7,
+     "win": 0.515,
+     "t_week": 1.24,
+     "ci90": [
+      -26.3,
+      267.9
+     ]
+    },
+    "test_by_coin": {
+     "BTC": -10.0,
+     "ETH": 138.7,
+     "SOL": 181.5
+    },
+    "test_by_coin_n": {
+     "BTC": 9,
+     "ETH": 12,
+     "SOL": 12
+    },
+    "test_null_share": 0.07
+   },
+   "FULL-OI": {
+    "raw_decisions": 407,
+    "skipped_coin_busy": 240,
+    "full": {
+     "trades": 164,
+     "net_bps": 84.3,
+     "win": 0.378,
+     "t_week": 1.19,
+     "ci90": [
+      -18.9,
+      207.2
+     ]
+    },
+    "train": {
+     "trades": 69,
+     "net_bps": 140.9,
+     "win": 0.362,
+     "t_week": 0.93,
+     "ci90": [
+      -86.4,
+      427.2
+     ]
+    },
+    "test": {
+     "trades": 95,
+     "net_bps": 43.3,
+     "win": 0.389,
+     "t_week": 0.79,
+     "ci90": [
+      -40.9,
+      138.2
+     ]
+    },
+    "test_by_coin": {
+     "BTC": 19.3,
+     "ETH": 60.0,
+     "SOL": 49.7
+    },
+    "test_by_coin_n": {
+     "BTC": 30,
+     "ETH": 29,
+     "SOL": 36
+    },
+    "test_null_share": 0.074
+   },
+   "FULL-FU": {
+    "raw_decisions": 228,
+    "skipped_coin_busy": 131,
+    "full": {
+     "trades": 97,
+     "net_bps": 175.0,
+     "win": 0.423,
+     "t_week": 2.12,
+     "ci90": [
+      49.6,
+      319.7
+     ]
+    },
+    "train": {
+     "trades": 41,
+     "net_bps": 251.4,
+     "win": 0.39,
+     "t_week": 1.47,
+     "ci90": [
+      -7.7,
+      576.7
+     ]
+    },
+    "test": {
+     "trades": 56,
+     "net_bps": 119.0,
+     "win": 0.446,
+     "t_week": 1.66,
+     "ci90": [
+      13.7,
+      243.9
+     ]
+    },
+    "test_by_coin": {
+     "BTC": -67.2,
+     "ETH": 293.2,
+     "SOL": 75.4
+    },
+    "test_by_coin_n": {
+     "BTC": 18,
+     "ETH": 23,
+     "SOL": 15
+    },
+    "test_null_share": 0.018
+   },
+   "FULL-TK": {
+    "raw_decisions": 155,
+    "skipped_coin_busy": 97,
+    "full": {
+     "trades": 58,
+     "net_bps": 235.7,
+     "win": 0.466,
+     "t_week": 1.92,
+     "ci90": [
+      53.5,
+      462.0
+     ]
+    },
+    "train": {
+     "trades": 24,
+     "net_bps": 421.8,
+     "win": 0.417,
+     "t_week": 1.58,
+     "ci90": [
+      28.2,
+      897.2
+     ]
+    },
+    "test": {
+     "trades": 34,
+     "net_bps": 104.3,
+     "win": 0.5,
+     "t_week": 1.16,
+     "ci90": [
+      -29.4,
+      254.7
+     ]
+    },
+    "test_by_coin": {
+     "BTC": -6.7,
+     "ETH": 141.2,
+     "SOL": 147.2
+    },
+    "test_by_coin_n": {
+     "BTC": 9,
+     "ETH": 12,
+     "SOL": 13
+    },
+    "test_null_share": 0.07
+   },
+   "FULL-CB": {
+    "raw_decisions": 268,
+    "skipped_coin_busy": 172,
+    "full": {
+     "trades": 96,
+     "net_bps": 175.0,
+     "win": 0.448,
+     "t_week": 2.09,
+     "ci90": [
+      48.4,
+      322.6
+     ]
+    },
+    "train": {
+     "trades": 45,
+     "net_bps": 206.0,
+     "win": 0.4,
+     "t_week": 1.3,
+     "ci90": [
+      -31.7,
+      469.2
+     ]
+    },
+    "test": {
+     "trades": 51,
+     "net_bps": 147.7,
+     "win": 0.49,
+     "t_week": 1.93,
+     "ci90": [
+      38.6,
+      287.0
+     ]
+    },
+    "test_by_coin": {
+     "BTC": 36.7,
+     "ETH": 199.1,
+     "SOL": 178.5
+    },
+    "test_by_coin_n": {
+     "BTC": 14,
+     "ETH": 20,
+     "SOL": 17
+    },
+    "test_null_share": 0.008
+   },
+   "FULL_NO_TRIGGER": {
+    "raw_decisions": 219,
+    "skipped_coin_busy": 162,
+    "full": {
+     "trades": 57,
+     "net_bps": 167.1,
+     "win": 0.368,
+     "t_week": 1.28,
+     "ci90": [
+      -11.2,
+      442.5
+     ]
+    },
+    "train": {
+     "trades": 23,
+     "net_bps": 302.4,
+     "win": 0.435,
+     "t_week": 0.98,
+     "ci90": [
+      -123.9,
+      881.0
+     ]
+    },
+    "test": {
+     "trades": 34,
+     "net_bps": 75.6,
+     "win": 0.324,
+     "t_week": 1.09,
+     "ci90": [
+      -16.7,
+      212.0
+     ]
+    },
+    "test_by_coin": {
+     "BTC": 7.4,
+     "ETH": 61.5,
+     "SOL": 164.0
+    },
+    "test_by_coin_n": {
+     "BTC": 12,
+     "ETH": 11,
+     "SOL": 11
+    },
+    "test_null_share": 0.134
+   }
+  },
+  "verdict": {
+   "OI": "bilgi ekliyor",
+   "FU": "karışık",
+   "TK": "bilgi ekliyor",
+   "CB": "karışık",
+   "TRIGGER": "bilgi ekliyor"
+  }
+ },
+ "K2_168h": {
+  "variants": {
+   "T+TR": {
+    "raw_decisions": 6016,
+    "skipped_coin_busy": 5382,
+    "full": {
+     "trades": 619,
+     "net_bps": 8.3,
+     "win": 0.291,
+     "t_week": 0.22,
+     "ci90": [
+      -51.2,
+      72.3
+     ]
+    },
+    "train": {
+     "trades": 307,
+     "net_bps": -0.3,
+     "win": 0.316,
+     "t_week": -0.0,
+     "ci90": [
+      -93.5,
+      100.2
+     ]
+    },
+    "test": {
+     "trades": 312,
+     "net_bps": 16.7,
+     "win": 0.266,
+     "t_week": 0.35,
+     "ci90": [
+      -57.4,
+      101.7
+     ]
+    },
+    "test_by_coin": {
+     "BTC": -2.0,
+     "ETH": 58.3,
+     "SOL": -5.2
+    },
+    "test_by_coin_n": {
+     "BTC": 108,
+     "ETH": 102,
+     "SOL": 102
+    },
+    "test_null_share": 0.106
+   },
+   "BASE": {
+    "raw_decisions": 1599,
+    "skipped_coin_busy": 1218,
+    "full": {
+     "trades": 369,
+     "net_bps": 44.9,
+     "win": 0.285,
+     "t_week": 0.78,
+     "ci90": [
+      -42.9,
+      144.0
+     ]
+    },
+    "train": {
+     "trades": 157,
+     "net_bps": 62.2,
+     "win": 0.293,
+     "t_week": 0.55,
+     "ci90": [
+      -100.0,
+      256.2
+     ]
+    },
+    "test": {
+     "trades": 212,
+     "net_bps": 32.2,
+     "win": 0.278,
+     "t_week": 0.57,
+     "ci90": [
+      -53.8,
+      130.1
+     ]
+    },
+    "test_by_coin": {
+     "BTC": 30.0,
+     "ETH": 39.4,
+     "SOL": 26.3
+    },
+    "test_by_coin_n": {
+     "BTC": 68,
+     "ETH": 76,
+     "SOL": 68
+    },
+    "test_null_share": 0.082
+   },
+   "BASE+OI": {
+    "raw_decisions": 522,
+    "skipped_coin_busy": 361,
+    "full": {
+     "trades": 159,
+     "net_bps": 150.6,
+     "win": 0.321,
+     "t_week": 1.57,
+     "ci90": [
+      15.2,
+      325.7
+     ]
+    },
+    "train": {
+     "trades": 69,
+     "net_bps": 236.1,
+     "win": 0.333,
+     "t_week": 1.21,
+     "ci90": [
+      -25.4,
+      599.1
+     ]
+    },
+    "test": {
+     "trades": 90,
+     "net_bps": 85.1,
+     "win": 0.311,
+     "t_week": 1.01,
+     "ci90": [
+      -40.0,
+      231.9
+     ]
+    },
+    "test_by_coin": {
+     "BTC": -66.4,
+     "ETH": 239.6,
+     "SOL": 38.7
+    },
+    "test_by_coin_n": {
+     "BTC": 31,
+     "ETH": 37,
+     "SOL": 22
+    },
+    "test_null_share": 0.024
+   },
+   "BASE+FU": {
+    "raw_decisions": 806,
+    "skipped_coin_busy": 592,
+    "full": {
+     "trades": 206,
+     "net_bps": 127.0,
+     "win": 0.33,
+     "t_week": 1.36,
+     "ci90": [
+      -18.2,
+      286.6
+     ]
+    },
+    "train": {
+     "trades": 93,
+     "net_bps": 144.2,
+     "win": 0.333,
+     "t_week": 0.79,
+     "ci90": [
+      -118.7,
+      488.7
+     ]
+    },
+    "test": {
+     "trades": 113,
+     "net_bps": 112.9,
+     "win": 0.327,
+     "t_week": 1.36,
+     "ci90": [
+      -7.4,
+      266.2
+     ]
+    },
+    "test_by_coin": {
+     "BTC": 88.8,
+     "ETH": 132.6,
+     "SOL": 115.0
+    },
+    "test_by_coin_n": {
+     "BTC": 34,
+     "ETH": 37,
+     "SOL": 42
+    },
+    "test_null_share": 0.002
+   },
+   "BASE+TK": {
+    "raw_decisions": 1453,
+    "skipped_coin_busy": 1085,
+    "full": {
+     "trades": 356,
+     "net_bps": 51.1,
+     "win": 0.295,
+     "t_week": 0.86,
+     "ci90": [
+      -39.2,
+      152.5
+     ]
+    },
+    "train": {
+     "trades": 150,
+     "net_bps": 78.4,
+     "win": 0.307,
+     "t_week": 0.67,
+     "ci90": [
+      -87.8,
+      279.7
+     ]
+    },
+    "test": {
+     "trades": 206,
+     "net_bps": 31.1,
+     "win": 0.286,
+     "t_week": 0.52,
+     "ci90": [
+      -62.2,
+      134.7
+     ]
+    },
+    "test_by_coin": {
+     "BTC": 35.0,
+     "ETH": 38.5,
+     "SOL": 19.0
+    },
+    "test_by_coin_n": {
+     "BTC": 66,
+     "ETH": 74,
+     "SOL": 66
+    },
+    "test_null_share": 0.098
+   },
+   "BASE+CB": {
+    "raw_decisions": 811,
+    "skipped_coin_busy": 585,
+    "full": {
+     "trades": 221,
+     "net_bps": 142.8,
+     "win": 0.321,
+     "t_week": 1.64,
+     "ci90": [
+      12.6,
+      295.9
+     ]
+    },
+    "train": {
+     "trades": 92,
+     "net_bps": 191.3,
+     "win": 0.326,
+     "t_week": 1.07,
+     "ci90": [
+      -70.6,
+      514.6
+     ]
+    },
+    "test": {
+     "trades": 129,
+     "net_bps": 108.3,
+     "win": 0.318,
+     "t_week": 1.37,
+     "ci90": [
+      -10.1,
+      255.0
+     ]
+    },
+    "test_by_coin": {
+     "BTC": 22.1,
+     "ETH": 119.3,
+     "SOL": 188.2
+    },
+    "test_by_coin_n": {
+     "BTC": 43,
+     "ETH": 46,
+     "SOL": 40
+    },
+    "test_null_share": 0.0
+   },
+   "FULL": {
+    "raw_decisions": 146,
+    "skipped_coin_busy": 93,
+    "full": {
+     "trades": 53,
+     "net_bps": 479.0,
+     "win": 0.453,
+     "t_week": 2.29,
+     "ci90": [
+      168.8,
+      854.3
+     ]
+    },
+    "train": {
+     "trades": 22,
+     "net_bps": 811.3,
+     "win": 0.409,
+     "t_week": 1.82,
+     "ci90": [
+      173.3,
+      1557.4
+     ]
+    },
+    "test": {
+     "trades": 31,
+     "net_bps": 243.2,
+     "win": 0.484,
+     "t_week": 1.54,
+     "ci90": [
+      17.2,
+      508.3
+     ]
+    },
+    "test_by_coin": {
+     "BTC": 39.3,
+     "ETH": 397.9,
+     "SOL": 255.5
+    },
+    "test_by_coin_n": {
+     "BTC": 9,
+     "ETH": 11,
+     "SOL": 11
+    },
+    "test_null_share": 0.012
+   },
+   "FULL-OI": {
+    "raw_decisions": 407,
+    "skipped_coin_busy": 267,
+    "full": {
+     "trades": 137,
+     "net_bps": 179.1,
+     "win": 0.328,
+     "t_week": 1.45,
+     "ci90": [
+      -2.7,
+      394.0
+     ]
+    },
+    "train": {
+     "trades": 59,
+     "net_bps": 254.7,
+     "win": 0.322,
+     "t_week": 0.99,
+     "ci90": [
+      -115.1,
+      737.3
+     ]
+    },
+    "test": {
+     "trades": 78,
+     "net_bps": 121.9,
+     "win": 0.333,
+     "t_week": 1.22,
+     "ci90": [
+      -36.4,
+      303.0
+     ]
+    },
+    "test_by_coin": {
+     "BTC": 89.6,
+     "ETH": 121.4,
+     "SOL": 151.2
+    },
+    "test_by_coin_n": {
+     "BTC": 25,
+     "ETH": 25,
+     "SOL": 28
+    },
+    "test_null_share": 0.008
+   },
+   "FULL-FU": {
+    "raw_decisions": 228,
+    "skipped_coin_busy": 138,
+    "full": {
+     "trades": 90,
+     "net_bps": 323.6,
+     "win": 0.389,
+     "t_week": 2.17,
+     "ci90": [
+      98.3,
+      586.8
+     ]
+    },
+    "train": {
+     "trades": 37,
+     "net_bps": 533.2,
+     "win": 0.378,
+     "t_week": 1.65,
+     "ci90": [
+      69.2,
+      1092.9
+     ]
+    },
+    "test": {
+     "trades": 53,
+     "net_bps": 177.3,
+     "win": 0.396,
+     "t_week": 1.56,
+     "ci90": [
+      7.2,
+      366.6
+     ]
+    },
+    "test_by_coin": {
+     "BTC": -32.6,
+     "ETH": 391.4,
+     "SOL": 126.0
+    },
+    "test_by_coin_n": {
+     "BTC": 18,
+     "ETH": 21,
+     "SOL": 14
+    },
+    "test_null_share": 0.008
+   },
+   "FULL-TK": {
+    "raw_decisions": 155,
+    "skipped_coin_busy": 101,
+    "full": {
+     "trades": 54,
+     "net_bps": 466.8,
+     "win": 0.444,
+     "t_week": 2.26,
+     "ci90": [
+      162.5,
+      841.2
+     ]
+    },
+    "train": {
+     "trades": 22,
+     "net_bps": 813.7,
+     "win": 0.409,
+     "t_week": 1.82,
+     "ci90": [
+      179.3,
+      1564.6
+     ]
+    },
+    "test": {
+     "trades": 32,
+     "net_bps": 228.3,
+     "win": 0.469,
+     "t_week": 1.48,
+     "ci90": [
+      9.5,
+      486.8
+     ]
+    },
+    "test_by_coin": {
+     "BTC": 42.5,
+     "ETH": 397.9,
+     "SOL": 212.2
+    },
+    "test_by_coin_n": {
+     "BTC": 9,
+     "ETH": 11,
+     "SOL": 12
+    },
+    "test_null_share": 0.016
+   },
+   "FULL-CB": {
+    "raw_decisions": 268,
+    "skipped_coin_busy": 180,
+    "full": {
+     "trades": 88,
+     "net_bps": 299.4,
+     "win": 0.386,
+     "t_week": 1.94,
+     "ci90": [
+      70.4,
+      583.8
+     ]
+    },
+    "train": {
+     "trades": 40,
+     "net_bps": 428.4,
+     "win": 0.375,
+     "t_week": 1.4,
+     "ci90": [
+      -20.2,
+      945.9
+     ]
+    },
+    "test": {
+     "trades": 48,
+     "net_bps": 192.0,
+     "win": 0.396,
+     "t_week": 1.49,
+     "ci90": [
+      4.5,
+      425.0
+     ]
+    },
+    "test_by_coin": {
+     "BTC": 8.6,
+     "ETH": 368.2,
+     "SOL": 140.0
+    },
+    "test_by_coin_n": {
+     "BTC": 14,
+     "ETH": 19,
+     "SOL": 15
+    },
+    "test_null_share": 0.004
+   },
+   "FULL_NO_TRIGGER": {
+    "raw_decisions": 219,
+    "skipped_coin_busy": 165,
+    "full": {
+     "trades": 54,
+     "net_bps": 314.3,
+     "win": 0.333,
+     "t_week": 1.64,
+     "ci90": [
+      44.8,
+      679.4
+     ]
+    },
+    "train": {
+     "trades": 22,
+     "net_bps": 531.4,
+     "win": 0.409,
+     "t_week": 1.23,
+     "ci90": [
+      -74.8,
+      1300.8
+     ]
+    },
+    "test": {
+     "trades": 32,
+     "net_bps": 165.1,
+     "win": 0.281,
+     "t_week": 1.34,
+     "ci90": [
+      -16.3,
+      398.2
+     ]
+    },
+    "test_by_coin": {
+     "BTC": 46.5,
+     "ETH": 303.1,
+     "SOL": 181.4
+    },
+    "test_by_coin_n": {
+     "BTC": 12,
+     "ETH": 9,
+     "SOL": 11
+    },
+    "test_null_share": 0.03
+   }
+  },
+  "verdict": {
+   "OI": "bilgi ekliyor",
+   "FU": "bilgi ekliyor",
+   "TK": "karışık",
+   "CB": "bilgi ekliyor",
+   "TRIGGER": "bilgi ekliyor"
+  }
+ },
+ "C4_72h": {
+  "variants": {
+   "T+TR": {
+    "raw_decisions": 12591,
+    "skipped_coin_busy": 10526,
+    "full": {
+     "trades": 2049,
+     "net_bps": 16.5,
+     "win": 0.352,
+     "t_week": 1.11,
+     "ci90": [
+      -7.5,
+      40.0
+     ]
+    },
+    "train": {
+     "trades": 1000,
+     "net_bps": 26.4,
+     "win": 0.366,
+     "t_week": 1.1,
+     "ci90": [
+      -12.4,
+      66.9
+     ]
+    },
+    "test": {
+     "trades": 1049,
+     "net_bps": 6.9,
+     "win": 0.338,
+     "t_week": 0.4,
+     "ci90": [
+      -20.6,
+      36.1
+     ]
+    },
+    "test_by_coin": {
+     "BTC": -6.5,
+     "ETH": 24.9,
+     "SOL": 3.9
+    },
+    "test_by_coin_n": {
+     "BTC": 363,
+     "ETH": 333,
+     "SOL": 353
+    },
+    "test_null_share": 0.258
+   },
+   "BASE": {
+    "raw_decisions": 558,
+    "skipped_coin_busy": 388,
+    "full": {
+     "trades": 167,
+     "net_bps": 36.4,
+     "win": 0.395,
+     "t_week": 0.76,
+     "ci90": [
+      -41.5,
+      122.6
+     ]
+    },
+    "train": {
+     "trades": 81,
+     "net_bps": 15.3,
+     "win": 0.358,
+     "t_week": 0.21,
+     "ci90": [
+      -106.0,
+      136.7
+     ]
+    },
+    "test": {
+     "trades": 86,
+     "net_bps": 56.2,
+     "win": 0.43,
+     "t_week": 0.88,
+     "ci90": [
+      -49.3,
+      158.2
+     ]
+    },
+    "test_by_coin": {
+     "BTC": -10.4,
+     "ETH": 169.2,
+     "SOL": 50.9
+    },
+    "test_by_coin_n": {
+     "BTC": 35,
+     "ETH": 22,
+     "SOL": 29
+    },
+    "test_null_share": 0.096
+   },
+   "BASE+CVD": {
+    "raw_decisions": 524,
+    "skipped_coin_busy": 363,
+    "full": {
+     "trades": 158,
+     "net_bps": 35.0,
+     "win": 0.399,
+     "t_week": 0.72,
+     "ci90": [
+      -42.1,
+      115.7
+     ]
+    },
+    "train": {
+     "trades": 79,
+     "net_bps": 6.1,
+     "win": 0.342,
+     "t_week": 0.09,
+     "ci90": [
+      -106.4,
+      118.0
+     ]
+    },
+    "test": {
+     "trades": 79,
+     "net_bps": 63.8,
+     "win": 0.456,
+     "t_week": 0.96,
+     "ci90": [
+      -42.0,
+      168.9
+     ]
+    },
+    "test_by_coin": {
+     "BTC": -1.8,
+     "ETH": 169.2,
+     "SOL": 55.1
+    },
+    "test_by_coin_n": {
+     "BTC": 32,
+     "ETH": 22,
+     "SOL": 25
+    },
+    "test_null_share": 0.082
+   },
+   "BASE+OI": {
+    "raw_decisions": 235,
+    "skipped_coin_busy": 157,
+    "full": {
+     "trades": 78,
+     "net_bps": 173.4,
+     "win": 0.487,
+     "t_week": 2.32,
+     "ci90": [
+      51.3,
+      295.5
+     ]
+    },
+    "train": {
+     "trades": 42,
+     "net_bps": 142.3,
+     "win": 0.429,
+     "t_week": 1.29,
+     "ci90": [
+      -48.8,
+      328.8
+     ]
+    },
+    "test": {
+     "trades": 36,
+     "net_bps": 209.7,
+     "win": 0.556,
+     "t_week": 2.06,
+     "ci90": [
+      48.4,
+      388.6
+     ]
+    },
+    "test_by_coin": {
+     "BTC": 24.8,
+     "ETH": 302.9,
+     "SOL": 301.5
+    },
+    "test_by_coin_n": {
+     "BTC": 12,
+     "ETH": 12,
+     "SOL": 12
+    },
+    "test_null_share": 0.004
+   },
+   "FULL": {
+    "raw_decisions": 221,
+    "skipped_coin_busy": 147,
+    "full": {
+     "trades": 74,
+     "net_bps": 158.5,
+     "win": 0.473,
+     "t_week": 2.06,
+     "ci90": [
+      31.0,
+      289.4
+     ]
+    },
+    "train": {
+     "trades": 40,
+     "net_bps": 126.6,
+     "win": 0.4,
+     "t_week": 1.11,
+     "ci90": [
+      -56.8,
+      302.9
+     ]
+    },
+    "test": {
+     "trades": 34,
+     "net_bps": 196.0,
+     "win": 0.559,
+     "t_week": 1.89,
+     "ci90": [
+      37.7,
+      368.0
+     ]
+    },
+    "test_by_coin": {
+     "BTC": 33.9,
+     "ETH": 299.9,
+     "SOL": 244.8
+    },
+    "test_by_coin_n": {
+     "BTC": 11,
+     "ETH": 12,
+     "SOL": 11
+    },
+    "test_null_share": 0.014
+   },
+   "FULL_NO_TRIGGER": {
+    "raw_decisions": 654,
+    "skipped_coin_busy": 509,
+    "full": {
+     "trades": 145,
+     "net_bps": 26.3,
+     "win": 0.193,
+     "t_week": 0.83,
+     "ci90": [
+      -23.0,
+      83.7
+     ]
+    },
+    "train": {
+     "trades": 73,
+     "net_bps": 26.2,
+     "win": 0.192,
+     "t_week": 0.55,
+     "ci90": [
+      -49.8,
+      107.9
+     ]
+    },
+    "test": {
+     "trades": 72,
+     "net_bps": 26.4,
+     "win": 0.194,
+     "t_week": 0.62,
+     "ci90": [
+      -37.4,
+      99.0
+     ]
+    },
+    "test_by_coin": {
+     "BTC": 22.6,
+     "ETH": 52.3,
+     "SOL": 1.5
+    },
+    "test_by_coin_n": {
+     "BTC": 25,
+     "ETH": 25,
+     "SOL": 22
+    },
+    "test_null_share": 0.262
+   }
+  },
+  "verdict": {
+   "CVD": "eklemiyor",
+   "OI": "bilgi ekliyor",
+   "TRIGGER": "bilgi ekliyor"
+  }
+ }
+}
