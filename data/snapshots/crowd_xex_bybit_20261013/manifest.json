@@ -1,0 +1,39 @@
+{
+ "schema_version": "crowd_xex_snapshot_v1",
+ "fetched_at": "2026-10-13T18:19:38.963020+00:00",
+ "floor": "2022-01-01 00:00:00+00:00",
+ "known_time_convention": "row stamped T with period P is used only from T + P",
+ "files": {
+  "bybit/BTCUSDT_account_ratio.parquet": {
+   "source": "https://api.bybit.com/v5/market/account-ratio",
+   "period": "1h",
+   "ratio_field": "buyRatio/sellRatio",
+   "rows": 41923,
+   "first": "2022-01-01 00:00:00+00:00",
+   "last": "2026-10-13 18:00:00+00:00",
+   "sha256": "ce1528e1571630358aa6dbdfd6cf85d685a46ca3634dec61506ad2e2429f39e2",
+   "bytes": 652914
+  },
+  "bybit/ETHUSDT_account_ratio.parquet": {
+   "source": "https://api.bybit.com/v5/market/account-ratio",
+   "period": "1h",
+   "ratio_field": "buyRatio/sellRatio",
+   "rows": 41923,
+   "first": "2022-01-01 00:00:00+00:00",
+   "last": "2026-10-13 18:00:00+00:00",
+   "sha256": "b61e7b6a395260afe1253911eabeadf7306e3783e12eb83f638449dfa58830f4",
+   "bytes": 689195
+  },
+  "bybit/SOLUSDT_account_ratio.parquet": {
+   "source": "https://api.bybit.com/v5/market/account-ratio",
+   "period": "1h",
+   "ratio_field": "buyRatio/sellRatio",
+   "rows": 41923,
+   "first": "2022-01-01 00:00:00+00:00",
+   "last": "2026-10-13 18:00:00+00:00",
+   "sha256": "8eb063090c11e26e6c8c8f44cbe030421018d34a8fa8e45bf33ecfc72fd8cf96",
+   "bytes": 676602
+  }
+ },
+ "failures": {}
+}
