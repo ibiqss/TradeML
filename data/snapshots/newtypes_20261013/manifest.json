@@ -1,0 +1,69 @@
+{
+ "schema_version": "newtypes_snapshot_v1",
+ "fetched_at": "2026-10-13T20:25:18.604833+00:00",
+ "note": "SOL: no free flows/options series; studies map SOL -> BTC series",
+ "files": {
+  "deribit/BTC_option_trades_sampled.parquet": {
+   "source": "https://history.deribit.com/api/v2/public/get_last_trades_by_currency_and_time?currency=BTC&kind=option&sorting=asc&count=1000",
+   "sampling": "first page (<=1000 trades) starting at 00:00, 08:00, 16:00 UTC each day (end bound +8h)",
+   "rows": 5162101,
+   "first": "2022-01-01 00:00:20.191000+00:00",
+   "last": "2026-10-12 20:45:48.203000+00:00",
+   "windows": 5238,
+   "windows_truncated_share": 0.941,
+   "sha256": "2fdb6e90bb44cd61b1c102d9bc39a12985f88af01fc8561b64a5c8144f42b84f",
+   "bytes": 99786754
+  },
+  "deribit/BTC_options_daily.parquet": {
+   "source": "derived from deribit/BTC_option_trades_sampled.parquet by tools/agent_newtypes_build.py",
+   "rows": 1746,
+   "first": "2022-01-01 00:00:00+00:00",
+   "last": "2026-10-12 00:00:00+00:00",
+   "known_time": "day D (trades < D 23:00 UTC) usable at D+1 00:00 UTC",
+   "skew_nan_days": 0,
+   "sha256": "13f3f41fd1bff0c5798997e15af107b86ce484fe0ac2d0d8252d69b46f3c5088",
+   "bytes": 80328
+  },
+  "deribit/ETH_option_trades_sampled.parquet": {
+   "source": "https://history.deribit.com/api/v2/public/get_last_trades_by_currency_and_time?currency=ETH&kind=option&sorting=asc&count=1000",
+   "sampling": "first page (<=1000 trades) starting at 00:00, 08:00, 16:00 UTC each day (end bound +8h)",
+   "rows": 5049590,
+   "first": "2022-01-01 00:00:31.897000+00:00",
+   "last": "2026-10-12 23:59:32.281000+00:00",
+   "windows": 5238,
+   "windows_truncated_share": 0.863,
+   "sha256": "ef5bb99ab209878a3fed2ec37ab8d3494c2202f72db058acbbf6d8e6eee3e03d",
+   "bytes": 80702238
+  },
+  "deribit/ETH_options_daily.parquet": {
+   "source": "derived from deribit/ETH_option_trades_sampled.parquet by tools/agent_newtypes_build.py",
+   "rows": 1746,
+   "first": "2022-01-01 00:00:00+00:00",
+   "last": "2026-10-12 00:00:00+00:00",
+   "known_time": "day D (trades < D 23:00 UTC) usable at D+1 00:00 UTC",
+   "skew_nan_days": 0,
+   "sha256": "bd18273284e4e1064481f187ceeb217c9a9013e9bdb46134dde7354eb7e9da5e",
+   "bytes": 82517
+  },
+  "coinmetrics/coinmetrics_btc_daily.parquet": {
+   "source": "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics (community, no key)",
+   "rows": 2111,
+   "first": "2021-01-01 00:00:00+00:00",
+   "last": "2026-10-12 00:00:00+00:00",
+   "known_time": "day D usable at D+2 00:00 UTC (EOD completion ~27h after D 00:00, max 33.5h observed)",
+   "vintage": "current revision as of fetch; exchange labels retrospective (not point-in-time)",
+   "sha256": "75ff04c281efc37ba90e4a882c96e406edba495ec4800a37ff210a3c3e8908a2",
+   "bytes": 414141
+  },
+  "coinmetrics/coinmetrics_eth_daily.parquet": {
+   "source": "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics (community, no key)",
+   "rows": 2111,
+   "first": "2021-01-01 00:00:00+00:00",
+   "last": "2026-10-12 00:00:00+00:00",
+   "known_time": "day D usable at D+2 00:00 UTC (EOD completion ~27h after D 00:00, max 33.5h observed)",
+   "vintage": "current revision as of fetch; exchange labels retrospective (not point-in-time)",
+   "sha256": "85b294a66c46d4cb7e886720771c11d85281eda76df8e07c835ef76122cf1cf0",
+   "bytes": 412298
+  }
+ }
+}
