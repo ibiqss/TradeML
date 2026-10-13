@@ -1,0 +1,174 @@
+{
+ "status": "POST_HOC_DIAGNOSTIC_NOT_SELECTION",
+ "results": {
+  "C_vrp_72h": {
+   "sel": {
+    "mr_leg_sum_pct": 2.2,
+    "trend_leg_sum_pct": 19.5,
+    "mr_share_of_coin_days": 0.23,
+    "top5_days_sum_pct": 24.5,
+    "total_sum_pct": 21.8
+   },
+   "test": {
+    "mr_leg_sum_pct": 20.1,
+    "trend_leg_sum_pct": 28.9,
+    "mr_share_of_coin_days": 0.37,
+    "top5_days_sum_pct": 24.9,
+    "total_sum_pct": 49.0
+   },
+   "last3": {
+    "mr_leg_sum_pct": 14.7,
+    "trend_leg_sum_pct": 4.8,
+    "mr_share_of_coin_days": 0.41,
+    "top5_days_sum_pct": 19.7,
+    "total_sum_pct": 19.5
+   },
+   "mr_alone": {
+    "sel": {
+     "total_pct": -0.8,
+     "sharpe": 0.02,
+     "max_dd_pct": -16.6,
+     "trades": 372,
+     "win_rate": 0.62,
+     "avg_gross": 0.1,
+     "active_days_pct": 37.0
+    },
+    "test": {
+     "total_pct": 20.2,
+     "sharpe": 1.49,
+     "max_dd_pct": -6.6,
+     "trades": 134,
+     "win_rate": 0.66,
+     "avg_gross": 0.2,
+     "active_days_pct": 48.0
+    },
+    "last3": {
+     "total_pct": 15.0,
+     "sharpe": 3.56,
+     "max_dd_pct": -1.9,
+     "trades": 46,
+     "win_rate": 0.67,
+     "avg_gross": 0.26,
+     "active_days_pct": 54.0
+    }
+   },
+   "test_monthly_pct": {
+    "2025-11": 9.8,
+    "2025-12": -1.9,
+    "2026-01": 2.4,
+    "2026-02": 16.9,
+    "2026-03": -2.6,
+    "2026-04": -0.2,
+    "2026-05": 2.1,
+    "2026-06": 6.9,
+    "2026-07": -0.6,
+    "2026-08": 11.5,
+    "2026-09": 7.8,
+    "2026-10": -2.3
+   }
+  },
+  "C_vrp_7d": {
+   "sel": {
+    "mr_leg_sum_pct": -8.1,
+    "trend_leg_sum_pct": 19.2,
+    "mr_share_of_coin_days": 0.23,
+    "top5_days_sum_pct": 22.8,
+    "total_sum_pct": 11.1
+   },
+   "test": {
+    "mr_leg_sum_pct": 9.5,
+    "trend_leg_sum_pct": 28.9,
+    "mr_share_of_coin_days": 0.37,
+    "top5_days_sum_pct": 23.6,
+    "total_sum_pct": 38.4
+   },
+   "last3": {
+    "mr_leg_sum_pct": 10.1,
+    "trend_leg_sum_pct": 4.7,
+    "mr_share_of_coin_days": 0.41,
+    "top5_days_sum_pct": 16.9,
+    "total_sum_pct": 14.8
+   },
+   "mr_alone": {
+    "sel": {
+     "total_pct": -10.2,
+     "sharpe": -0.3,
+     "max_dd_pct": -15.4,
+     "trades": 274,
+     "win_rate": 0.55,
+     "avg_gross": 0.1,
+     "active_days_pct": 37.0
+    },
+    "test": {
+     "total_pct": 8.7,
+     "sharpe": 0.79,
+     "max_dd_pct": -9.7,
+     "trades": 121,
+     "win_rate": 0.61,
+     "avg_gross": 0.2,
+     "active_days_pct": 48.0
+    },
+    "last3": {
+     "total_pct": 10.1,
+     "sharpe": 3.32,
+     "max_dd_pct": -4.0,
+     "trades": 41,
+     "win_rate": 0.76,
+     "avg_gross": 0.26,
+     "active_days_pct": 54.0
+    }
+   },
+   "test_monthly_pct": {
+    "2025-11": 7.6,
+    "2025-12": 4.9,
+    "2026-01": 2.4,
+    "2026-02": 5.1,
+    "2026-03": -1.2,
+    "2026-04": -0.2,
+    "2026-05": 2.1,
+    "2026-06": 2.4,
+    "2026-07": 2.9,
+    "2026-08": 11.0,
+    "2026-09": 2.4,
+    "2026-10": -1.8
+   }
+  },
+  "vrp_neg_share_by_year": {
+   "BTC": {
+    "2022": 0.2,
+    "2023": 0.1,
+    "2024": 0.21,
+    "2025": 0.29,
+    "2026": 0.35
+   },
+   "ETH": {
+    "2022": 0.32,
+    "2023": 0.16,
+    "2024": 0.31,
+    "2025": 0.53,
+    "2026": 0.31
+   },
+   "SOL": {
+    "2022": 0.16,
+    "2023": 0.16,
+    "2024": 0.15,
+    "2025": 0.26,
+    "2026": 0.38
+   }
+  },
+  "A0_test_monthly_pct": {
+   "2025-11": 10.4,
+   "2025-12": -2.5,
+   "2026-01": 2.9,
+   "2026-02": 7.3,
+   "2026-03": -5.2,
+   "2026-04": -0.3,
+   "2026-05": 2.3,
+   "2026-06": 10.3,
+   "2026-07": -6.5,
+   "2026-08": 13.2,
+   "2026-09": 0.5,
+   "2026-10": -1.8
+  }
+ }
+}
