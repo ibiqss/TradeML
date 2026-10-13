@@ -1,0 +1,185 @@
+{
+ "schema_version": "xcoins_snapshot_v1",
+ "created_utc": "2026-10-13T20:27:37.010418+00:00",
+ "start": "2022-01-01",
+ "last_day": "2026-10-10",
+ "sources": {
+  "klines": "https://data.binance.vision/data/futures/um/(monthly|daily)/klines/SYM/1h",
+  "metrics": "https://data.binance.vision/data/futures/um/daily/metrics/SYM",
+  "funding": "https://fapi.binance.com/fapi/v1/fundingRate"
+ },
+ "files": {
+  "XRPUSDT_klines_1h.parquet": {
+   "rows": 41856,
+   "first": "2022-01-01 00:00:00",
+   "last": "2026-10-10 23:00:00",
+   "sha256": "bbec1f22b6be71d5d3630bf352e9120e340cfc60751d3c32ce3769ba5b8a7c2c"
+  },
+  "XRPUSDT_metrics_5m.parquet": {
+   "rows": 502138,
+   "first": "2022-01-01 00:00:00",
+   "last": "2026-10-10 23:55:00",
+   "sha256": "517fc279a304d99217cc166305d4ef6bf63433fb9d964c552f141a421d32834b"
+  },
+  "XRPUSDT_funding.parquet": {
+   "rows": 5232,
+   "first": "2022-01-01 00:00:00.006000",
+   "last": "2026-10-10 16:00:00.002000",
+   "sha256": "650e5d797c2b8ace7a28c81881c581548bf2729f897a56139cba548d3bc7a2a0"
+  },
+  "BNBUSDT_klines_1h.parquet": {
+   "rows": 41856,
+   "first": "2022-01-01 00:00:00",
+   "last": "2026-10-10 23:00:00",
+   "sha256": "3954341e5df9bd85742fcc40bf9aa0e9604630bd75f64edd03ae5106037d90af"
+  },
+  "BNBUSDT_metrics_5m.parquet": {
+   "rows": 502139,
+   "first": "2022-01-01 00:00:00",
+   "last": "2026-10-10 23:55:00",
+   "sha256": "37c96b87c6027801283806cd7cc0cd9e840af20963cc9115b8b5752ae1c8c660"
+  },
+  "BNBUSDT_funding.parquet": {
+   "rows": 5232,
+   "first": "2022-01-01 00:00:00.006000",
+   "last": "2026-10-10 16:00:00.002000",
+   "sha256": "64c20c6e69ce15c2b940383f3be41636452805e2bda42cbf679ffd60a491ae58"
+  },
+  "DOGEUSDT_klines_1h.parquet": {
+   "rows": 41856,
+   "first": "2022-01-01 00:00:00",
+   "last": "2026-10-10 23:00:00",
+   "sha256": "2bb63e73649933e6b204201efe78fb30df9130bdaa90bbe31696e3cc9ae605d9"
+  },
+  "DOGEUSDT_metrics_5m.parquet": {
+   "rows": 502139,
+   "first": "2022-01-01 00:00:00",
+   "last": "2026-10-10 23:55:00",
+   "sha256": "df60220ff534da3983afe1beb714c735e51765132970004bc1b72f4d2226b6c3"
+  },
+  "DOGEUSDT_funding.parquet": {
+   "rows": 5232,
+   "first": "2022-01-01 00:00:00.006000",
+   "last": "2026-10-10 16:00:00.002000",
+   "sha256": "4b907d7f557872311e07608bcaa50c17f0992d126c771bfd703ad88ace7ec821"
+  },
+  "ADAUSDT_klines_1h.parquet": {
+   "rows": 41856,
+   "first": "2022-01-01 00:00:00",
+   "last": "2026-10-10 23:00:00",
+   "sha256": "3844ebf9a433c43394fe336e2d5c66f7b5c5c9c4944914cd32d27d18fdb08b6b"
+  },
+  "ADAUSDT_metrics_5m.parquet": {
+   "rows": 502139,
+   "first": "2022-01-01 00:00:00",
+   "last": "2026-10-10 23:55:00",
+   "sha256": "2dde90934bcb04af79338f1c7b702bb61d0139cb9d4f27ec5f7341055c7dd252"
+  },
+  "ADAUSDT_funding.parquet": {
+   "rows": 5232,
+   "first": "2022-01-01 00:00:00.006000",
+   "last": "2026-10-10 16:00:00.002000",
+   "sha256": "9667536294dfadeb739614b5977bc55c2cc4db9a829e6d96ace120b5342cd6aa"
+  },
+  "LINKUSDT_klines_1h.parquet": {
+   "rows": 41856,
+   "first": "2022-01-01 00:00:00",
+   "last": "2026-10-10 23:00:00",
+   "sha256": "9243c7fcbd136c95b93b4ac33406f338880de90dac5b5f62595bfa26a443ef20"
+  },
+  "LINKUSDT_metrics_5m.parquet": {
+   "rows": 502139,
+   "first": "2022-01-01 00:00:00",
+   "last": "2026-10-10 23:55:00",
+   "sha256": "d1522fbb6fd278aa8417967a5a6f7c8850c2146a6e3b9fb48b8216c0d8120110"
+  },
+  "LINKUSDT_funding.parquet": {
+   "rows": 5232,
+   "first": "2022-01-01 00:00:00.006000",
+   "last": "2026-10-10 16:00:00.002000",
+   "sha256": "1dd812765d12de9292ba50eb58c5a5d3fd08c2d4f11ae0445a47f742e7743e85"
+  }
+ },
+ "gaps": {
+  "XRPUSDT": {
+   "missing_archives": [],
+   "kline_rest_filled_hours": 120,
+   "kline_missing_hours": 0,
+   "kline_missing_hours_sample": [],
+   "metrics_missing_5m_slots": 134,
+   "metrics_gaps_over_2h": [
+    {
+     "after": "2024-02-16 13:30:00",
+     "until": "2024-02-17 00:00:00",
+     "hours": 10.5
+    }
+   ],
+   "count_long_short_ratio_nan": 5390,
+   "funding_rows": 5232
+  },
+  "BNBUSDT": {
+   "missing_archives": [],
+   "kline_rest_filled_hours": 0,
+   "kline_missing_hours": 0,
+   "kline_missing_hours_sample": [],
+   "metrics_missing_5m_slots": 133,
+   "metrics_gaps_over_2h": [
+    {
+     "after": "2024-02-16 13:30:00",
+     "until": "2024-02-17 00:00:00",
+     "hours": 10.5
+    }
+   ],
+   "count_long_short_ratio_nan": 5389,
+   "funding_rows": 5232
+  },
+  "DOGEUSDT": {
+   "missing_archives": [],
+   "kline_rest_filled_hours": 0,
+   "kline_missing_hours": 0,
+   "kline_missing_hours_sample": [],
+   "metrics_missing_5m_slots": 133,
+   "metrics_gaps_over_2h": [
+    {
+     "after": "2024-02-16 13:30:00",
+     "until": "2024-02-17 00:00:00",
+     "hours": 10.5
+    }
+   ],
+   "count_long_short_ratio_nan": 5390,
+   "funding_rows": 5232
+  },
+  "ADAUSDT": {
+   "missing_archives": [],
+   "kline_rest_filled_hours": 0,
+   "kline_missing_hours": 0,
+   "kline_missing_hours_sample": [],
+   "metrics_missing_5m_slots": 133,
+   "metrics_gaps_over_2h": [
+    {
+     "after": "2024-02-16 13:30:00",
+     "until": "2024-02-17 00:00:00",
+     "hours": 10.5
+    }
+   ],
+   "count_long_short_ratio_nan": 5390,
+   "funding_rows": 5232
+  },
+  "LINKUSDT": {
+   "missing_archives": [],
+   "kline_rest_filled_hours": 0,
+   "kline_missing_hours": 0,
+   "kline_missing_hours_sample": [],
+   "metrics_missing_5m_slots": 133,
+   "metrics_gaps_over_2h": [
+    {
+     "after": "2024-02-16 13:30:00",
+     "until": "2024-02-17 00:00:00",
+     "hours": 10.5
+    }
+   ],
+   "count_long_short_ratio_nan": 5389,
+   "funding_rows": 5232
+  }
+ }
+}
