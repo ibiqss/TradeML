@@ -15,3 +15,6 @@ Katmanlar (ızgara):
 - VT+DD: VT (N = 20) ile DD (D = 0.25) çarpımı.
 Seçim: seçim dönemi Calmar (yıllık getiri / |maks DD|); en yüksek. Test 2025-11-01 → 2026-10-11 dokunulmadan; son 3 ay ayrıca.
 Raporlanır: toplam, yıllık, Sharpe, maks DD, en kötü gün, en kötü ay, Calmar, ortalama ve en yüksek L.
+
+
+**Durum (2026-10-13): koşturulmadı.** Kullanıcı kaldıraç/risk katmanı değil strateji içi iyileştirme istedi; bu plan uygulanmadı.
