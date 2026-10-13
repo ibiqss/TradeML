@@ -1,0 +1,185 @@
+{
+ "schema_version": "market_read_v1",
+ "status": "DESCRIPTIVE_NOT_A_FORECAST",
+ "liquidity_regime_stablecoins": "NEUTRAL",
+ "coins": {
+  "BTC": {
+   "as_of": "2026-10-11 00:00:00+00:00",
+   "price": 82941.0,
+   "ret_pct": {
+    "1g": 0.4,
+    "7g": -2.1,
+    "30g": 8.4,
+    "90g": 30.1,
+    "365g": -26.4
+   },
+   "tsmom_daily": 0.0,
+   "signs": {
+    "7g": -1,
+    "14g": -1,
+    "28g": 1,
+    "56g": 1
+   },
+   "regime_cell": "FLAT/NORMALVOL",
+   "vol14_annual_pct": 24.0,
+   "vol14_vs_180d_median": 0.73,
+   "funding_7d_annual_pct": 1.4,
+   "funding_z": -1.4,
+   "oi_72h_pct": -3.4,
+   "oi_72h_z": -0.92,
+   "perp_cvd_72h_z": -0.56,
+   "spot_cvd_72h_z": 0.9,
+   "coinbase_premium_z": 0.35,
+   "perp_premium_z": -0.96,
+   "toptrader_ls_z": -0.99,
+   "crowd_ls_z": 0.37,
+   "dvol_pct_90d": 0.58,
+   "k2c4_decisions_last_72h": []
+  },
+  "ETH": {
+   "as_of": "2026-10-11 00:00:00+00:00",
+   "price": 2504.91,
+   "ret_pct": {
+    "1g": 0.7,
+    "7g": -6.7,
+    "30g": 2.8,
+    "90g": 38.7,
+    "365g": -34.4
+   },
+   "tsmom_daily": -0.5,
+   "signs": {
+    "7g": -1,
+    "14g": -1,
+    "28g": -1,
+    "56g": 1
+   },
+   "regime_cell": "DOWN/NORMALVOL",
+   "vol14_annual_pct": 33.1,
+   "vol14_vs_180d_median": 0.76,
+   "funding_7d_annual_pct": 2.3,
+   "funding_z": -0.41,
+   "oi_72h_pct": -2.4,
+   "oi_72h_z": -1.1,
+   "perp_cvd_72h_z": -0.76,
+   "spot_cvd_72h_z": 0.76,
+   "coinbase_premium_z": -1.38,
+   "perp_premium_z": -1.73,
+   "toptrader_ls_z": 0.65,
+   "crowd_ls_z": 1.58,
+   "dvol_pct_90d": 0.48,
+   "k2c4_decisions_last_72h": []
+  },
+  "SOL": {
+   "as_of": "2026-10-11 00:00:00+00:00",
+   "price": 110.04,
+   "ret_pct": {
+    "1g": 0.9,
+    "7g": -8.0,
+    "30g": 11.6,
+    "90g": 43.2,
+    "365g": -41.4
+   },
+   "tsmom_daily": 0.0,
+   "signs": {
+    "7g": -1,
+    "14g": -1,
+    "28g": 1,
+    "56g": 1
+   },
+   "regime_cell": "FLAT/NORMALVOL",
+   "vol14_annual_pct": 38.4,
+   "vol14_vs_180d_median": 0.75,
+   "funding_7d_annual_pct": 2.4,
+   "funding_z": 0.36,
+   "oi_72h_pct": -1.1,
+   "oi_72h_z": -0.23,
+   "perp_cvd_72h_z": -0.62,
+   "spot_cvd_72h_z": -0.33,
+   "coinbase_premium_z": -0.87,
+   "perp_premium_z": -0.43,
+   "toptrader_ls_z": -0.24,
+   "crowd_ls_z": 0.8,
+   "dvol_pct_90d": 0.58,
+   "k2c4_decisions_last_72h": []
+  }
+ },
+ "regime_history_mean_bps_per_day": {
+  "DOWN/NORMALVOL": {
+   "TREND": 0.24,
+   "TREND_LONG": -0.06,
+   "MEAN_REV": -2.47,
+   "BREAKOUT": -0.57,
+   "CARRY": 0.18,
+   "CASH": 0.0,
+   "buy_hold": -2.27,
+   "days": 1556
+  },
+  "FLAT/NORMALVOL": {
+   "TREND": -1.29,
+   "TREND_LONG": -0.37,
+   "MEAN_REV": -1.95,
+   "BREAKOUT": -4.42,
+   "CARRY": 0.85,
+   "CASH": 0.0,
+   "buy_hold": -6.85,
+   "days": 820
+  }
+ },
+ "strategy_families_recent_total_pct": {
+  "trend_long": {
+   "30g": 1.0,
+   "90g": 7.01,
+   "180g": 5.29
+  },
+  "trend_short": {
+   "30g": -0.84,
+   "90g": -5.16,
+   "180g": 0.97
+  },
+  "trend_LS": {
+   "30g": 0.18,
+   "90g": 1.61,
+   "180g": 6.52
+  },
+  "mean_reversion_long": {
+   "30g": 0.18,
+   "90g": 2.07,
+   "180g": -7.2
+  },
+  "mean_reversion_short": {
+   "30g": -4.2,
+   "90g": -21.33,
+   "180g": -21.86
+  },
+  "breakout_LS": {
+   "30g": -1.41,
+   "90g": 7.14,
+   "180g": 4.88
+  },
+  "momentum_ind_long_1d": {
+   "30g": 2.42,
+   "90g": 15.96,
+   "180g": 13.32
+  },
+  "momentum_ind_short_1d": {
+   "30g": -3.1,
+   "90g": -9.29,
+   "180g": 0.38
+  },
+  "K2": {
+   "30g": 0.0,
+   "90g": 0.0,
+   "180g": 3.34
+  },
+  "C4": {
+   "30g": 0.0,
+   "90g": 0.83,
+   "180g": 4.44
+  },
+  "carry": {
+   "30g": 0.34,
+   "90g": 0.7,
+   "180g": -0.16
+  }
+ }
+}
