@@ -1,0 +1,35 @@
+{
+ "schema_version": "fng_snapshot_v1",
+ "fetched_at": "2026-10-13T20:52:47.805243+00:00",
+ "source": "https://api.alternative.me/fng/?limit=0&format=json",
+ "publication_note": "Rows stamped 00:00 UTC of day D. Latest row at fetch had time_until_update=11240s (value 57, stamp 1791849600). Studies use the value stamped D only from D+1 00:00 UTC.",
+ "files": {
+  "fng_daily.parquet": {
+   "rows": 3173,
+   "first": "2018-02-01 00:00:00+00:00",
+   "last": "2026-10-13 00:00:00+00:00",
+   "sha256": "f88059c634197508bb20c1dc181d2513d9fc386536297b85ea06e2763e8fef27",
+   "bytes": 34572
+  },
+  "fng_raw.json": {
+   "rows": null,
+   "first": "2018-02-01 00:00:00+00:00",
+   "last": "2026-10-13 00:00:00+00:00",
+   "sha256": "98fb31a9ad6f4bbe098f00f2b80eab03ff9b0c2932d00ec30b70af09bcec104c",
+   "bytes": 299313
+  }
+ },
+ "missing_days": [
+  "2018-04-14",
+  "2018-04-15",
+  "2018-04-16",
+  "2024-10-26"
+ ],
+ "missing_days_since_2022": [
+  "2024-10-26"
+ ],
+ "off_midnight_stamps": 0,
+ "api_metadata": {
+  "error": null
+ }
+}
