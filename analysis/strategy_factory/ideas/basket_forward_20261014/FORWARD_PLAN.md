@@ -25,3 +25,10 @@ python tools/basket_forward.py --snapshot data/snapshots/<yeni> --newdata data/s
 
 ## Geçmiş (bilgi; kanıt değil)
 Deneme koşusu 2025-11-01 → 2026-10-11: EW +25.7% (DD −10.7%), EW_x2 +53.1% (DD −20.8%); kollar A +50.4%, B +22.4%, C +2.8%.
+
+## Ek not — beklenen davranış (2026-10-13; kural değişikliği değil)
+Dış review: son 11 ayda (344 gün) CROWD_MA200'ün en iyi 5 günü çıkarılınca getiri +51.4% → +0.3%; en iyi ve en kötü 5 gün birlikte
+çıkarılınca +34.2%; günlük getiri çarpıklığı +1.5 (al-tut için de en iyi 5 gün çıkarılınca −33% → −58%). Kazanç ağırlıkla çöküş aylarında,
+kalabalık long iken short tarafta oluşuyor (2025-11 +12.9%, 2026-06 +16.6%); 2026-08 yükselişinde BTC/SOL long ile +9.8%.
+Forward'da beklenen: aylarca düz / hafif eksi, birkaç günde büyük kazanç. Sakin dönem tek başına durdurma gerekçesi değildir; durdurma yalnız
+önceden yazılı düşüş eşiğiyle. Uygulamada giriş gecikmesi, erken kâr alma veya pozisyonu gereksiz kapatma bu günleri kaçırabilir.
