@@ -1,0 +1,215 @@
+{
+ "schema_version": "gate_audit_g1_v1",
+ "run_dir": "C:\\Users\\IBI~1\\AppData\\Local\\Temp\\claude\\C--Users-ibi--Desktop-TradeBOTU\\a17b8bba-11d6-41d5-9838-1884f757ac5e\\scratchpad\\g1",
+ "registry_rows": 3407,
+ "tools": {
+  "crowd_5m": {
+   "legacy_run_ok": true,
+   "staged_run_ok": true,
+   "generated": 12,
+   "legacy_pruned_before_generation": 0,
+   "legacy_accepted": 0,
+   "legacy_rejected": 12,
+   "staged_status_counts": {
+    "ECONOMICALLY_UNVIABLE": 11,
+    "REQUIRES_VALIDATION": 1
+   },
+   "staged_retained": 1,
+   "staged_rejected_unviable": 11,
+   "staged_unknown_uncertainty": 0,
+   "legacy_rejected_but_staged_retained": 1,
+   "legacy_accepted_missing_from_staged": 0,
+   "se_quality": {
+    "ROBUST": 12
+   },
+   "naive_vs_robust_decision_flips": {
+    "compared": 12,
+    "flips": 0
+   },
+   "registry_rows_for_campaign": 12,
+   "registry_complete": true,
+   "legacy_output_identical_across_modes": true,
+   "legacy_output_identical_to_committed": true
+  },
+  "indicator_sweep": {
+   "legacy_run_ok": true,
+   "staged_run_ok": true,
+   "generated": 108,
+   "legacy_pruned_before_generation": 0,
+   "legacy_accepted": 0,
+   "legacy_rejected": 108,
+   "staged_status_counts": {
+    "ECONOMICALLY_UNVIABLE": 61,
+    "UNDERPOWERED": 37,
+    "DISCOVERED": 5,
+    "REQUIRES_VALIDATION": 5
+   },
+   "staged_retained": 47,
+   "staged_rejected_unviable": 61,
+   "staged_unknown_uncertainty": 0,
+   "legacy_rejected_but_staged_retained": 47,
+   "legacy_accepted_missing_from_staged": 0,
+   "se_quality": {
+    "ROBUST": 108
+   },
+   "naive_vs_robust_decision_flips": {
+    "compared": 0,
+    "flips": 0
+   },
+   "registry_rows_for_campaign": 108,
+   "registry_complete": true,
+   "legacy_output_identical_across_modes": true,
+   "legacy_output_identical_to_committed": false
+  },
+  "combo_context_A": {
+   "legacy_run_ok": true,
+   "staged_run_ok": true,
+   "generated": 16,
+   "legacy_pruned_before_generation": 0,
+   "legacy_accepted": 0,
+   "legacy_rejected": 16,
+   "staged_status_counts": {
+    "UNDERPOWERED": 7,
+    "REQUIRES_VALIDATION": 3,
+    "ECONOMICALLY_UNVIABLE": 6
+   },
+   "staged_retained": 10,
+   "staged_rejected_unviable": 6,
+   "staged_unknown_uncertainty": 0,
+   "legacy_rejected_but_staged_retained": 10,
+   "legacy_accepted_missing_from_staged": 0,
+   "se_quality": {
+    "ROBUST": 16
+   },
+   "naive_vs_robust_decision_flips": {
+    "compared": 16,
+    "flips": 1
+   },
+   "registry_rows_for_campaign": 16,
+   "registry_complete": true,
+   "legacy_output_identical_across_modes": true,
+   "legacy_output_identical_to_committed": false
+  },
+  "lessons40": {
+   "legacy_run_ok": true,
+   "staged_run_ok": true,
+   "generated": 10,
+   "legacy_pruned_before_generation": 0,
+   "legacy_accepted": 0,
+   "legacy_rejected": 10,
+   "staged_status_counts": {
+    "ECONOMICALLY_UNVIABLE": 7,
+    "UNDERPOWERED": 3
+   },
+   "staged_retained": 3,
+   "staged_rejected_unviable": 7,
+   "staged_unknown_uncertainty": 0,
+   "legacy_rejected_but_staged_retained": 3,
+   "legacy_accepted_missing_from_staged": 0,
+   "se_quality": {
+    "ROBUST": 10
+   },
+   "naive_vs_robust_decision_flips": {
+    "compared": 10,
+    "flips": 0
+   },
+   "registry_rows_for_campaign": 10,
+   "registry_complete": true,
+   "legacy_output_identical_across_modes": true,
+   "legacy_output_identical_to_committed": true
+  },
+  "playbook_params": {
+   "legacy_run_ok": true,
+   "staged_run_ok": true,
+   "generated": 648,
+   "legacy_pruned_before_generation": 0,
+   "legacy_accepted": 0,
+   "legacy_rejected": 648,
+   "staged_status_counts": {
+    "UNDERPOWERED": 187,
+    "ECONOMICALLY_UNVIABLE": 253,
+    "DISCOVERED": 128,
+    "UNKNOWN_UNCERTAINTY": 75,
+    "REQUIRES_VALIDATION": 5
+   },
+   "staged_retained": 320,
+   "staged_rejected_unviable": 253,
+   "staged_unknown_uncertainty": 75,
+   "legacy_rejected_but_staged_retained": 320,
+   "legacy_accepted_missing_from_staged": 0,
+   "se_quality": {
+    "ROBUST": 573,
+    "UNSPECIFIED": 75
+   },
+   "naive_vs_robust_decision_flips": {
+    "compared": 573,
+    "flips": 11
+   },
+   "registry_rows_for_campaign": 648,
+   "registry_complete": true,
+   "legacy_output_identical_across_modes": true,
+   "legacy_output_identical_to_committed": false
+  },
+  "playbooks2": {
+   "legacy_run_ok": true,
+   "staged_run_ok": true,
+   "generated": 405,
+   "legacy_pruned_before_generation": 0,
+   "legacy_accepted": 0,
+   "legacy_rejected": 405,
+   "staged_status_counts": {
+    "UNDERPOWERED": 50,
+    "DISCOVERED": 3,
+    "REQUIRES_VALIDATION": 5,
+    "ECONOMICALLY_UNVIABLE": 314,
+    "UNKNOWN_UNCERTAINTY": 33
+   },
+   "staged_retained": 58,
+   "staged_rejected_unviable": 314,
+   "staged_unknown_uncertainty": 33,
+   "legacy_rejected_but_staged_retained": 58,
+   "legacy_accepted_missing_from_staged": 0,
+   "se_quality": {
+    "ROBUST": 372,
+    "UNSPECIFIED": 33
+   },
+   "naive_vs_robust_decision_flips": {
+    "compared": 372,
+    "flips": 1
+   },
+   "registry_rows_for_campaign": 405,
+   "registry_complete": true,
+   "legacy_output_identical_across_modes": true,
+   "legacy_output_identical_to_committed": false
+  },
+  "intraday_atlas": {
+   "legacy_run_ok": true,
+   "staged_run_ok": true,
+   "generated": 2208,
+   "legacy_pruned_before_generation": 8,
+   "legacy_accepted": 0,
+   "legacy_rejected": 2208,
+   "staged_status_counts": {
+    "ECONOMICALLY_UNVIABLE": 2203,
+    "UNDERPOWERED": 3,
+    "REQUIRES_VALIDATION": 2
+   },
+   "staged_retained": 5,
+   "staged_rejected_unviable": 2203,
+   "staged_unknown_uncertainty": 0,
+   "legacy_rejected_but_staged_retained": 5,
+   "legacy_accepted_missing_from_staged": 0,
+   "se_quality": {
+    "ROBUST": 2208
+   },
+   "naive_vs_robust_decision_flips": {
+    "compared": 0,
+    "flips": 0
+   },
+   "registry_rows_for_campaign": 2208,
+   "registry_complete": true,
+   "legacy_output_identical_across_modes": true,
+   "legacy_output_identical_to_committed": false
+  }
+ }
+}
