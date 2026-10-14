@@ -168,6 +168,8 @@ def main():
         largest_test_gross=[{k: r[k] for k in ("cell", "direction", "horizon", "gross_train_bps", "gross_test_bps", "n_test")} for r in best_gross]),
         indent=1, default=str), encoding="utf-8")
     print("consistency", consistency)
+    from research.validation.staged_gates import staged_hook
+    staged_hook(out, "intraday_atlas", staged_candidates(rows), campaign="intraday_atlas", family="intraday_5m_cells", window=(START, SPLIT), cost_bps=TAKER * 1e4)
     for cost in ("taker", "maker"):
         print(cost, "discovered", summary[cost]["discovered"], "passed", summary[cost]["passed"])
         for c in sorted(summary[cost]["cells"], key=lambda c: -(c[cost]["test_t"] or -9))[:15]:
@@ -175,6 +177,16 @@ def main():
                   "| net", c[cost]["train_bps"], "→", c[cost]["test_bps"], "t", None if c[cost]["test_t"] is None else round(c[cost]["test_t"], 2), "q", c[f"{cost}_q"])
     for k, v in list(curves.items())[:12]:
         print("curve", k, v)
+
+
+def staged_candidates(rows):
+    """Training-window taker net per cell x direction x horizon; day-clustered t gives the standard error, days are the effective n."""
+    out = []
+    for r in rows:
+        m, t = r["taker"]["train_bps"], r["taker"]["train_t"]
+        out.append(dict(id=f"{r['cell']}|{r['direction']}|{r['horizon']}", params=dict(cell=r["cell"], direction=r["direction"], horizon=r["horizon"]),
+                        mean_net_bps=m, se_bps=abs(m / t) if m is not None and t else None, n_obs=r["n_train"], effective_n=r["days_train"]))
+    return out
 
 
 if __name__ == "__main__":

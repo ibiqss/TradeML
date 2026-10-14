@@ -85,6 +85,19 @@ def main():
         print(f"W {r['W_bars']:4d} k {r['k']} H {r['H_bars']:3d} | gross sel {sel['gross_bps']:6.1f} test {te['gross_bps']:6.1f} bps | taker net sel {sel['net_bps']:7.1f} (t {sel['t']:5.2f}, n {sel['n']}) test {te['net_bps']:7.1f} (n {te['n']}) | maker net sel {r['maker']['selection']['net_bps']:6.1f} test {r['maker']['test']['net_bps']:6.1f} | {'ÇALIŞIYOR' if r['works'] else '-'}", flush=True)
     out.mkdir(parents=True, exist_ok=True)
     (out / "crowd_5m.json").write_text(json.dumps(dict(schema_version="crowd_5m_v1", plan_commit="18efc278", cells=rows), indent=1, default=str), encoding="utf-8")
+    from research.validation.staged_gates import staged_hook
+    staged_hook(out, "crowd_5m", staged_candidates(rows), campaign="crowd_5m", family="crowd_ratio_5m", window=SEL, cost_bps=COSTS["taker"] * 1e4)
+
+
+def staged_candidates(rows):
+    """Selection-window taker statistics for the shared staged gates (day-clustered t gives the standard error)."""
+    out = []
+    for r in rows:
+        s = r["taker"]["selection"]
+        net, t = s.get("net_bps"), s.get("t")
+        out.append(dict(id=f"W{r['W_bars']}_k{r['k']}_H{r['H_bars']}", params=dict(W=r["W_bars"], k=r["k"], H=r["H_bars"]), mean_net_bps=net,
+                        se_bps=abs(net / t) if net is not None and t else None, n_obs=s.get("n", 0)))
+    return out
 
 
 if __name__ == "__main__":

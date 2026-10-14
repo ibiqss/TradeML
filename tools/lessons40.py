@@ -130,6 +130,8 @@ def main():
             tt["generalises"] = bool((tt["weekly_ic_t"] or 0) >= 2 and tt["pooled_ic"] > 0)
     out.mkdir(parents=True, exist_ok=True)
     (out / "lessons.json").write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
+    from research.validation.staged_gates import staged_hook
+    staged_hook(out, "lessons40", staged_candidates(res["hypotheses"]), campaign="lessons40", family="recent_month_hypotheses", window=TEST, cost_bps=20.0)
     for k, v in res["hypotheses"].items():
         print(f"{k:34s} {v['side']:5s} | geçmiş: n {v['test'].get('n')} net {v['test'].get('net_bps')} bps t {v['test'].get('t')} q {v['q_bh']} "
               f"| son 6 ay: n {v['discovery_6m'].get('n')} net {v['discovery_6m'].get('net_bps')} | kalabalık kuralı aynı yön {v['test'].get('crowd_rule_agrees')} top {v['test'].get('top_rule_agrees')} | {'DOĞRULANDI' if v['verified_in_history'] else '-'}")
@@ -137,6 +139,16 @@ def main():
         print(h, "son 6 ay IC:", {f: v["discovery"][f]["pooled_ic"] for f in FEATURES})
         for f in v["top3"]:
             print("   ", f, "keşif işareti", v["test"][f]["discovery_sign"], "| geçmiş:", {k: v["test"][f][k] for k in ("pooled_ic", "weekly_ic_t", "top_minus_bottom_quintile_bps", "generalises")})
+
+
+def staged_candidates(hypotheses):
+    """History-window event statistics (week-clustered t gives the standard error)."""
+    out = []
+    for k, v in hypotheses.items():
+        tt = v["test"]
+        m, t = tt.get("net_bps"), tt.get("t")
+        out.append(dict(id=k, params=dict(side=v["side"]), mean_net_bps=m, se_bps=abs(m / t) if m is not None and t else None, n_obs=tt.get("n", 0)))
+    return out
 
 
 if __name__ == "__main__":

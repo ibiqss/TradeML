@@ -365,12 +365,25 @@ def main():
     if "A" in args.part:
         result["A"] = part_a(frames)
         (out / "combo_context_A.json").write_text(json.dumps(result["A"], indent=1, default=str), encoding="utf-8")
+        from research.validation.staged_gates import staged_hook
+        staged_hook(out, "combo_context_A", staged_candidates(result["A"]), campaign="combo_context_A", family="context_states",
+                    window=(A_HALVES["H1"][0], A_HALVES["H2"][1]), cost_bps=20.0)
         for r in result["A"]:
             print(r["state"], r["horizon"], r["events"], r.get("net_bps"), r.get("excess_bps"), r.get("t"), r.get("q_bh"), r.get("passed"),
                   {h: (v["events"], v["net_bps"], v["excess_bps"]) for h, v in r.get("halves", {}).items()}, flush=True)
     if "B" in args.part:
         result["B"] = part_b(frames, args.null_draws)
         (out / "combo_context_B.json").write_text(json.dumps(result["B"], indent=1, default=str), encoding="utf-8")
+
+
+def staged_candidates(rows):
+    """Part A states: net bps per event; the standard error comes from the day-clustered excess t (same events)."""
+    out = []
+    for r in rows:
+        t = r.get("t")
+        out.append(dict(id=f"{r['state']}|{r['horizon']}", params=dict(state=r["state"], horizon=r["horizon"]), mean_net_bps=r.get("net_bps"),
+                        se_bps=abs(r["excess_bps"] / t) if t else None, n_obs=r["events"]))
+    return out
 
 
 if __name__ == "__main__":

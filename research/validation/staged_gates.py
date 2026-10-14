@@ -128,7 +128,9 @@ def validation_status(*, fold_means_bps, fold_ses_bps, neighbor_means_bps=(), co
     q_ok = q_value is None or q_value <= policy.q_max
     out = dict(pooled_mean_bps=mean, pooled_se_bps=se, z=z, positive_fold_share=pos_share, neighbors_ok=neigh_ok, cost_stress_ok=stress_ok,
                bootstrap_ok=boot_ok, q_ok=q_ok, folds=len(pairs))
-    if z <= policy.z_fail or (mean <= 0 and not stress_ok):
+    # Negative EVIDENCE only: a non-positive point estimate on a short window is insufficient evidence, not failure
+    # (the 2026-10-14 version also failed every mean <= 0, rejecting ~13% of true Sharpe-1 candidates).
+    if z <= policy.z_fail:
         out["status"] = VALIDATION_FAILED
     elif z >= policy.z_support and pos_share >= policy.min_positive_fold_share and neigh_ok and stress_ok and boot_ok and q_ok:
         out["status"] = VALIDATION_SUPPORTED
@@ -160,3 +162,123 @@ def confirmation_status(*, forward_mean_bps, forward_se_bps, n_obs, planned_n, p
     else:
         out["status"] = INSUFFICIENT_EVIDENCE
     return out
+
+
+# ---------------------------------------------------------------- dependence-aware standard errors
+def newey_west_se(values, lags=5):
+    """HAC (Bartlett) standard error of the mean for serially dependent observations (e.g. daily book returns)."""
+    import numpy as np
+    x = np.asarray(values, dtype=float)
+    n = len(x)
+    if n < 3:
+        return None
+    e = x - x.mean()
+    s = (e @ e) / n
+    for L in range(1, min(lags, n - 1) + 1):
+        s += 2 * (1 - L / (lags + 1)) * (e[L:] @ e[:-L]) / n
+    return math.sqrt(max(s, 0.0) / n)
+
+
+def cluster_se(values, clusters):
+    """Cluster-robust standard error of the mean (clusters = independent events, e.g. overlapping cross-coin windows)."""
+    import numpy as np
+    x = np.asarray(values, dtype=float)
+    c = np.asarray(clusters)
+    if len(x) < 2:
+        return None, 0
+    e = x - x.mean()
+    sums = {}
+    for ci, ei in zip(c, e):
+        sums[ci] = sums.get(ci, 0.0) + ei
+    G = len(sums)
+    if G < 2:
+        return None, G
+    v = sum(s * s for s in sums.values()) * G / (G - 1) / len(x) ** 2
+    return math.sqrt(v), G
+
+
+# ---------------------------------------------------------------- pre-registered group-sequential confirmation
+_BOUNDARY_CACHE = {}
+
+
+def sequential_boundaries(alpha, info_fractions, kind="obf", draws=400_000, seed=20261014):
+    """One-sided group-sequential z boundaries for looks at the given information fractions (last = 1).
+    kind 'obf' (O'Brien-Fleming shape c/sqrt(t)) or 'pocock' (constant c); c is solved by deterministic Monte Carlo of
+    the Brownian score so that P(cross any boundary | null) = alpha. Pre-register looks and kind before any data."""
+    import numpy as np
+    key = (round(alpha, 10), tuple(round(f, 10) for f in info_fractions), kind)
+    if key in _BOUNDARY_CACHE:
+        return list(_BOUNDARY_CACHE[key])
+    t = np.asarray(info_fractions, dtype=float)
+    if not (np.all(np.diff(t) > 0) and abs(t[-1] - 1) < 1e-12 and t[0] > 0):
+        raise ValueError("information fractions must increase to 1")
+    rng = np.random.default_rng(seed)
+    inc = rng.standard_normal((draws, len(t))) * np.sqrt(np.diff(np.concatenate([[0.0], t])))
+    z = np.cumsum(inc, axis=1) / np.sqrt(t)
+    shape = 1 / np.sqrt(t) if kind == "obf" else np.ones_like(t)
+    lo, hi = 0.5, 6.0
+    for _ in range(60):
+        c = (lo + hi) / 2
+        cross = (z >= c * shape).any(axis=1).mean()
+        lo, hi = (c, hi) if cross > alpha else (lo, c)
+    b = list(hi * shape)
+    _BOUNDARY_CACHE[key] = b
+    return b
+
+
+def sequential_confirmation(z_by_look, boundaries, *, previously_seen, parameters_frozen, preregistered):
+    """z_by_look: z statistics observed so far at the pre-registered looks (cumulative data)."""
+    if previously_seen or not parameters_frozen or not preregistered:
+        return dict(status=INSUFFICIENT_EVIDENCE, reason="confirmation preconditions missing")
+    for k, (z, b) in enumerate(zip(z_by_look, boundaries)):
+        if z >= b:
+            return dict(status=FORWARD_CONFIRMED, look=k + 1, z=z, boundary=b)
+    if len(z_by_look) == len(boundaries):
+        return dict(status=FORWARD_FAILED if z_by_look[-1] <= 0 else INSUFFICIENT_EVIDENCE, look=len(z_by_look), z=z_by_look[-1])
+    return dict(status=INSUFFICIENT_EVIDENCE, look=len(z_by_look), z=z_by_look[-1] if z_by_look else None)
+
+
+# ---------------------------------------------------------------- common entry point for research tools
+def stage_candidates(candidates, *, campaign, family, window, cost_bps, validation_slots=5, registry=None, policy=DiscoveryPolicy()):
+    """Discovery statuses for one tool run. candidates: dicts with id, mean_net_bps, se_bps or std_bps, n_obs,
+    optional effective_n and params. All candidates are appended to the trial registry (when given), nothing is
+    filtered by a trade count, and the top `validation_slots` by lower bound become REQUIRES_VALIDATION."""
+    res = {}
+    for c in candidates:
+        res[str(c["id"])] = discovery_status(mean_net_bps=float(c["mean_net_bps"]) if c.get("mean_net_bps") is not None else 0.0,
+                                             cost_bps=float(c.get("cost_bps", cost_bps)), n_obs=int(c.get("n_obs") or 0),
+                                             std_bps=c.get("std_bps"), se_bps=c.get("se_bps"), effective_n=c.get("effective_n"), policy=policy)
+    res = promote_for_validation(res, validation_slots)
+    if registry is not None:
+        for c in candidates:
+            r = res[str(c["id"])]
+            registry.append(dict(campaign=campaign, family=family, trial_id=str(c["id"]), params=c.get("params", {}), window_start=str(window[0])[:10],
+                                 window_end=str(window[1])[:10], stage="discovery", metric="net_bps", value=r["mean_net_bps"], status=r["status"],
+                                 z=r["z"], se_bps=r["se_bps"], n_obs=r["n_obs"], effective_n=r["effective_n"]))
+    return res
+
+
+def write_staged_report(out_dir, name, statuses, meta):
+    """Separate file next to the tool's legacy output (the legacy file is never modified)."""
+    import json
+    from pathlib import Path
+    counts = {}
+    for v in statuses.values():
+        counts[v["status"]] = counts.get(v["status"], 0) + 1
+    path = Path(out_dir) / f"{name}_staged.json"
+    path.write_text(json.dumps(dict(schema_version="staged_gates_v1", gate_mode=STAGED, counts=counts, meta=meta, candidates=statuses),
+                               indent=1, default=str), encoding="utf-8")
+    return path
+
+
+def staged_hook(out_dir, name, candidates, *, campaign, family, window, cost_bps, mode=None):
+    """One call per tool: no-op in legacy mode; in staged mode classify, register and write <name>_staged.json."""
+    if gate_mode(mode) != STAGED:
+        return None
+    from research.validation.trial_registry import TrialRegistry, is_contaminated
+    reg = TrialRegistry()
+    st = stage_candidates(candidates, campaign=campaign, family=family, window=window, cost_bps=cost_bps, registry=reg)
+    meta = dict(campaign=campaign, family=family, window=[str(window[0]), str(window[1])], registry=str(reg.path),
+                window_contaminated=is_contaminated(str(window[0])[:10], str(window[1])[:10]),
+                note="Discovery statuses only. Contaminated windows are never confirmation evidence.")
+    return write_staged_report(out_dir, name, st, meta)

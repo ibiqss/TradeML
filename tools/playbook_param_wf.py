@@ -94,6 +94,13 @@ def stats(trades):
                 win_rate=round(float((net > 0).mean()), 3))
 
 
+def staged_candidate(code, params, train):
+    """Every grid point is a registered trial: training net bps with the day-clustered t as the standard error (no trade-count filter)."""
+    m, t = train.get("net_bps"), train.get("t")
+    return dict(id=f"{code}|{params}", params=dict(code=code, params=list(params)), mean_net_bps=m, se_bps=abs(m / t) if m is not None and t else None,
+                n_obs=train.get("trades", 0))
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     out = Path(sys.argv[1])
@@ -105,6 +112,7 @@ def main():
         data[s] = (extend(ps.arrays(f), f), f.index)
     print("features ready", flush=True)
     report = {}
+    staged_trials = []
     for code, grid in GRIDS.items():
         points = {}
         for idx in itertools.product(range(3), repeat=4):
@@ -117,6 +125,7 @@ def main():
             train = [x for x in trades if x["t"] < SPLIT]
             test = [x for x in trades if x["t"] >= SPLIT]
             points[idx] = dict(params=params, train=stats(train), test=stats(test), test_trades=test)
+            staged_trials.append(staged_candidate(code, params, points[idx]["train"]))
         def plateau(idx):
             vals = [points[idx]["train"]["net_bps"]]
             for k in range(4):
@@ -149,6 +158,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     (out / "playbook_params.json").write_text(json.dumps(dict(schema_version="playbook_param_wf_v1", status="EXPLORATION_ONLY_NOT_EVIDENCE",
                                                                hypotheses_commit="7335115a", split=str(SPLIT), playbooks=report), indent=1, default=str), encoding="utf-8")
+    from research.validation.staged_gates import staged_hook
+    staged_hook(out, "playbook_params", staged_trials, campaign="playbook_param_wf", family="playbooks_K", window=("2022-03-01", SPLIT), cost_bps=20.0)
     for k, v in report.items():
         print(k, v.get("chosen_params"), "train", v.get("train"), "test", v.get("test"), "q", v["q_bh_one_sided"], "grid test median", v["grid_test_median_bps"],
               "rank", v.get("test_rank_pct"), "PASS" if v["passed"] else "fail", flush=True)

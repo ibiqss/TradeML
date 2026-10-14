@@ -148,6 +148,13 @@ def stats(trades):
     return dict(trades=len(net), net_bps=round(float(net.mean() * 1e4), 1), t=None if t is None else round(t, 2), win_rate=round(float((net > 0).mean()), 3))
 
 
+def staged_candidate(code, params, train):
+    """Every grid point is a registered trial: training net bps with the day-clustered t as the standard error (no trade-count filter)."""
+    m, t = train.get("net_bps"), train.get("t")
+    return dict(id=f"{code}|{params}", params=dict(code=code, params=list(params)), mean_net_bps=m, se_bps=abs(m / t) if m is not None and t else None,
+                n_obs=train.get("trades", 0))
+
+
 def run(grids, spec_fn, extras_fn, out, name, commit):
     """Walk-forward selection, test and context timing null for one family of playbooks."""
     sys.stdout.reconfigure(encoding="utf-8")
@@ -156,6 +163,7 @@ def run(grids, spec_fn, extras_fn, out, name, commit):
     print("features ready", flush=True)
     rng = np.random.default_rng(SEED)
     report = {}
+    staged_trials = []
     for code, grid in grids.items():
         points = {}
         for idx in itertools.product(range(3), repeat=4):
@@ -164,6 +172,7 @@ def run(grids, spec_fn, extras_fn, out, name, commit):
             for s, (a, index) in data.items():
                 trades += [dict(x, symbol=s) for x in simulate(a, index, spec_fn(code, params, a))]
             points[idx] = dict(params=params, train=stats([x for x in trades if x["t"] < SPLIT]), test=stats([x for x in trades if x["t"] >= SPLIT]))
+            staged_trials.append(staged_candidate(code, params, points[idx]["train"]))
         def plateau(idx):
             vals = [points[idx]["train"]["net_bps"]]
             for k in range(4):
@@ -209,6 +218,8 @@ def run(grids, spec_fn, extras_fn, out, name, commit):
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{name}.json").write_text(json.dumps(dict(schema_version=f"{name}_wf_v1", status="EXPLORATION_ONLY_NOT_EVIDENCE",
                                                          hypotheses_commit=commit, playbooks=report), indent=1, default=str), encoding="utf-8")
+    from research.validation.staged_gates import staged_hook
+    staged_hook(out, name, staged_trials, campaign=f"playbook2_wf:{name}", family=name, window=(START, SPLIT), cost_bps=20.0)
     for k, v in report.items():
         print(k, v.get("chosen_params"), "train", v.get("train"), "test", v.get("test"), "q", v["q_bh_one_sided"], "median", v["grid_test_median_bps"],
               "null", v.get("timing_null"), "PASS" if v["passed"] else "fail", flush=True)

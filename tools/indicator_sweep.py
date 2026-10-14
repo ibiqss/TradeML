@@ -259,7 +259,20 @@ def main():
         lines.append(f"| {r['rule']} | {r['tf']} | {r['leg']} | {r['annual_pct']} | {r['sharpe']} | {r['alpha_annual_pct']} | {r['beta']} | {r['alpha_t']} | "
                      f"{r['q_bh']} | {r['halves']['H1']['alpha_t']} | {r['halves']['H2']['alpha_t']} | {r['exposure']} | {r['turnover_per_year']} |")
     (out / "indicator_sweep.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    from research.validation.staged_gates import staged_hook
+    staged_hook(out, "indicator_sweep", staged_candidates(rows), campaign="indicator_sweep", family="indicator_rules", window=EVAL, cost_bps=COST * 1e4)
     print("\n".join(lines[:40]))
+
+
+def staged_candidates(rows):
+    """Daily beta-adjusted alpha (bps/day) with its Newey-West t as the standard error; cost = turnover x 10 bps per day."""
+    days = (pd.Timestamp(EVAL[1]) - pd.Timestamp(EVAL[0])).days
+    out = []
+    for r in rows:
+        m = r["alpha_annual_pct"] * 100 / 365
+        out.append(dict(id=f"{r['rule']}|{r['tf']}|{r['leg']}", params=dict(rule=r["rule"], tf=r["tf"], leg=r["leg"]), mean_net_bps=m,
+                        se_bps=abs(m / r["alpha_t"]) if r["alpha_t"] else None, n_obs=days, cost_bps=r["turnover_per_year"] * COST * 1e4 / 365))
+    return out
 
 
 if __name__ == "__main__":

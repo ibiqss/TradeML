@@ -41,9 +41,13 @@ class CampaignBudget:
         return self.confirmation_family_alpha / max(1, self.confirmation_slots)
 
 
+REGISTRY_ENV = "TRADEBOTU_TRIAL_REGISTRY"
+
+
 class TrialRegistry:
-    def __init__(self, path=DEFAULT_PATH):
-        self.path = Path(path)
+    def __init__(self, path=None):
+        import os
+        self.path = Path(path or os.environ.get(REGISTRY_ENV) or DEFAULT_PATH)
 
     def append(self, record):
         missing = [k for k in REQUIRED if k not in record]
@@ -92,3 +96,53 @@ class TrialRegistry:
 
 def budget_record(budget):
     return asdict(budget)
+
+
+ALPHA_LEDGER_ENV = "TRADEBOTU_ALPHA_LEDGER"
+DEFAULT_ALPHA_LEDGER = ROOT / "analysis/strategy_factory/trial_registry/alpha_ledger.jsonl"
+
+
+class AlphaLedger:
+    """Global confirmation error budget that new campaigns cannot reset.
+
+    Campaign k (in order of first reservation) may spend at most total * 6 / (pi^2 k^2); the series sums to `total`,
+    so the family-wise false-confirmation probability across ALL campaigns ever run stays <= total (Bonferroni over
+    campaigns). Spends are append-only lines; overspending raises."""
+
+    def __init__(self, path=None, total=0.05):
+        import os
+        self.path = Path(path or os.environ.get(ALPHA_LEDGER_ENV) or DEFAULT_ALPHA_LEDGER)
+        self.total = float(total)
+
+    def _rows(self):
+        if not self.path.exists():
+            return []
+        return [json.loads(x) for x in self.path.read_text(encoding="utf-8").splitlines() if x.strip()]
+
+    def campaign_index(self, campaign):
+        order = []
+        for r in self._rows():
+            if r["campaign"] not in order:
+                order.append(r["campaign"])
+        return order.index(campaign) + 1 if campaign in order else len(order) + 1
+
+    def allocation(self, campaign):
+        k = self.campaign_index(campaign)
+        return self.total * 6 / (math.pi ** 2 * k * k)
+
+    def spent(self, campaign):
+        return sum(r["alpha"] for r in self._rows() if r["campaign"] == campaign)
+
+    def remaining(self, campaign):
+        return self.allocation(campaign) - self.spent(campaign)
+
+    def spend(self, campaign, candidate, alpha, note=""):
+        if alpha <= 0:
+            raise ValueError("alpha must be positive")
+        if alpha > self.remaining(campaign) + 1e-15:
+            raise ValueError(f"alpha {alpha} exceeds remaining budget {self.remaining(campaign):.6f} of campaign {campaign}")
+        rec = dict(campaign=campaign, candidate=candidate, alpha=float(alpha), note=note)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(rec, sort_keys=True) + "\n")
+        return rec
