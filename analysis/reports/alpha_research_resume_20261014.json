@@ -1,0 +1,79 @@
+{
+  "schema_version": "alpha_research_resume_v1",
+  "generated_at": "2026-10-14",
+  "branch": "research-source-baseline-20261008 (main'e merge yok)",
+  "status": "Keşif etiketleri görülmüş verilerde; hiçbir aday doğrulanmış alpha değildir.",
+
+  "forward_record_status": {
+    "preregistration": "analysis/strategy_factory/ideas/forward_confirmation_20261014/PREREGISTRATION.md (commit 22e4dd86, sha256:f782561c…)",
+    "candidates": {
+      "CROWD_MA200": {"tag": "crowd-forward-source-20261014", "commit": "6b27891e", "log": "crowd_forward_20261014/decisions.jsonl"},
+      "EW_basket": {"tag": "basket-forward-source-20261014", "commit": "3bcad9e2", "log": "basket_forward_20261014/decisions.jsonl"},
+      "K2C4_joint": {"tag": "k2c4-forward-source-v2-20261014", "commit": "30909227", "log": "k2c4_forward_20261013/decisions.jsonl"}
+    },
+    "confirmation_rule": "Bakışlar 2027-10-14 / 2028-10-14 / 2029-10-14, kümülatif forward veri; günlük (NW SE) veya işlem (küme SE) tek yönlü z ≥ 2.326; bakış başına aday başına α 0.01 o yılın havuzundan",
+    "alpha_ledger": {"path": "analysis/strategy_factory/trial_registry/alpha_ledger.jsonl", "campaign": "forward_confirmation_2026", "policy": "per_period (0.05 / UTC takvim yılı, yalnız yıl içi FWER)", "spent": 0.0, "reserved_for_new_research_per_year": 0.02},
+    "trial_registry": "3 aday stage=confirmation_preregistered, pencere 2026-10-14 → 2029-10-14 (kirli değil)",
+    "recording_state": "Kilit ve ön kayıt aktif; forward defterlerinde HENÜZ HİÇ KAYIT YOK. Yerel veri 2026-10-11'de bitiyor; ilk karar satırları bir sonraki veri yenilemesinde (etiket worktree'lerinden) eklenecek.",
+    "historical_results_counted_as_confirmation": false
+  },
+
+  "candidate_distribution": {
+    "source": "analysis/strategy_factory/ideas/candidate_landscape_20261014/candidate_landscape.json (tools/candidate_landscape.py)",
+    "total_generated": 3407,
+    "retained": 444,
+    "status_counts": {"REQUIRES_VALIDATION": 21, "DISCOVERED": 136, "UNDERPOWERED": 287, "ECONOMICALLY_UNVIABLE": 2855, "UNKNOWN_UNCERTAINTY": 108},
+    "distinct_mechanisms_retained": 49,
+    "variants_vs_mechanisms": "444 adayın 378'i (yüzde 85) 13 playbook mekanizmasının (K1–K14) parametre noktaları; 47'si 18 indikatör kuralının tf×yön varyantı. Gerçekten farklı ekonomik mekanizma ailesi 11.",
+    "by_family": {
+      "positioning_crowding": {"retained": 76, "discovered": 10, "mechanisms": 8},
+      "spot_led_flow": {"retained": 75, "discovered": 54, "mechanisms": 2},
+      "forced_flow_reversal": {"retained": 69, "discovered": 15, "mechanisms": 3},
+      "failed_breakout_reversal": {"retained": 69, "discovered": 36, "mechanisms": 2},
+      "leverage_relief_fade_in_downtrend": {"retained": 58, "discovered": 28, "mechanisms": 2},
+      "price_trend_momentum": {"retained": 45, "discovered": 10, "mechanisms": 24},
+      "cross_asset_lead_lag": {"retained": 27, "discovered": 0, "mechanisms": 1},
+      "trend_continuation": {"retained": 11, "discovered": 0, "mechanisms": 2},
+      "intraday_microstructure": {"retained": 10, "discovered": 3, "mechanisms": 3},
+      "breakout_expansion": {"retained": 2, "discovered": 1, "mechanisms": 1},
+      "volume_flow": {"retained": 2, "discovered": 0, "mechanisms": 1}
+    },
+    "se_quality": "444/444 ROBUST (ham gözlemlerden küme/NW SE)"
+  },
+
+  "net_expectancy_and_cost": {
+    "units": "playbook/combo/lessons/intraday/crowd_5m: işlem başı bps; indicator_sweep: günlük beta-ayarlı alpha bps",
+    "retained_net_bps_quantiles": {"p10": 2.9, "p25": 18.9, "p50": 81.0, "p75": 173.4, "p90": 260.1},
+    "retained_z_quantiles": {"p10": 0.13, "p50": 0.81, "p90": 1.87},
+    "cost_fragile_retained": "44 / 444 (1.5× maliyette net ≤ 0)",
+    "by_mechanism_gross_to_cost_median": {
+      "K2": 10.1, "K6": 9.49, "S8": 8.21, "S3": 7.57, "K4": 6.97, "K3": 6.89, "K9": 4.99, "K5": 3.78, "K7": 3.57, "K8": 3.15,
+      "crowd_5m": 1.84, "K14": 1.37, "K11": 1.14, "intraday_atlas_G1+G7": 1.18, "1h_4h_indicator_rules": "1.1–3.0"
+    },
+    "reading": "Ekonomik pay olay/playbook ailelerinde (brüt/maliyet 4–10 kat, işlem başı yüzlerce bps) ama işlem sayısı küçük (etkin n 7–45). Kısa ufuklu ve indikatör aileleri maliyete yakın (brüt/maliyet < 2–3). Darboğaz maliyet değil, belirsizlik."
+  },
+
+  "most_promising_families": [
+    {"family": "forced_flow_reversal", "core": "K3 + forced_selling 72s + S3", "why": "K3'ün 81 noktasının tamamı görülmüş test penceresinde pozitif (medyan +527 bps) ama legacy '≥ 30 eğitim işlemi' filtresi yüzünden hiç seçilmedi; forced_selling 388 olay / 192 küme, +65 bps, rejim null p 0.005", "risk": "K3 noktalarında işlem sayısı çok küçük (en iyi nokta n 7); en büyük kümelere bağımlılık ölçülmeli"},
+    {"family": "failed_breakout_reversal", "core": "K6 + K5 (iki yönlü)", "why": "K6 57/81 tutuldu, z ortanca 1.44, brüt/maliyet 9.5; görülmüş testte ızgaranın %65 (K6) / %71 (K5) pozitif; legacy sayım filtresiyle seçilmedi", "risk": "olay sayısı çok küçük (n 7–11/nokta)"},
+    {"family": "spot_led_flow", "core": "K4 (+ S6)", "why": "en geniş plato (74/81, 54 DISCOVERED); seçilen nokta eğitim +316 → görülmüş test +106 bps; ızgaranın %73'ü testte pozitif; mekanizma CROWD'dan farklı", "risk": "test t 0.8; Coinbase primi verisi tek kaynak"},
+    {"family": "leverage_relief_fade_in_downtrend / positioning_crowding", "core": "K2 (forward'da), CROWD_MA200 (forward'da), K9", "why": "zaten forward teyit sırasında; K9 (K2'nin aynası) görülmüş testte %67 pozitif", "status": "yeni araştırma yok, forward bekleniyor"}
+  ],
+
+  "first_3_hypotheses": {
+    "file": "analysis/strategy_factory/ideas/alpha_research_20261014/HYPOTHESES.md (commit 22e4dd86, araştırmadan önce)",
+    "H1": "Zorunlu satış / kapitülasyon dönüşü (K3 ızgarası + forced_selling 72s birleşik tanım)",
+    "H2": "Sahte kırılım tuzağı, iki yönlü (K5 + K6 birleşik)",
+    "H3": "Spot öncülüğünde kırılım (K4)",
+    "protocol": "mevcut ızgaraların tamamı (yeni parametre yok), küme-robust SE, sayım kapısı yok, yıllık katlar + en büyük küme çıkarma + rejim null'u + 30/40 bps stres; çıktı en fazla DISCOVERED/VALIDATION_SUPPORTED; umut verenler yeni forward kilidine ve araştırmaya ayrılan yıllık 0.02 bütçeye"
+  },
+
+  "missing_evidence": [
+    "Hiç forward gözlem yok (veri 2026-10-11'de bitiyor); bütün mevcut sonuçlar görülmüş veride",
+    "Aynı aile içindeki varyantların getiri korelasyonu (444 aday 49 mekanizma, ama mekanizmalar arası bağımlılık ölçülmedi)",
+    "K3/K5/K6 gibi nadir ailelerde nokta başına işlem sayısı 2–11; olay bazlı defter ve küme yoğunlaşması henüz çıkarılmadı",
+    "Playbook adaylarının CROWD_MA200 ile korelasyonu",
+    "Gerçek yürütme maliyeti (spread/kayma ölçümü yok; olay aileleri için etkisi küçük)",
+    "Coinbase primi ve OI verisinin bağımsız ikinci kaynağı"
+  ]
+}
