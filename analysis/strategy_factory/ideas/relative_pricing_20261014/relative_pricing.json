@@ -1,0 +1,589 @@
+{
+ "schema_version": "relative_pricing_v1",
+ "plan_commit": "0f6c39d0",
+ "status": "DESCRIPTIVE_PREVIOUSLY_INSPECTED_HISTORY",
+ "R1_volatility_risk_premium": {
+  "BTC": {
+   "window": [
+    "2022-01-29 00:00:00+00:00",
+    "2026-09-12 00:00:00+00:00"
+   ],
+   "non_overlapping_monthly": {
+    "n": 57,
+    "mean_payoff_volpts": 5.85,
+    "median_payoff_volpts": 7.45,
+    "mean_iv_minus_rv": 7.3,
+    "positive_share": 0.754,
+    "payoff_over_iv_mean": 0.098,
+    "sharpe_per_year": 1.99
+   },
+   "daily_overlapping": {
+    "n": 1688,
+    "mean_payoff_volpts": 5.0,
+    "median_payoff_volpts": 6.8,
+    "mean_iv_minus_rv": 6.66,
+    "positive_share": 0.718,
+    "payoff_over_iv_mean": 0.076,
+    "nw_t": 4.25
+   },
+   "worst5": [
+    {
+     "start": "2022-04-29",
+     "iv": 63.0,
+     "rv": 84.1,
+     "payoff": -24.6
+    },
+    {
+     "start": "2025-02-12",
+     "iv": 54.2,
+     "rv": 67.3,
+     "payoff": -14.6
+    },
+    {
+     "start": "2026-01-08",
+     "iv": 44.6,
+     "rv": 55.5,
+     "payoff": -12.1
+    },
+    {
+     "start": "2024-07-17",
+     "iv": 56.5,
+     "rv": 67.2,
+     "payoff": -11.7
+    },
+    {
+     "start": "2022-05-29",
+     "iv": 80.9,
+     "rv": 90.2,
+     "payoff": -9.9
+    }
+   ],
+   "by_year": {
+    "2022": {
+     "n": 12,
+     "mean_payoff_volpts": 9.38,
+     "median_payoff_volpts": 13.23,
+     "mean_iv_minus_rv": 12.29,
+     "positive_share": 0.75,
+     "payoff_over_iv_mean": 0.125,
+     "sharpe_per_year": 2.14
+    },
+    "2023": {
+     "n": 12,
+     "mean_payoff_volpts": 8.18,
+     "median_payoff_volpts": 8.64,
+     "mean_iv_minus_rv": 9.68,
+     "positive_share": 0.833,
+     "payoff_over_iv_mean": 0.154,
+     "sharpe_per_year": 3.63
+    },
+    "2024": {
+     "n": 12,
+     "mean_payoff_volpts": 5.72,
+     "median_payoff_volpts": 7.14,
+     "mean_iv_minus_rv": 6.7,
+     "positive_share": 0.75,
+     "payoff_over_iv_mean": 0.095,
+     "sharpe_per_year": 2.39
+    },
+    "2025": {
+     "n": 12,
+     "mean_payoff_volpts": 2.78,
+     "median_payoff_volpts": 5.13,
+     "mean_iv_minus_rv": 3.75,
+     "positive_share": 0.75,
+     "payoff_over_iv_mean": 0.062,
+     "sharpe_per_year": 1.08
+    },
+    "2026": {
+     "n": 9,
+     "mean_payoff_volpts": 2.27,
+     "median_payoff_volpts": 3.42,
+     "mean_iv_minus_rv": 3.02,
+     "positive_share": 0.667,
+     "payoff_over_iv_mean": 0.038,
+     "sharpe_per_year": 0.97
+    }
+   },
+   "conditional_monthly": {
+    "iv_pct_low": {
+     "n": 23,
+     "mean_payoff_volpts": 2.44,
+     "median_payoff_volpts": 6.04,
+     "mean_iv_minus_rv": 3.43,
+     "positive_share": 0.652,
+     "payoff_over_iv_mean": 0.061,
+     "sharpe_per_year": 0.88
+    },
+    "iv_pct_mid": {
+     "n": 15,
+     "mean_payoff_volpts": 10.33,
+     "median_payoff_volpts": 10.79,
+     "mean_iv_minus_rv": 13.07,
+     "positive_share": 0.8,
+     "payoff_over_iv_mean": 0.153,
+     "sharpe_per_year": 3.06
+    },
+    "iv_pct_high": {
+     "n": 16,
+     "mean_payoff_volpts": 5.38,
+     "median_payoff_volpts": 6.18,
+     "mean_iv_minus_rv": 6.32,
+     "positive_share": 0.812,
+     "payoff_over_iv_mean": 0.086,
+     "sharpe_per_year": 2.13
+    },
+    "iv_above_past_rv": {
+     "n": 46,
+     "mean_payoff_volpts": 6.52,
+     "median_payoff_volpts": 7.6,
+     "mean_iv_minus_rv": 8.12,
+     "positive_share": 0.761,
+     "payoff_over_iv_mean": 0.108,
+     "sharpe_per_year": 2.2
+    },
+    "iv_below_past_rv": {
+     "n": 11,
+     "mean_payoff_volpts": 3.03,
+     "median_payoff_volpts": 6.18,
+     "mean_iv_minus_rv": 3.9,
+     "positive_share": 0.727,
+     "payoff_over_iv_mean": 0.056,
+     "sharpe_per_year": 1.07
+    },
+    "after_up_month": {
+     "n": 33,
+     "mean_payoff_volpts": 5.77,
+     "median_payoff_volpts": 7.47,
+     "mean_iv_minus_rv": 7.07,
+     "positive_share": 0.727,
+     "payoff_over_iv_mean": 0.101,
+     "sharpe_per_year": 2.2
+    },
+    "after_down_month": {
+     "n": 23,
+     "mean_payoff_volpts": 5.87,
+     "median_payoff_volpts": 6.81,
+     "mean_iv_minus_rv": 7.6,
+     "positive_share": 0.783,
+     "payoff_over_iv_mean": 0.093,
+     "sharpe_per_year": 1.7
+    }
+   },
+   "rule_sell_only_if_iv_above_past_rv": {
+    "rule": {
+     "n": 46,
+     "mean_payoff_volpts": 6.52,
+     "median_payoff_volpts": 7.6,
+     "mean_iv_minus_rv": 8.12,
+     "positive_share": 0.761,
+     "payoff_over_iv_mean": 0.108,
+     "sharpe_per_year": 2.2
+    },
+    "unconditional": {
+     "n": 57,
+     "mean_payoff_volpts": 5.85,
+     "median_payoff_volpts": 7.45,
+     "mean_iv_minus_rv": 7.3,
+     "positive_share": 0.754,
+     "payoff_over_iv_mean": 0.098,
+     "sharpe_per_year": 1.99
+    }
+   },
+   "rule_daily_overlapping": {
+    "n": 1306,
+    "mean_payoff_volpts": 5.19,
+    "median_payoff_volpts": 6.95,
+    "mean_iv_minus_rv": 6.95,
+    "positive_share": 0.715,
+    "payoff_over_iv_mean": 0.074,
+    "nw_t": 3.93
+   }
+  },
+  "ETH": {
+   "window": [
+    "2022-01-29 00:00:00+00:00",
+    "2026-09-12 00:00:00+00:00"
+   ],
+   "non_overlapping_monthly": {
+    "n": 57,
+    "mean_payoff_volpts": 3.0,
+    "median_payoff_volpts": 6.47,
+    "mean_iv_minus_rv": 4.8,
+    "positive_share": 0.667,
+    "payoff_over_iv_mean": 0.036,
+    "sharpe_per_year": 0.65
+   },
+   "daily_overlapping": {
+    "n": 1688,
+    "mean_payoff_volpts": 2.51,
+    "median_payoff_volpts": 5.02,
+    "mean_iv_minus_rv": 4.58,
+    "positive_share": 0.649,
+    "payoff_over_iv_mean": 0.022,
+    "nw_t": 1.38
+   },
+   "worst5": [
+    {
+     "start": "2022-04-29",
+     "iv": 71.3,
+     "rv": 106.0,
+     "payoff": -43.2
+    },
+    {
+     "start": "2022-05-29",
+     "iv": 94.5,
+     "rv": 128.0,
+     "payoff": -39.6
+    },
+    {
+     "start": "2025-01-13",
+     "iv": 69.7,
+     "rv": 95.6,
+     "payoff": -30.7
+    },
+    {
+     "start": "2025-02-12",
+     "iv": 70.3,
+     "rv": 94.0,
+     "payoff": -27.7
+    },
+    {
+     "start": "2024-07-17",
+     "iv": 64.7,
+     "rv": 84.4,
+     "payoff": -22.7
+    }
+   ],
+   "by_year": {
+    "2022": {
+     "n": 12,
+     "mean_payoff_volpts": 6.42,
+     "median_payoff_volpts": 16.03,
+     "mean_iv_minus_rv": 10.9,
+     "positive_share": 0.667,
+     "payoff_over_iv_mean": 0.056,
+     "sharpe_per_year": 0.83
+    },
+    "2023": {
+     "n": 12,
+     "mean_payoff_volpts": 5.41,
+     "median_payoff_volpts": 6.3,
+     "mean_iv_minus_rv": 6.34,
+     "positive_share": 0.833,
+     "payoff_over_iv_mean": 0.089,
+     "sharpe_per_year": 2.33
+    },
+    "2024": {
+     "n": 12,
+     "mean_payoff_volpts": 0.99,
+     "median_payoff_volpts": 2.88,
+     "mean_iv_minus_rv": 1.87,
+     "positive_share": 0.667,
+     "payoff_over_iv_mean": 0.011,
+     "sharpe_per_year": 0.3
+    },
+    "2025": {
+     "n": 12,
+     "mean_payoff_volpts": -2.15,
+     "median_payoff_volpts": 1.08,
+     "mean_iv_minus_rv": -0.86,
+     "positive_share": 0.5,
+     "payoff_over_iv_mean": -0.031,
+     "sharpe_per_year": -0.5
+    },
+    "2026": {
+     "n": 9,
+     "mean_payoff_volpts": 4.75,
+     "median_payoff_volpts": 7.54,
+     "mean_iv_minus_rv": 6.09,
+     "positive_share": 0.667,
+     "payoff_over_iv_mean": 0.064,
+     "sharpe_per_year": 1.34
+    }
+   },
+   "conditional_monthly": {
+    "iv_pct_low": {
+     "n": 20,
+     "mean_payoff_volpts": 0.26,
+     "median_payoff_volpts": 4.07,
+     "mean_iv_minus_rv": 1.83,
+     "positive_share": 0.6,
+     "payoff_over_iv_mean": 0.011,
+     "sharpe_per_year": 0.06
+    },
+    "iv_pct_mid": {
+     "n": 12,
+     "mean_payoff_volpts": 7.57,
+     "median_payoff_volpts": 7.15,
+     "mean_iv_minus_rv": 10.33,
+     "positive_share": 0.75,
+     "payoff_over_iv_mean": 0.091,
+     "sharpe_per_year": 1.54
+    },
+    "iv_pct_high": {
+     "n": 22,
+     "mean_payoff_volpts": 1.92,
+     "median_payoff_volpts": 6.33,
+     "mean_iv_minus_rv": 3.44,
+     "positive_share": 0.682,
+     "payoff_over_iv_mean": 0.015,
+     "sharpe_per_year": 0.4
+    },
+    "iv_above_past_rv": {
+     "n": 41,
+     "mean_payoff_volpts": 2.74,
+     "median_payoff_volpts": 4.77,
+     "mean_iv_minus_rv": 4.44,
+     "positive_share": 0.659,
+     "payoff_over_iv_mean": 0.028,
+     "sharpe_per_year": 0.61
+    },
+    "iv_below_past_rv": {
+     "n": 16,
+     "mean_payoff_volpts": 3.66,
+     "median_payoff_volpts": 7.5,
+     "mean_iv_minus_rv": 5.73,
+     "positive_share": 0.688,
+     "payoff_over_iv_mean": 0.056,
+     "sharpe_per_year": 0.72
+    },
+    "after_up_month": {
+     "n": 32,
+     "mean_payoff_volpts": 4.43,
+     "median_payoff_volpts": 6.27,
+     "mean_iv_minus_rv": 5.54,
+     "positive_share": 0.688,
+     "payoff_over_iv_mean": 0.062,
+     "sharpe_per_year": 1.4
+    },
+    "after_down_month": {
+     "n": 24,
+     "mean_payoff_volpts": 1.32,
+     "median_payoff_volpts": 7.06,
+     "mean_iv_minus_rv": 4.12,
+     "positive_share": 0.667,
+     "payoff_over_iv_mean": 0.004,
+     "sharpe_per_year": 0.22
+    }
+   },
+   "rule_sell_only_if_iv_above_past_rv": {
+    "rule": {
+     "n": 41,
+     "mean_payoff_volpts": 2.74,
+     "median_payoff_volpts": 4.77,
+     "mean_iv_minus_rv": 4.44,
+     "positive_share": 0.659,
+     "payoff_over_iv_mean": 0.028,
+     "sharpe_per_year": 0.61
+    },
+    "unconditional": {
+     "n": 57,
+     "mean_payoff_volpts": 3.0,
+     "median_payoff_volpts": 6.47,
+     "mean_iv_minus_rv": 4.8,
+     "positive_share": 0.667,
+     "payoff_over_iv_mean": 0.036,
+     "sharpe_per_year": 0.65
+    }
+   },
+   "rule_daily_overlapping": {
+    "n": 1138,
+    "mean_payoff_volpts": 3.27,
+    "median_payoff_volpts": 5.02,
+    "mean_iv_minus_rv": 5.38,
+    "positive_share": 0.642,
+    "payoff_over_iv_mean": 0.025,
+    "nw_t": 1.63
+   }
+  }
+ },
+ "R2_quarterly_basis": {
+  "contracts": 10,
+  "daily_obs": 1750,
+  "S1_realized_on_basis": {
+   "intercept": 1.65,
+   "slope": 0.662,
+   "se": [
+    1.338,
+    0.134
+   ],
+   "mean_basis_ann": 8.78,
+   "mean_realized_funding_ann": 7.46,
+   "mean_basis_minus_realized": 1.32
+  },
+  "entries_60d": [
+   {
+    "contract": "240329",
+    "entry": "2024-01-29",
+    "days_left": 60.0,
+    "basis_ann": 9.58,
+    "realized_funding_ann": 26.01,
+    "trailing30_funding_ann": 14.55,
+    "S2_spread_pnl_ann_gross": -16.43,
+    "S2_ann_net_30bps": -18.26,
+    "S2_ann_net_60bps": -20.08,
+    "S3_carry_ann_net_30bps": 7.75,
+    "S3_carry_ann_net_60bps": 5.93,
+    "rule_enter_S2": false
+   },
+   {
+    "contract": "240628",
+    "entry": "2024-04-29",
+    "days_left": 60.0,
+    "basis_ann": 7.62,
+    "realized_funding_ann": 8.84,
+    "trailing30_funding_ann": 11.59,
+    "S2_spread_pnl_ann_gross": -1.22,
+    "S2_ann_net_30bps": -3.05,
+    "S2_ann_net_60bps": -4.87,
+    "S3_carry_ann_net_30bps": 5.79,
+    "S3_carry_ann_net_60bps": 3.97,
+    "rule_enter_S2": false
+   },
+   {
+    "contract": "240927",
+    "entry": "2024-07-29",
+    "days_left": 60.0,
+    "basis_ann": 11.73,
+    "realized_funding_ann": 1.65,
+    "trailing30_funding_ann": 7.19,
+    "S2_spread_pnl_ann_gross": 10.08,
+    "S2_ann_net_30bps": 8.25,
+    "S2_ann_net_60bps": 6.43,
+    "S3_carry_ann_net_30bps": 9.9,
+    "S3_carry_ann_net_60bps": 8.08,
+    "rule_enter_S2": true
+   },
+   {
+    "contract": "241227",
+    "entry": "2024-10-28",
+    "days_left": 60.0,
+    "basis_ann": 10.54,
+    "realized_funding_ann": 15.19,
+    "trailing30_funding_ann": 7.48,
+    "S2_spread_pnl_ann_gross": -4.65,
+    "S2_ann_net_30bps": -6.48,
+    "S2_ann_net_60bps": -8.3,
+    "S3_carry_ann_net_30bps": 8.71,
+    "S3_carry_ann_net_60bps": 6.89,
+    "rule_enter_S2": true
+   },
+   {
+    "contract": "250328",
+    "entry": "2025-01-27",
+    "days_left": 60.0,
+    "basis_ann": 10.64,
+    "realized_funding_ann": 3.84,
+    "trailing30_funding_ann": 8.57,
+    "S2_spread_pnl_ann_gross": 6.8,
+    "S2_ann_net_30bps": 4.98,
+    "S2_ann_net_60bps": 3.15,
+    "S3_carry_ann_net_30bps": 8.82,
+    "S3_carry_ann_net_60bps": 6.99,
+    "rule_enter_S2": true
+   },
+   {
+    "contract": "250627",
+    "entry": "2025-04-28",
+    "days_left": 60.0,
+    "basis_ann": 6.09,
+    "realized_funding_ann": 3.76,
+    "trailing30_funding_ann": 3.0,
+    "S2_spread_pnl_ann_gross": 2.33,
+    "S2_ann_net_30bps": 0.5,
+    "S2_ann_net_60bps": -1.32,
+    "S3_carry_ann_net_30bps": 4.26,
+    "S3_carry_ann_net_60bps": 2.44,
+    "rule_enter_S2": true
+   },
+   {
+    "contract": "250926",
+    "entry": "2025-07-28",
+    "days_left": 60.0,
+    "basis_ann": 9.57,
+    "realized_funding_ann": 6.63,
+    "trailing30_funding_ann": 8.06,
+    "S2_spread_pnl_ann_gross": 2.94,
+    "S2_ann_net_30bps": 1.11,
+    "S2_ann_net_60bps": -0.71,
+    "S3_carry_ann_net_30bps": 7.75,
+    "S3_carry_ann_net_60bps": 5.92,
+    "rule_enter_S2": false
+   },
+   {
+    "contract": "251226",
+    "entry": "2025-10-27",
+    "days_left": 60.0,
+    "basis_ann": 6.7,
+    "realized_funding_ann": 5.1,
+    "trailing30_funding_ann": 3.43,
+    "S2_spread_pnl_ann_gross": 1.6,
+    "S2_ann_net_30bps": -0.23,
+    "S2_ann_net_60bps": -2.05,
+    "S3_carry_ann_net_30bps": 4.87,
+    "S3_carry_ann_net_60bps": 3.05,
+    "rule_enter_S2": true
+   },
+   {
+    "contract": "260327",
+    "entry": "2026-01-26",
+    "days_left": 60.0,
+    "basis_ann": 4.62,
+    "realized_funding_ann": -0.29,
+    "trailing30_funding_ann": 5.52,
+    "S2_spread_pnl_ann_gross": 4.91,
+    "S2_ann_net_30bps": 3.08,
+    "S2_ann_net_60bps": 1.26,
+    "S3_carry_ann_net_30bps": 2.79,
+    "S3_carry_ann_net_60bps": 0.97,
+    "rule_enter_S2": false
+   },
+   {
+    "contract": "260626",
+    "entry": "2026-04-27",
+    "days_left": 60.0,
+    "basis_ann": 1.78,
+    "realized_funding_ann": 2.14,
+    "trailing30_funding_ann": -2.03,
+    "S2_spread_pnl_ann_gross": -0.36,
+    "S2_ann_net_30bps": -2.19,
+    "S2_ann_net_60bps": -4.01,
+    "S3_carry_ann_net_30bps": -0.04,
+    "S3_carry_ann_net_60bps": -1.87,
+    "rule_enter_S2": true
+   }
+  ],
+  "S2_summary": {
+   "all": {
+    "n": 10,
+    "mean_ann_net_30bps": -1.23,
+    "positive": 5
+   },
+   "rule": {
+    "n": 6,
+    "mean_ann_net_30bps": 0.81,
+    "positive": 3
+   }
+  },
+  "S3_summary": {
+   "mean_ann_net_30bps": 6.06,
+   "min": -0.04,
+   "max": 9.9,
+   "usd_risk_free_assumption": 4.5,
+   "excess_over_rf_mean": 1.56
+  },
+  "basis_by_year_ann": {
+   "2023": 9.08,
+   "2024": 12.71,
+   "2025": 7.03,
+   "2026": 2.49
+  },
+  "realized_funding_by_year_ann": {
+   "2023": 20.3,
+   "2024": 11.19,
+   "2025": 4.37,
+   "2026": 0.72
+  }
+ }
+}
