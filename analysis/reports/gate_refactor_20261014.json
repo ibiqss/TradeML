@@ -1,0 +1,137 @@
+{
+  "schema_version": "alpha_discovery_gate_refactor_v1",
+  "generated_at": "2026-10-14",
+  "branch": "research/gate-refactor-20261014",
+  "status": "RESEARCH_INFRASTRUCTURE_ONLY",
+  "trading_separation": "Hiçbir aday promote edilmedi; live_trading/ ve deploy/ değişmedi; config/pipeline_freeze.json aktif. Yeni kapılar yalnız araştırma araçlarında, varsayılanı legacy olan bir bayrakla.",
+
+  "final_answer": {
+    "where_signals_die": [
+      "Seçim penceresinde tek bir t ≥ 2 (veya BH q ≤ 0.10) kapısı: Sharpe 1.0 gerçek sinyalde geçiş %52, Sharpe 0.5'te %21 (gate_power_study). Bu kampanyada combo A'da S8'i ve lessons40/crowd_5m adaylarını bağlayan kapı buydu.",
+      "Ardından gelen 11 aylık test > 0 kapısı ek %10–20 kayıp; üstelik bu pencere ≥20 çalışmada görüldüğü için kanıt değeri yok.",
+      "Sayım kapıları (≥100 işlem, ≥100 gün): ~44 olaylık ailelerde kenar ne olursa olsun %0 geçiş (olay simülasyonu); atlas'ta ek olarak t ≥ 3.",
+      "5 dakikalık ve 1 saatlik ailelerde asıl eleyici kapı değil maliyet: crowd_5m'de 12 hücrenin 11'i seçimde maliyet sonrası ≤ 0."
+    ],
+    "how_to_raise_sensitivity": "Keşfi kabulden ayır: keşifte evrensel t/sayım eşiği yok; etkin örneklem (bağımsız küme) üzerinden standart hata, belirsizlik-ayarlı sıralama (ortalama − 1·SE), net beklenti ve maliyet stresi. z ≥ 1 olan adaylar DISCOVERED, pozitif ama zayıflar UNDERPOWERED (korunur, negatif sayılmaz). Sonuç: keşif gücü Sharpe 0.5'te 0.21 → 0.68, 1.0'da 0.52 → 0.87, 1.5'te 0.76 → 0.96; olay ailesinde 100 bps kenarda 0.13 → 0.54 (korunan 0.87).",
+    "how_to_control_false_acceptance": "Nihai kabul yalnız teyit aşamasında: dondurulmuş parametre, görülmemiş kronolojik veri, önceden kayıtlı tek yönlü test, kampanya başına sabit teyit yuvası (2) ve α = 0.05 / yuva. Doğrulama (görülmüş tarih) yalnız VALIDATION_FAILED'i durdurur. Kampanya FWER'i 0.34–0.44'ten 0.004–0.026'ya iner (500 kampanya).",
+    "unavoidable_cost": "Yanlış kabul kontrol altındayken Sharpe ~1 stratejiyi teyit etmek veri ister: 2 yıl ileri veride tek aday teyit gücü ~0.33, 3 yılda ~0.41 (Sharpe 1.5: 0.60 / 0.71). Kampanya düzeyinde gerçek tespit 0.13 (2 y) – 0.17 (3 y); eski zincirin 0.43'ü 0.23–0.26 FDR ile geliyordu."
+  },
+
+  "gate_audit": {
+    "tool": "tools/gate_audit.py",
+    "files": ["analysis/strategy_factory/ideas/gate_refactor_20261014/gate_audit.json", "analysis/strategy_factory/ideas/gate_refactor_20261014/gate_inventory_full.json"],
+    "regex_hits": {"total": 919, "tools": 97, "analysis/strategy_factory": 759, "research": 38, "note": "regex üst sınırı; 'p90' gibi raporlama satırları da sayıldı, analysis/strategy_factory'nin çoğu eski short_70k/sideways laboratuvarları"},
+    "min_count_threshold_values": {"10": 17, "20": 53, "30": 17, "80": 20, "100": 9},
+    "active_campaign_gates": [
+      {"file": "tools/intraday_engine.py", "line": 259, "rule": "seçim ≥100 işlem, net > 0, t ≥ 2; test ≥20 işlem, net > 0", "now": "bayrakla staged alternatif"},
+      {"file": "tools/intraday_atlas.py", "line": 138, "rule": "keşif ≥100 gün, net > 0, t ≥ 3.0"},
+      {"file": "tools/crowd_5m.py", "line": 84, "rule": "seçim net > 0 ve t ≥ 2, test net > 0"},
+      {"file": "tools/indicator_sweep.py", "line": 250, "rule": "alpha t ≥ 2, BH q ≤ 0.10, iki yarı pozitif"},
+      {"file": "tools/combo_context_study.py", "line": "251-253, 344", "rule": "BH q ≤ 0.10, t > 0, yarılarda ≥15 olay ve net/excess > 0; B: alpha t ≥ 2"},
+      {"file": "tools/lessons40.py", "line": 121, "rule": "n ≥ 20, net > 0, t ≥ 2, q ≤ 0.10"},
+      {"file": "tools/playbook_param_wf.py / playbook2_wf.py", "line": "129, 147 / 176, 207", "rule": "eğitim ≥30 işlem ve net > 0 uygunluk; test ≥20 işlem, net > 0, tek yönlü BH q ≤ 0.10"},
+      {"file": "tools/agent_*_study.py, dvol_fear.py", "line": "çeşitli", "rule": "plateau uygunluğu için seçim ≥30 (bazılarında 20/40) işlem"},
+      {"file": "research/validation/rule_gates.py", "line": "243-361", "rule": "rastgele null p90'ı geçme (1000 koşu), MC p95 DD"},
+      {"file": "analysis/strategy_factory/*_validation.py", "line": "sniper_motif_validation.py:52-54, absorption_portfolio_validation.py:43-44", "rule": "MIN_TRADES 80, MIN_PF 1.20, rastgele yüzdelik 0.90"}
+    ],
+    "attrition": {
+      "indicator_sweep": "108 aday; alpha t ≥ 2 hepsini eliyor (en yüksek 1.82) — kapı değil sinyal zayıflığı",
+      "combo_context_A": "16 aday; t > 0 → 11; BH q ≤ 0.10 → 0 (tek başına 16'yı eliyor); S8 72s yarı/sayım kapılarını geçiyordu",
+      "crowd_5m": "12 aday; seçim net > 0 → 1; t ≥ 2 → 0",
+      "lessons40": "10 aday; net > 0 → 3; t ≥ 2 → 0"
+    },
+    "observed_vs_effective_sample": {"S8_72": "40 olay / 32 küme", "K2C4_joint": "110 / 77", "K2_72": "57 / 45", "C4_72": "74 / 53", "compression_breakout": "57 / 21", "forced_selling_72h": "388 / 192", "CROWD_MA200": "~1.685 gün; 3 coin yüksek korelasyonlu, etkin örneklem ≈ gün"},
+    "design_problems": ["Keşif ve kabul aynı kapıda (seçim t ≥ 2 + test > 0)", "Tekrar kullanılan test penceresi kabul kanıtı sayılıyor", "Aileye uygun olmayan sabit sayım eşikleri (nadir olaylar yapısal olarak elenir)", "Kampanya/global çoklu test bütçesi yok (çalışma içi BH var)", "Gözlenen işlem sayısı ile bağımsız küme sayısı ayrılmıyor"]
+  },
+
+  "power_comparison": {
+    "file": "analysis/strategy_factory/ideas/gate_refactor_20261014/gate_power_study.json",
+    "setup": "Gerçek BTC/ETH/SOL günlük getiri + funding (oynaklık kümelenmesi ve coinler arası bağımlılık korunur), coin başı AR(1) sentetik sinyal, karşıt kural, 24 hücre ızgara + plateau; ileri veri 20 günlük blok bootstrap; 1000 çekiliş/seviye",
+    "daily_family": {
+      "old_discovery": {"0": 0.066, "0.5": 0.207, "1.0": 0.519, "1.5": 0.763, "2.0": 0.943},
+      "old_complete": {"0": 0.031, "0.5": 0.12, "1.0": 0.403, "1.5": 0.712, "2.0": 0.915},
+      "new_discovery": {"0": 0.465, "0.5": 0.675, "1.0": 0.869, "1.5": 0.958, "2.0": 0.994},
+      "new_validation_supported_given_discovered": {"0": 0.086, "0.5": 0.23, "1.0": 0.471, "1.5": 0.632, "2.0": 0.808},
+      "new_confirmation_given_discovered_fwd": {"1y": {"0": 0.034, "1.0": 0.238, "1.5": 0.409, "2.0": 0.539}, "2y": {"0": 0.03, "1.0": 0.334, "1.5": 0.596, "2.0": 0.773}, "3y": {"0": 0.015, "1.0": 0.405, "1.5": 0.712, "2.0": 0.89}},
+      "new_complete_validation_not_failed": {"2y": {"0": 0.007, "0.5": 0.063, "1.0": 0.245, "1.5": 0.545, "2.0": 0.756}, "3y": {"0": 0.004, "0.5": 0.078, "1.0": 0.306, "1.5": 0.65, "2.0": 0.871}},
+      "shuffled_label_control_sharpe_1": {"old_complete": 0.02, "new_complete_2y": 0.001},
+      "mde_approx": {"old_complete_50pct": "Sharpe ~1.15", "new_discovery_80pct": "Sharpe ~0.8", "new_confirmation_80pct_2y": "Sharpe > 2.0 (2.0 seviyesinde 0.77)", "note": "eğrilerden doğrusal ara değer"}
+    },
+    "event_family": {
+      "edges_bps": [0, 10, 20, 40, 100, 200, 400],
+      "old_combo_rule": [0.012, 0.014, 0.018, 0.025, 0.127, 0.422, 0.887],
+      "old_min_100_trades": [0, 0, 0, 0, 0, 0, 0],
+      "new_discovered": [0.17, 0.202, 0.23, 0.278, 0.535, 0.865, 0.996],
+      "new_retained": [0.51, 0.576, 0.597, 0.657, 0.872, 0.973, 1.0],
+      "new_complete_fwd2y": [0.005, 0.006, 0.022, 0.032, 0.116, 0.393, 0.84],
+      "events_mean": 43.7, "clusters_mean": 41.0
+    },
+    "sample_length_sensitivity": "Teyit gücü Sharpe 1'de 1/2/3 yıl: 0.24 / 0.33 / 0.41; Sharpe 1.5'te 0.41 / 0.60 / 0.71",
+    "runtime_seconds": {"total": 377.8, "history_grid": 279.9, "events": 68.2, "gates": 15.7, "forward": 12.2}
+  },
+
+  "false_positive_and_discovery": {
+    "per_candidate_null": {"old_complete": 0.031, "new_discovery": 0.465, "new_complete_2y": 0.0, "note": "yeni keşif bir sıralama listesidir, kabul değildir"},
+    "campaign_mixed_2_true_of_20": {"old": {"fwer": 0.344, "fdr": 0.227, "true_detection": 0.426}, "new_preregistered_strict_2y": {"fwer": 0.006, "fdr": 0.006, "true_detection": 0.082},
+                                    "posthoc_notfail_2y": {"fwer": 0.006, "fdr": 0.005, "true_detection": 0.129}, "posthoc_notfail_3y": {"fwer": 0.004, "fdr": 0.004, "true_detection": 0.168}, "posthoc_noval_3y": {"fwer": 0.01, "fdr": 0.01, "true_detection": 0.171}},
+    "campaign_all_null_20": {"old_fwer": [0.41, 0.442], "new_fwer": {"strict_2y": [0.01, 0.012], "notfail_2y": 0.026, "notfail_3y": 0.016, "noval_3y": 0.034}},
+    "note": "Post-hoc varyantlar sonuçlar görüldükten sonra eklendi (gate_power_posthoc.json); öneri bunlara dayanıyorsa yeni bir kampanyada ön kayıtla doğrulanmalı."
+  },
+
+  "stage_by_stage_power_loss_sharpe_1": {
+    "old": {"selection_t2": 0.519, "then_test_positive": 0.403},
+    "new": {"discovery": 0.869, "validation_supported_given_discovery": 0.471, "confirmation_2y_given_discovery": 0.334, "complete_strict_2y": 0.141, "complete_notfail_2y": 0.245},
+    "gate_failure_ranking": ["Teyit (görülmemiş veri uzunluğu): en büyük kayıp, yapısal (bilgi)", "Doğrulama SUPPORTED şartı (0.94 yıllık tek pencere, z ≥ 1): ikinci güçsüz test gibi davranıyor → yalnız FAILED'i durdurmalı", "Kampanya yuvası sınırı (2) ve sıralama: gerçek aileler 20 aile arasında her zaman ilk sıralarda değil", "Eski seçim t ≥ 2: yeni tasarımda kaldırıldı"]
+  },
+
+  "rare_event_validation": {
+    "files": ["analysis/strategy_factory/ideas/alpha_validation_20261014/e2_rare_events.json", "analysis/strategy_factory/ideas/gate_refactor_20261014/rare_event_extension.json"],
+    "candidates": {
+      "S8_72": {"events": 40, "clusters": 32, "mean_net_bps": 231.6, "cluster_t": 2.01, "without_top_5_clusters_bps": 16.8, "null_p": 0.003, "staged_status": "DISCOVERED (z≈2)"},
+      "K2C4_joint": {"events": 110, "clusters": 77, "mean_net_bps": 290.0, "cluster_t": 2.69, "without_top_5_clusters_bps": 105.5, "null_p": 0.0, "staged_status": "DISCOVERED"},
+      "K2_72": {"events": 57, "clusters": 45, "mean_net_bps": 242.5, "cluster_t": 1.96, "without_top_5_clusters_bps": 24.3, "null_p": 0.0, "staged_status": "DISCOVERED"},
+      "C4_72": {"events": 74, "clusters": 53, "mean_net_bps": 158.5, "cluster_t": 1.99, "without_top_5_clusters_bps": 22.1, "null_p": 0.007, "staged_status": "DISCOVERED"},
+      "compression_breakout": {"events": 57, "clusters": 21, "mean_net_bps": 881.4, "median_net_bps": -407.5, "cluster_t": 1.31, "without_top_3_clusters_bps": -87.2, "null_p": 0.005, "staged_status": "DISCOVERED (z≥1) ama yoğunlaşma nedeniyle yüksek belirsizlik"},
+      "forced_selling_72h": {"events": 388, "clusters": 192, "mean_net_bps": 64.6, "cluster_t": 1.26, "without_top_5_clusters_bps": 22.1, "null_p": 0.005, "staged_status": "DISCOVERED (z 1.26); eski tarama 'tekrarlamadı' diye bırakmıştı"}
+    },
+    "caveat": "Hepsi önceden incelenmiş dönemlerde; tarihsel tanı. Etiketler araştırma sıralamasıdır, kabul değildir; hepsi ancak ileri teyitle kabul edilebilir."
+  },
+
+  "source_code_modifications": [
+    {"file": "research/validation/staged_gates.py", "type": "yeni", "content": "gate_mode (TRADEBOTU_GATE_MODE), DiscoveryPolicy/ValidationPolicy/ConfirmationPolicy, discovery_status (research_statistics.power_budget'i kullanır), promote_for_validation, validation_status, validation_qvalues (adjusted_pvalues), confirmation_status"},
+    {"file": "research/validation/trial_registry.py", "type": "yeni", "content": "ekleme-yalnız JSONL deneme kaydı (satır başı sha256, değişiklikte hata), CONTAMINATED_WINDOWS ve is_contaminated, CampaignBudget (doğrulama/teyit yuvaları, FDR/FWER bütçesi), deflation_inputs (deflated_sharpe için etkin deneme sayısı ve deneme Sharpe varyansı)"},
+    {"file": "tools/intraday_engine.py", "type": "değişiklik", "content": "works(ev, mode=None): legacy davranış aynen; staged modda classify(ev) ile DISCOVERED/REQUIRES_VALIDATION; ROOT sys.path'e eklendi"},
+    {"file": "tools/gate_audit.py, tools/gate_power_study.py, tools/gate_power_posthoc.py, tools/rare_event_extension.py", "type": "yeni araçlar", "content": "denetim, güç simülasyonu, post-hoc kampanya varyantları, nadir olay ekleri"},
+    {"file": "tests/test_staged_gates.py", "type": "yeni test", "content": "9 test: varsayılan legacy, legacy works birebir, staged nadir olay koruması ve geri dönüş, keşif/doğrulama/teyit durumları, bütçe sıralaması, kayıt değiştirilemezliği ve kirli pencere, α bölüşümü"}
+  ],
+  "tests": {
+    "command": "py -m pytest -q -p no:cacheprovider --basetemp=<scratch> tests/test_staged_gates.py tests/test_intraday_engine.py tests/test_research_causality.py",
+    "result": "19 passed",
+    "layout_check": "tests/test_project_layout.py + test_research_layout_boundaries.py: 51 passed, 3 failed — üçü de ortamdan (backtrader modülü kurulu değil; tests.research_gate_split_snapshot import yolu), bu değişiklikle ilgisiz"
+  },
+  "statistical_limitations": [
+    "Sentetik sinyal tek bir aile yapısı (AR(1) özellik, karşıt eşik); gerçek ailelerde parametre yüzeyi farklı olabilir",
+    "İleri veri blok bootstrap; rejim değişimi/yapısal kırılma içermez",
+    "Teorik güç iid normal varsayar; ampirik eğriler buna yakın çıktı (E4) ama kalın kuyruklu olay ailelerinde güç daha düşük olabilir",
+    "Kampanya modelinde aileler bağımsız; gerçekte korelasyonlu → etkin deneme sayısı daha küçük",
+    "Post-hoc varyantlar sonuç görüldükten sonra seçildi"
+  ],
+  "recommended_gate_architecture": {
+    "discovery": "Eşik yok; etkin n ile SE; sıralama = ortalama − 1·SE; DISCOVERED (z ≥ 1, net > 0), UNDERPOWERED (korunur), ECONOMICALLY_UNVIABLE (net ≤ 0), REQUIRES_VALIDATION (kampanya bütçesi: en iyi 5, maliyet-kırılgan olmayan); her deneme trial_registry'ye",
+    "validation": "Görülmüş tarih üzerinde kronolojik katlar, purge/embargo, küme bootstrap, maliyet stresi, komşuluk, rejim; yalnız VALIDATION_FAILED durdurur, INCONCLUSIVE teyide gidebilir",
+    "confirmation": "Kampanya başına 2 yuva, α 0.05 bölüşümlü, dondurulmuş parametre, en az 2–3 yıl planlı ileri veri (veya önceden kayıtlı ara bakış/alpha harcaması), contaminated pencere kabul edilmez",
+    "campaign_budget": "Önceden: doğrulama yuvası, teyit yuvası, FWER α; deneme sayısı ve Sharpe varyansı kayıttan deflated_sharpe'a"
+  },
+  "rollback_procedure": [
+    "TRADEBOTU_GATE_MODE ayarlanmazsa veya 'legacy' ise tüm araçlar eski kurallarla çalışır (varsayılan)",
+    "tools/intraday_engine.works(ev, mode='legacy') eski boolean kuralı birebir döndürür (test: test_legacy_works_unchanged)",
+    "Kod tamamen geri almak için: git revert 1cb4597e ve sonraki dal commit'leri ya da dalı birleştirmemek; ana dal (research-source-baseline-20261008) değişmedi",
+    "Deneme kaydı ekleme-yalnız; silmek gerekmez, kullanılmazsa etkisi yok"
+  ],
+  "remaining_research_risks": [
+    "Asıl darboğaz bilgi miktarı: kapı tasarımı Sharpe ~1 adayları yanlış kabulsüz teyit edemiyor; ileri veri (2–3 yıl), daha fazla bağımsız varlık/borsa veya önceden kayıtlı sıralı teyit gerekir",
+    "Keşif listesinin genişlemesi (null'da %47 DISCOVERED) daha fazla doğrulanmış alpha anlamına gelmez; bütçe disiplini bozulursa FWER yeniden yükselir",
+    "Eski araçlar (agent_*, playbook_*, short_70k_*) hâlâ kendi sabit kapılarını kullanıyor; staged mod yalnız intraday_engine'e bağlandı",
+    "Tüm 2022-03 → 2026-10 dönemi kirli; mevcut adaylar için yeni kanıt yalnız forward lockbox'lardan (crowd-forward-source-20261014, basket-forward, k2c4-forward-v2) gelebilir"
+  ]
+}

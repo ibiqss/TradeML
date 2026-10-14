@@ -1,0 +1,138 @@
+{
+ "schema_version": "rare_event_extension_v1",
+ "status": "HISTORICAL_DIAGNOSTIC_NOT_NEW_OOS",
+ "candidates": {
+  "compression_breakout_N20": {
+   "events": 57,
+   "by_symbol": {
+    "BTC": 18,
+    "ETH": 15,
+    "SOL": 24
+   },
+   "by_side": {
+    "long": 34,
+    "short": 23
+   },
+   "independent_clusters": 21,
+   "multi_coin_clusters": 17,
+   "max_cluster_size": 9,
+   "mean_gross_bps": 901.4,
+   "mean_net_bps": 881.4,
+   "median_net_bps": -407.5,
+   "win": 0.42,
+   "cluster_t": 1.31,
+   "cluster_boot_ci_bps": {
+    "p025": -157.3,
+    "p05": -51.8,
+    "p95": 2153.1,
+    "p975": 2533.5,
+    "share_le_0": 0.0652
+   },
+   "top_clusters": {
+    "1": {
+     "events_removed": 1,
+     "mean_net_bps_without": 291.3,
+     "sum_net_pct_without": 163.1,
+     "share_of_sum": 0.68
+    },
+    "3": {
+     "events_removed": 10,
+     "mean_net_bps_without": -87.2,
+     "sum_net_pct_without": -41.0,
+     "share_of_sum": 1.08
+    },
+    "5": {
+     "events_removed": 15,
+     "mean_net_bps_without": -268.1,
+     "sum_net_pct_without": -112.6,
+     "share_of_sum": 1.22
+    }
+   },
+   "halves": {
+    "H1": {
+     "events": 25,
+     "clusters": 10,
+     "mean_net_bps": 1972.7
+    },
+    "H2": {
+     "events": 32,
+     "clusters": 11,
+     "mean_net_bps": 28.8
+    }
+   },
+   "regime_matched_null": {
+    "draws": 1000,
+    "null_mean_bps_median": 13.4,
+    "null_mean_bps_p95": 538.7,
+    "p_null_ge_real": 0.005
+   },
+   "null_definition": "same coin and half, compression and OI filters true, random day, same side and holding days (close to close)"
+  },
+  "forced_selling_rebound_long_72h": {
+   "events": 388,
+   "by_symbol": {
+    "BTC": 122,
+    "ETH": 135,
+    "SOL": 131
+   },
+   "by_side": {
+    "long": 388,
+    "short": 0
+   },
+   "independent_clusters": 192,
+   "multi_coin_clusters": 115,
+   "max_cluster_size": 6,
+   "mean_gross_bps": 84.6,
+   "mean_net_bps": 64.6,
+   "median_net_bps": 64.2,
+   "win": 0.56,
+   "cluster_t": 1.26,
+   "cluster_boot_ci_bps": {
+    "p025": -41.1,
+    "p05": -21.1,
+    "p95": 146.4,
+    "p975": 163.1,
+    "share_le_0": 0.1044
+   },
+   "top_clusters": {
+    "1": {
+     "events_removed": 3,
+     "mean_net_bps_without": 53.2,
+     "sum_net_pct_without": 204.9,
+     "share_of_sum": 0.18
+    },
+    "3": {
+     "events_removed": 9,
+     "mean_net_bps_without": 35.8,
+     "sum_net_pct_without": 135.5,
+     "share_of_sum": 0.46
+    },
+    "5": {
+     "events_removed": 12,
+     "mean_net_bps_without": 22.1,
+     "sum_net_pct_without": 83.0,
+     "share_of_sum": 0.67
+    }
+   },
+   "halves": {
+    "H1": {
+     "events": 193,
+     "clusters": 95,
+     "mean_net_bps": 42.2
+    },
+    "H2": {
+     "events": 195,
+     "clusters": 97,
+     "mean_net_bps": 86.7
+    }
+   },
+   "regime_matched_null": {
+    "draws": 1000,
+    "null_mean_bps_median": -29.1,
+    "null_mean_bps_p95": 34.3,
+    "p_null_ge_real": 0.005
+   },
+   "null_definition": "same coin and half, 24h price drop > 1 sigma (sell-off regime, without the OI-flush condition), random hour, 72h long"
+  }
+ }
+}

@@ -1,0 +1,129 @@
+{
+ "schema_version": "gate_power_posthoc_v1",
+ "status": "POST_HOC_AFTER_RESULTS",
+ "campaigns": 500,
+ "mixed_2_true_of_20": {
+  "old_complete": {
+   "fwer": {
+    "rate": 0.388,
+    "ci95": [
+     0.346,
+     0.431
+    ],
+    "n": 500
+   },
+   "fdr": 0.262,
+   "true_detection": 0.426
+  },
+  "strict_2y": {
+   "fwer": {
+    "rate": 0.002,
+    "ci95": [
+     0.0,
+     0.011
+    ],
+    "n": 500
+   },
+   "fdr": 0.001,
+   "true_detection": 0.09
+  },
+  "notfail_2y": {
+   "fwer": {
+    "rate": 0.006,
+    "ci95": [
+     0.002,
+     0.017
+    ],
+    "n": 500
+   },
+   "fdr": 0.005,
+   "true_detection": 0.129
+  },
+  "notfail_3y": {
+   "fwer": {
+    "rate": 0.004,
+    "ci95": [
+     0.001,
+     0.014
+    ],
+    "n": 500
+   },
+   "fdr": 0.004,
+   "true_detection": 0.168
+  },
+  "noval_3y": {
+   "fwer": {
+    "rate": 0.01,
+    "ci95": [
+     0.004,
+     0.023
+    ],
+    "n": 500
+   },
+   "fdr": 0.01,
+   "true_detection": 0.171
+  }
+ },
+ "all_null_20": {
+  "old_complete": {
+   "fwer": {
+    "rate": 0.442,
+    "ci95": [
+     0.399,
+     0.486
+    ],
+    "n": 500
+   },
+   "fdr": 0.442,
+   "true_detection": null
+  },
+  "strict_2y": {
+   "fwer": {
+    "rate": 0.012,
+    "ci95": [
+     0.006,
+     0.026
+    ],
+    "n": 500
+   },
+   "fdr": 0.012,
+   "true_detection": null
+  },
+  "notfail_2y": {
+   "fwer": {
+    "rate": 0.026,
+    "ci95": [
+     0.015,
+     0.044
+    ],
+    "n": 500
+   },
+   "fdr": 0.026,
+   "true_detection": null
+  },
+  "notfail_3y": {
+   "fwer": {
+    "rate": 0.016,
+    "ci95": [
+     0.008,
+     0.031
+    ],
+    "n": 500
+   },
+   "fdr": 0.016,
+   "true_detection": null
+  },
+  "noval_3y": {
+   "fwer": {
+    "rate": 0.034,
+    "ci95": [
+     0.021,
+     0.054
+    ],
+    "n": 500
+   },
+   "fdr": 0.034,
+   "true_detection": null
+  }
+ }
+}
