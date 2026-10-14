@@ -1,0 +1,287 @@
+{
+  "schema_version": "quant_pipeline_deep_diagnostic_v1",
+  "generated_at": "2026-10-14",
+  "mode": "READ_ONLY_AUDIT",
+  "scope_note": "Kod değiştirilmedi, yeni strateji/backtest koşulmadı. Kaynaklar: repo kodu, analysis/strategy_factory/ideas/*/RESULTS.md ve JSON çıktıları, data/snapshots manifestleri, tek seferlik okuma-amaçlı veri envanteri (parquet satır/tarih/boşluk sayımı). 'olgu' = dosyadan doğrulandı; 'hesap' = dosyadaki sayılardan aritmetik; 'hipotez' = çıkarım, doğrulanmadı.",
+  "important_distinction": "Repoda iki katman var: (A) yönetişimli 'declarative' pipeline (manifest/hash, Backtrader referans motoru, research/validation kapıları, shadow bundle) ve (B) Ekim 2026 keşif kampanyası (tools/*.py betikleri, ideas/<çalışma>/ klasörleri). Son 2 haftadaki alpha araştırmasının neredeyse tamamı (B) katmanında yapıldı; (A)'daki kapıların çoğu bu adaylara uygulanmadı.",
+
+  "Q01_pipeline_architecture": {
+    "layer_A_governed": {
+      "stages": [
+        "Veri alımı: data/update_historical.py, update_futures_context.py, update_metrics.py, update_open_interest.py, update_orderbook_context.py, update_aggtrades.py, backfill_binance_vision_futures.py (Binance REST + data.binance.vision) → değişmez snapshot (data/snapshots/<id>/manifest.json, sha256)",
+        "Blueprint: analysis/strategy_factory/blueprints + docs/DECLARATIVE_PIPELINE.md (mekanizma, setup, trigger, invalidation, exit, risk, gates)",
+        "Backtest: analysis/optimized_backtest.py (lean run_economic_engine) + Backtrader referansı; testlerde TRADEBOTU_ENGINE=verify ile diferansiyel eşitlik (tests/conftest.py)",
+        "Stop modelleri: docs/EXECUTION_ASSUMPTIONS.md — mark_cross_adverse_trade_range_v1, mark_cross_first_5m_close_diagnostic_v1, observed_depth_mark_events_v1",
+        "Validasyon: research/validation/{walk_forward, monte_carlo, controls (timing / random p90), costs (cost stress), research_statistics (power_budget, BH/BY, deflated_sharpe), rule_gates}.py",
+        "Kanıt: analysis/evidence_ledger.py, backtest_data_audit.py → ResearchRun → validation_snapshot → shadow_bundle → live_trading runtime",
+        "Durum: config/pipeline_freeze.json aktif; yeni shadow sinyali/emir yok"
+      ]
+    },
+    "layer_B_exploratory_campaign": {
+      "data_frame": "tools/combo_context_study.py: build() → saatlik grid (2022-01→2026-10), coin_frame() ~45 özellik; known(series, grid, max_age=2h) as-of + eskime sınırı; z() 90 günlük rolling",
+      "signal_generation": "El yapımı eşik kuralları (z-skor, trend skoru, rejim durumları); kombinasyonlar 2–5 katman (playbook_study K1–K8, cvd_oi_wf C1–C4, combo_context A)",
+      "strategy_discovery": "Önceden kaydedilmiş PLAN/HYPOTHESES.md → küçük ızgaralar → 'plateau' seçimi (nokta + komşuların medyanı) → sabit kabul kuralı → test penceresi",
+      "parameter_optimization": "Izgara + plateau; GA/combo arama arşivde (CLAUDE.md); ML: LightGBM walk-forward (combo_context B), ridge walk-forward (ridge_walkforward_20261012)",
+      "backtesting_engines": [
+        "tools/crowd_basket.py daily_book: saatlik MTM, karar 00:00 UTC, pozisyon bir sonraki saatten, maliyet |Δpozisyon|×10 bps + gerçek funding",
+        "tools/k2c4_core.py decisions()/execute(): tek karar üretici + olay yürütme",
+        "analysis/optimized_backtest.py run_economic_engine: sabit % mark stop (yapısal stop yok)",
+        "tools/intraday_engine.py (2026-10-14, a6268fcd): 5m next-open simülatör, stop/hedef/trailing, 6 deterministik test"
+      ],
+      "risk_management": "Coin başına ±1/3 özsermaye nosyonel; TREND_LONG %15 vol hedefi; CROWD_MA200'de SMA200'e ters tarafta yarım boyut; inanç boyutu clip(|z|,0.5,1.5); kaldıraç overlay planı (d36391b0) koşulmadı",
+      "exit_mechanisms": "Sabit tutma (24h/72h/168h), mekanizma çıkışı (OI 24h z ≤ −1.5), R-hedef, trailing (exit_policy_study, long_hold_study); günlük kuralda 24h sabit",
+      "validation_reporting": "Seçim/test ayrımı, gün/hafta/3 gün kümelenmiş t, BH FDR (çalışma içi), cüzdan-düzeyi rastgele zamanlama null'u, 7 günlük blok bootstrap, deflated Sharpe (k2c4_reeval), bağımsız yeniden üretim; çıktı RESULTS.md + JSON",
+      "forward": "Ekleme-yalnız karar logları + dondurulmuş git tag'leri: crowd-forward-source-20261014, basket-forward-source-20261014, k2c4-forward-source-v2-20261014"
+    },
+    "algorithms_models": ["eşik/kural tabanlı (çoğunluk)", "LightGBM (2 model, combo_context B)", "ridge walk-forward", "ERC risk paritesi (crowd_basket.erc)", "GA (yalnız arşiv)"]
+  },
+
+  "Q02_data": {
+    "exchange": "Binance USDⓈ-M perpetual (ana), Binance spot (karşılaştırma). Ek: Coinbase spot, Bybit perp, Deribit DVOL/opsiyon örneklemi, Coin Metrics, stablecoin arzı, OKX/Gate/Bitget/HTX (yalnız 2026-10-13'ten itibaren canlı kayıt)",
+    "inventory_refresh_20261011": [
+      {"file": "historical/{BTC,ETH}USDT_5m|1h", "type": "perp OHLCV", "range": "2020-01-01 → 2026-10-11", "resolution": "5m / 1h", "columns": "open,high,low,close,volume,quote_volume,num_trades,taker_buy_volume,taker_sell_volume,taker_buy_quote_volume,taker_sell_quote_volume,taker_buy_ratio,delta_volume,delta_ratio", "gaps": 0, "duplicates": 0},
+      {"file": "historical/SOLUSDT_5m|1h", "range": "2020-09-14 → 2026-10-11", "gaps": 0},
+      {"file": "futures_context/*_metrics_5m", "columns": "sum_open_interest, sum_open_interest_value, count_toptrader_long_short_ratio, sum_toptrader_long_short_ratio, count_long_short_ratio, sum_taker_long_short_vol_ratio", "range": "2021-12-01 → 2026-10-10 23:55", "gaps": "BTC/ETH 15, SOL 20; en uzun 10.5 saat"},
+      {"file": "futures_context/*_open_interest_1h|5m", "range": "2021-12-01 → 2026-10-11", "gaps": "1h: 2–4 (maks 12 saat)"},
+      {"file": "futures_context/*_funding", "range": "BTC/ETH 2021-12-30 → 2026-10-11; SOL 2020-09-13 →", "resolution": "8h", "gaps": 0},
+      {"file": "futures_context/*_premium_index_1h, *_mark_price_1h|5m, *_index_price_1h", "range": "2021-12-30 → 2026-10-11", "gaps": "≈0 (mark 5m maks 30 dk)"},
+      {"file": "spot_historical/*_1h", "range": "2021-12-30 → 2026-10-11", "columns": "OHLCV + taker_buy", "gaps": "1 (2 saat)"},
+      {"file": "microstructure/*_aggtrades_1h (perp)", "range": "2023-12-08 → 2026-09-20", "columns": "trade count, taker buy/sell, delta, büyük işlem (10k/50k) metrikleri, max/ort işlem"},
+      {"file": "microstructure_spot/*_aggtrades_1h", "range": "2025-11-27 → 2026-08-20 (yalnız ~9 ay)"},
+      {"file": "orderbook_context/*_bookdepth_1h", "range": "2023-01-01 → 2026-10-10", "gaps": "13–16, en uzun 2 gün 22 saat", "quality": "±0.2% bandı saatlerin ~%20'sinde; 2025Q2–2026Q2 arası snapshot boşlukları saatlerin %38'ine kadar >120 s (agent_book_20261013)"}
+    ],
+    "other_snapshots": [
+      {"id": "newdata_20261012", "content": "Deribit DVOL BTC/ETH 1h, Coinbase BTC/ETH/SOL-USD 1h, Bybit OI/funding, ETF akışları, stablecoin arzı", "range": "2022-01-01 → 2026-10-12"},
+      {"id": "usdtusd_20261012", "content": "Coinbase USDT-USD 1h (Coinbase priminin USDT düzeltmesi)"},
+      {"id": "newtypes_20261013", "content": "Coin Metrics borsa akışları (BTC/ETH; SOL yok), Deribit opsiyon işlemleri ÖRNEKLEMİ", "caveat": "opsiyon pencerelerinin %94.1'i 1000 işlemle kesilmiş (manifest windows_truncated_share 0.941)"},
+      {"id": "crowd_xex_20261013 / crowd_xex_bybit_20261013", "content": "Bybit hesap oranı geçmişi; OKX ~60 gün, Gate 180 gün, Bitget/HTX yalnız son 30 kayıt"},
+      {"id": "fng_20261013, macro_events_20261013, xcoins_20261013", "content": "Fear&Greed, FOMC/CPI takvimi, XRP/BNB/DOGE/ADA/LINK"}
+    ],
+    "liquidations": {"status": "tarihsel USDⓈ-M tasfiye verisi YOK", "evidence": "data/liquidation_labels/*USD_PERP_liquidations_1h yalnız coin-margined, 2023-06-25 → 2024-10-14; sunucu tasfiye toplayıcısı 2026-10-12 20:18Z'de başladı", "used_in": "tools/liq_map_validation.py (fiyattan türetilen tahmini harita doğrulaması)"},
+    "order_book": {"status": "yalnız 1h toplulaştırılmış derinlik bantları; L2/tick yok"},
+    "synchronization": "Tüm kaynaklar known-time grid'ine as-of hizalanıyor (combo_context_study.known, max_age 2h; stablecoin 3 gün). 5m metrikler create_time + 5 dk'da biliniyor varsayılıyor.",
+    "hard_constraint": "Kullanıcı kararı: 2022-01-01 öncesi veri kullanılmaz (memory project-alpha-direction)"
+  },
+
+  "Q03_feature_space": {
+    "families_tested": {
+      "momentum_trend": {"status": "test edildi", "where": "indicator_sweep (RSI_MOM, CCI, Keltner, EMA), regime_matrix TREND/TREND_LONG, agent_vol, ridge", "result": "brüt pozitif tek aile; maruziyet karakterli (delay_profile: gecikmeye duyarsız)"},
+      "mean_reversion": {"status": "test edildi", "where": "indicator_sweep (RSI/BB/Stoch/WillR/VWAP), regime_matrix MEAN_REV, xs_reversal, agent_side_range", "result": "net ve brüt negatif (indicator_sweep MR net alpha t −2.37; xs_reversal_1d Sharpe −1.71)"},
+      "volatility": {"status": "test edildi", "where": "rv oranları, DVOL (dvol_fear), agent_vol, compression_breakout", "result": "bağımsız kenar yok; DVOL kuralı reddedildi"},
+      "volume": {"status": "test edildi", "where": "volume_z, OBV (indicator_sweep), micro_5m volume shock", "result": "maliyet altı"},
+      "market_structure": {"status": "test edildi", "where": "levels_wf (değer alanı), liq_map_wf, mtf_trap_wf, compression_breakout", "result": "geçen yok / son 11 ay %0"},
+      "oi_dynamics": {"status": "test edildi", "where": "oi_4h/24h/72h z, K2 OI katmanı, C4, exit mekanizması", "result": "K2 içinde katkı var (ablation: taban+OI test +89 bps, t 1.56); tek başına yok"},
+      "order_flow": {"status": "test edildi", "where": "taker_buy, delta, pcvd/scvd (cvd_oi_wf), aggtrades büyük/küçük işlem (agent_flow F4/F6), micro_5m absorption", "result": "F4 rejimde işaret değiştirdi (test −21%); F6 +20% ama fiyat trendiyle korelasyon 0.6"},
+      "spot_perp_divergence": {"status": "test edildi", "where": "basis_z, premium_z, cb_premium_z (USDT düzeltmeli), spot vs perp CVD", "result": "K2/C4 katmanı olarak karışık katkı"},
+      "positioning_crowd": {"status": "test edildi", "where": "global_ls_z, toptrader_z, taker_ls (agent_positioning, agent_crowd_*)", "result": "TEK sağlam kenar: CROWD_MA200 / P1; TOP_FOLLOW tamamlayıcı (sonradan önerildi)"},
+      "cross_asset": {"status": "test edildi", "where": "btc_ret/tsmom özellikleri, xs_momentum, pairs, agent_structure, micro_5m L_btc_lead", "result": "coinler arası momentum 2023 sonrası çalışmıyor; pairs negatif/≈0"},
+      "regime": {"status": "test edildi", "where": "regime_matrix (TSMOM × vol), regime selector, likidite kapısı", "result": "selector TREND_LONG'u geçemedi"},
+      "macro_alt": {"status": "test edildi", "where": "F&G, FOMC/CPI, stablecoin arzı, ETF akışı, Coin Metrics, opsiyon skew", "result": "hepsi reddedildi"}
+    },
+    "combinations": "El yapımı 2–5 katmanlı bağlam kombinasyonları (K1–K8, C1–C4, S1–S16), intraday_atlas seviye-2 çiftler (252 hücre), LightGBM tam etkileşim (1 kez).",
+    "feature_selection": "Sistematik seçim yok; mekanizma odaklı el seçimi + LightGBM gain sıralaması (yalnız tanı). Lessons40: son 6 ay IC taraması → geçmişte 0/10 genelleşti.",
+    "not_researched": [
+      "Gerçek USDⓈ-M tasfiye akışı (veri yok)",
+      "L2/tick order book dinamikleri, kuyruk/spread (veri yok)",
+      "Opsiyon yüzeyi tam (yalnız örneklem; gamma/dealer pozisyonu yok)",
+      "Zincir üstü tam veri (borsa bakiyeleri BTC/ETH sınırlı, SOL yok)",
+      "Çok borsalı kalabalık konsensüsü (kayıt 2026-10-13'te başladı)",
+      "Maker/limit emir yürütmesi (dolum modeli yok)",
+      "Kesitsel geniş evren (yalnız 3 coin + 5 coinlik genelleme testi)",
+      "5m tam strateji playbook'ları (motor yazıldı, 4 ajan oturum limitiyle yarıda kaldı → TEST EDİLMEDİ)"
+    ]
+  },
+
+  "Q04_targets": {
+    "prediction_targets": [
+      {"target": "sabit ufuk ileri getiri", "where": "combo_context build(): fwd_24, fwd_72 (+ fund_fwd); lessons40 fwd3/fwd7; intraday_atlas 15dk–4s", "tested": true},
+      {"target": "yön (işaret kuralı)", "where": "tüm eşik kuralları long/short/flat", "tested": true},
+      {"target": "bariyer etiketleri", "where": "yalnız çıkış politikalarında TARGET_R / stop (exit_policy_study, long_hold_study)", "tested": "kısmen (etiket olarak değil, çıkış kuralı olarak)"},
+      {"target": "işlem beklentisi (net bps)", "where": "k2c4_reeval, micro_5m, crowd_5m, intraday_engine.trade_stats", "tested": true},
+      {"target": "risk ayarlı getiri (Sharpe)", "where": "plateau seçim metriği (dvol_fear, crowd_basket, agent_*)", "tested": true},
+      {"target": "giriş seçimi / trade-no-trade", "where": "regime selector, likidite kapısı, book H3, makro H4", "tested": true, "result": "hepsi rastgele/placebo seviyesinde"},
+      {"target": "LightGBM regresyon", "where": "combo_context B24/B72 ileri getiri", "tested": true, "result": "B24 aylık IC 0.035 (t 2.07) ama işlem kuralı Sharpe −0.08"}
+    ],
+    "holding_periods": "5dk–24s (intraday), 24s (crowd), 72s/120s/168s (K2/C4), 3–7 gün (dvol, lessons40), haftalık trend",
+    "long_short": "İkisi de değerlendirildi; kritik bulgu: P1 seçimde long taraftan, testte short taraftan kazandı (test long-only −5.7%, short-only +54.2%; agent_crowd_timing RESULTS)"
+  },
+
+  "Q05_execution": {
+    "signal_timestamp": "Saatlik: bar kapanışı (OHLCV open_time + 1h shift, combo_context.read(shift=HOUR)); metrikler create_time + 5 dk",
+    "entry": "daily_book: 00:00 UTC kararı, pozisyon .shift(1) ile bir sonraki saatin getirisini alır → giriş fiyatı = karar saatinin kapanışı (≈ sonraki açılış). intraday_engine: açıkça open[i+1]",
+    "close_to_close_vs_next_open": "Keşif katmanı close-to-close MTM (fiili gecikme 0 saniye varsayımı); intraday_engine next-open",
+    "intrabar_ordering": "intraday_engine: stop önce (aynı barda ikisi → stop), gap'te açılıştan dolum; yönetişimli katman: üç açık mark-stop modu (EXECUTION_ASSUMPTIONS.md)",
+    "latency": "Keşif katmanında açık gecikme modeli YOK (karar = dolum fiyatı). delay_profile ve agent_crowd_timing gecikme duyarlılığını ayrı ölçtü.",
+    "lookahead_controls": "known() eskime sınırı; tests/test_research_causality.py (4 test: liq haritası ve değer alanı önek-değişmezliği, eski değer taşımama, K2/C4 kararlarının gelecek bar gerektirmemesi); review düzeltmeleri 490b9781",
+    "position_overlap": "Coin başına tek pozisyon (k2c4_core, intraday_engine); daily_book sabit ağırlık; trend+K2/C4 portföyündeki çakışma sayımı hatası düzeltildi",
+    "sizing": "1/3 özsermaye/coin nosyonel; vol hedefi; inanç boyutu",
+    "signal_to_order": "tools/live_signals.py canlı karar üretir (decisions.jsonl), emir göndermez; freeze aktif",
+    "gaps_flagged": ["Keşif sonuçları sıfır gecikme varsayıyor (dogrulanmadi_etki: günlük 24h tutmada küçük olması beklenir — hipotez)", "Kısmi dolum / derinlik yok", "Kaldıraç/tasfiye mekaniği keşif katmanında yok"]
+  },
+
+  "Q06_transaction_costs": {
+    "model": "Düz 10 bps/taraf (keşif katmanı; crowd_basket.COST = 0.001 × |Δpozisyon|), intraday_engine: taker 10 bps (5 ücret + 5 kayma), maker 2 bps (yalnız hedef dolumu); crowd_5m/intraday_atlas maker 4 bps RT yalnız bilgi",
+    "round_trip_bps": 20,
+    "maker_fee": "modellenmiş ama dolum olasılığı/kuyruk/adverse selection YOK (EXECUTION_ASSUMPTIONS.md açıkça 'unsupported')",
+    "spread_slippage_impact": "Ayrı bileşen yok; 5 bps/taraf kayma tüm coinlerde aynı. docs/EXECUTION_ASSUMPTIONS.md: 'illustrative BTC2bps/SOL10bps are not measurements'",
+    "funding": "Gerçek Binance funding (8h), pozisyon yönüyle; BTC/ETH funding 2021-12-30'dan",
+    "per_coin": "Ayrı maliyet varsayımı YOK (olgu)",
+    "gross_vs_net_evidence": [
+      {"study": "indicator_sweep", "fact": "1h kurallar yılda 300–1300 dönüş → yıllık %30–130 maliyet; maliyetsiz bile BH'dan geçen yok (en iyi brüt t 2.11, q 0.50)"},
+      {"study": "intraday_atlas", "fact": "testte en büyük |brüt| 7–11 bps; 0 keşif (taker 20) ve 0 (maker 4)"},
+      {"study": "crowd_5m", "fact": "brüt 3–37 bps; taker net testte tüm 12 hücre negatif; maker 4 bps'te W288 k3 H144 +13.2/+14.2 bps"},
+      {"study": "micro_5m", "fact": "30 setin hepsi taker net negatif; maker excess −6…+14 bps"},
+      {"study": "P1 maliyet hassasiyeti", "fact": "test 10 bps/taraf +46.2% → 20 bps/taraf +34.7% (agent_crowd_timing tablosu)"}
+    ],
+    "break_even": "Günlük crowd kuralı 2x maliyete dayanıyor; 1h/5m kural aileleri RT ~3–18 bps altında başa baş (hesap: brüt değerlerden). Kural başına ayrı başa baş tablosu yok → null",
+    "verdict": "Kısa ufuklu ailelerin başarısızlığının birincil nedeni maliyet (olgu). Ancak 20 bps RT'nin BTC/ETH için gerçekçi olup olmadığı ÖLÇÜLMEDİ (dogrulanmadi)."
+  },
+
+  "Q07_validation": {
+    "splits": [
+      {"studies": "K2/C4, indicator_sweep, intraday_atlas, dvol_fear (bir kısmı)", "train": "2022-03-01 → 2024-07-01", "test": "2024-07-01 → 2026-10-11"},
+      {"studies": "crowd/agent_* (2026-10-13 sonrası)", "train": "2022-03-01 → 2025-11-01", "test": "2025-11-01 → 2026-10-11 (son 11 ay)", "extra": "son 3 ay 2026-07-11 →"},
+      {"studies": "crowd_basket, agent_book", "train": "2023-03-01 → 2025-10-31 (top-trader/book verisi 2023'ten)"}
+    ],
+    "walk_forward": "LightGBM ve ridge walk-forward; regime selector WF 2023-01→2026-10; çoğu kural tek bölme",
+    "purging_embargo": "Açık purge/embargo yok; 72/168h tutmalarda hafta bloğu kümelenmiş t ve blok bootstrap kullanıldı",
+    "overlapping_labels": "fwd_72 gibi çakışan etiketlerde çakışmasız olay seçimi (crowd_5m, lessons40) veya kümelenmiş SE",
+    "hyperparameter_opt": "Küçük ızgara + plateau; test penceresi seçimde kullanılmadı (çalışma içinde)",
+    "oos_reuse": {"status": "CİDDİ SORUN", "fact": "2025-11 → 2026-10 test penceresi 2026-10-13/14'te ≥20 ayrı çalışmada raporlandı (agent_*, crowd_*, dvol, lessons40, fng, macro, book, crowd_5m). Aile seçimi bu sonuçlara bakarak yönlendirildi (ör. TOP_FOLLOW testten sonra önerildi — crowd_basket RESULTS 'kısmen sonradan bakılmış'). Ayrıca K2/C4'ün test penceresi (2024-07→) sonraki çalışmaların seçim penceresine dahil."},
+    "multiple_testing": "Çalışma içi BH (indicator_sweep, crowd_5m, lessons40, intraday_atlas). Çalışmalar arası global düzeltme YOK (quad sentezi: 'aileler arası çoklu test düzeltmesi yok').",
+    "total_configs_tested": {"lower_bound_estimate": "≥ ~3.000 ölçüm", "components": "indicator_sweep 108 kural; intraday_atlas 2.200 ölçüm; quad ajan ~180 konfigürasyon; micro_5m 30; crowd_5m 12; combo A 16; book 52 hücre; diğer ajanlar onlarca", "note": "kesin toplam kayıtlı değil → tam sayı null"},
+    "random_seed": "Null çekilişleri sabit tohumlu; tohum duyarlılık analizi yok (null)",
+    "leakage_controls": "known() eskime, USDT-USD düzeltmesi, sabit fiyat ızgarası (liq map), nedensellik testleri; dış review (2026-10-12) bulguları uygulandı",
+    "deflated_sharpe": "k2c4_reeval: K2+C4 (168h) Sharpe 1.61 → DSR N=100 0.43, N=500 0.21, N=2000 0.10. CROWD_MA200 için DSR hesaplanmadı (null)."
+  },
+
+  "Q08_top_results": [
+    {"id": "CROWD_MA200", "symbol": "BTC+ETH+SOL", "family": "pozisyonlanma karşıtı (Binance global hesap L/S)", "train": "2022-03→2025-10", "oos": "2025-11→2026-10-11", "train_metrics": "+364% / Sharpe 1.42 / DD −25.3%", "oos_metrics": "+51.4% / Sharpe 1.41 / DD −17.8%; son 3 ay +2.7%", "trades": "test 122 (P1 sayısı)", "holding": "24h", "turnover": "~87x/yıl (P1)", "gross_net_bps_per_trade": null, "pf": null, "failure_reason": "Başarısız değil ama: kazanç 2025-11 ve 2026-06 çöküş aylarında yoğun; ilk 5 gün 11 ayın getirisinin çoğu; en iyi/kötü 5 gün kırpılınca +34%; testte kazanç short taraftan; yükselişte düz kalıyor", "sources": "crowd_strategy_opt, crowd_basket, recent_deep_dive"},
+    {"id": "CROWD_MA200 + inanç boyutu (X3, üst 1.5)", "train_metrics": "+450% / 1.51 / −26.8%", "oos_metrics": "+62.1% / 1.52 / −19.6%", "failure_reason": "DD biraz artıyor; aynı tek test penceresi", "source": "crowd_strategy_opt_20261013"},
+    {"id": "P1 (filtresiz kalabalık karşıtı)", "train_metrics": "+371% / 1.16 / −40.9%, 489 işlem, kazanma %39", "oos_metrics": "+46.2% / 1.17 / −26.5%, 122 işlem; 20 bps/taraf ile +34.7%", "stat": "test t 1.07", "failure_reason": "testte istatistiksel olarak anlamsız; 2023-03→2025-10 Sharpe 0.85 (gücün çoğu 2022'den)", "source": "agent_crowd_timing, crowd_extensions_synthesis"},
+    {"id": "EW sepet (CROWD_MA200 + TOP_FOLLOW + TREND_LONG)", "train": "2023-03→2025-10", "train_metrics": "+56.0% / 1.26 / −10.1%", "oos_metrics": "+26.5% / 1.46 / −9.5%; son 3 ay +7.7%", "failure_reason": "B kolu testten sonra önerildi (kısmen post-hoc); ×2 ölçekte getiri A ile benzer", "source": "crowd_basket_20261013"},
+    {"id": "TOP_FOLLOW", "train_metrics": "+20.5% / 0.41 / −21.2%", "oos_metrics": "+23.5% / 0.94 / −23.6%; son 3 ay +16.6%", "failure_reason": "seçimde zayıf; testi gördükten sonra seçildi", "source": "crowd_basket_20261013"},
+    {"id": "Bybit-only kalabalık", "train_metrics": "seçim Sharpe 0.93", "oos_metrics": "test +62%", "failure_reason": "yalnız doğrulama amaçlı; kenarın Binance'e özgü olmadığını gösterir", "source": "agent_crowd_xex_20261013 (dogrulanmadi_detay: hücre tablosu bu raporda yeniden okunmadı)"},
+    {"id": "K2+C4 ortak (K2 168h)", "train": "2022-03→2024-07", "oos": "2024-07→2026-10", "train_metrics": "53 işlem / +351 bps", "oos_metrics": "57 işlem / +234 bps, t_hafta 2.31, NW t 2.53, null payı 0.000", "failure_reason": "küçük n; DSR N=500 0.21; BTC katkısı zayıf; kullanıcı kararıyla rafa kalktı", "source": "k2c4_reeval_20261012"},
+    {"id": "TREND_LONG", "oos_metrics": "WF 2023-01→2026-10 yıllık 9.8% / Sharpe 1.32 / DD −7.1%; son 11 ay +2.8% / 0.49", "failure_reason": "düşük getiri; zamanlama değil maruziyet (delay_profile)", "source": "regime_matrix_20261012, crowd_basket"},
+    {"id": "Carry histerezis (spot long + perp short)", "metrics": "toplam +23.6%, Sharpe 6.6, DD −0.7%", "failure_reason": "getiri çöktü: 2024 ~%12 → 2025 BTC 4.4/ETH 3.2/SOL −6.3 → 2026 ~0", "source": "portfolio_sleeves_20261012, regime_matrix"},
+    {"id": "Başarısızlığa en yakınlar", "items": [
+      "combo S8 sıkışmadan akışlı kırılım 72h: 40 olay, +232 bps net, t 2.16, q 0.25",
+      "zorunlu satış sonrası LONG 72h: 2023-09→ +96 bps t 2.18; 2022'de +11 bps t 0.50 (tekrarlamadı)",
+      "book H1 fade: seçim Sharpe 0.85, test −17% (işaret döndü)",
+      "crowd_5m W288 k3 H144: brüt 17.2/18.2 bps, taker net −2.8/−1.8, maker +13.2/+14.2",
+      "makro H4 (olay günü düz): Sharpe 1.42→1.49 ama placebo p 0.42"]}
+  ],
+
+  "Q09_regime_analysis": {
+    "regime_matrix_in_sample": "Coin-gün başı net bps: UP rejimlerde TREND +6, TREND_LONG +5–6; FLAT/DOWN'da hasat edilebilir kenar yok; tek istisna DOWN/HIGHVOL MEAN_REV +4.4 (492 coin-gün)",
+    "crowd_by_year": "2022 +63%, 2023 +120%, 2024 +32%, 2025 +10%, 2026 +35% (CROWD_MA200)",
+    "crowd_by_side": "test long-only −5.7%, short-only +54.2% (P1)",
+    "bull_bear_sideways": "Son 11 ay al-tut ≈ −33% (ayı); son 3 ay al-tut ≈ +37% iken CROWD +2.7% (yükselişte düz)",
+    "oi_regime": "Post-hoc: OI 72h z > 0 filtresi test +43% / 1.41 (seçilmemiş)",
+    "per_coin": "K2/C4: BTC −10…+71 bps, ETH/SOL +139…+404 bps; xcoins: kural 5 coinin 3'ünde pozitif, kitap Sharpe 0.69",
+    "lookahead_check": "daily_trend/SMA200 shift(1) ile son tamamlanan gün; TSMOM geçmiş getirilerden; rejim matrisi kendi açıklamasıyla 'in-sample, betimleyici'. Rejim etiketi seçimi geleceğe bakmıyor (kod incelemesi; ayrı test yok)",
+    "verdict": "Kenarlar rejime bağımlı: trend aileleri UP'ta, crowd kuralı çöküş/kalabalık-aşırı dönemlerde. Rejim seçici bunu OOS'ta paraya çeviremedi (olgu)."
+  },
+
+  "Q10_statistical_power": {
+    "effective_sample": "Günlük kural: seçim ~1.340 gün, test ~345 gün; 3 coin yüksek korelasyonlu → etkin örneklem ≈ gün sayısı (hipotez, ölçülmedi). K2/C4 ~33–57 işlem/pencere.",
+    "power_calculation": {"type": "hesap", "fact": "Gerçek Sharpe 1.4 olsa bile 11 aylık testte beklenen t ≈ 1.4 × √0.94 ≈ 1.36; t ≥ 2 için ~2 yıl OOS gerekir. Yani mevcut tek test penceresi doğru bir kenarı bile 'anlamlı' gösteremez."},
+    "observed_t": "P1 test t 1.07; K2+C4 test t 2.31–2.53 (n 57)",
+    "bootstrap": "7 günlük blok bootstrap %90 GA (k2c4_ablation); cüzdan-düzeyi rastgele zamanlama null'u 500–1000 çekiliş",
+    "concentration": "CROWD 11 ayının getirisinin çoğu ilk 5 günde; en iyi ve en kötü 5 gün kırpılınca +34% (recent_deep_dive)",
+    "parameter_stability": "P1 ızgarası testte 6/6 pozitif; SMA200 filtre ızgarası 15/15 pozitif; book/dvol/makro ızgaralarında stabilite yok",
+    "autocorrelation": "Getiri otokorelasyonu ayrıca raporlanmadı (null); NW 14 gecikme k2c4_reeval'de",
+    "conclusion": "Başarısızlık kısmen gerçek sinyal yokluğu (1h/5m maliyet altı, olgu), kısmen de güç yetersizliği (günlük adaylarda tek kısa OOS, hesap)."
+  },
+
+  "Q11_signal_decay": {
+    "crowd_5m_gross_bps": {"1h": "+3…+6", "4h": "+8…+14", "12h": "+15…+37", "source": "crowd_5m_20261014"},
+    "crowd_daily": "24h tutma en iyi; 'kazananı koştur' ve piramit kötüleştiriyor (crowd_strategy_opt); saatlik karar + eşik 1.0 testte daha kötü (+28% vs +46%)",
+    "k2c4": "MFE zirve saati medyanı 70–73h; işlemlerin ~1/5'i ilk 12h'te, ~yarısı 72h sonrası zirve; 72h'te medyan işlem MFE'nin ~%75'ini geri vermiş (exit_policies)",
+    "intraday_atlas": "Brüt yön tutarlılığı 15dk %74 → 4s %55; büyüklük birkaç bps",
+    "entry_delay": "delay_profile: trend/sıkışma adayları gecikmeye duyarsız (maruziyet), zorunlu satış tepkisi d≥12'de 24–37 bps'e söner",
+    "horizon_table_1h_2h_4h_8h_12h_24h_48h": null,
+    "note": "Tüm adaylar için birleşik ufuk-tablosu üretilmedi; yukarıdakiler çalışma bazlı parçalar."
+  },
+
+  "Q12_structural_alpha": [
+    {"mechanism": "spot-perp basis", "status": "implemented+tested", "where": "basis_z, premium_z; carry", "result": "carry gerçek ama 2025–26'da ~0"},
+    {"mechanism": "funding dislocation", "status": "implemented+tested", "where": "funding_z, bybit−binance funding, micro_5m F_funding", "result": "maliyet altı / katman olarak karışık"},
+    {"mechanism": "OI unwinding", "status": "implemented+tested", "where": "K2 OI katmanı, çıkış mekanizması, cascade adayı (delay_profile)", "result": "K2 içinde katkı; tek başına tekrar etmedi"},
+    {"mechanism": "liquidation events", "status": "implemented (tahmini harita) / gerçek veriyle NOT TESTED", "where": "liq_map_wf (fiyattan türetilmiş), sunucu toplayıcı 2026-10-12'den"},
+    {"mechanism": "order flow absorption", "status": "implemented+tested", "where": "micro_5m A_absorption, agent_book H2", "result": "maliyet altı / kenar yok"},
+    {"mechanism": "spot-futures flow divergence", "status": "implemented+tested", "where": "pcvd vs scvd (C4), agent_flow", "result": "C4 küçük n ile pozitif"},
+    {"mechanism": "relative value", "status": "implemented+tested", "where": "relative_value_study, agent_side_pairs, SOL/BTC", "result": "pairs negatif/≈0"},
+    {"mechanism": "cross-asset residual", "status": "kısmen", "where": "rel_btc_7d, xs momentum; artık (beta-arındırılmış) getiri modeli yok"},
+    {"mechanism": "trade/no-trade seçimi", "status": "implemented+tested", "where": "regime selector, likidite kapısı, makro H4, book H3", "result": "rastgele/placebo seviyesinde"},
+    {"mechanism": "kalabalık pozisyonlanması (davranışsal)", "status": "implemented+tested", "result": "tek sağlam yapısal kenar"},
+    {"mechanism": "market making / maker yürütme", "status": "NOT TESTED (dolum modeli yok)"}
+  ],
+
+  "Q13_data_integrity": {
+    "ohlcv_close_availability": "OHLCV timestamp = açılış; combo_context.read(shift=1h) ile kapanışta biliniyor (olgu)",
+    "oi_timestamp": "metrics create_time + 5 dk; OI 1h known() 2h eskime sınırı",
+    "funding": "funding_hourly: settlement timestamp'i ceil('h'); maliyet olarak settlement'ta uygulanıyor (muhafazakâr). Tahmini funding'in yayın zamanı ayrıca modellenmedi; özellik olarak kullanılan funding_last son SETTLE edilmiş oran (sızıntı yok — kod incelemesi)",
+    "spot_futures_alignment": "İkisi de shift(1h) + known(); spot 1h'de 1 boşluk (2h)",
+    "resampling": "intraday_engine h1_trend: saatlik değer H+1h'de tamamlanıyor varsayımıyla 5m'ye eşleniyor; daily_book 00:00 UTC karar",
+    "forward_fill": "known() max_age 2h; 5m metrikler en fazla 2 bar ffill",
+    "missing_candles": "OHLCV 5m/1h: 0 boşluk; metrics_5m 15–20 boşluk (maks 10.5h); bookdepth maks 2g22s",
+    "duplicates": "0 (envanter)",
+    "normalization_leakage": "z() rolling 90 gün, yalnız geçmiş+anlık değer; tam-seri normalizasyon review'da düzeltildi (sabit fiyat ızgarası)",
+    "survivorship_universe_bias": {"status": "VAR (hipotez güçlü)", "fact": "Evren (BTC/ETH/SOL) 2026'da bugünün büyük coinleri olarak seçildi; SOL FTX çöküşünden sağ çıktı. Kalabalık kuralı XRP/BNB/DOGE/ADA/LINK'te önceden kayıtlı kurala göre genelleşmedi (3/5 pozitif, Sharpe 0.69)"},
+    "reviewed_fixed_issues": "eski ffill → 2h sınır; tam-seri fiyat ızgarası → sabit çapa; USD/USDT primi → USDT-USD; geç forward log → ekleme-yalnız; araştırma/motor uyuşmazlığı → k2c4_core (commit 490b9781 vd.)"
+  },
+
+  "Q14_discovery_engine": {
+    "search_space": "El yapımı mekanizma blueprint'leri + küçük ızgaralar; atlas tipi geniş tarama 2 kez (indicator_sweep, intraday_atlas)",
+    "hard_filters": ["intraday_atlas: keşifte ≥100 gün, taker net > 0, t ≥ 3.0", "intraday_engine.works: ≥100 seçim işlemi, t ≥ 2, test ≥20 işlem ve net > 0", "dvol_fear: ≥30 seçim işlemi", "lessons40: ≥20 olay, t ≥ 2, q ≤ 0.10"],
+    "ranking": "Plateau medyanı (Sharpe veya t); regime_matrix'te Sharpe ile seçim düşük-vol carry'yi seçti (bilinen sorun)",
+    "interaction_depth": "Atlas: seviye-2 çiftler; playbook'lar 3–5 katman el yapımı; LightGBM tam etkileşim 1 deneme",
+    "diversity": "Neredeyse tamamı tek varlık zaman serisi yön kuralı; kesitsel/opsiyon/market-making yok",
+    "rare_event_risk": {"status": "VAR (olgu + hipotez)", "fact": "S8 (40 olay, +232 bps, t 2.16) ve zorunlu satış (+96 bps) gibi düşük frekanslı/yüksek beklentili olaylar n ve t eşikleri yüzünden 'geçmedi'. ≥100 işlem eşiği nadir olay ailelerini yapısal olarak eler."},
+    "early_stopping_pruning": "Ajan kampanyalarında 'seçimde kabul → testte red' akışı; aileler arası öğrenme insan (kullanıcı/asistan) yönlendirmeli — bu bir seçim yanlılığı kanalı"
+  },
+
+  "Q15_pipeline_sanity": {
+    "existing": [
+      "tests/test_research_causality.py — 4 önek-değişmezlik / eski değer / gelecek bar testi",
+      "tests/test_intraday_engine.py — 6 muhasebe testi (next-open, stop önceliği, gap dolumu, maker+funding işareti, trailing, tek pozisyon)",
+      "Cüzdan-düzeyi rastgele zamanlama null'u (k2c4_reeval, k2c4_ablation, long_hold)",
+      "Rastgele kapı null'u (portfolio_sleeves P1), placebo (makro H4), rastgele yarıya indirme (book H3)",
+      "Bağımsız yeniden üretim: P1 ayrı ajanlarca birebir (+370.9% / +46.2%), agent_crowd_timing baseline_engine_equal: true",
+      "Yönetişimli katman: ~320 test dosyası (sözleşme, hash, diferansiyel motor) — alpha keşif gücünü ölçmüyor"
+    ],
+    "missing": [
+      "Sentetik alpha enjeksiyonu (bilinen büyüklükte kenarın plateau+kabul zincirinden geçip geçmediği) — YOK (tools/*.py'de 'inject' araması yalnız 'NO_SYNTHETIC_EXIT' durum etiketi buldu)",
+      "Rastgele etiket / karıştırılmış özellik negatif kontrolü tüm keşif zinciri için — YOK",
+      "intraday_engine sinyal nedenselliği testi — YOK (yalnız muhasebe testi)"
+    ],
+    "proposal": "Q16 deney E1"
+  },
+
+  "Q16_final_diagnosis": {
+    "ranked_bottlenecks": [
+      {"rank": 1, "problem": "Kısa ufuklu (1h/5m) ailelerde brüt kenar maliyetten küçük", "evidence": "indicator_sweep 1h dönüş maliyeti %30–130/yıl; intraday_atlas maks |brüt| 7–11 bps; crowd_5m brüt 3–37 bps vs 20 RT; micro_5m 30/30 taker negatif", "confidence": "yüksek", "type": "veri+piyasa yapısı (perakende ücret seviyesinde)"},
+      {"rank": 2, "problem": "İstatistiksel güç yetersiz + tek, tekrar tekrar kullanılan OOS penceresi", "evidence": "11 aylık testte Sharpe 1.4 için beklenen t ≈ 1.36 (hesap); P1 test t 1.07; ≥20 çalışma aynı test penceresini gördü; TOP_FOLLOW testten sonra önerildi; global çoklu test düzeltmesi yok; DSR K2+C4 0.10–0.43", "confidence": "yüksek", "type": "metodoloji"},
+      {"rank": 3, "problem": "Kenarlar rejime bağımlı, getiri birkaç güne yoğun", "evidence": "regime_matrix: para UP'ta; CROWD testte short taraftan, yükselişte düz; ilk 5 gün getirinin çoğu; carry çöktü; book H1 işaret dönmesi", "confidence": "yüksek", "type": "piyasa"},
+      {"rank": 4, "problem": "Bilgi seti emtialaşmış ve sığ: tüm ana veri Binance kamu verisi, gerçek tasfiye/L2/opsiyon yüzeyi/çok borsalı pozisyonlanma geçmişi yok", "evidence": "envanter: tasfiye yalnız coin-M 2023-06→2024-10; spot aggtrades 9 ay; opsiyon örneklemi %94 kesik; xex kayıt 2026-10-13'te başladı; bookdepth kalitesi 2025Q2'den bozuk", "confidence": "orta-yüksek", "type": "veri"},
+      {"rank": 5, "problem": "Maliyet modeli ölçülmemiş ve tek tip; maker yürütme yok", "evidence": "10 bps/taraf tüm coinlerde; EXECUTION_ASSUMPTIONS.md 'not measurements'; maker dolumu unsupported; crowd_5m maker hücresi +13/+14 bps ama dolum belirsiz", "confidence": "orta (yön belli, büyüklük bilinmiyor)", "type": "metodoloji+veri"},
+      {"rank": 6, "problem": "Keşif motoru nadir/yüksek beklentili olayları ve evren genişliğini yapısal olarak eliyor; evren seçimi survivorship içeriyor", "evidence": "≥100 işlem / t ≥ 3 eşikleri; S8 40 olay; xcoins genellemesi 3/5; sentetik enjeksiyon testi yok", "confidence": "orta", "type": "metodoloji"}
+    ],
+    "data_vs_method": "1 ve 3 piyasa/veri kaynaklı (gerçek); 2, 5, 6 metodoloji (düzeltilebilir); 4 veri (para/zaman ile düzeltilebilir).",
+    "keep": ["Ön kayıt (PLAN önce, RESULTS sonra)", "known-time + eskime sınırlı özellik hattı", "plateau seçimi", "rastgele zamanlama/placebo null'ları", "bağımsız yeniden üretim", "dondurulmuş forward lockbox'lar", "tek karar üretici/yürütme (k2c4_core, intraday_engine)"],
+    "stop_or_deprioritize": ["Taker maliyetiyle 1h/5m teknik indikatör taramaları", "Rejim seçici varyantları", "CROWD kuralının yeni varyant/filtre taraması (OOS zaten tüketildi)", "F&G, makro olay, DVOL, coin genişletme (reddedildi)", "K2/C4 ince ayarı (kullanıcı kararı)"],
+    "missing_information_sources": ["Gerçek zamanlı ve tarihsel USDⓈ-M tasfiye akışı", "L2 order book + gerçek spread/derinlik ölçümü (maliyet kalibrasyonu)", "Çok borsalı pozisyonlanma (kayıt başladı, birikmesi lazım)", "Opsiyon yüzeyi/dealer gamma (ücretli kaynak)", "Kendi dolum verimiz (paper/forward)"],
+    "next_experiments": [
+      {"id": "E1", "name": "Keşif zinciri güç ve sentetik enjeksiyon testi", "design": "Gerçek fiyat serisine, rastgele seçilmiş bir özelliğe koşullu bilinen büyüklükte kenar (5/10/20/50 bps/işlem; günlük Sharpe 0.5/1.0/1.5) enjekte et; mevcut plateau + kabul + test zincirini 200 kez koştur; ayrıca karıştırılmış etiketle negatif kontrol", "falsifies": "'Pipeline maliyet üstü bir kenarı bulabilir ve 11 aylık testte kabul eder' hipotezi", "success": "Sharpe ≥ 1.0 enjeksiyonda kabul oranı ≥ %80 ve negatif kontrolde yanlış kabul ≤ %5", "failure": "Kabul oranı < %50 → validasyon tasarımı (tek kısa OOS, eşikler) değiştirilmeli: rolling-origin çoklu OOS, birleşik test"},
+      {"id": "E2", "name": "Gerçek maliyet kalibrasyonu", "design": "Sunucuda 2–4 hafta BTC/ETH/SOL L2 top-of-book + trade kaydı (kamu, anahtarsız); 1/3 özsermaye boyutunda spread, kayma ve limit-emir dolum olasılığı (kuyruk modeli) ölç", "falsifies": "'20 bps RT tüm coinler için doğru ve maker yürütme imkânsız' varsayımı", "success": "Coin başı RT maliyet %95 GA'sı; BTC/ETH taker RT ≤ 12 bps veya maker dolum ≥ %60 ise önceden kayıtlı yakın-adaylar (crowd_5m W288 k3 H144, atlas 1–4s hücreleri) YALNIZ yeni maliyetle yeniden değerlendirilir (yeni arama yok)", "failure": "Ölçülen RT ≥ 18 bps → kısa ufuk araştırması kalıcı olarak kapatılır"},
+      {"id": "E3", "name": "CROWD_MA200 rolling-origin dayanıklılık + forward", "design": "Kural donmuş (parametre değişmez); 2022-03→2026-10'u 6 aylık bloklara böl, her blokta getiri/Sharpe ve blok bootstrap GA; forward lockbox'ı (crowd-forward-source-20261014) aylık ölç; xex kalabalık konsensüsü ≥ 3 ay biriktiğinde önceden kayıtlı tek test", "falsifies": "'Kalabalık kenarı yalnız çöküş aylarına bağlı bir kuyruk olayı' ve 'Binance'e özgü' hipotezleri", "success": "6 aylık blokların ≥ %70'i pozitif ve blok-bootstrap yıllık getiri GA alt sınırı > 0; forward 6 ayda maliyet sonrası > 0", "failure": "Blokların < %60'ı pozitif veya GA 0'ı kapsıyor → kenar 'olay sigortası' olarak boyutlandırılır, ana getiri motoru sayılmaz"}
+    ]
+  },
+
+  "open_items": {
+    "intraday_5m_playbooks": "tools/intraday_engine.py + 6 test commit'li (a6268fcd). 4 strateji ajanı (likidite süpürme, kırılım/trend devamı, kaskad/VWAP dönüşü, MTF+lead-lag) oturum limitiyle sonuç üretmeden kapandı → TEST EDİLMEDİ.",
+    "unverified_flags": ["Bybit-only kalabalık sayıları özet hafızadan; hücre tablosu bu denetimde yeniden okunmadı", "P1 'mean gross 0.70' biriminin (% / işlem) doğrulanması yapılmadı, bu yüzden bps alanları null", "Toplam test edilen konfigürasyon sayısı alt sınır tahmini"]
+  }
+}
