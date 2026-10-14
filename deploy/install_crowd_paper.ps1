@@ -1,0 +1,33 @@
+param([string]$Seed = "")
+# Installs/updates the CROWD_MA200 paper recorder on the shadow host (deploy/oracle_shadow_target.json).
+# Public Binance data only: no API keys, no orders. Code -> /opt/tradebot/crowd-paper (root-owned), state -> /var/lib/tradebot/crowd_paper.
+# -Seed <json> (from tools/crowd_paper_seed.py) is applied once; stores are append-only, so re-applying a seed never rewrites data.
+$ErrorActionPreference = 'Stop'
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$key = 'C:\Users\ibiş\Desktop\SSH\tradebot-shadow-20260907'
+$target = 'ubuntu@129.159.25.138'
+$sshArgs = @('-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=15', '-i', $key)
+$files = @((Join-Path $repoRoot 'tools\crowd_paper.py'), (Join-Path $repoRoot 'deploy\systemd\tradebot-crowd-paper.service'), (Join-Path $repoRoot 'deploy\systemd\tradebot-crowd-paper.timer'))
+if ($Seed) { $files += (Resolve-Path $Seed).Path }
+& scp.exe @sshArgs -P 48222 @files "${target}:/tmp/"
+if ($LASTEXITCODE -ne 0) { throw 'Upload failed.' }
+$seedName = if ($Seed) { Split-Path $Seed -Leaf } else { '' }
+$remote = @"
+set -e
+sudo -n install -d -o root -g root -m 755 /opt/tradebot/crowd-paper
+sudo -n install -o root -g root -m 644 /tmp/crowd_paper.py /opt/tradebot/crowd-paper/crowd_paper.py
+sudo -n install -d -o tradebot -g tradebot -m 750 /var/lib/tradebot/crowd_paper
+if [ -n '$seedName' ]; then
+  sudo -n install -o tradebot -g tradebot -m 640 /tmp/$seedName /var/lib/tradebot/crowd_paper/seed.json
+  sudo -n -u tradebot /usr/bin/python3 /opt/tradebot/crowd-paper/crowd_paper.py --state /var/lib/tradebot/crowd_paper --seed /var/lib/tradebot/crowd_paper/seed.json
+  rm -f /tmp/$seedName
+fi
+sudo -n install -o root -g root -m 644 /tmp/tradebot-crowd-paper.service /tmp/tradebot-crowd-paper.timer /etc/systemd/system/
+rm -f /tmp/crowd_paper.py /tmp/tradebot-crowd-paper.service /tmp/tradebot-crowd-paper.timer
+sudo -n systemctl daemon-reload
+sudo -n systemctl enable --now tradebot-crowd-paper.timer
+sha256sum /opt/tradebot/crowd-paper/crowd_paper.py
+systemctl list-timers --no-pager | grep crowd-paper
+"@
+& ssh.exe @sshArgs -p 48222 $target $remote.Replace("`r", "")
+if ($LASTEXITCODE -ne 0) { throw 'Remote install failed.' }
