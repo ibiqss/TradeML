@@ -106,14 +106,17 @@ def main():
     print("decision points", len(P["u"]), flush=True)
     signed = {k: P["u"] * P[f"f_{k}"] for k in CURVE_H}
     fams = list(FAMILIES)
-    rows = []
+    from research.validation.staged_gates import gate_mode
+    staged = gate_mode() == "staged"
+    rows, staged_raw = [], []
     for level in (1, 2):
         for combo in itertools.combinations(fams, level):
             for codes in itertools.product(CODES, repeat=level):
                 mask = np.ones(len(P["u"]), bool)
                 for f, c in zip(combo, codes):
                     mask &= P[f] == c
-                if mask.sum() < 500:
+                small = mask.sum() < 500  # legacy prune: cells with < 500 decision points are never generated
+                if small and not staged:
                     continue
                 tr, te = mask & ~P["test"], mask & P["test"]
                 cell = label(tuple(zip(combo, codes)))
@@ -132,9 +135,12 @@ def main():
                                                     test_bps=None if m_te is None else round(m_te * 1e4, 2), test_t=t_te),
                                          maker=dict(train_bps=None if mm_tr is None else round(mm_tr * 1e4, 2), train_t=tm_tr,
                                                     test_bps=None if mm_te is None else round(mm_te * 1e4, 2), test_t=tm_te)))
-                        staged_raw.append(dict(id=f"{cell}|{direction}|{hk}", params=dict(cell=cell, direction=direction, horizon=hk),
+                        if small:
+                            rows[-1]["_staged_only"] = True
+                        staged_raw.append(dict(id=f"{cell}|{direction}|{hk}", params=dict(cell=cell, direction=direction, horizon=hk), legacy_pruned=bool(small),
                                                mean_net_bps=None if m_tr is None else m_tr * 1e4, n_obs=int(tr.sum()), effective_n=d_tr,
                                                se_bps=abs(m_tr / t_tr) * 1e4 if m_tr is not None and t_tr else None, se_method="day_cluster"))
+    rows = [r for r in rows if not r.get("_staged_only")]  # staged-only small cells never enter the legacy outputs
     print("rows", len(rows), flush=True)
     summary = {}
     for cost in ("taker", "maker"):

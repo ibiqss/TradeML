@@ -314,13 +314,18 @@ def stage_candidates(candidates, *, campaign, family, window, cost_bps, validati
         res[str(c["id"])] = discovery_status(mean_net_bps=float(c["mean_net_bps"]) if c.get("mean_net_bps") is not None else None, se_method=c.get("se_method"),
                                              cost_bps=float(c.get("cost_bps", cost_bps)), n_obs=int(c.get("n_obs") or 0),
                                              std_bps=c.get("std_bps"), se_bps=c.get("se_bps"), effective_n=c.get("effective_n"), policy=policy)
+    for c in candidates:
+        res[str(c["id"])]["legacy_pruned"] = bool(c.get("legacy_pruned", False))
+        if c.get("naive_se_bps") is not None:
+            res[str(c["id"])]["naive_se_bps"] = c["naive_se_bps"]
     res = promote_for_validation(res, validation_slots)
     if registry is not None:
         for c in candidates:
             r = res[str(c["id"])]
             registry.append(dict(campaign=campaign, family=family, trial_id=str(c["id"]), params=c.get("params", {}), window_start=str(window[0])[:10],
                                  window_end=str(window[1])[:10], stage="discovery", metric="net_bps", value=r["mean_net_bps"], status=r["status"],
-                                 z=r["z"], se_bps=r["se_bps"], n_obs=r["n_obs"], effective_n=r["effective_n"]))
+                                 z=r["z"], se_bps=r["se_bps"], se_method=r["se_method"], se_quality=r["se_quality"], n_obs=r["n_obs"],
+                                 effective_n=r["effective_n"], legacy_pruned=r["legacy_pruned"]))
     return res
 
 

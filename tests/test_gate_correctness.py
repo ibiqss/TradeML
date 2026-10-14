@@ -189,3 +189,26 @@ def test_discovery_and_validation_never_touch_the_ledger(isolated, monkeypatch):
     sg.confirmation_status(forward_mean_bps=5, forward_se_bps=1, n_obs=10, planned_n=10, previously_seen=False, parameters_frozen=True,
                            preregistered=True, slots=1)          # no ledger passed -> no spend
     assert not (isolated / "alpha.jsonl").exists()
+
+
+# ---------------------------------------------------------------- G4 integration guards
+TOOL_FILES = ("crowd_5m.py", "indicator_sweep.py", "intraday_atlas.py", "combo_context_study.py", "lessons40.py", "playbook_param_wf.py", "playbook2_wf.py")
+
+
+@pytest.mark.parametrize("name", TOOL_FILES)
+def test_staged_collections_are_initialised_where_they_are_used(name):
+    """Static guard (an uninitialised staged_raw in intraday_atlas.main crashed BOTH modes on 2026-10-14)."""
+    import ast
+    tree = ast.parse((ROOT / "tools" / name).read_text(encoding="utf-8"))
+    for fn in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)]:
+        stored = {t.id for n in ast.walk(fn) if isinstance(n, (ast.Assign, ast.AugAssign, ast.AnnAssign))
+                  for t in (n.targets if isinstance(n, ast.Assign) else [n.target]) for t in ast.walk(t) if isinstance(t, ast.Name)}
+        used = {n.func.value.id for n in ast.walk(fn) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                and n.func.attr == "append" and isinstance(n.func.value, ast.Name) and n.func.value.id.startswith("staged")}
+        assert used <= stored, (name, fn.name, used - stored)
+
+
+@pytest.mark.parametrize("name", TOOL_FILES)
+def test_every_tool_calls_the_shared_hook_once(name):
+    src = (ROOT / "tools" / name).read_text(encoding="utf-8")
+    assert src.count("staged_hook(") == 1
