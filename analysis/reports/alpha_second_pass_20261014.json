@@ -1,0 +1,213 @@
+{
+  "schema_version": "alpha_second_pass_v1",
+  "generated_at": "2026-10-14",
+  "mode": "READ_ONLY",
+  "rules_followed": "Kod değişmedi, parametre optimize edilmedi, yeni backtest koşulmadı. 'hesap' etiketli sayılar mevcut sonuçlardan aritmetik veya kapalı-form güç formülüdür (iid normal günlük getiri varsayımı; kalın kuyruk/çarpıklık gücü düşürür).",
+  "correction_to_previous_report": {
+    "file": "analysis/reports/pipeline_deep_diagnostic_20261014.json",
+    "items": [
+      "Q10'daki 't ≥ 2 için ~2 yıl OOS' ifadesi BEKLENEN t = 2 içindir (≈%50 güç). Sharpe 1.4 için %80 güçle (iki yönlü α=0.05) ~4.0 yıl gerekir.",
+      "E1 başarı kriteri 'Sharpe ≥ 1.0'da kabul ≥ %80' gerçekçi değildi: mevcut kabul kuralının teorik gücü Sharpe 1.0'da ~%39 (A3). Yeni kriter A3.synthetic_injection_criteria'da."
+    ]
+  },
+
+  "ranked_findings": [
+    {"rank": 1, "id": "F1", "finding": "CROWD'un seçim dönemi Sharpe'ı (1.42) tek başına kanıt değil: ~180 bağımsız null denemenin beklenen en yüksek seçim Sharpe'ı ≈ 1.43. Kanıt yükü 11 aylık teste düşüyor; orada alpha t 1.07 (P1) ve en iyi 5 gün çıkarılınca getiri +51.4% → +0.3%.", "type": "hesap + olgu", "confidence": "yüksek (yön), orta (büyüklük: denemeler bağımsız değil, etkin N bilinmiyor)"},
+    {"rank": 2, "id": "F2", "finding": "Mevcut kabul kuralları gerçek ama orta güçteki sinyalleri sistematik olarak eliyor: 'seçim t ≥ 2 ve test > 0' kuralının gerçek Sharpe 1.0'da geçme olasılığı ~%39, 0.5'te ~%10; intraday_atlas 't ≥ 3' kuralı Sharpe 1.0'da ~%7.", "type": "hesap", "confidence": "yüksek"},
+    {"rank": 3, "id": "F3", "finding": "CROWD basit short-beta değil (test beta −0.13, seçim 0.06) ama getirisi çöküş günlerine bağlı bir 'konveks zamanlama' profili; net short maruziyet payı ve eşit riskli 'hep short' benchmark'ı ÖLÇÜLMEDİ.", "type": "olgu + eksik kanıt", "confidence": "orta"},
+    {"rank": 4, "id": "F4", "finding": "20 bps RT maliyet ölçülmüş değil; komisyon/kayma ayrımı keşif katmanında yazılı değil, coin başına spread/kayma yok, maker dolum ve adverse selection modellenmemiş. Kısa ufuklu yakın-adaylar maliyet varsayımına çok duyarlı (crowd_5m en iyi hücre 10 bps RT'de +8 bps, 20'de −2).", "type": "olgu + hesap", "confidence": "yüksek"},
+    {"rank": 5, "id": "F5", "finding": "S8 ve benzeri nadir olay adayları 40–50 olaya dayanıyor; olay tarihleri JSON'a kaydedilmediği için bağımsız gün sayısı ve yoğunlaşma ölçülemiyor. S8'in ayrı bir OOS'u yok (tüm dönem görülmüş), BH q 0.25.", "type": "olgu + eksik kanıt", "confidence": "orta"},
+    {"rank": 6, "id": "F6", "finding": "Sabit ağırlıklı (constant-weight) saatlik MTM, 24 saat boyunca örtük yeniden dengelemeyi maliyetsiz sayıyor; etkisi ölçülmedi (muhtemelen küçük).", "type": "hipotez", "confidence": "düşük-orta"}
+  ],
+
+  "A1_crowd_alpha_attribution": {
+    "Q_net_short_exposure_share": {
+      "facts": [
+        "P1 test taraf ayrışması: long-only −5.7%, short-only +54.2%; seçimde tersi: long-only +294.5% (232 işlem), short-only +13.0% (257 işlem). Kaynak: analysis/strategy_factory/ideas/agent_positioning_20261013/diagnostics_posthoc.json, RESULTS.md satır 19–20",
+        "CROWD_MA200 tüm dönem karar katkısı (2022-03→2026-10): long +150.4%, short +104.1%; SMA ile aynı yön 1.668 karar +221.7% (ort. +13.3 bps), SMA'ya ters 1.875 karar +32.8% (ort. +1.8 bps). Kaynak: crowd_risk_20261013/RESULTS.md"
+      ],
+      "missing_evidence": "Ortalama net maruziyet (long−short ağırlık) zaman serisi ve getirinin net maruziyet × piyasa getirisi ile açıklanan payı raporlanmadı."
+    },
+    "Q_equal_risk_benchmark": {
+      "facts": [
+        "Benzer dönemde referanslar: TREND (L/S) son 11 ay +32% (seçilmemiş referans, agent_vol; quad_agent_synthesis_20261013/README.md), TREND_LONG +2.8%, eşit ağırlık al-tut ≈ −33%",
+        "CROWD_MA200–TREND_LONG korelasyonu seçim 0.44 / test 0.31 (crowd_basket_20261013/RESULTS.md)"
+      ],
+      "missing_evidence": "Aynı oynaklığa ölçeklenmiş 'hep short' veya 'SMA200 yönünde sabit maruziyet' benchmark'ı koşulmadı. Bu, SMA filtresinin katkısının ne kadarının trend maruziyeti olduğunu ayırmak için gerekli."
+    },
+    "Q_beta_adjusted_alpha": {
+      "facts": [
+        "P1 vs al-tut: seçim alpha yıllık 49.2%, t 2.11, beta 0.06; test alpha 45.2%, t 1.07, beta −0.13 (diagnostics_posthoc.json, POST_HOC_DIAGNOSTIC_NOT_SELECTION)",
+        "P3 benzer: test alpha 44.4%, t 1.11, beta −0.16"
+      ],
+      "missing_evidence": "CROWD_MA200 (SMA filtreli asıl aday) için beta/alpha regresyonu yok; yalnız P1 için var. Çok faktörlü (trend + piyasa) regresyon yok."
+    },
+    "Q_timing_advantage": {
+      "facts": [
+        "Karar saati duyarlılığı (P1): test 00 UTC +46.2%, 08 UTC +47.2%, 16 UTC +26.4%; 1 saat gecikme +50.4%. Seçim: 00 UTC +371%, 08 UTC +195.6%, 16 UTC +423.5% (diagnostics_posthoc.json)",
+        "Saatlik karar + eşik 1.0 varyantı testte +28.1% (taban +46.2%) (agent_crowd_timing_20261013/RESULTS.md)",
+        "Getiri tutmayla uzamıyor: 'kazananı koştur' ve piramit kötüleştiriyor (crowd_strategy_opt_20261013/RESULTS.md); 5m ölçekte brüt kenar ufukla büyüyor 1s +3…6 → 12s +15…37 bps (crowd_5m)"
+      ],
+      "interpretation": {"type": "hipotez", "text": "Seçimde karar saatine göre 196%–424% aralığı, kenarın tam zamanlamaya değil günlük ölçekte yavaş bir pozisyonlanma bilgisine dayandığını ve tek bir yolun gürültüsünün büyük olduğunu gösteriyor. 1 saat gecikmeye dayanıklılık 'gerçek zamanlama' yerine 'yavaş durum' sinyali ile tutarlı."},
+      "missing_evidence": "CROWD için aynı maruziyet profiliyle rastgele zamanlama null'u (K2/C4'te yapılan cüzdan-düzeyi null) yapılmadı."
+    },
+    "Q_crash_day_dependence": {
+      "facts": [
+        "Son 11 ayda (344 gün) en iyi 5 gün çıkarılınca +51.4% → +0.3%; en iyi ve en kötü 5 gün birlikte çıkarılınca +34.2%; günlük getiri çarpıklığı +1.5. Kaynak: crowd_forward_20261014/FORWARD_PLAN.md satır 32–33",
+        "Test aylık P1 vs al-tut: 2025-11 +18.5 vs −21.4; 2026-06 +15.7 vs −18.0; 2026-08 +12.0 vs +33.2; diğer 9 ay −6.8…+7.4 (diagnostics_posthoc.json)",
+        "Yıllar (CROWD_MA200): 2022 +63, 2023 +120, 2024 +32, 2025 +10, 2026 +35 (crowd_strategy_opt)"
+      ],
+      "interpretation": {"type": "hipotez", "text": "Profil 'kalabalık aşırı long iken çöküş' kuyruğunu yakalayan konveks bir yapı; ortalama günde ~0 kazanç. Bu, kenarın gerçek ama nadir olaylardan geldiği anlamına gelir ve 11 aylık bir pencerede istatistiksel olarak ayırt edilmesi zordur."}
+    },
+    "verdict": "CROWD'un piyasa betası yok ve iki ayrı borsada (Binance, Bybit) yön tutarlı; bu gerçek bir davranışsal kenar lehine. Ancak OOS kanıtı birkaç çöküş gününe dayanıyor (t ~1.1), seçim Sharpe'ı çoklu deneme beklentisinin ötesinde değil ve net-maruziyet/rastgele zamanlama ayrıştırması eksik. Durum: 'muhtemel ama kanıtlanmamış alpha'."
+  },
+
+  "A2_execution_cost_audit": {
+    "Q_commission_vs_slippage": {
+      "facts": [
+        "Keşif katmanı tek sayı kullanıyor: tools/crowd_basket.py COST = 0.001 (taraf başı, |Δpozisyon| üzerinden); komisyon/kayma ayrımı kodda yok",
+        "tools/intraday_engine.py: TAKER = 0.0010 açıklaması '5 fee + 5 slippage', MAKER = 0.0002 — bu ayrım bir VARSAYIM, ölçüm değil",
+        "analysis/strategy_factory/validation_harness.py:404–410: taker_fee_rate 0.0005, maker 0.0002, slippage 0.0005 (dinamik, min 0.0002 / maks 0.0025), spread_bps 2.0",
+        "analysis/optimized_backtest.py:57–60 varsayılanları: fee_rate 0.001, slippage 0.0005 (yönetişimli profiller kendi değerlerini veriyor)"
+      ],
+      "hypothesis": "Binance USDⓈ-M VIP0 taker ücreti %0.05 ise 20 bps RT'nin ~10 bps'i komisyon, ~10 bps'i varsayımsal kayma (repoda doğrulanmadı; ücret tablosu dış bilgi)."
+    },
+    "Q_measured_spread_slippage": {
+      "facts": ["Ölçülmüş coin başı spread/kayma YOK. docs/EXECUTION_ASSUMPTIONS.md: 'illustrative BTC2bps/SOL10bps are not measurements'", "orderbook_context yalnız ±%0.2/1/2 bant toplamları (1h), spread içermiyor"],
+      "missing_evidence": "Top-of-book spread, işlem boyutuna göre kayma, gerçek dolum kayıtları"
+    },
+    "Q_net_by_round_trip_cost": {
+      "method": "hesap: net = brüt − RT (tutma ≤ 12s, funding ihmal); CROWD için P1'in 10 ve 20 bps/taraf test sonuçlarından log-doğrusal enterpolasyon",
+      "crowd_5m_test_window_bps": [
+        {"cell": "W288 k3 H144", "gross": 18.25, "n": 459, "rt10": 8.3, "rt12": 6.3, "rt15": 3.3, "rt20": -1.8},
+        {"cell": "W288 k3 H48", "gross": 9.96, "n": 560, "rt10": 0.0, "rt12": -2.0, "rt15": -5.0, "rt20": -10.0},
+        {"cell": "W288 k2 H144", "gross": 9.58, "n": 1030, "rt10": -0.4, "rt12": -2.4, "rt15": -5.4, "rt20": -10.4},
+        {"cell": "W864 k3 H144", "gross": 1.36, "n": 192, "rt10": -8.6, "note": "seçimde 36.9 brüt → testte çöktü"}
+      ],
+      "crowd_5m_selection_check": "W288 k3 H144 seçim brütü 17.25 (n 1.819) → 10 bps RT'de +7.3; iki dönemde tutarlı tek hücre",
+      "micro_5m_from_taker_net": [
+        {"set": "L_btc_lead_down_h3", "gross": 14.9, "rt10": 4.9, "rt12": 2.9, "rt15": -0.1, "caveat": "replikasyonda t −2.73 → güvenilmez"},
+        {"set": "R_reversal_down_fade_long_h12", "gross": 6.4, "rt10": -3.6},
+        {"set": "A_absorption_selling_absorbed_long_h6", "gross": 3.1, "rt10": -6.9}
+      ],
+      "daily_and_event": [
+        {"candidate": "P1 (günlük)", "test_total_pct": {"rt10": "+52.3 (hesap)", "rt12": "+51.1 (hesap)", "rt15": "+49.2 (hesap)", "rt20": "+46.2 (olgu)", "rt40": "+34.7 (olgu)"}},
+        {"candidate": "K2+C4 (K2 168h)", "test_net_bps_rt20": 234, "note": "maliyete duyarsız (işlem başı yüzlerce bps)"},
+        {"candidate": "S8 72h", "net_bps_rt20": 231.6, "note": "maliyete duyarsız"}
+      ],
+      "reading": "Maliyet varsayımı yalnız kısa ufuklu (≤12s) ailelerde karar değiştiriyor; günlük ve olay ailelerinde getiri farkı birkaç puan."
+    },
+    "Q_maker_fill_adverse_selection": {"facts": ["Modellenmiyor. docs/EXECUTION_ASSUMPTIONS.md: 'Maker fill probability, queue priority and adverse selection remain unsupported'", "crowd_5m ve intraday_atlas maker sonuçları 'yalnız bilgi; dolum modellenmedi'", "micro_5m maker giriş modeli dolum %90–99 raporluyor ama kuyruk/adverse selection yok"]},
+    "Q_turnover_accounting": {
+      "facts": [
+        "daily_book: maliyet = |held.diff()| × COST, coin başı 1/3 ağırlıkla → aynı yön devam eden günlerde maliyet yok, yön değişiminde 2× (tutarlı)",
+        "İki bağımsız uygulama P1'i birebir üretti (agent_crowd_timing: baseline_engine_equal true, maks fark 0); crowd_four_workstreams günlük P&L'yi saatlik ayrıştırmayla mutabık buldu",
+        "crowd_four_workstreams_20261013_v1/RESULTS.md: 'Constant-weight yaklaşımı gerçek nakit/margin/fill/partial-fill/liquidation yürütmesi değildir'"
+      ],
+      "open_issue": {"type": "hipotez", "text": "Sabit ağırlık, 24 saat içinde fiyat hareketiyle kayan pozisyonun saatlik örtük yeniden dengelenmesini maliyetsiz varsayıyor; etki ölçülmedi."},
+      "unverified": "P1 'turnover per yr 87x' biriminin tanımı doğrulanmadı."
+    }
+  },
+
+  "A3_statistical_discovery_capability": {
+    "assumptions": "Test 2025-11-01→2026-10-11 = 344 gün (0.942 yıl); seçim 2022-03-01→2025-11-01 = 1.340 gün (3.67 yıl); t ≈ Sharpe × √yıl; iid normal.",
+    "theoretical_power_table": [
+      {"true_sharpe": 0.5, "E_t_test": 0.49, "P_test_gt0": 0.686, "P_test_t_gt_1.96": 0.070, "P_sel_t_ge2": 0.149, "P_current_admission(sel t≥2 & test>0)": 0.102, "years_for_80pct_power": 31.4},
+      {"true_sharpe": 1.0, "E_t_test": 0.97, "P_test_gt0": 0.834, "P_test_t_gt_1.96": 0.161, "P_sel_t_ge2": 0.467, "P_current_admission(sel t≥2 & test>0)": 0.389, "years_for_80pct_power": 7.8},
+      {"true_sharpe": 1.5, "E_t_test": 1.46, "P_test_gt0": 0.927, "P_test_t_gt_1.96": 0.307, "P_sel_t_ge2": 0.809, "P_current_admission(sel t≥2 & test>0)": 0.750, "years_for_80pct_power": 3.5},
+      {"true_sharpe": 2.0, "E_t_test": 1.94, "P_test_gt0": 0.974, "P_test_t_gt_1.96": 0.493, "P_sel_t_ge2": 0.967, "P_current_admission(sel t≥2 & test>0)": 0.941, "years_for_80pct_power": 2.0}
+    ],
+    "Q_thresholds_eliminate_real_signals": {
+      "answer": "Evet (hesap). Sharpe ≤ 1.0 olan gerçek bir strateji mevcut kuralda çoğunlukla elenir. intraday_atlas keşif kuralı (2.33 yıl eğitimde t ≥ 3): Sharpe 1.0 için ~%7, 2.0 için ~%52 geçme. Null altında yanlış kabul: P(sel t ≥ 2) × P(test > 0) ≈ 0.023 × 0.5 ≈ %1.1 hücre başına (çoklu test öncesi).",
+      "implication": "Kural, düşük yanlış-pozitif için tasarlanmış ama gücü çok düşük; 'bulunamadı' sonucu 'yok' anlamına gelmiyor."
+    },
+    "Q_multiple_testing_and_oos_reuse": {
+      "facts": [
+        "Beklenen en yüksek null yıllık Sharpe (bağımsız deneme varsayımı): seçim penceresinde N=20 → 0.99, N=100 → 1.32, N≈180 → ~1.43; 11 aylık testte N=4 → ~1.08, N=20 → 1.96, N=100 → 2.61 (hesap)",
+        "Quad ajan ~180 konfigürasyon denedi (quad_agent_synthesis_20261013/README.md); test penceresi ≥20 çalışmada raporlandı"
+      ],
+      "recommendation": [
+        "Seçim Sharpe'ı her zaman deneme sayısına karşı deflate edilmeli (research_statistics.deflated_sharpe mevcut; etkin N için deneme Sharpe varyansı kullanılmalı)",
+        "Test penceresi 'tüketilmiş' kabul edilmeli: CROWD için yeni kanıt yalnız forward lockbox'tan (crowd-forward-source-20261014) veya henüz bakılmamış veri kaynağından (xex kayıtları) gelmeli",
+        "Ön kayıtlı adaylar için test Sharpe'ı, o test penceresine bakan önceden kayıtlı aday sayısına göre değerlendirilmeli (P1 quad'ın 4 seçiminden biriydi: N=4 null beklentisi ~1.08, P1 test Sharpe 1.17)"
+      ]
+    },
+    "synthetic_injection_criteria": {
+      "design": "Gerçek fiyat yollarına bilinen büyüklükte koşullu getiri ekle (günlük kitap Sharpe 0.5 / 1.0 / 1.5 / 2.0; olay aileleri için 10 / 20 / 40 bps işlem başı), mevcut plateau + kabul zincirini her biri ≥200 tekrarla koştur; ayrıca saf null (enjeksiyon yok) ve karıştırılmış etiket kontrolü.",
+      "success": [
+        "Kabul oranı her Sharpe seviyesinde teorik gücün ±10 puan içinde (ör. Sharpe 1.0 → %29–49): zincir, formülün öngördüğünden fazla güç kaybetmiyor",
+        "Null ve karıştırılmış etikette yanlış kabul ≤ %2 hücre başı ve aile düzeyinde BH sonrası ≤ %10",
+        "Seçilen parametre, enjekte edilen hücreye ±1 ızgara adımı içinde (plateau doğru yere iniyor)",
+        "Nedensellik: enjeksiyon sinyali 1 bar geciktirildiğinde t düşüyor (zamanlama tespiti çalışıyor)"
+      ],
+      "failure": "Kabul oranı teorik gücün >10 puan altında veya null yanlış kabulü > %5 → zincirde sızıntı/aşırı uyum veya güç kaybı var; düzeltilmeden yeni keşif yapılmaz."
+    }
+  },
+
+  "A4_rare_event_discovery": {
+    "Q_S8_independent_events": {
+      "facts": [
+        "S8_squeeze_break (tools/combo_context_study.py:178–191): sıkışma = rv7/rv90 365g yüzdelik ≤ 0.2 ve DVOL 90g yüzdelik ≤ 0.3; tetik = 4s getiri z ≥ 2 (taker alım > %50) long veya ≤ −2 (taker < %50) short; karar her 4 saatte, coin başı 72s çakışmasız",
+        "72s: 40 olay (BTC 17, ETH 16, SOL 7), net +231.6 bps (20 bps RT + funding sonrası), excess +251.4 bps, gün-kümeli t 2.16 (excess üzerinden), p 0.031, 16 hücrede BH q 0.246 → passed false",
+        "Yarılar: 2022-03→2024-07 20 olay +206.9 bps; 2024-07→2026-10 20 olay +256.3 bps",
+        "24s: 41 olay, net +56.7, t 1.09"
+      ],
+      "hesap": "Bonferroni p × 16 ≈ 0.49. Olay başı std ≈ 251 / 2.16 × √40 ≈ 735 bps (bağımsızlık varsayımıyla).",
+      "missing_evidence": "Olay tarihleri, yönleri (long/short) ve coinler arası aynı-gün çakışması JSON'a yazılmadı (combo_context_A.json yalnız toplamlar). Sıkışma DVOL'u BTC ve SOL için aynı BTC DVOL'u kullandığından BTC ve SOL olaylarının aynı günlere düşmesi olası (hipotez) → bağımsız olay sayısı muhtemelen 40'tan az, bilinmiyor.",
+      "oos_status": "Ayrı OOS yok: tüm 2022-03→2026-10 görülmüş; yarılar sağlamlık kontrolü, test değil."
+    },
+    "Q_concentration": {
+      "facts": ["S8 için olay bazlı dağılım kaydedilmedi → yoğunlaşma ölçülemiyor", "İlişkili takip: compression_breakout (farklı tanım: 20g aralık + 3×ATR trailing + OI teyidi): seçim 43 işlem +58.8% Sharpe 1.18, ortalama kazanç +34.6% / kayıp −9.0% (az sayıda büyük kazanç); test 14 işlem 0.0%, kazanma %29; 36 noktalı ızgaranın %92'si testte pozitif, medyan +5.2% (compression_breakout_20261013/RESULTS.md)", "K2 168h kazanma oranı %43 'az sayıda büyük kazanç' (long_hold_20261012)"],
+      "interpretation": {"type": "hipotez", "text": "Sıkışma kırılımı ailesi yapısal olarak sağ-kuyruklu (düşük kazanma, büyük kazanç); ortalama ve t birkaç olaya bağlı olmaya yatkın. Ölçüm için olay listesi gerekli."}
+    },
+    "Q_candidates_affected_by_min_trade_rules": [
+      {"candidate": "S8_squeeze_break 72s", "n": 40, "net_bps": 231.6, "t": 2.16},
+      {"candidate": "S1_crowded_long 72s", "n": 53, "net_bps": 104.2, "t": 1.76, "note": "H2 yarısında +28.7'ye düşüyor"},
+      {"candidate": "S3_capitulation_absorption 72s", "n": 49, "net_bps": 174.0, "t": 1.08, "note": "yalnız H2'de pozitif (+445.9); H1 −29.9"},
+      {"candidate": "K2 (72s/168s)", "n": "24–33 / pencere", "test_net_bps": "+114 / +243"},
+      {"candidate": "C4 72s", "n": "34–40", "test_net_bps": 196},
+      {"candidate": "compression_breakout", "n": "43 seçim / 14 test"},
+      {"candidate": "zorunlu satış sonrası LONG 72s (delay_profile)", "result": "2023-09→ +96 bps t 2.18; 2022-01→2023-08 +11 bps t 0.50", "n": null},
+      {"candidate": "makro olay günleri", "n": "74 seçim / 17 test olayı", "result": "reddedildi (t < 1)"},
+      {"note": "tools/intraday_engine.works ≥100 seçim işlemi şartı koyuyor; bu motorla henüz sonuç üretilmedi"}
+    ],
+    "Q_rare_event_validation_protocol": {
+      "proposal": [
+        "Olay günlüğü zorunlu: her olay için zaman, coin, yön, giriş/çıkış, brüt/net, MFE/MAE ve aynı gün başka coin olayı bayrağı JSON'a yazılır",
+        "Bağımsız birim = olay kümesi (aynı 72 saatte coinler arası olaylar tek küme); n ve t küme düzeyinde",
+        "İstatistik: küme-düzeyi permütasyon/rastgele zamanlama null'u (aynı rejim filtresi içinde rastgele giriş, ≥1.000 çekiliş) ve en büyük 1/3/5 olay çıkarıldığında işaret korunuyor mu (leave-k-out)",
+        "Kabul: minimum n yerine minimum güç — beklenen etki ve olay std'sinden önceden hesaplanan MDE (research_statistics.power_budget mevcut); ör. olay std 735 bps ile 150 bps kenar için %80 güç ≈ 190 bağımsız olay (hesap) → 3 coinde 4 yıllık veriyle ulaşılamıyor ise aday 'kanıtlanamaz' etiketiyle forward'a alınır, 'reddedildi' değil",
+        "Genişletme: aynı ön kayıtlı kural, ek evrende (xcoins veya diğer borsalar) ve forward'da yalnız toplam olay sayısını büyütmek için; parametre değişmez",
+        "Boyutlandırma: nadir-olay kolları portföyde küçük, risk bütçeli (kanıt seviyesine göre) tutulur"
+      ]
+    }
+  },
+
+  "missing_evidence_summary": [
+    "CROWD_MA200 için beta/çok faktörlü regresyon (yalnız P1 var)",
+    "CROWD net maruziyet zaman serisi ve eşit riskli 'hep short' / 'SMA yönü' benchmark'ı",
+    "CROWD için rastgele zamanlama null'u",
+    "Coin başı ölçülmüş spread/kayma ve maker dolum/adverse selection",
+    "Sabit ağırlık örtük yeniden dengeleme maliyetinin etkisi",
+    "S8 ve diğer olay adaylarının olay bazlı listeleri (bağımsızlık, yoğunlaşma)",
+    "Çalışmalar arası toplam deneme sayısı ve deneme Sharpe varyansı (DSR için)",
+    "Sentetik enjeksiyon / negatif kontrol sonuçları"
+  ],
+
+  "sources": [
+    "analysis/strategy_factory/ideas/agent_positioning_20261013/{RESULTS.md, diagnostics_posthoc.json}",
+    "analysis/strategy_factory/ideas/crowd_risk_20261013/RESULTS.md",
+    "analysis/strategy_factory/ideas/crowd_forward_20261014/FORWARD_PLAN.md",
+    "analysis/strategy_factory/ideas/crowd_strategy_opt_20261013/RESULTS.md",
+    "analysis/strategy_factory/ideas/crowd_basket_20261013/RESULTS.md",
+    "analysis/strategy_factory/ideas/agent_crowd_timing_20261013/RESULTS.md",
+    "analysis/strategy_factory/ideas/crowd_four_workstreams_20261013_v1/RESULTS.md",
+    "analysis/strategy_factory/ideas/crowd_5m_20261014/crowd_5m.json",
+    "analysis/strategy_factory/ideas/micro_5m_20261012/micro_5m_screen.md",
+    "analysis/strategy_factory/ideas/combo_context_20261012/combo_context_A.json; tools/combo_context_study.py:178–256",
+    "analysis/strategy_factory/ideas/compression_breakout_20261013/RESULTS.md",
+    "tools/crowd_basket.py (daily_book, COST); tools/intraday_engine.py (TAKER/MAKER)",
+    "analysis/strategy_factory/validation_harness.py:396–416; analysis/optimized_backtest.py:50–83",
+    "docs/EXECUTION_ASSUMPTIONS.md; research/validation/research_statistics.py (power_budget, deflated_sharpe)"
+  ]
+}
