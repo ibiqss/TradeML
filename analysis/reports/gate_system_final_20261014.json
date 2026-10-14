@@ -1,0 +1,140 @@
+{
+  "schema_version": "gate_system_final_refactor_v1",
+  "generated_at": "2026-10-14",
+  "branch": "research/gate-refactor-20261014",
+  "scope": "Yalnız istatistiksel kapılar. Alpha stratejileri, parametreler, gerçek alpha backtest'leri ve canlı sistem değişmedi. Kapı kuralları yalnız sentetik veride karşılaştırıldı.",
+
+  "final_answer": {
+    "question": "Tamamlanan pipeline, karşılaştırılabilir bilgi ve test bütçesi altında, kontrolsüz yanlış teyit olmadan gerçek alpha adaylarını daha iyi tutuyor mu?",
+    "answer": "Evet, ama ölçülü bir farkla. (1) Adayı tutma: Sharpe 1'de keşif 0.51 → 0.88, doğrulamanın gerçek adayı yanlış reddi 0.19 → 0.03; Sharpe 0.5'te 0.21 → 0.67 ve 0.40 → 0.08. (2) Yanlış kabul: ileri veri kullanmayan eski kapının kampanya FWER'i 0.34–0.43 (20 aile) / 0.11–0.14 (180 deneme); yeni zincirde 0.000–0.040. (3) Adil karşılaştırma (aynı 3 yıllık ileri veri, aynı 2 teyit yuvası, eşleşmiş FWER): nihai gerçek tespit yeni zincirde 0 ile +0.07 puan arası daha yüksek (ör. 180 deneme / 1 gerçek: 0.22 vs 0.18; 20 aile / 3 gerçek: eşit, 0.13). Kazancın kaynağı seçim aşamasındaki t ≥ 2 kapısının kaldırılması; doğrulama ek güç ya da ek koruma sağlamıyor. (4) Asıl sınır bilgi: Sharpe 1 adayı için 3 yıllık ileri veride bile nihai güç 0.2–0.4; %80 güç için gereken Sharpe 1.75 (3 y).",
+    "do_not_overclaim": "Keşif oranının artması doğrulanmış alpha artışı değildir (null'da keşif oranı 0.50). Sentetik sonuçlar gerçek piyasada garanti oran değildir."
+  },
+
+  "code_changes": [
+    {"file": "research/validation/staged_gates.py", "changes": [
+      "validation_status: VALIDATION_FAILED yalnız birleşik z ≤ −1 (anlamlı negatif kanıt). Önceki sürüm ortalama ≤ 0 olan her adayı da reddediyordu (hata).",
+      "newey_west_se (HAC), cluster_se (çakışan pencereler / kümelenmiş olaylar)",
+      "sequential_boundaries (O'Brien-Fleming / Pocock; deterministik Monte Carlo, önbellekli), sequential_confirmation",
+      "confirmation_status: isteğe bağlı AlphaLedger (kampanya kalan bütçesiyle sınırlar, harcamayı kaydeder; bütçe bitince INSUFFICIENT_EVIDENCE)",
+      "stage_candidates, write_staged_report, staged_hook: tüm araçlar için tek arayüz (legacy modda no-op)"]},
+    {"file": "research/validation/trial_registry.py", "changes": ["TRADEBOTU_TRIAL_REGISTRY ortam değişkeni", "AlphaLedger: kampanya k için en çok 0.05·6/(π²k²), toplam ≤ 0.05, ekleme-yalnız; yeni kampanyalar bütçeyi sıfırlayamaz (TRADEBOTU_ALPHA_LEDGER)"]},
+    {"file": "tools/crowd_5m.py, tools/indicator_sweep.py, tools/intraday_atlas.py, tools/combo_context_study.py, tools/lessons40.py, tools/playbook_param_wf.py, tools/playbook2_wf.py",
+     "changes": ["Her araca staged_candidates / staged_candidate adaptörü ve main sonunda tek staged_hook çağrısı (11–13 satır, CRLF korunarak)", "Legacy çıktı dosyaları ve legacy kabul kuralları birebir aynı; staged modda ayrı <ad>_staged.json ve deneme kaydı", "Playbook araçlarında her ızgara noktası kayda girer (deneme sayısı DSR için)"]},
+    {"file": "tools/intraday_engine.py", "changes": ["works(ev, mode) / classify(ev) (önceki turda)"]},
+    {"file": "tools/gate_final_study.py", "changes": ["Faz 2–4 ve 6 sentetik karşılaştırma aracı"]},
+    {"file": "tests/test_gate_integration.py", "changes": ["10 test: 7 aracın adaptörü, legacy no-op, staged ayrı rapor + tam kayıt, nadir olay sayıyla elenmez, doğrulamada yetersiz ≠ negatif kanıt, sıralı sınırların tip-I kontrolü, alfa defterinin sıfırlanamaması ve teyide bağlanması, HAC/küme SE"]}
+  ],
+  "commits": ["1cb4597e (aşamalı kapılar + kayıt)", "33bdefc0 (ilk refaktör sonuçları)", "7f6eb456 (düzeltmeler + 7 araç entegrasyonu + son çalışma planı)", "bu commit (alfa defteri teyide bağlandı, son sonuçlar)"],
+
+  "integration_coverage": {
+    "staged_hook_integrated": ["tools/intraday_engine.py (works/classify)", "tools/crowd_5m.py", "tools/indicator_sweep.py", "tools/intraday_atlas.py", "tools/combo_context_study.py (part A)", "tools/lessons40.py", "tools/playbook_param_wf.py", "tools/playbook2_wf.py (ve onu çağıran cvd_oi_wf, liq_map_wf, levels_wf, mtf_trap_wf gibi run() kullanıcıları)"],
+    "legacy_only_remaining": ["tools/agent_*_study.py (≈12 ajan aracı; plateau uygunluğu ≥20/30/40 işlem)", "tools/dvol_fear.py", "tools/exit_policy_study.py, tools/long_hold_study.py, tools/strategy_rotation.py", "tools/alpha_validation.py E4 (kendi sentetik kuralı — bilinçli)", "analysis/strategy_factory/*_validation.py ve short_70k_* laboratuvarları (MIN_TRADES 80, MIN_PF 1.2; eski kampanyalar)", "research/validation/rule_gates.py (yönetişimli pipeline kapıları; bu refaktörün kapsamı dışında, değiştirilmedi)"],
+    "verification": "Entegrasyon eski raporlara güvenilerek değil, kaynak okunarak yapıldı; testler 7 aracın gerçek kayıtlı çıktılarını (crowd_5m.json, indicator_sweep.json, combo_context_A.json, lessons.json) adaptörlerden geçiriyor."
+  },
+
+  "gate_audit_findings": [
+    {"finding": "validation_status ortalama ≤ 0 olan her adayı FAILED sayıyordu (yetersiz kanıt = negatif kanıt)", "impact": "gerçek Sharpe 1 adaylarının ~%13'ü yanlış reddediliyordu", "status": "düzeltildi; yeni yanlış red %2.8"},
+    {"finding": "Kampanyalar arası hata bütçesi yoktu", "status": "AlphaLedger + confirmation_status bağlantısı"},
+    {"finding": "Eski sentetik çalışmada keşif SE'si iid idi; günlük getirilerde seri bağımlılık", "status": "HAC SE; null'da etkin n ≈ 1451 / 1341 gün (bu sentetik ailede bağımlılık zayıf)"},
+    {"finding": "Kümelenmiş olaylarda naif SE t'yi ~1.24 kat abartıyor; null'da yanlış keşif 0.23 vs 0.18", "status": "cluster_se ile etkin n = küme sayısı"},
+    {"finding": "Adaptör yaklaşıklıkları: combo_context A'da SE excess t'den, indicator_sweep'te alpha t'den türetiliyor; intraday_engine.classify'da effective_n = işlem sayısı", "status": "AÇIK (belgelendi)"},
+    {"finding": "promote_for_validation maliyet-kırılgan adayları doğrulamaya almıyor", "status": "bilinçli; maliyet stresi bilgi olarak raporlanıyor"},
+    {"finding": "Önceki sentetik sonuçlar", "status": "aynı tohumla birebir yeniden üretildi (daily_family, campaigns, event_family özdeş)"}
+  ],
+
+  "empirical_power_curves": {
+    "file": "analysis/strategy_factory/ideas/gate_final_20261014/gate_final_study.json",
+    "single_family": {
+      "sharpe": [0, 0.5, 1.0, 1.5, 2.0],
+      "old_discovery_t2": [0.07, 0.213, 0.512, 0.803, 0.95],
+      "old_complete": [0.028, 0.127, 0.414, 0.725, 0.927],
+      "old_test_false_rejection_given_t2": [0.6, 0.404, 0.191, 0.097, 0.024],
+      "new_discovered": [0.5, 0.666, 0.878, 0.969, 0.996],
+      "new_underpowered": [0.463, 0.296, 0.116, 0.028, 0.004],
+      "new_validation_false_rejection_given_discovered": [0.202, 0.084, 0.028, 0.003, 0.003],
+      "new_complete_slot1_1y": [0.02, 0.07, 0.194, 0.354, 0.584],
+      "new_complete_slot1_2y": [0.013, 0.092, 0.288, 0.561, 0.814],
+      "new_complete_slot1_3y": [0.015, 0.116, 0.377, 0.705, 0.893],
+      "new_complete_slot1_obf_max3y": [0.015, 0.112, 0.363, 0.691, 0.893]
+    },
+    "mde_sharpe_80pct": {"old_complete": 1.69, "new_discovered": 0.82, "new_complete_2y": 1.97, "new_complete_3y": 1.75, "new_complete_obf_max3y": 1.77},
+    "effective_sample": {"daily_days": 1341, "nw_effective_n_mean": 1451, "rare_events": {"events": 42.7, "independent_clusters": 28.6}}
+  },
+
+  "top_k_detection": {
+    "20fam_1true_rho05": {"lower_bound": [0.473, 0.697, 0.793, 0.887], "z": [0.473, 0.683, 0.75, 0.89], "raw_mean": [0.463, 0.647, 0.78, 0.903], "old_t_iid": [0.447, 0.66, 0.757, 0.887], "K": [1, 3, 5, 10]},
+    "20fam_3true_rho05": {"lower_bound": [0.28, 0.618, 0.738, 0.866], "old_t_iid": [0.27, 0.582, 0.704, 0.866]},
+    "180trial_1true_rho05": {"lower_bound": [0.633, 0.733, 0.783, 0.847], "old_t_iid": [0.627, 0.727, 0.79, 0.847]},
+    "180trial_3true_rho05": {"lower_bound": [0.301, 0.679, 0.763, 0.846]},
+    "discovery_recall_of_true": {"20fam_1true": 0.903, "20fam_3true": 0.872, "180trial_1true": 0.813, "180trial_3true": 0.833},
+    "reading": "Sıralama kuralları arasında fark küçük (alt sınır K=3–5'te 2–4 puan önde). İlk 5 doğrulama bütçesi gerçek adayı ~%20–25 kaçırıyor; null aday sayısı 20'den 180'e çıkınca ilk-5 tutma 0.79 → 0.78 (tek hücreli adaylarda seçim gürültüsü daha az olduğu için seyrelme küçük)."
+  },
+
+  "fwer_fdr_results": {
+    "20fam_0true_rho05": {"old_no_forward": [0.37, 0.37], "old_plus_conf_3y": [0.003, 0.003], "new_3y": [0.023, 0.023], "new_obf": [0.027, 0.027], "note": "[FWER, FDR]"},
+    "20fam_1true_rho05": {"old_no_forward": {"fwer": 0.393, "fdr": 0.331, "tpr": 0.397}, "old_plus_conf_3y": {"fwer": 0.02, "fdr": 0.02, "tpr": 0.13}, "new_3y": {"fwer": 0.033, "fdr": 0.033, "tpr": 0.217}, "new_3y_alpha001": {"fwer": 0.003, "tpr": 0.097}, "new_3y_alpha010": {"fwer": 0.057, "tpr": 0.293}},
+    "20fam_3true_rho05": {"old_no_forward": {"fwer": 0.343, "fdr": 0.189, "tpr": 0.44}, "old_plus_conf_3y": {"fwer": 0.003, "tpr": 0.13}, "new_3y": {"fwer": 0.007, "tpr": 0.178}, "new_holm_3y": {"fwer": 0.01, "tpr": 0.191}},
+    "20fam_1true_rho0": {"old_no_forward": {"fwer": 0.427, "tpr": 0.42}, "old_plus_conf_3y": {"fwer": 0.017, "tpr": 0.157}, "new_3y": {"fwer": 0.023, "tpr": 0.223}},
+    "180trial_0true": {"old_no_forward": 0.123, "old_plus_conf_3y": 0.0, "new_3y": 0.017},
+    "180trial_1true": {"old_no_forward": {"fwer": 0.107, "tpr": 0.38}, "old_plus_conf_3y": {"fwer": 0.003, "tpr": 0.18}, "new_3y": {"fwer": 0.013, "tpr": 0.327}, "new_slot1_3y": {"fwer": 0.007, "tpr": 0.383}},
+    "180trial_3true": {"old_no_forward": {"fwer": 0.143, "tpr": 0.409}, "old_plus_conf_3y": {"fwer": 0.0, "tpr": 0.179}, "new_3y": {"fwer": 0.0, "tpr": 0.244}},
+    "confidence_intervals": "Her oran için Wilson %95 GA ve FDR/TPR için normal %95 GA JSON'da (300 kampanya; ör. 20 aile 1 gerçek yeni 3 y TPR 0.217 [0.170, 0.263], FWER 0.033 [0.018, 0.060])"
+  },
+
+  "old_vs_new_comparison": {
+    "equal_horizon_equal_slots_matched_fwer": {
+      "20fam_1true_rho05": {"new_interp_at_old_fwer_0.02": 0.165, "old_plus_conf": 0.13},
+      "20fam_1true_rho0": {"new_interp_at_old_fwer_0.017": 0.178, "old_plus_conf": 0.157},
+      "20fam_3true_rho05": {"new_interp_at_old_fwer_0.003": 0.128, "old_plus_conf": 0.13},
+      "180trial_1true": {"new_interp_at_old_fwer_0.003": 0.216, "old_plus_conf": 0.18},
+      "180trial_3true": {"new_at_fwer_0": 0.244, "old_plus_conf_at_fwer_0": 0.179}
+    },
+    "old_without_forward_matched_to_fwer_0.05": {"tau_curve_20fam_1true": {"2.0": [0.393, 0.397], "2.5": [0.117, 0.213], "3.0": [0.01, 0.107], "3.5": [0.0, 0.033]}, "tpr_at_fwer_0.05_interp": 0.15, "note": "[FWER, TPR]; ileri veri kullanmadığı için eşit ufuk değil"},
+    "confirmation_policies_20fam_1true_3y": {"bonferroni_1slot": 0.22, "bonferroni_2slots": 0.217, "holm_2slots": 0.223, "bonferroni_5slots": 0.18, "obf_2slots": {"tpr": 0.213, "mean_confirmation_year": 2.61}, "pocock_2slots": {"tpr": 0.183, "mean_confirmation_year": 2.0}},
+    "horizon": {"1y": 0.117, "2y": 0.163, "3y": 0.217},
+    "validation_variants_20fam_1true": {"strict_2y": 0.103, "notfail_2y": 0.163, "none_3y": 0.227, "notfail_3y": 0.217},
+    "rare_events_clustered": {"edge_bps": [0, 50, 100, 200, 400], "old_combo": [0.014, 0.045, 0.082, 0.286, 0.659], "old_min100": [0, 0, 0, 0, 0], "new_discovered_cluster_se": [0.177, 0.292, 0.456, 0.749, 0.963], "new_discovered_naive_se": [0.229, 0.355, 0.529, 0.818, 0.984], "new_retained": [0.524, 0.645, 0.787, 0.944, 0.999], "new_complete_fwd2y": [0.012, 0.033, 0.089, 0.294, 0.723]},
+    "runtime": {"total_seconds": 1854.7, "candidate_generation_seconds": 1635.4, "gate_evaluation_seconds_all_scenarios": 54.1, "peak_python_memory_mb": 147.6, "note": "kapı değerlendirmesi ihmal edilebilir; maliyet aday üretiminde"},
+    "reproducibility": "tohum 20261014; gate_power_study aynı tohumla birebir yeniden üretildi; sequential_boundaries deterministik tohumlu"
+  },
+
+  "recommended_configuration": {
+    "discovery": "staged_gates.discovery_status, HAC veya küme SE, z ≥ 1 sıralama eşiği, sayım kapısı yok; sıralama = alt sınır (ortalama − 1·SE)",
+    "validation": "yalnız VALIDATION_FAILED (z ≤ −1) eler; INCONCLUSIVE teyide gidebilir. Katı SUPPORTED şartı gücü ~%35 düşürüyor, kullanılmamalı",
+    "confirmation": "kampanya başına 1–2 yuva, Bonferroni veya Holm, α kampanya bütçesinden (AlphaLedger); önceden kayıtlı O'Brien-Fleming bakışları 1/2/3 yıl (sabit 3 yılla aynı güç, ortalama ~0.4 yıl erken karar)",
+    "budget": "doğrulamaya en iyi 5; deneme kaydı her çalıştırmada"
+  },
+
+  "test_results": {
+    "command": "py -m pytest -q -p no:cacheprovider --basetemp=<scratch> tests/test_gate_integration.py tests/test_staged_gates.py tests/test_intraday_engine.py tests/test_research_causality.py tests/test_project_layout.py tests/test_research_layout_boundaries.py",
+    "result": "79 passed, 3 failed",
+    "unresolved_failures": [
+      "test_research_layout_boundaries::test_compatibility_imports_have_one_module_identity[decision_trace] — ModuleNotFoundError: backtrader (ortamda kurulu değil)",
+      "test_research_layout_boundaries::test_registered_workers_do_not_pin_exploratory_labs_as_runtime_code — ModuleNotFoundError: backtrader",
+      "test_research_layout_boundaries::test_gate_split_preserves_every_calculation_body — ModuleNotFoundError: tests.research_gate_split_snapshot (import yolu)"
+    ],
+    "note": "Üç hata da bu değişikliklerden önce de vardı ve değiştirilen dosyalarla ilgisiz; çözülmedi, belgelendi."
+  },
+
+  "statistical_limitations": [
+    "Tek sentetik sinyal ailesi (AR(1) özellik, karşıt eşik, 24 hücre); gerçek parametre yüzeyleri ve sinyal bozulması farklı olabilir",
+    "İleri veri blok bootstrap: rejim değişimi ve yapısal kırılma üretmez; gerçek teyit gücü daha düşük olabilir",
+    "Null aile korelasyonu tek ortak bileşenle (ρ 0.5); gerçek aileler arası bağımlılık daha karmaşık",
+    "Gerçek aileler bağımsız ve aynı Sharpe'ta; karışık güçte gerçekler test edilmedi",
+    "Nadir olay modeli ortak şokla kümelenme; gerçekte etkin örneklem daha da küçük olabilir",
+    "Kampanya sayısı 300: FWER GA genişliği ~±0.02",
+    "Sentetik %88 keşif oranı gerçek piyasada garanti değildir"
+  ],
+
+  "remaining_gate_defects": [
+    "≈15 eski araç (agent_*, dvol_fear, exit_policy/long_hold, strategy_rotation) staged_hook'a bağlı değil",
+    "Adaptör SE yaklaşıklıkları (combo A excess t, indicator alpha t, intraday_engine effective_n = işlem sayısı)",
+    "AlphaLedger yalnız confirmation_status'a bağlı; henüz hiçbir gerçek teyit koşusu yok, forward lockbox'lar (crowd/basket/k2c4) bu deftere kaydedilmedi",
+    "Keşif listesi null'da da uzun (DISCOVERED %50); bütçe disiplini (ilk 5, 1–2 yuva) bozulursa koruma kaybolur",
+    "Doğrulama aşaması simülasyonda ne güç ne koruma ekliyor; yalnız açık negatif kanıtı elemek için tutuldu",
+    "research/validation/rule_gates.py (yönetişimli pipeline) bu sisteme bağlanmadı — bilinçli kapsam dışı",
+    "3 ortam kaynaklı test hatası (backtrader yok, import yolu)"
+  ],
+
+  "rollback": ["TRADEBOTU_GATE_MODE ayarlanmazsa / 'legacy' ise tüm araçlar eski davranışta (testle doğrulandı)", "Dal birleştirilmedi; ana çalışma dalı değişmedi", "Kayıt ve alfa defteri ekleme-yalnız dosyalar; kullanılmazsa etkisiz"]
+}

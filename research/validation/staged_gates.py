@@ -144,14 +144,23 @@ def validation_qvalues(pvalues, method="BH"):
 
 
 def confirmation_status(*, forward_mean_bps, forward_se_bps, n_obs, planned_n, previously_seen, parameters_frozen, preregistered, slots,
-                        policy=ConfirmationPolicy()):
-    """Pre-registered one-sided test on unseen forward data. alpha per candidate = family_alpha / slots."""
+                        policy=ConfirmationPolicy(), ledger=None, campaign=None, candidate=None):
+    """Pre-registered one-sided test on unseen forward data. alpha per candidate = family_alpha / slots.
+    With a trial_registry.AlphaLedger, alpha is also capped by the campaign's remaining global budget and spent
+    (append-only), so repeated campaigns cannot reset the error budget."""
     if previously_seen or not parameters_frozen or not preregistered:
         missing = [k for k, ok in (("unseen_data", not previously_seen), ("frozen_parameters", parameters_frozen), ("preregistration", preregistered)) if not ok]
         return dict(status=INSUFFICIENT_EVIDENCE, reason="confirmation preconditions missing: " + ", ".join(missing))
     if forward_se_bps is None or forward_se_bps <= 0 or n_obs < 2:
         return dict(status=INSUFFICIENT_EVIDENCE, reason="not enough forward observations")
     alpha = policy.family_alpha / max(1, int(slots))
+    if ledger is not None:
+        if not campaign or not candidate:
+            raise ValueError("campaign and candidate are required when an alpha ledger is used")
+        alpha = min(alpha, ledger.allocation(campaign) / max(1, int(slots)), ledger.remaining(campaign))
+        if alpha <= 0:
+            return dict(status=INSUFFICIENT_EVIDENCE, reason="campaign alpha budget exhausted")
+        ledger.spend(campaign, candidate, alpha, note="confirmation_status")
     z = forward_mean_bps / forward_se_bps
     p = 1 - NORMAL.cdf(z)
     out = dict(z=z, p_one_sided=p, alpha_per_candidate=alpha, n_obs=n_obs, planned_n=planned_n)

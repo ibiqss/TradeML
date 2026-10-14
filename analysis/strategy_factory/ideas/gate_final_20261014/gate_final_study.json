@@ -1,0 +1,4725 @@
+{
+ "schema_version": "gate_final_study_v1",
+ "plan_commit": "7f6eb456",
+ "seed": 20261014,
+ "draws": 1000,
+ "campaigns": 300,
+ "single_family": {
+  "0.0": {
+   "old_discovery_t2": {
+    "rate": 0.07,
+    "ci95": [
+     0.056,
+     0.088
+    ],
+    "n": 1000
+   },
+   "old_complete": {
+    "rate": 0.028,
+    "ci95": [
+     0.019,
+     0.04
+    ],
+    "n": 1000
+   },
+   "old_test_false_rejection_given_t2": {
+    "rate": 0.6,
+    "ci95": [
+     0.483,
+     0.707
+    ],
+    "n": 70
+   },
+   "new_discovered": {
+    "rate": 0.5,
+    "ci95": [
+     0.469,
+     0.531
+    ],
+    "n": 1000
+   },
+   "new_underpowered": {
+    "rate": 0.463,
+    "ci95": [
+     0.432,
+     0.494
+    ],
+    "n": 1000
+   },
+   "new_unviable": {
+    "rate": 0.037,
+    "ci95": [
+     0.027,
+     0.051
+    ],
+    "n": 1000
+   },
+   "new_validation_failed_given_disc": {
+    "rate": 0.202,
+    "ci95": [
+     0.169,
+     0.239
+    ],
+    "n": 500
+   },
+   "new_validation_supported_given_disc": {
+    "rate": 0.114,
+    "ci95": [
+     0.089,
+     0.145
+    ],
+    "n": 500
+   },
+   "effective_n_mean": 1451.1,
+   "n_days": 1341,
+   "confirm_slot1_1y_given_disc": {
+    "rate": 0.05,
+    "ci95": [
+     0.034,
+     0.073
+    ],
+    "n": 500
+   },
+   "new_complete_notfail_slot1_1y": {
+    "rate": 0.02,
+    "ci95": [
+     0.013,
+     0.031
+    ],
+    "n": 1000
+   },
+   "confirm_slot1_2y_given_disc": {
+    "rate": 0.03,
+    "ci95": [
+     0.018,
+     0.049
+    ],
+    "n": 500
+   },
+   "new_complete_notfail_slot1_2y": {
+    "rate": 0.013,
+    "ci95": [
+     0.008,
+     0.022
+    ],
+    "n": 1000
+   },
+   "confirm_slot1_3y_given_disc": {
+    "rate": 0.034,
+    "ci95": [
+     0.021,
+     0.054
+    ],
+    "n": 500
+   },
+   "new_complete_notfail_slot1_3y": {
+    "rate": 0.015,
+    "ci95": [
+     0.009,
+     0.025
+    ],
+    "n": 1000
+   },
+   "new_complete_notfail_slot1_obf_max3y": {
+    "rate": 0.015,
+    "ci95": [
+     0.009,
+     0.025
+    ],
+    "n": 1000
+   }
+  },
+  "0.5": {
+   "old_discovery_t2": {
+    "rate": 0.213,
+    "ci95": [
+     0.189,
+     0.239
+    ],
+    "n": 1000
+   },
+   "old_complete": {
+    "rate": 0.127,
+    "ci95": [
+     0.108,
+     0.149
+    ],
+    "n": 1000
+   },
+   "old_test_false_rejection_given_t2": {
+    "rate": 0.404,
+    "ci95": [
+     0.34,
+     0.471
+    ],
+    "n": 213
+   },
+   "new_discovered": {
+    "rate": 0.666,
+    "ci95": [
+     0.636,
+     0.695
+    ],
+    "n": 1000
+   },
+   "new_underpowered": {
+    "rate": 0.296,
+    "ci95": [
+     0.269,
+     0.325
+    ],
+    "n": 1000
+   },
+   "new_unviable": {
+    "rate": 0.038,
+    "ci95": [
+     0.028,
+     0.052
+    ],
+    "n": 1000
+   },
+   "new_validation_failed_given_disc": {
+    "rate": 0.084,
+    "ci95": [
+     0.065,
+     0.108
+    ],
+    "n": 666
+   },
+   "new_validation_supported_given_disc": {
+    "rate": 0.329,
+    "ci95": [
+     0.294,
+     0.365
+    ],
+    "n": 666
+   },
+   "effective_n_mean": 1467.0,
+   "n_days": 1341,
+   "confirm_slot1_1y_given_disc": {
+    "rate": 0.111,
+    "ci95": [
+     0.089,
+     0.137
+    ],
+    "n": 666
+   },
+   "new_complete_notfail_slot1_1y": {
+    "rate": 0.07,
+    "ci95": [
+     0.056,
+     0.088
+    ],
+    "n": 1000
+   },
+   "confirm_slot1_2y_given_disc": {
+    "rate": 0.146,
+    "ci95": [
+     0.121,
+     0.174
+    ],
+    "n": 666
+   },
+   "new_complete_notfail_slot1_2y": {
+    "rate": 0.092,
+    "ci95": [
+     0.076,
+     0.112
+    ],
+    "n": 1000
+   },
+   "confirm_slot1_3y_given_disc": {
+    "rate": 0.182,
+    "ci95": [
+     0.154,
+     0.213
+    ],
+    "n": 666
+   },
+   "new_complete_notfail_slot1_3y": {
+    "rate": 0.116,
+    "ci95": [
+     0.098,
+     0.137
+    ],
+    "n": 1000
+   },
+   "new_complete_notfail_slot1_obf_max3y": {
+    "rate": 0.112,
+    "ci95": [
+     0.094,
+     0.133
+    ],
+    "n": 1000
+   }
+  },
+  "1.0": {
+   "old_discovery_t2": {
+    "rate": 0.512,
+    "ci95": [
+     0.481,
+     0.543
+    ],
+    "n": 1000
+   },
+   "old_complete": {
+    "rate": 0.414,
+    "ci95": [
+     0.384,
+     0.445
+    ],
+    "n": 1000
+   },
+   "old_test_false_rejection_given_t2": {
+    "rate": 0.191,
+    "ci95": [
+     0.16,
+     0.228
+    ],
+    "n": 512
+   },
+   "new_discovered": {
+    "rate": 0.878,
+    "ci95": [
+     0.856,
+     0.897
+    ],
+    "n": 1000
+   },
+   "new_underpowered": {
+    "rate": 0.116,
+    "ci95": [
+     0.098,
+     0.137
+    ],
+    "n": 1000
+   },
+   "new_unviable": {
+    "rate": 0.006,
+    "ci95": [
+     0.003,
+     0.013
+    ],
+    "n": 1000
+   },
+   "new_validation_failed_given_disc": {
+    "rate": 0.028,
+    "ci95": [
+     0.019,
+     0.042
+    ],
+    "n": 878
+   },
+   "new_validation_supported_given_disc": {
+    "rate": 0.521,
+    "ci95": [
+     0.487,
+     0.553
+    ],
+    "n": 878
+   },
+   "effective_n_mean": 1454.3,
+   "n_days": 1341,
+   "confirm_slot1_1y_given_disc": {
+    "rate": 0.224,
+    "ci95": [
+     0.198,
+     0.253
+    ],
+    "n": 878
+   },
+   "new_complete_notfail_slot1_1y": {
+    "rate": 0.194,
+    "ci95": [
+     0.171,
+     0.22
+    ],
+    "n": 1000
+   },
+   "confirm_slot1_2y_given_disc": {
+    "rate": 0.337,
+    "ci95": [
+     0.307,
+     0.369
+    ],
+    "n": 878
+   },
+   "new_complete_notfail_slot1_2y": {
+    "rate": 0.288,
+    "ci95": [
+     0.261,
+     0.317
+    ],
+    "n": 1000
+   },
+   "confirm_slot1_3y_given_disc": {
+    "rate": 0.441,
+    "ci95": [
+     0.408,
+     0.474
+    ],
+    "n": 878
+   },
+   "new_complete_notfail_slot1_3y": {
+    "rate": 0.377,
+    "ci95": [
+     0.347,
+     0.407
+    ],
+    "n": 1000
+   },
+   "new_complete_notfail_slot1_obf_max3y": {
+    "rate": 0.363,
+    "ci95": [
+     0.334,
+     0.393
+    ],
+    "n": 1000
+   }
+  },
+  "1.5": {
+   "old_discovery_t2": {
+    "rate": 0.803,
+    "ci95": [
+     0.777,
+     0.826
+    ],
+    "n": 1000
+   },
+   "old_complete": {
+    "rate": 0.725,
+    "ci95": [
+     0.697,
+     0.752
+    ],
+    "n": 1000
+   },
+   "old_test_false_rejection_given_t2": {
+    "rate": 0.097,
+    "ci95": [
+     0.079,
+     0.12
+    ],
+    "n": 803
+   },
+   "new_discovered": {
+    "rate": 0.969,
+    "ci95": [
+     0.956,
+     0.978
+    ],
+    "n": 1000
+   },
+   "new_underpowered": {
+    "rate": 0.028,
+    "ci95": [
+     0.019,
+     0.04
+    ],
+    "n": 1000
+   },
+   "new_unviable": {
+    "rate": 0.003,
+    "ci95": [
+     0.001,
+     0.009
+    ],
+    "n": 1000
+   },
+   "new_validation_failed_given_disc": {
+    "rate": 0.003,
+    "ci95": [
+     0.001,
+     0.009
+    ],
+    "n": 969
+   },
+   "new_validation_supported_given_disc": {
+    "rate": 0.736,
+    "ci95": [
+     0.707,
+     0.763
+    ],
+    "n": 969
+   },
+   "effective_n_mean": 1445.3,
+   "n_days": 1341,
+   "confirm_slot1_1y_given_disc": {
+    "rate": 0.366,
+    "ci95": [
+     0.337,
+     0.397
+    ],
+    "n": 969
+   },
+   "new_complete_notfail_slot1_1y": {
+    "rate": 0.354,
+    "ci95": [
+     0.325,
+     0.384
+    ],
+    "n": 1000
+   },
+   "confirm_slot1_2y_given_disc": {
+    "rate": 0.581,
+    "ci95": [
+     0.55,
+     0.612
+    ],
+    "n": 969
+   },
+   "new_complete_notfail_slot1_2y": {
+    "rate": 0.561,
+    "ci95": [
+     0.53,
+     0.591
+    ],
+    "n": 1000
+   },
+   "confirm_slot1_3y_given_disc": {
+    "rate": 0.73,
+    "ci95": [
+     0.701,
+     0.757
+    ],
+    "n": 969
+   },
+   "new_complete_notfail_slot1_3y": {
+    "rate": 0.705,
+    "ci95": [
+     0.676,
+     0.732
+    ],
+    "n": 1000
+   },
+   "new_complete_notfail_slot1_obf_max3y": {
+    "rate": 0.691,
+    "ci95": [
+     0.662,
+     0.719
+    ],
+    "n": 1000
+   }
+  },
+  "2.0": {
+   "old_discovery_t2": {
+    "rate": 0.95,
+    "ci95": [
+     0.935,
+     0.962
+    ],
+    "n": 1000
+   },
+   "old_complete": {
+    "rate": 0.927,
+    "ci95": [
+     0.909,
+     0.942
+    ],
+    "n": 1000
+   },
+   "old_test_false_rejection_given_t2": {
+    "rate": 0.024,
+    "ci95": [
+     0.016,
+     0.036
+    ],
+    "n": 950
+   },
+   "new_discovered": {
+    "rate": 0.996,
+    "ci95": [
+     0.99,
+     0.998
+    ],
+    "n": 1000
+   },
+   "new_underpowered": {
+    "rate": 0.004,
+    "ci95": [
+     0.002,
+     0.01
+    ],
+    "n": 1000
+   },
+   "new_unviable": {
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.004
+    ],
+    "n": 1000
+   },
+   "new_validation_failed_given_disc": {
+    "rate": 0.003,
+    "ci95": [
+     0.001,
+     0.009
+    ],
+    "n": 996
+   },
+   "new_validation_supported_given_disc": {
+    "rate": 0.901,
+    "ci95": [
+     0.88,
+     0.918
+    ],
+    "n": 996
+   },
+   "effective_n_mean": 1450.6,
+   "n_days": 1341,
+   "confirm_slot1_1y_given_disc": {
+    "rate": 0.586,
+    "ci95": [
+     0.555,
+     0.617
+    ],
+    "n": 996
+   },
+   "new_complete_notfail_slot1_1y": {
+    "rate": 0.584,
+    "ci95": [
+     0.553,
+     0.614
+    ],
+    "n": 1000
+   },
+   "confirm_slot1_2y_given_disc": {
+    "rate": 0.817,
+    "ci95": [
+     0.792,
+     0.84
+    ],
+    "n": 996
+   },
+   "new_complete_notfail_slot1_2y": {
+    "rate": 0.814,
+    "ci95": [
+     0.789,
+     0.837
+    ],
+    "n": 1000
+   },
+   "confirm_slot1_3y_given_disc": {
+    "rate": 0.897,
+    "ci95": [
+     0.876,
+     0.914
+    ],
+    "n": 996
+   },
+   "new_complete_notfail_slot1_3y": {
+    "rate": 0.893,
+    "ci95": [
+     0.872,
+     0.911
+    ],
+    "n": 1000
+   },
+   "new_complete_notfail_slot1_obf_max3y": {
+    "rate": 0.893,
+    "ci95": [
+     0.872,
+     0.911
+    ],
+    "n": 1000
+   }
+  }
+ },
+ "mde_sharpe_at_80pct": {
+  "old_complete": 1.69,
+  "new_discovered": 0.82,
+  "new_complete_notfail_slot1_2y": 1.97,
+  "new_complete_notfail_slot1_3y": 1.75,
+  "new_complete_notfail_slot1_obf_max3y": 1.77
+ },
+ "scenarios": {
+  "20fam_0true_rho05": {
+   "families": 20,
+   "true": 0,
+   "rho": 0.5,
+   "grid": true,
+   "campaigns": 300,
+   "old_tau2_no_forward": {
+    "fwer": {
+     "rate": 0.37,
+     "ci95": [
+      0.317,
+      0.426
+     ]
+    },
+    "fdr": {
+     "mean": 0.37,
+     "ci95": [
+      0.315,
+      0.425
+     ]
+    },
+    "accepted_mean": 0.573
+   },
+   "old_tau_curve": {
+    "2.0": {
+     "fwer": {
+      "rate": 0.37,
+      "ci95": [
+       0.317,
+       0.426
+      ]
+     },
+     "fdr": {
+      "mean": 0.37,
+      "ci95": [
+       0.315,
+       0.425
+      ]
+     },
+     "accepted_mean": 0.573
+    },
+    "2.5": {
+     "fwer": {
+      "rate": 0.113,
+      "ci95": [
+       0.082,
+       0.154
+      ]
+     },
+     "fdr": {
+      "mean": 0.113,
+      "ci95": [
+       0.077,
+       0.149
+      ]
+     },
+     "accepted_mean": 0.143
+    },
+    "3.0": {
+     "fwer": {
+      "rate": 0.027,
+      "ci95": [
+       0.014,
+       0.052
+      ]
+     },
+     "fdr": {
+      "mean": 0.027,
+      "ci95": [
+       0.008,
+       0.045
+      ]
+     },
+     "accepted_mean": 0.027
+    },
+    "3.5": {
+     "fwer": {
+      "rate": 0.01,
+      "ci95": [
+       0.003,
+       0.029
+      ]
+     },
+     "fdr": {
+      "mean": 0.01,
+      "ci95": [
+       -0.001,
+       0.021
+      ]
+     },
+     "accepted_mean": 0.01
+    },
+    "4.0": {
+     "fwer": {
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.013
+      ]
+     },
+     "fdr": {
+      "mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "accepted_mean": 0.0
+    },
+    "4.5": {
+     "fwer": {
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.013
+      ]
+     },
+     "fdr": {
+      "mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "accepted_mean": 0.0
+    }
+   },
+   "old_plus_confirmation_bonf2_2y": {
+    "fwer": {
+     "rate": 0.023,
+     "ci95": [
+      0.011,
+      0.047
+     ]
+    },
+    "fdr": {
+     "mean": 0.023,
+     "ci95": [
+      0.006,
+      0.04
+     ]
+    },
+    "accepted_mean": 0.023
+   },
+   "old_plus_confirmation_bonf2_3y": {
+    "fwer": {
+     "rate": 0.003,
+     "ci95": [
+      0.001,
+      0.019
+     ]
+    },
+    "fdr": {
+     "mean": 0.003,
+     "ci95": [
+      -0.003,
+      0.01
+     ]
+    },
+    "accepted_mean": 0.003
+   },
+   "new_notfail_bonf2_2y": {
+    "fwer": {
+     "rate": 0.04,
+     "ci95": [
+      0.023,
+      0.069
+     ]
+    },
+    "fdr": {
+     "mean": 0.04,
+     "ci95": [
+      0.018,
+      0.062
+     ]
+    },
+    "accepted_mean": 0.04,
+    "stage_counts_mean": {
+     "discovered": 9.6,
+     "to_validation": 4.94,
+     "passed_validation": 3.81
+    }
+   },
+   "new_notfail_bonf2_3y": {
+    "fwer": {
+     "rate": 0.023,
+     "ci95": [
+      0.011,
+      0.047
+     ]
+    },
+    "fdr": {
+     "mean": 0.023,
+     "ci95": [
+      0.006,
+      0.04
+     ]
+    },
+    "accepted_mean": 0.023,
+    "stage_counts_mean": {
+     "discovered": 9.6,
+     "to_validation": 4.94,
+     "passed_validation": 3.81
+    }
+   },
+   "new_strict_bonf2_2y": {
+    "fwer": {
+     "rate": 0.007,
+     "ci95": [
+      0.002,
+      0.024
+     ]
+    },
+    "fdr": {
+     "mean": 0.007,
+     "ci95": [
+      -0.003,
+      0.016
+     ]
+    },
+    "accepted_mean": 0.007,
+    "stage_counts_mean": {
+     "discovered": 9.6,
+     "to_validation": 4.94,
+     "passed_validation": 0.53
+    }
+   },
+   "new_noval_bonf2_3y": {
+    "fwer": {
+     "rate": 0.027,
+     "ci95": [
+      0.014,
+      0.052
+     ]
+    },
+    "fdr": {
+     "mean": 0.027,
+     "ci95": [
+      0.008,
+      0.045
+     ]
+    },
+    "accepted_mean": 0.03,
+    "stage_counts_mean": {
+     "discovered": 9.6,
+     "to_validation": 4.94,
+     "passed_validation": 4.94
+    }
+   },
+   "new_notfail_bonf1_3y": {
+    "fwer": {
+     "rate": 0.023,
+     "ci95": [
+      0.011,
+      0.047
+     ]
+    },
+    "fdr": {
+     "mean": 0.023,
+     "ci95": [
+      0.006,
+      0.04
+     ]
+    },
+    "accepted_mean": 0.023,
+    "stage_counts_mean": {
+     "discovered": 9.6,
+     "to_validation": 4.94,
+     "passed_validation": 3.81
+    }
+   },
+   "new_notfail_bonf5_3y": {
+    "fwer": {
+     "rate": 0.02,
+     "ci95": [
+      0.009,
+      0.043
+     ]
+    },
+    "fdr": {
+     "mean": 0.02,
+     "ci95": [
+      0.004,
+      0.036
+     ]
+    },
+    "accepted_mean": 0.02,
+    "stage_counts_mean": {
+     "discovered": 9.6,
+     "to_validation": 4.94,
+     "passed_validation": 3.81
+    }
+   },
+   "new_notfail_holm2_3y": {
+    "fwer": {
+     "rate": 0.023,
+     "ci95": [
+      0.011,
+      0.047
+     ]
+    },
+    "fdr": {
+     "mean": 0.023,
+     "ci95": [
+      0.006,
+      0.04
+     ]
+    },
+    "accepted_mean": 0.023,
+    "stage_counts_mean": {
+     "discovered": 9.6,
+     "to_validation": 4.94,
+     "passed_validation": 3.81
+    }
+   },
+   "new_notfail_obf2_max3y": {
+    "fwer": {
+     "rate": 0.027,
+     "ci95": [
+      0.014,
+      0.052
+     ]
+    },
+    "fdr": {
+     "mean": 0.027,
+     "ci95": [
+      0.008,
+      0.045
+     ]
+    },
+    "accepted_mean": 0.027,
+    "stage_counts_mean": {
+     "discovered": 9.6,
+     "to_validation": 4.94,
+     "passed_validation": 3.81
+    },
+    "confirmation_look_years_mean": 2.62
+   },
+   "new_notfail_pocock2_max3y": {
+    "fwer": {
+     "rate": 0.03,
+     "ci95": [
+      0.016,
+      0.056
+     ]
+    },
+    "fdr": {
+     "mean": 0.03,
+     "ci95": [
+      0.011,
+      0.049
+     ]
+    },
+    "accepted_mean": 0.03,
+    "stage_counts_mean": {
+     "discovered": 9.6,
+     "to_validation": 4.94,
+     "passed_validation": 3.81
+    },
+    "confirmation_look_years_mean": 2.11
+   },
+   "new_notfail_bonf2_1y": {
+    "fwer": {
+     "rate": 0.023,
+     "ci95": [
+      0.011,
+      0.047
+     ]
+    },
+    "fdr": {
+     "mean": 0.023,
+     "ci95": [
+      0.006,
+      0.04
+     ]
+    },
+    "accepted_mean": 0.023,
+    "stage_counts_mean": {
+     "discovered": 9.6,
+     "to_validation": 4.94,
+     "passed_validation": 3.81
+    }
+   },
+   "new_notfail_bonf2_3y_alpha0.01": {
+    "fwer": {
+     "rate": 0.007,
+     "ci95": [
+      0.002,
+      0.024
+     ]
+    },
+    "fdr": {
+     "mean": 0.007,
+     "ci95": [
+      -0.003,
+      0.016
+     ]
+    },
+    "accepted_mean": 0.007
+   },
+   "new_notfail_bonf2_3y_alpha0.1": {
+    "fwer": {
+     "rate": 0.05,
+     "ci95": [
+      0.031,
+      0.081
+     ]
+    },
+    "fdr": {
+     "mean": 0.05,
+     "ci95": [
+      0.025,
+      0.075
+     ]
+    },
+    "accepted_mean": 0.05
+   }
+  },
+  "20fam_1true_rho05": {
+   "families": 20,
+   "true": 1,
+   "rho": 0.5,
+   "grid": true,
+   "campaigns": 300,
+   "old_tau2_no_forward": {
+    "fwer": {
+     "rate": 0.393,
+     "ci95": [
+      0.34,
+      0.45
+     ]
+    },
+    "fdr": {
+     "mean": 0.331,
+     "ci95": [
+      0.282,
+      0.38
+     ]
+    },
+    "tpr": {
+     "mean": 0.397,
+     "ci95": [
+      0.341,
+      0.452
+     ]
+    },
+    "accepted_mean": 0.97
+   },
+   "old_tau_curve": {
+    "2.0": {
+     "fwer": {
+      "rate": 0.393,
+      "ci95": [
+       0.34,
+       0.45
+      ]
+     },
+     "fdr": {
+      "mean": 0.331,
+      "ci95": [
+       0.282,
+       0.38
+      ]
+     },
+     "tpr": {
+      "mean": 0.397,
+      "ci95": [
+       0.341,
+       0.452
+      ]
+     },
+     "accepted_mean": 0.97
+    },
+    "2.5": {
+     "fwer": {
+      "rate": 0.117,
+      "ci95": [
+       0.085,
+       0.158
+      ]
+     },
+     "fdr": {
+      "mean": 0.098,
+      "ci95": [
+       0.066,
+       0.13
+      ]
+     },
+     "tpr": {
+      "mean": 0.213,
+      "ci95": [
+       0.167,
+       0.26
+      ]
+     },
+     "accepted_mean": 0.357
+    },
+    "3.0": {
+     "fwer": {
+      "rate": 0.01,
+      "ci95": [
+       0.003,
+       0.029
+      ]
+     },
+     "fdr": {
+      "mean": 0.01,
+      "ci95": [
+       -0.001,
+       0.021
+      ]
+     },
+     "tpr": {
+      "mean": 0.107,
+      "ci95": [
+       0.072,
+       0.142
+      ]
+     },
+     "accepted_mean": 0.117
+    },
+    "3.5": {
+     "fwer": {
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.013
+      ]
+     },
+     "fdr": {
+      "mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "tpr": {
+      "mean": 0.033,
+      "ci95": [
+       0.013,
+       0.054
+      ]
+     },
+     "accepted_mean": 0.033
+    },
+    "4.0": {
+     "fwer": {
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.013
+      ]
+     },
+     "fdr": {
+      "mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "tpr": {
+      "mean": 0.013,
+      "ci95": [
+       0.0,
+       0.026
+      ]
+     },
+     "accepted_mean": 0.013
+    },
+    "4.5": {
+     "fwer": {
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.013
+      ]
+     },
+     "fdr": {
+      "mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "tpr": {
+      "mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "accepted_mean": 0.0
+    }
+   },
+   "old_plus_confirmation_bonf2_2y": {
+    "fwer": {
+     "rate": 0.017,
+     "ci95": [
+      0.007,
+      0.038
+     ]
+    },
+    "fdr": {
+     "mean": 0.015,
+     "ci95": [
+      0.002,
+      0.028
+     ]
+    },
+    "tpr": {
+     "mean": 0.11,
+     "ci95": [
+      0.075,
+      0.145
+     ]
+    },
+    "accepted_mean": 0.127
+   },
+   "old_plus_confirmation_bonf2_3y": {
+    "fwer": {
+     "rate": 0.02,
+     "ci95": [
+      0.009,
+      0.043
+     ]
+    },
+    "fdr": {
+     "mean": 0.02,
+     "ci95": [
+      0.004,
+      0.036
+     ]
+    },
+    "tpr": {
+     "mean": 0.13,
+     "ci95": [
+      0.092,
+      0.168
+     ]
+    },
+    "accepted_mean": 0.15
+   },
+   "new_notfail_bonf2_2y": {
+    "fwer": {
+     "rate": 0.04,
+     "ci95": [
+      0.023,
+      0.069
+     ]
+    },
+    "fdr": {
+     "mean": 0.038,
+     "ci95": [
+      0.017,
+      0.06
+     ]
+    },
+    "tpr": {
+     "mean": 0.163,
+     "ci95": [
+      0.121,
+      0.205
+     ]
+    },
+    "accepted_mean": 0.203,
+    "stage_counts_mean": {
+     "discovered": 9.84,
+     "to_validation": 4.95,
+     "passed_validation": 4.0
+    }
+   },
+   "new_notfail_bonf2_3y": {
+    "fwer": {
+     "rate": 0.033,
+     "ci95": [
+      0.018,
+      0.06
+     ]
+    },
+    "fdr": {
+     "mean": 0.033,
+     "ci95": [
+      0.013,
+      0.054
+     ]
+    },
+    "tpr": {
+     "mean": 0.217,
+     "ci95": [
+      0.17,
+      0.263
+     ]
+    },
+    "accepted_mean": 0.253,
+    "stage_counts_mean": {
+     "discovered": 9.84,
+     "to_validation": 4.95,
+     "passed_validation": 4.0
+    }
+   },
+   "new_strict_bonf2_2y": {
+    "fwer": {
+     "rate": 0.023,
+     "ci95": [
+      0.011,
+      0.047
+     ]
+    },
+    "fdr": {
+     "mean": 0.022,
+     "ci95": [
+      0.005,
+      0.038
+     ]
+    },
+    "tpr": {
+     "mean": 0.103,
+     "ci95": [
+      0.069,
+      0.138
+     ]
+    },
+    "accepted_mean": 0.127,
+    "stage_counts_mean": {
+     "discovered": 9.84,
+     "to_validation": 4.95,
+     "passed_validation": 0.96
+    }
+   },
+   "new_noval_bonf2_3y": {
+    "fwer": {
+     "rate": 0.023,
+     "ci95": [
+      0.011,
+      0.047
+     ]
+    },
+    "fdr": {
+     "mean": 0.023,
+     "ci95": [
+      0.006,
+      0.04
+     ]
+    },
+    "tpr": {
+     "mean": 0.227,
+     "ci95": [
+      0.179,
+      0.274
+     ]
+    },
+    "accepted_mean": 0.25,
+    "stage_counts_mean": {
+     "discovered": 9.84,
+     "to_validation": 4.95,
+     "passed_validation": 4.95
+    }
+   },
+   "new_notfail_bonf1_3y": {
+    "fwer": {
+     "rate": 0.02,
+     "ci95": [
+      0.009,
+      0.043
+     ]
+    },
+    "fdr": {
+     "mean": 0.02,
+     "ci95": [
+      0.004,
+      0.036
+     ]
+    },
+    "tpr": {
+     "mean": 0.22,
+     "ci95": [
+      0.173,
+      0.267
+     ]
+    },
+    "accepted_mean": 0.24,
+    "stage_counts_mean": {
+     "discovered": 9.84,
+     "to_validation": 4.95,
+     "passed_validation": 4.0
+    }
+   },
+   "new_notfail_bonf5_3y": {
+    "fwer": {
+     "rate": 0.017,
+     "ci95": [
+      0.007,
+      0.038
+     ]
+    },
+    "fdr": {
+     "mean": 0.017,
+     "ci95": [
+      0.002,
+      0.031
+     ]
+    },
+    "tpr": {
+     "mean": 0.18,
+     "ci95": [
+      0.136,
+      0.224
+     ]
+    },
+    "accepted_mean": 0.197,
+    "stage_counts_mean": {
+     "discovered": 9.84,
+     "to_validation": 4.95,
+     "passed_validation": 4.0
+    }
+   },
+   "new_notfail_holm2_3y": {
+    "fwer": {
+     "rate": 0.037,
+     "ci95": [
+      0.021,
+      0.064
+     ]
+    },
+    "fdr": {
+     "mean": 0.032,
+     "ci95": [
+      0.013,
+      0.051
+     ]
+    },
+    "tpr": {
+     "mean": 0.223,
+     "ci95": [
+      0.176,
+      0.271
+     ]
+    },
+    "accepted_mean": 0.263,
+    "stage_counts_mean": {
+     "discovered": 9.84,
+     "to_validation": 4.95,
+     "passed_validation": 4.0
+    }
+   },
+   "new_notfail_obf2_max3y": {
+    "fwer": {
+     "rate": 0.04,
+     "ci95": [
+      0.023,
+      0.069
+     ]
+    },
+    "fdr": {
+     "mean": 0.04,
+     "ci95": [
+      0.018,
+      0.062
+     ]
+    },
+    "tpr": {
+     "mean": 0.213,
+     "ci95": [
+      0.167,
+      0.26
+     ]
+    },
+    "accepted_mean": 0.257,
+    "stage_counts_mean": {
+     "discovered": 9.84,
+     "to_validation": 4.95,
+     "passed_validation": 4.0
+    },
+    "confirmation_look_years_mean": 2.61
+   },
+   "new_notfail_pocock2_max3y": {
+    "fwer": {
+     "rate": 0.037,
+     "ci95": [
+      0.021,
+      0.064
+     ]
+    },
+    "fdr": {
+     "mean": 0.037,
+     "ci95": [
+      0.015,
+      0.058
+     ]
+    },
+    "tpr": {
+     "mean": 0.183,
+     "ci95": [
+      0.139,
+      0.227
+     ]
+    },
+    "accepted_mean": 0.22,
+    "stage_counts_mean": {
+     "discovered": 9.84,
+     "to_validation": 4.95,
+     "passed_validation": 4.0
+    },
+    "confirmation_look_years_mean": 2.0
+   },
+   "new_notfail_bonf2_1y": {
+    "fwer": {
+     "rate": 0.027,
+     "ci95": [
+      0.014,
+      0.052
+     ]
+    },
+    "fdr": {
+     "mean": 0.027,
+     "ci95": [
+      0.008,
+      0.045
+     ]
+    },
+    "tpr": {
+     "mean": 0.117,
+     "ci95": [
+      0.08,
+      0.153
+     ]
+    },
+    "accepted_mean": 0.143,
+    "stage_counts_mean": {
+     "discovered": 9.84,
+     "to_validation": 4.95,
+     "passed_validation": 4.0
+    }
+   },
+   "new_notfail_bonf2_3y_alpha0.01": {
+    "fwer": {
+     "rate": 0.003,
+     "ci95": [
+      0.001,
+      0.019
+     ]
+    },
+    "fdr": {
+     "mean": 0.003,
+     "ci95": [
+      -0.003,
+      0.01
+     ]
+    },
+    "tpr": {
+     "mean": 0.097,
+     "ci95": [
+      0.063,
+      0.13
+     ]
+    },
+    "accepted_mean": 0.1
+   },
+   "new_notfail_bonf2_3y_alpha0.1": {
+    "fwer": {
+     "rate": 0.057,
+     "ci95": [
+      0.036,
+      0.089
+     ]
+    },
+    "fdr": {
+     "mean": 0.05,
+     "ci95": [
+      0.026,
+      0.074
+     ]
+    },
+    "tpr": {
+     "mean": 0.293,
+     "ci95": [
+      0.242,
+      0.345
+     ]
+    },
+    "accepted_mean": 0.353
+   },
+   "recall_at_k": {
+    "lower_bound": {
+     "1": 0.473,
+     "3": 0.697,
+     "5": 0.793,
+     "10": 0.887
+    },
+    "z": {
+     "1": 0.473,
+     "3": 0.683,
+     "5": 0.75,
+     "10": 0.89
+    },
+    "raw_mean": {
+     "1": 0.463,
+     "3": 0.647,
+     "5": 0.78,
+     "10": 0.903
+    },
+    "old_t_iid": {
+     "1": 0.447,
+     "3": 0.66,
+     "5": 0.757,
+     "10": 0.887
+    }
+   },
+   "discovery_recall_true": 0.903
+  },
+  "20fam_3true_rho05": {
+   "families": 20,
+   "true": 3,
+   "rho": 0.5,
+   "grid": true,
+   "campaigns": 300,
+   "old_tau2_no_forward": {
+    "fwer": {
+     "rate": 0.343,
+     "ci95": [
+      0.292,
+      0.399
+     ]
+    },
+    "fdr": {
+     "mean": 0.189,
+     "ci95": [
+      0.156,
+      0.222
+     ]
+    },
+    "tpr": {
+     "mean": 0.44,
+     "ci95": [
+      0.409,
+      0.471
+     ]
+    },
+    "accepted_mean": 1.827
+   },
+   "old_tau_curve": {
+    "2.0": {
+     "fwer": {
+      "rate": 0.343,
+      "ci95": [
+       0.292,
+       0.399
+      ]
+     },
+     "fdr": {
+      "mean": 0.189,
+      "ci95": [
+       0.156,
+       0.222
+      ]
+     },
+     "tpr": {
+      "mean": 0.44,
+      "ci95": [
+       0.409,
+       0.471
+      ]
+     },
+     "accepted_mean": 1.827
+    },
+    "2.5": {
+     "fwer": {
+      "rate": 0.117,
+      "ci95": [
+       0.085,
+       0.158
+      ]
+     },
+     "fdr": {
+      "mean": 0.082,
+      "ci95": [
+       0.055,
+       0.11
+      ]
+     },
+     "tpr": {
+      "mean": 0.256,
+      "ci95": [
+       0.229,
+       0.282
+      ]
+     },
+     "accepted_mean": 0.903
+    },
+    "3.0": {
+     "fwer": {
+      "rate": 0.02,
+      "ci95": [
+       0.009,
+       0.043
+      ]
+     },
+     "fdr": {
+      "mean": 0.02,
+      "ci95": [
+       0.004,
+       0.036
+      ]
+     },
+     "tpr": {
+      "mean": 0.117,
+      "ci95": [
+       0.096,
+       0.137
+      ]
+     },
+     "accepted_mean": 0.38
+    },
+    "3.5": {
+     "fwer": {
+      "rate": 0.007,
+      "ci95": [
+       0.002,
+       0.024
+      ]
+     },
+     "fdr": {
+      "mean": 0.007,
+      "ci95": [
+       -0.003,
+       0.016
+      ]
+     },
+     "tpr": {
+      "mean": 0.043,
+      "ci95": [
+       0.03,
+       0.057
+      ]
+     },
+     "accepted_mean": 0.137
+    },
+    "4.0": {
+     "fwer": {
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.013
+      ]
+     },
+     "fdr": {
+      "mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "tpr": {
+      "mean": 0.013,
+      "ci95": [
+       0.006,
+       0.021
+      ]
+     },
+     "accepted_mean": 0.04
+    },
+    "4.5": {
+     "fwer": {
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.013
+      ]
+     },
+     "fdr": {
+      "mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "tpr": {
+      "mean": 0.006,
+      "ci95": [
+       0.001,
+       0.01
+      ]
+     },
+     "accepted_mean": 0.017
+    }
+   },
+   "old_plus_confirmation_bonf2_2y": {
+    "fwer": {
+     "rate": 0.007,
+     "ci95": [
+      0.002,
+      0.024
+     ]
+    },
+    "fdr": {
+     "mean": 0.007,
+     "ci95": [
+      -0.003,
+      0.016
+     ]
+    },
+    "tpr": {
+     "mean": 0.093,
+     "ci95": [
+      0.075,
+      0.112
+     ]
+    },
+    "accepted_mean": 0.287
+   },
+   "old_plus_confirmation_bonf2_3y": {
+    "fwer": {
+     "rate": 0.003,
+     "ci95": [
+      0.001,
+      0.019
+     ]
+    },
+    "fdr": {
+     "mean": 0.003,
+     "ci95": [
+      -0.003,
+      0.01
+     ]
+    },
+    "tpr": {
+     "mean": 0.13,
+     "ci95": [
+      0.109,
+      0.151
+     ]
+    },
+    "accepted_mean": 0.393
+   },
+   "new_notfail_bonf2_2y": {
+    "fwer": {
+     "rate": 0.003,
+     "ci95": [
+      0.001,
+      0.019
+     ]
+    },
+    "fdr": {
+     "mean": 0.003,
+     "ci95": [
+      -0.003,
+      0.01
+     ]
+    },
+    "tpr": {
+     "mean": 0.141,
+     "ci95": [
+      0.119,
+      0.163
+     ]
+    },
+    "accepted_mean": 0.427,
+    "stage_counts_mean": {
+     "discovered": 10.8,
+     "to_validation": 4.99,
+     "passed_validation": 4.3
+    }
+   },
+   "new_notfail_bonf2_3y": {
+    "fwer": {
+     "rate": 0.007,
+     "ci95": [
+      0.002,
+      0.024
+     ]
+    },
+    "fdr": {
+     "mean": 0.007,
+     "ci95": [
+      -0.003,
+      0.016
+     ]
+    },
+    "tpr": {
+     "mean": 0.178,
+     "ci95": [
+      0.153,
+      0.203
+     ]
+    },
+    "accepted_mean": 0.54,
+    "stage_counts_mean": {
+     "discovered": 10.8,
+     "to_validation": 4.99,
+     "passed_validation": 4.3
+    }
+   },
+   "new_strict_bonf2_2y": {
+    "fwer": {
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.013
+     ]
+    },
+    "fdr": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "tpr": {
+     "mean": 0.112,
+     "ci95": [
+      0.092,
+      0.132
+     ]
+    },
+    "accepted_mean": 0.337,
+    "stage_counts_mean": {
+     "discovered": 10.8,
+     "to_validation": 4.99,
+     "passed_validation": 1.59
+    }
+   },
+   "new_noval_bonf2_3y": {
+    "fwer": {
+     "rate": 0.003,
+     "ci95": [
+      0.001,
+      0.019
+     ]
+    },
+    "fdr": {
+     "mean": 0.003,
+     "ci95": [
+      -0.003,
+      0.01
+     ]
+    },
+    "tpr": {
+     "mean": 0.179,
+     "ci95": [
+      0.155,
+      0.203
+     ]
+    },
+    "accepted_mean": 0.54,
+    "stage_counts_mean": {
+     "discovered": 10.8,
+     "to_validation": 4.99,
+     "passed_validation": 4.99
+    }
+   },
+   "new_notfail_bonf1_3y": {
+    "fwer": {
+     "rate": 0.013,
+     "ci95": [
+      0.005,
+      0.034
+     ]
+    },
+    "fdr": {
+     "mean": 0.013,
+     "ci95": [
+      0.0,
+      0.026
+     ]
+    },
+    "tpr": {
+     "mean": 0.138,
+     "ci95": [
+      0.119,
+      0.156
+     ]
+    },
+    "accepted_mean": 0.427,
+    "stage_counts_mean": {
+     "discovered": 10.8,
+     "to_validation": 4.99,
+     "passed_validation": 4.3
+    }
+   },
+   "new_notfail_bonf5_3y": {
+    "fwer": {
+     "rate": 0.027,
+     "ci95": [
+      0.014,
+      0.052
+     ]
+    },
+    "fdr": {
+     "mean": 0.015,
+     "ci95": [
+      0.003,
+      0.026
+     ]
+    },
+    "tpr": {
+     "mean": 0.169,
+     "ci95": [
+      0.144,
+      0.194
+     ]
+    },
+    "accepted_mean": 0.533,
+    "stage_counts_mean": {
+     "discovered": 10.8,
+     "to_validation": 4.99,
+     "passed_validation": 4.3
+    }
+   },
+   "new_notfail_holm2_3y": {
+    "fwer": {
+     "rate": 0.01,
+     "ci95": [
+      0.003,
+      0.029
+     ]
+    },
+    "fdr": {
+     "mean": 0.008,
+     "ci95": [
+      -0.001,
+      0.018
+     ]
+    },
+    "tpr": {
+     "mean": 0.191,
+     "ci95": [
+      0.164,
+      0.218
+     ]
+    },
+    "accepted_mean": 0.583,
+    "stage_counts_mean": {
+     "discovered": 10.8,
+     "to_validation": 4.99,
+     "passed_validation": 4.3
+    }
+   },
+   "new_notfail_obf2_max3y": {
+    "fwer": {
+     "rate": 0.007,
+     "ci95": [
+      0.002,
+      0.024
+     ]
+    },
+    "fdr": {
+     "mean": 0.007,
+     "ci95": [
+      -0.003,
+      0.016
+     ]
+    },
+    "tpr": {
+     "mean": 0.181,
+     "ci95": [
+      0.156,
+      0.206
+     ]
+    },
+    "accepted_mean": 0.55,
+    "stage_counts_mean": {
+     "discovered": 10.8,
+     "to_validation": 4.99,
+     "passed_validation": 4.3
+    },
+    "confirmation_look_years_mean": 2.52
+   },
+   "new_notfail_pocock2_max3y": {
+    "fwer": {
+     "rate": 0.01,
+     "ci95": [
+      0.003,
+      0.029
+     ]
+    },
+    "fdr": {
+     "mean": 0.01,
+     "ci95": [
+      -0.001,
+      0.021
+     ]
+    },
+    "tpr": {
+     "mean": 0.154,
+     "ci95": [
+      0.132,
+      0.177
+     ]
+    },
+    "accepted_mean": 0.473,
+    "stage_counts_mean": {
+     "discovered": 10.8,
+     "to_validation": 4.99,
+     "passed_validation": 4.3
+    },
+    "confirmation_look_years_mean": 1.91
+   },
+   "new_notfail_bonf2_1y": {
+    "fwer": {
+     "rate": 0.017,
+     "ci95": [
+      0.007,
+      0.038
+     ]
+    },
+    "fdr": {
+     "mean": 0.017,
+     "ci95": [
+      0.002,
+      0.031
+     ]
+    },
+    "tpr": {
+     "mean": 0.077,
+     "ci95": [
+      0.059,
+      0.094
+     ]
+    },
+    "accepted_mean": 0.247,
+    "stage_counts_mean": {
+     "discovered": 10.8,
+     "to_validation": 4.99,
+     "passed_validation": 4.3
+    }
+   },
+   "new_notfail_bonf2_3y_alpha0.01": {
+    "fwer": {
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.013
+     ]
+    },
+    "fdr": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "tpr": {
+     "mean": 0.09,
+     "ci95": [
+      0.072,
+      0.108
+     ]
+    },
+    "accepted_mean": 0.27
+   },
+   "new_notfail_bonf2_3y_alpha0.1": {
+    "fwer": {
+     "rate": 0.027,
+     "ci95": [
+      0.014,
+      0.052
+     ]
+    },
+    "fdr": {
+     "mean": 0.025,
+     "ci95": [
+      0.008,
+      0.042
+     ]
+    },
+    "tpr": {
+     "mean": 0.24,
+     "ci95": [
+      0.214,
+      0.266
+     ]
+    },
+    "accepted_mean": 0.747
+   },
+   "recall_at_k": {
+    "lower_bound": {
+     "1": 0.28,
+     "3": 0.618,
+     "5": 0.738,
+     "10": 0.866
+    },
+    "z": {
+     "1": 0.28,
+     "3": 0.591,
+     "5": 0.717,
+     "10": 0.876
+    },
+    "raw_mean": {
+     "1": 0.276,
+     "3": 0.609,
+     "5": 0.731,
+     "10": 0.877
+    },
+    "old_t_iid": {
+     "1": 0.27,
+     "3": 0.582,
+     "5": 0.704,
+     "10": 0.866
+    }
+   },
+   "discovery_recall_true": 0.872
+  },
+  "20fam_1true_rho0": {
+   "families": 20,
+   "true": 1,
+   "rho": 0.0,
+   "grid": true,
+   "campaigns": 300,
+   "old_tau2_no_forward": {
+    "fwer": {
+     "rate": 0.427,
+     "ci95": [
+      0.372,
+      0.483
+     ]
+    },
+    "fdr": {
+     "mean": 0.336,
+     "ci95": [
+      0.288,
+      0.383
+     ]
+    },
+    "tpr": {
+     "mean": 0.42,
+     "ci95": [
+      0.364,
+      0.476
+     ]
+    },
+    "accepted_mean": 0.98
+   },
+   "old_tau_curve": {
+    "2.0": {
+     "fwer": {
+      "rate": 0.427,
+      "ci95": [
+       0.372,
+       0.483
+      ]
+     },
+     "fdr": {
+      "mean": 0.336,
+      "ci95": [
+       0.288,
+       0.383
+      ]
+     },
+     "tpr": {
+      "mean": 0.42,
+      "ci95": [
+       0.364,
+       0.476
+      ]
+     },
+     "accepted_mean": 0.98
+    },
+    "2.5": {
+     "fwer": {
+      "rate": 0.13,
+      "ci95": [
+       0.097,
+       0.173
+      ]
+     },
+     "fdr": {
+      "mean": 0.116,
+      "ci95": [
+       0.081,
+       0.15
+      ]
+     },
+     "tpr": {
+      "mean": 0.263,
+      "ci95": [
+       0.213,
+       0.313
+      ]
+     },
+     "accepted_mean": 0.397
+    },
+    "3.0": {
+     "fwer": {
+      "rate": 0.003,
+      "ci95": [
+       0.001,
+       0.019
+      ]
+     },
+     "fdr": {
+      "mean": 0.003,
+      "ci95": [
+       -0.003,
+       0.01
+      ]
+     },
+     "tpr": {
+      "mean": 0.113,
+      "ci95": [
+       0.077,
+       0.149
+      ]
+     },
+     "accepted_mean": 0.117
+    },
+    "3.5": {
+     "fwer": {
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.013
+      ]
+     },
+     "fdr": {
+      "mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "tpr": {
+      "mean": 0.043,
+      "ci95": [
+       0.02,
+       0.066
+      ]
+     },
+     "accepted_mean": 0.043
+    },
+    "4.0": {
+     "fwer": {
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.013
+      ]
+     },
+     "fdr": {
+      "mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "tpr": {
+      "mean": 0.01,
+      "ci95": [
+       -0.001,
+       0.021
+      ]
+     },
+     "accepted_mean": 0.01
+    },
+    "4.5": {
+     "fwer": {
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.013
+      ]
+     },
+     "fdr": {
+      "mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "tpr": {
+      "mean": 0.003,
+      "ci95": [
+       -0.003,
+       0.01
+      ]
+     },
+     "accepted_mean": 0.003
+    }
+   },
+   "old_plus_confirmation_bonf2_2y": {
+    "fwer": {
+     "rate": 0.013,
+     "ci95": [
+      0.005,
+      0.034
+     ]
+    },
+    "fdr": {
+     "mean": 0.013,
+     "ci95": [
+      0.0,
+      0.026
+     ]
+    },
+    "tpr": {
+     "mean": 0.103,
+     "ci95": [
+      0.069,
+      0.138
+     ]
+    },
+    "accepted_mean": 0.117
+   },
+   "old_plus_confirmation_bonf2_3y": {
+    "fwer": {
+     "rate": 0.017,
+     "ci95": [
+      0.007,
+      0.038
+     ]
+    },
+    "fdr": {
+     "mean": 0.013,
+     "ci95": [
+      0.001,
+      0.025
+     ]
+    },
+    "tpr": {
+     "mean": 0.157,
+     "ci95": [
+      0.115,
+      0.198
+     ]
+    },
+    "accepted_mean": 0.173
+   },
+   "new_notfail_bonf2_2y": {
+    "fwer": {
+     "rate": 0.027,
+     "ci95": [
+      0.014,
+      0.052
+     ]
+    },
+    "fdr": {
+     "mean": 0.025,
+     "ci95": [
+      0.008,
+      0.042
+     ]
+    },
+    "tpr": {
+     "mean": 0.143,
+     "ci95": [
+      0.104,
+      0.183
+     ]
+    },
+    "accepted_mean": 0.17,
+    "stage_counts_mean": {
+     "discovered": 9.88,
+     "to_validation": 4.99,
+     "passed_validation": 4.0
+    }
+   },
+   "new_notfail_bonf2_3y": {
+    "fwer": {
+     "rate": 0.023,
+     "ci95": [
+      0.011,
+      0.047
+     ]
+    },
+    "fdr": {
+     "mean": 0.022,
+     "ci95": [
+      0.005,
+      0.038
+     ]
+    },
+    "tpr": {
+     "mean": 0.223,
+     "ci95": [
+      0.176,
+      0.271
+     ]
+    },
+    "accepted_mean": 0.247,
+    "stage_counts_mean": {
+     "discovered": 9.88,
+     "to_validation": 4.99,
+     "passed_validation": 4.0
+    }
+   },
+   "new_strict_bonf2_2y": {
+    "fwer": {
+     "rate": 0.013,
+     "ci95": [
+      0.005,
+      0.034
+     ]
+    },
+    "fdr": {
+     "mean": 0.012,
+     "ci95": [
+      -0.0,
+      0.023
+     ]
+    },
+    "tpr": {
+     "mean": 0.103,
+     "ci95": [
+      0.069,
+      0.138
+     ]
+    },
+    "accepted_mean": 0.117,
+    "stage_counts_mean": {
+     "discovered": 9.88,
+     "to_validation": 4.99,
+     "passed_validation": 0.91
+    }
+   },
+   "new_noval_bonf2_3y": {
+    "fwer": {
+     "rate": 0.033,
+     "ci95": [
+      0.018,
+      0.06
+     ]
+    },
+    "fdr": {
+     "mean": 0.028,
+     "ci95": [
+      0.01,
+      0.046
+     ]
+    },
+    "tpr": {
+     "mean": 0.207,
+     "ci95": [
+      0.161,
+      0.253
+     ]
+    },
+    "accepted_mean": 0.24,
+    "stage_counts_mean": {
+     "discovered": 9.88,
+     "to_validation": 4.99,
+     "passed_validation": 4.99
+    }
+   },
+   "new_notfail_bonf1_3y": {
+    "fwer": {
+     "rate": 0.007,
+     "ci95": [
+      0.002,
+      0.024
+     ]
+    },
+    "fdr": {
+     "mean": 0.007,
+     "ci95": [
+      -0.003,
+      0.016
+     ]
+    },
+    "tpr": {
+     "mean": 0.217,
+     "ci95": [
+      0.17,
+      0.263
+     ]
+    },
+    "accepted_mean": 0.223,
+    "stage_counts_mean": {
+     "discovered": 9.88,
+     "to_validation": 4.99,
+     "passed_validation": 4.0
+    }
+   },
+   "new_notfail_bonf5_3y": {
+    "fwer": {
+     "rate": 0.017,
+     "ci95": [
+      0.007,
+      0.038
+     ]
+    },
+    "fdr": {
+     "mean": 0.013,
+     "ci95": [
+      0.001,
+      0.025
+     ]
+    },
+    "tpr": {
+     "mean": 0.163,
+     "ci95": [
+      0.121,
+      0.205
+     ]
+    },
+    "accepted_mean": 0.18,
+    "stage_counts_mean": {
+     "discovered": 9.88,
+     "to_validation": 4.99,
+     "passed_validation": 4.0
+    }
+   },
+   "new_notfail_holm2_3y": {
+    "fwer": {
+     "rate": 0.027,
+     "ci95": [
+      0.014,
+      0.052
+     ]
+    },
+    "fdr": {
+     "mean": 0.023,
+     "ci95": [
+      0.007,
+      0.04
+     ]
+    },
+    "tpr": {
+     "mean": 0.223,
+     "ci95": [
+      0.176,
+      0.271
+     ]
+    },
+    "accepted_mean": 0.25,
+    "stage_counts_mean": {
+     "discovered": 9.88,
+     "to_validation": 4.99,
+     "passed_validation": 4.0
+    }
+   },
+   "new_notfail_obf2_max3y": {
+    "fwer": {
+     "rate": 0.027,
+     "ci95": [
+      0.014,
+      0.052
+     ]
+    },
+    "fdr": {
+     "mean": 0.025,
+     "ci95": [
+      0.008,
+      0.042
+     ]
+    },
+    "tpr": {
+     "mean": 0.23,
+     "ci95": [
+      0.182,
+      0.278
+     ]
+    },
+    "accepted_mean": 0.257,
+    "stage_counts_mean": {
+     "discovered": 9.88,
+     "to_validation": 4.99,
+     "passed_validation": 4.0
+    },
+    "confirmation_look_years_mean": 2.7
+   },
+   "new_notfail_pocock2_max3y": {
+    "fwer": {
+     "rate": 0.03,
+     "ci95": [
+      0.016,
+      0.056
+     ]
+    },
+    "fdr": {
+     "mean": 0.027,
+     "ci95": [
+      0.009,
+      0.044
+     ]
+    },
+    "tpr": {
+     "mean": 0.203,
+     "ci95": [
+      0.158,
+      0.249
+     ]
+    },
+    "accepted_mean": 0.233,
+    "stage_counts_mean": {
+     "discovered": 9.88,
+     "to_validation": 4.99,
+     "passed_validation": 4.0
+    },
+    "confirmation_look_years_mean": 2.06
+   },
+   "new_notfail_bonf2_1y": {
+    "fwer": {
+     "rate": 0.027,
+     "ci95": [
+      0.014,
+      0.052
+     ]
+    },
+    "fdr": {
+     "mean": 0.025,
+     "ci95": [
+      0.008,
+      0.042
+     ]
+    },
+    "tpr": {
+     "mean": 0.107,
+     "ci95": [
+      0.072,
+      0.142
+     ]
+    },
+    "accepted_mean": 0.133,
+    "stage_counts_mean": {
+     "discovered": 9.88,
+     "to_validation": 4.99,
+     "passed_validation": 4.0
+    }
+   },
+   "new_notfail_bonf2_3y_alpha0.01": {
+    "fwer": {
+     "rate": 0.007,
+     "ci95": [
+      0.002,
+      0.024
+     ]
+    },
+    "fdr": {
+     "mean": 0.005,
+     "ci95": [
+      -0.002,
+      0.012
+     ]
+    },
+    "tpr": {
+     "mean": 0.103,
+     "ci95": [
+      0.069,
+      0.138
+     ]
+    },
+    "accepted_mean": 0.11
+   },
+   "new_notfail_bonf2_3y_alpha0.1": {
+    "fwer": {
+     "rate": 0.037,
+     "ci95": [
+      0.021,
+      0.064
+     ]
+    },
+    "fdr": {
+     "mean": 0.032,
+     "ci95": [
+      0.013,
+      0.051
+     ]
+    },
+    "tpr": {
+     "mean": 0.307,
+     "ci95": [
+      0.254,
+      0.359
+     ]
+    },
+    "accepted_mean": 0.343
+   },
+   "recall_at_k": {
+    "lower_bound": {
+     "1": 0.437,
+     "3": 0.647,
+     "5": 0.74,
+     "10": 0.87
+    },
+    "z": {
+     "1": 0.427,
+     "3": 0.633,
+     "5": 0.723,
+     "10": 0.87
+    },
+    "raw_mean": {
+     "1": 0.44,
+     "3": 0.653,
+     "5": 0.763,
+     "10": 0.91
+    },
+    "old_t_iid": {
+     "1": 0.38,
+     "3": 0.623,
+     "5": 0.71,
+     "10": 0.863
+    }
+   },
+   "discovery_recall_true": 0.873
+  },
+  "180trial_0true_rho05": {
+   "families": 180,
+   "true": 0,
+   "rho": 0.5,
+   "grid": false,
+   "campaigns": 300,
+   "old_tau2_no_forward": {
+    "fwer": {
+     "rate": 0.123,
+     "ci95": [
+      0.091,
+      0.165
+     ]
+    },
+    "fdr": {
+     "mean": 0.123,
+     "ci95": [
+      0.086,
+      0.161
+     ]
+    },
+    "accepted_mean": 0.49
+   },
+   "old_tau_curve": {
+    "2.0": {
+     "fwer": {
+      "rate": 0.123,
+      "ci95": [
+       0.091,
+       0.165
+      ]
+     },
+     "fdr": {
+      "mean": 0.123,
+      "ci95": [
+       0.086,
+       0.161
+      ]
+     },
+     "accepted_mean": 0.49
+    },
+    "2.5": {
+     "fwer": {
+      "rate": 0.043,
+      "ci95": [
+       0.025,
+       0.073
+      ]
+     },
+     "fdr": {
+      "mean": 0.043,
+      "ci95": [
+       0.02,
+       0.066
+      ]
+     },
+     "accepted_mean": 0.113
+    },
+    "3.0": {
+     "fwer": {
+      "rate": 0.02,
+      "ci95": [
+       0.009,
+       0.043
+      ]
+     },
+     "fdr": {
+      "mean": 0.02,
+      "ci95": [
+       0.004,
+       0.036
+      ]
+     },
+     "accepted_mean": 0.03
+    },
+    "3.5": {
+     "fwer": {
+      "rate": 0.007,
+      "ci95": [
+       0.002,
+       0.024
+      ]
+     },
+     "fdr": {
+      "mean": 0.007,
+      "ci95": [
+       -0.003,
+       0.016
+      ]
+     },
+     "accepted_mean": 0.007
+    },
+    "4.0": {
+     "fwer": {
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.013
+      ]
+     },
+     "fdr": {
+      "mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "accepted_mean": 0.0
+    },
+    "4.5": {
+     "fwer": {
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.013
+      ]
+     },
+     "fdr": {
+      "mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "accepted_mean": 0.0
+    }
+   },
+   "old_plus_confirmation_bonf2_2y": {
+    "fwer": {
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.013
+     ]
+    },
+    "fdr": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "accepted_mean": 0.0
+   },
+   "old_plus_confirmation_bonf2_3y": {
+    "fwer": {
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.013
+     ]
+    },
+    "fdr": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "accepted_mean": 0.0
+   },
+   "new_notfail_bonf2_2y": {
+    "fwer": {
+     "rate": 0.02,
+     "ci95": [
+      0.009,
+      0.043
+     ]
+    },
+    "fdr": {
+     "mean": 0.02,
+     "ci95": [
+      0.004,
+      0.036
+     ]
+    },
+    "accepted_mean": 0.02,
+    "stage_counts_mean": {
+     "discovered": 12.95,
+     "to_validation": 3.14,
+     "passed_validation": 2.25
+    }
+   },
+   "new_notfail_bonf2_3y": {
+    "fwer": {
+     "rate": 0.017,
+     "ci95": [
+      0.007,
+      0.038
+     ]
+    },
+    "fdr": {
+     "mean": 0.017,
+     "ci95": [
+      0.002,
+      0.031
+     ]
+    },
+    "accepted_mean": 0.017,
+    "stage_counts_mean": {
+     "discovered": 12.95,
+     "to_validation": 3.14,
+     "passed_validation": 2.25
+    }
+   },
+   "new_strict_bonf2_2y": {
+    "fwer": {
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.013
+     ]
+    },
+    "fdr": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "accepted_mean": 0.0,
+    "stage_counts_mean": {
+     "discovered": 12.95,
+     "to_validation": 3.14,
+     "passed_validation": 0.25
+    }
+   },
+   "new_noval_bonf2_3y": {
+    "fwer": {
+     "rate": 0.02,
+     "ci95": [
+      0.009,
+      0.043
+     ]
+    },
+    "fdr": {
+     "mean": 0.02,
+     "ci95": [
+      0.004,
+      0.036
+     ]
+    },
+    "accepted_mean": 0.02,
+    "stage_counts_mean": {
+     "discovered": 12.95,
+     "to_validation": 3.14,
+     "passed_validation": 3.14
+    }
+   },
+   "new_notfail_bonf1_3y": {
+    "fwer": {
+     "rate": 0.017,
+     "ci95": [
+      0.007,
+      0.038
+     ]
+    },
+    "fdr": {
+     "mean": 0.017,
+     "ci95": [
+      0.002,
+      0.031
+     ]
+    },
+    "accepted_mean": 0.017,
+    "stage_counts_mean": {
+     "discovered": 12.95,
+     "to_validation": 3.14,
+     "passed_validation": 2.25
+    }
+   },
+   "new_notfail_bonf5_3y": {
+    "fwer": {
+     "rate": 0.007,
+     "ci95": [
+      0.002,
+      0.024
+     ]
+    },
+    "fdr": {
+     "mean": 0.007,
+     "ci95": [
+      -0.003,
+      0.016
+     ]
+    },
+    "accepted_mean": 0.007,
+    "stage_counts_mean": {
+     "discovered": 12.95,
+     "to_validation": 3.14,
+     "passed_validation": 2.25
+    }
+   },
+   "new_notfail_holm2_3y": {
+    "fwer": {
+     "rate": 0.017,
+     "ci95": [
+      0.007,
+      0.038
+     ]
+    },
+    "fdr": {
+     "mean": 0.017,
+     "ci95": [
+      0.002,
+      0.031
+     ]
+    },
+    "accepted_mean": 0.017,
+    "stage_counts_mean": {
+     "discovered": 12.95,
+     "to_validation": 3.14,
+     "passed_validation": 2.25
+    }
+   },
+   "new_notfail_obf2_max3y": {
+    "fwer": {
+     "rate": 0.013,
+     "ci95": [
+      0.005,
+      0.034
+     ]
+    },
+    "fdr": {
+     "mean": 0.013,
+     "ci95": [
+      0.0,
+      0.026
+     ]
+    },
+    "accepted_mean": 0.013,
+    "stage_counts_mean": {
+     "discovered": 12.95,
+     "to_validation": 3.14,
+     "passed_validation": 2.25
+    },
+    "confirmation_look_years_mean": 2.5
+   },
+   "new_notfail_pocock2_max3y": {
+    "fwer": {
+     "rate": 0.017,
+     "ci95": [
+      0.007,
+      0.038
+     ]
+    },
+    "fdr": {
+     "mean": 0.017,
+     "ci95": [
+      0.002,
+      0.031
+     ]
+    },
+    "accepted_mean": 0.017,
+    "stage_counts_mean": {
+     "discovered": 12.95,
+     "to_validation": 3.14,
+     "passed_validation": 2.25
+    },
+    "confirmation_look_years_mean": 1.6
+   },
+   "new_notfail_bonf2_1y": {
+    "fwer": {
+     "rate": 0.017,
+     "ci95": [
+      0.007,
+      0.038
+     ]
+    },
+    "fdr": {
+     "mean": 0.017,
+     "ci95": [
+      0.002,
+      0.031
+     ]
+    },
+    "accepted_mean": 0.017,
+    "stage_counts_mean": {
+     "discovered": 12.95,
+     "to_validation": 3.14,
+     "passed_validation": 2.25
+    }
+   },
+   "new_notfail_bonf2_3y_alpha0.01": {
+    "fwer": {
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.013
+     ]
+    },
+    "fdr": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "accepted_mean": 0.0
+   },
+   "new_notfail_bonf2_3y_alpha0.1": {
+    "fwer": {
+     "rate": 0.027,
+     "ci95": [
+      0.014,
+      0.052
+     ]
+    },
+    "fdr": {
+     "mean": 0.027,
+     "ci95": [
+      0.008,
+      0.045
+     ]
+    },
+    "accepted_mean": 0.027
+   }
+  },
+  "180trial_1true_rho05": {
+   "families": 180,
+   "true": 1,
+   "rho": 0.5,
+   "grid": false,
+   "campaigns": 300,
+   "old_tau2_no_forward": {
+    "fwer": {
+     "rate": 0.107,
+     "ci95": [
+      0.077,
+      0.147
+     ]
+    },
+    "fdr": {
+     "mean": 0.091,
+     "ci95": [
+      0.06,
+      0.121
+     ]
+    },
+    "tpr": {
+     "mean": 0.38,
+     "ci95": [
+      0.325,
+      0.435
+     ]
+    },
+    "accepted_mean": 0.667
+   },
+   "old_tau_curve": {
+    "2.0": {
+     "fwer": {
+      "rate": 0.107,
+      "ci95": [
+       0.077,
+       0.147
+      ]
+     },
+     "fdr": {
+      "mean": 0.091,
+      "ci95": [
+       0.06,
+       0.121
+      ]
+     },
+     "tpr": {
+      "mean": 0.38,
+      "ci95": [
+       0.325,
+       0.435
+      ]
+     },
+     "accepted_mean": 0.667
+    },
+    "2.5": {
+     "fwer": {
+      "rate": 0.047,
+      "ci95": [
+       0.028,
+       0.077
+      ]
+     },
+     "fdr": {
+      "mean": 0.045,
+      "ci95": [
+       0.022,
+       0.068
+      ]
+     },
+     "tpr": {
+      "mean": 0.2,
+      "ci95": [
+       0.155,
+       0.245
+      ]
+     },
+     "accepted_mean": 0.277
+    },
+    "3.0": {
+     "fwer": {
+      "rate": 0.007,
+      "ci95": [
+       0.002,
+       0.024
+      ]
+     },
+     "fdr": {
+      "mean": 0.007,
+      "ci95": [
+       -0.003,
+       0.016
+      ]
+     },
+     "tpr": {
+      "mean": 0.1,
+      "ci95": [
+       0.066,
+       0.134
+      ]
+     },
+     "accepted_mean": 0.107
+    },
+    "3.5": {
+     "fwer": {
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.013
+      ]
+     },
+     "fdr": {
+      "mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "tpr": {
+      "mean": 0.06,
+      "ci95": [
+       0.033,
+       0.087
+      ]
+     },
+     "accepted_mean": 0.06
+    },
+    "4.0": {
+     "fwer": {
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.013
+      ]
+     },
+     "fdr": {
+      "mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "tpr": {
+      "mean": 0.023,
+      "ci95": [
+       0.006,
+       0.04
+      ]
+     },
+     "accepted_mean": 0.023
+    },
+    "4.5": {
+     "fwer": {
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.013
+      ]
+     },
+     "fdr": {
+      "mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "tpr": {
+      "mean": 0.007,
+      "ci95": [
+       -0.003,
+       0.016
+      ]
+     },
+     "accepted_mean": 0.007
+    }
+   },
+   "old_plus_confirmation_bonf2_2y": {
+    "fwer": {
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.013
+     ]
+    },
+    "fdr": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "tpr": {
+     "mean": 0.12,
+     "ci95": [
+      0.083,
+      0.157
+     ]
+    },
+    "accepted_mean": 0.12
+   },
+   "old_plus_confirmation_bonf2_3y": {
+    "fwer": {
+     "rate": 0.003,
+     "ci95": [
+      0.001,
+      0.019
+     ]
+    },
+    "fdr": {
+     "mean": 0.003,
+     "ci95": [
+      -0.003,
+      0.01
+     ]
+    },
+    "tpr": {
+     "mean": 0.18,
+     "ci95": [
+      0.136,
+      0.224
+     ]
+    },
+    "accepted_mean": 0.183
+   },
+   "new_notfail_bonf2_2y": {
+    "fwer": {
+     "rate": 0.017,
+     "ci95": [
+      0.007,
+      0.038
+     ]
+    },
+    "fdr": {
+     "mean": 0.015,
+     "ci95": [
+      0.002,
+      0.028
+     ]
+    },
+    "tpr": {
+     "mean": 0.213,
+     "ci95": [
+      0.167,
+      0.26
+     ]
+    },
+    "accepted_mean": 0.23,
+    "stage_counts_mean": {
+     "discovered": 13.62,
+     "to_validation": 3.6,
+     "passed_validation": 2.79
+    }
+   },
+   "new_notfail_bonf2_3y": {
+    "fwer": {
+     "rate": 0.013,
+     "ci95": [
+      0.005,
+      0.034
+     ]
+    },
+    "fdr": {
+     "mean": 0.01,
+     "ci95": [
+      -0.0,
+      0.02
+     ]
+    },
+    "tpr": {
+     "mean": 0.327,
+     "ci95": [
+      0.274,
+      0.38
+     ]
+    },
+    "accepted_mean": 0.34,
+    "stage_counts_mean": {
+     "discovered": 13.62,
+     "to_validation": 3.6,
+     "passed_validation": 2.79
+    }
+   },
+   "new_strict_bonf2_2y": {
+    "fwer": {
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.013
+     ]
+    },
+    "fdr": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "tpr": {
+     "mean": 0.15,
+     "ci95": [
+      0.11,
+      0.19
+     ]
+    },
+    "accepted_mean": 0.15,
+    "stage_counts_mean": {
+     "discovered": 13.62,
+     "to_validation": 3.6,
+     "passed_validation": 0.73
+    }
+   },
+   "new_noval_bonf2_3y": {
+    "fwer": {
+     "rate": 0.007,
+     "ci95": [
+      0.002,
+      0.024
+     ]
+    },
+    "fdr": {
+     "mean": 0.007,
+     "ci95": [
+      -0.003,
+      0.016
+     ]
+    },
+    "tpr": {
+     "mean": 0.317,
+     "ci95": [
+      0.264,
+      0.369
+     ]
+    },
+    "accepted_mean": 0.323,
+    "stage_counts_mean": {
+     "discovered": 13.62,
+     "to_validation": 3.6,
+     "passed_validation": 3.6
+    }
+   },
+   "new_notfail_bonf1_3y": {
+    "fwer": {
+     "rate": 0.007,
+     "ci95": [
+      0.002,
+      0.024
+     ]
+    },
+    "fdr": {
+     "mean": 0.007,
+     "ci95": [
+      -0.003,
+      0.016
+     ]
+    },
+    "tpr": {
+     "mean": 0.383,
+     "ci95": [
+      0.328,
+      0.438
+     ]
+    },
+    "accepted_mean": 0.39,
+    "stage_counts_mean": {
+     "discovered": 13.62,
+     "to_validation": 3.6,
+     "passed_validation": 2.79
+    }
+   },
+   "new_notfail_bonf5_3y": {
+    "fwer": {
+     "rate": 0.007,
+     "ci95": [
+      0.002,
+      0.024
+     ]
+    },
+    "fdr": {
+     "mean": 0.005,
+     "ci95": [
+      -0.002,
+      0.012
+     ]
+    },
+    "tpr": {
+     "mean": 0.237,
+     "ci95": [
+      0.188,
+      0.285
+     ]
+    },
+    "accepted_mean": 0.243,
+    "stage_counts_mean": {
+     "discovered": 13.62,
+     "to_validation": 3.6,
+     "passed_validation": 2.79
+    }
+   },
+   "new_notfail_holm2_3y": {
+    "fwer": {
+     "rate": 0.02,
+     "ci95": [
+      0.009,
+      0.043
+     ]
+    },
+    "fdr": {
+     "mean": 0.013,
+     "ci95": [
+      0.002,
+      0.025
+     ]
+    },
+    "tpr": {
+     "mean": 0.327,
+     "ci95": [
+      0.274,
+      0.38
+     ]
+    },
+    "accepted_mean": 0.347,
+    "stage_counts_mean": {
+     "discovered": 13.62,
+     "to_validation": 3.6,
+     "passed_validation": 2.79
+    }
+   },
+   "new_notfail_obf2_max3y": {
+    "fwer": {
+     "rate": 0.017,
+     "ci95": [
+      0.007,
+      0.038
+     ]
+    },
+    "fdr": {
+     "mean": 0.013,
+     "ci95": [
+      0.001,
+      0.025
+     ]
+    },
+    "tpr": {
+     "mean": 0.327,
+     "ci95": [
+      0.274,
+      0.38
+     ]
+    },
+    "accepted_mean": 0.343,
+    "stage_counts_mean": {
+     "discovered": 13.62,
+     "to_validation": 3.6,
+     "passed_validation": 2.79
+    },
+    "confirmation_look_years_mean": 2.59
+   },
+   "new_notfail_pocock2_max3y": {
+    "fwer": {
+     "rate": 0.02,
+     "ci95": [
+      0.009,
+      0.043
+     ]
+    },
+    "fdr": {
+     "mean": 0.018,
+     "ci95": [
+      0.003,
+      0.033
+     ]
+    },
+    "tpr": {
+     "mean": 0.293,
+     "ci95": [
+      0.242,
+      0.345
+     ]
+    },
+    "accepted_mean": 0.313,
+    "stage_counts_mean": {
+     "discovered": 13.62,
+     "to_validation": 3.6,
+     "passed_validation": 2.79
+    },
+    "confirmation_look_years_mean": 2.05
+   },
+   "new_notfail_bonf2_1y": {
+    "fwer": {
+     "rate": 0.023,
+     "ci95": [
+      0.011,
+      0.047
+     ]
+    },
+    "fdr": {
+     "mean": 0.022,
+     "ci95": [
+      0.005,
+      0.038
+     ]
+    },
+    "tpr": {
+     "mean": 0.127,
+     "ci95": [
+      0.089,
+      0.164
+     ]
+    },
+    "accepted_mean": 0.15,
+    "stage_counts_mean": {
+     "discovered": 13.62,
+     "to_validation": 3.6,
+     "passed_validation": 2.79
+    }
+   },
+   "new_notfail_bonf2_3y_alpha0.01": {
+    "fwer": {
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.013
+     ]
+    },
+    "fdr": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "tpr": {
+     "mean": 0.183,
+     "ci95": [
+      0.139,
+      0.227
+     ]
+    },
+    "accepted_mean": 0.183
+   },
+   "new_notfail_bonf2_3y_alpha0.1": {
+    "fwer": {
+     "rate": 0.02,
+     "ci95": [
+      0.009,
+      0.043
+     ]
+    },
+    "fdr": {
+     "mean": 0.013,
+     "ci95": [
+      0.002,
+      0.025
+     ]
+    },
+    "tpr": {
+     "mean": 0.42,
+     "ci95": [
+      0.364,
+      0.476
+     ]
+    },
+    "accepted_mean": 0.44
+   },
+   "recall_at_k": {
+    "lower_bound": {
+     "1": 0.633,
+     "3": 0.733,
+     "5": 0.783,
+     "10": 0.847
+    },
+    "z": {
+     "1": 0.63,
+     "3": 0.733,
+     "5": 0.78,
+     "10": 0.84
+    },
+    "raw_mean": {
+     "1": 0.633,
+     "3": 0.75,
+     "5": 0.793,
+     "10": 0.847
+    },
+    "old_t_iid": {
+     "1": 0.627,
+     "3": 0.727,
+     "5": 0.79,
+     "10": 0.847
+    }
+   },
+   "discovery_recall_true": 0.813
+  },
+  "180trial_3true_rho05": {
+   "families": 180,
+   "true": 3,
+   "rho": 0.5,
+   "grid": false,
+   "campaigns": 300,
+   "old_tau2_no_forward": {
+    "fwer": {
+     "rate": 0.143,
+     "ci95": [
+      0.108,
+      0.188
+     ]
+    },
+    "fdr": {
+     "mean": 0.092,
+     "ci95": [
+      0.065,
+      0.12
+     ]
+    },
+    "tpr": {
+     "mean": 0.409,
+     "ci95": [
+      0.376,
+      0.442
+     ]
+    },
+    "accepted_mean": 1.643
+   },
+   "old_tau_curve": {
+    "2.0": {
+     "fwer": {
+      "rate": 0.143,
+      "ci95": [
+       0.108,
+       0.188
+      ]
+     },
+     "fdr": {
+      "mean": 0.092,
+      "ci95": [
+       0.065,
+       0.12
+      ]
+     },
+     "tpr": {
+      "mean": 0.409,
+      "ci95": [
+       0.376,
+       0.442
+      ]
+     },
+     "accepted_mean": 1.643
+    },
+    "2.5": {
+     "fwer": {
+      "rate": 0.05,
+      "ci95": [
+       0.031,
+       0.081
+      ]
+     },
+     "fdr": {
+      "mean": 0.041,
+      "ci95": [
+       0.02,
+       0.062
+      ]
+     },
+     "tpr": {
+      "mean": 0.228,
+      "ci95": [
+       0.2,
+       0.256
+      ]
+     },
+     "accepted_mean": 0.773
+    },
+    "3.0": {
+     "fwer": {
+      "rate": 0.01,
+      "ci95": [
+       0.003,
+       0.029
+      ]
+     },
+     "fdr": {
+      "mean": 0.01,
+      "ci95": [
+       -0.001,
+       0.021
+      ]
+     },
+     "tpr": {
+      "mean": 0.117,
+      "ci95": [
+       0.096,
+       0.138
+      ]
+     },
+     "accepted_mean": 0.36
+    },
+    "3.5": {
+     "fwer": {
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.013
+      ]
+     },
+     "fdr": {
+      "mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "tpr": {
+      "mean": 0.046,
+      "ci95": [
+       0.032,
+       0.06
+      ]
+     },
+     "accepted_mean": 0.137
+    },
+    "4.0": {
+     "fwer": {
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.013
+      ]
+     },
+     "fdr": {
+      "mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "tpr": {
+      "mean": 0.014,
+      "ci95": [
+       0.007,
+       0.022
+      ]
+     },
+     "accepted_mean": 0.043
+    },
+    "4.5": {
+     "fwer": {
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.013
+      ]
+     },
+     "fdr": {
+      "mean": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "tpr": {
+      "mean": 0.007,
+      "ci95": [
+       0.001,
+       0.012
+      ]
+     },
+     "accepted_mean": 0.02
+    }
+   },
+   "old_plus_confirmation_bonf2_2y": {
+    "fwer": {
+     "rate": 0.003,
+     "ci95": [
+      0.001,
+      0.019
+     ]
+    },
+    "fdr": {
+     "mean": 0.003,
+     "ci95": [
+      -0.003,
+      0.01
+     ]
+    },
+    "tpr": {
+     "mean": 0.13,
+     "ci95": [
+      0.108,
+      0.152
+     ]
+    },
+    "accepted_mean": 0.393
+   },
+   "old_plus_confirmation_bonf2_3y": {
+    "fwer": {
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.013
+     ]
+    },
+    "fdr": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "tpr": {
+     "mean": 0.179,
+     "ci95": [
+      0.156,
+      0.202
+     ]
+    },
+    "accepted_mean": 0.537
+   },
+   "new_notfail_bonf2_2y": {
+    "fwer": {
+     "rate": 0.003,
+     "ci95": [
+      0.001,
+      0.019
+     ]
+    },
+    "fdr": {
+     "mean": 0.003,
+     "ci95": [
+      -0.003,
+      0.01
+     ]
+    },
+    "tpr": {
+     "mean": 0.181,
+     "ci95": [
+      0.158,
+      0.204
+     ]
+    },
+    "accepted_mean": 0.547,
+    "stage_counts_mean": {
+     "discovered": 14.78,
+     "to_validation": 4.28,
+     "passed_validation": 3.66
+    }
+   },
+   "new_notfail_bonf2_3y": {
+    "fwer": {
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.013
+     ]
+    },
+    "fdr": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "tpr": {
+     "mean": 0.244,
+     "ci95": [
+      0.219,
+      0.27
+     ]
+    },
+    "accepted_mean": 0.733,
+    "stage_counts_mean": {
+     "discovered": 14.78,
+     "to_validation": 4.28,
+     "passed_validation": 3.66
+    }
+   },
+   "new_strict_bonf2_2y": {
+    "fwer": {
+     "rate": 0.003,
+     "ci95": [
+      0.001,
+      0.019
+     ]
+    },
+    "fdr": {
+     "mean": 0.003,
+     "ci95": [
+      -0.003,
+      0.01
+     ]
+    },
+    "tpr": {
+     "mean": 0.138,
+     "ci95": [
+      0.117,
+      0.159
+     ]
+    },
+    "accepted_mean": 0.417,
+    "stage_counts_mean": {
+     "discovered": 14.78,
+     "to_validation": 4.28,
+     "passed_validation": 1.6
+    }
+   },
+   "new_noval_bonf2_3y": {
+    "fwer": {
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.013
+     ]
+    },
+    "fdr": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "tpr": {
+     "mean": 0.257,
+     "ci95": [
+      0.231,
+      0.282
+     ]
+    },
+    "accepted_mean": 0.77,
+    "stage_counts_mean": {
+     "discovered": 14.78,
+     "to_validation": 4.28,
+     "passed_validation": 4.28
+    }
+   },
+   "new_notfail_bonf1_3y": {
+    "fwer": {
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.013
+     ]
+    },
+    "fdr": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "tpr": {
+     "mean": 0.17,
+     "ci95": [
+      0.151,
+      0.189
+     ]
+    },
+    "accepted_mean": 0.51,
+    "stage_counts_mean": {
+     "discovered": 14.78,
+     "to_validation": 4.28,
+     "passed_validation": 3.66
+    }
+   },
+   "new_notfail_bonf5_3y": {
+    "fwer": {
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.013
+     ]
+    },
+    "fdr": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "tpr": {
+     "mean": 0.24,
+     "ci95": [
+      0.213,
+      0.267
+     ]
+    },
+    "accepted_mean": 0.72,
+    "stage_counts_mean": {
+     "discovered": 14.78,
+     "to_validation": 4.28,
+     "passed_validation": 3.66
+    }
+   },
+   "new_notfail_holm2_3y": {
+    "fwer": {
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.013
+     ]
+    },
+    "fdr": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "tpr": {
+     "mean": 0.272,
+     "ci95": [
+      0.244,
+      0.301
+     ]
+    },
+    "accepted_mean": 0.817,
+    "stage_counts_mean": {
+     "discovered": 14.78,
+     "to_validation": 4.28,
+     "passed_validation": 3.66
+    }
+   },
+   "new_notfail_obf2_max3y": {
+    "fwer": {
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.013
+     ]
+    },
+    "fdr": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "tpr": {
+     "mean": 0.242,
+     "ci95": [
+      0.217,
+      0.267
+     ]
+    },
+    "accepted_mean": 0.727,
+    "stage_counts_mean": {
+     "discovered": 14.78,
+     "to_validation": 4.28,
+     "passed_validation": 3.66
+    },
+    "confirmation_look_years_mean": 2.51
+   },
+   "new_notfail_pocock2_max3y": {
+    "fwer": {
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.013
+     ]
+    },
+    "fdr": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "tpr": {
+     "mean": 0.214,
+     "ci95": [
+      0.191,
+      0.238
+     ]
+    },
+    "accepted_mean": 0.643,
+    "stage_counts_mean": {
+     "discovered": 14.78,
+     "to_validation": 4.28,
+     "passed_validation": 3.66
+    },
+    "confirmation_look_years_mean": 2.01
+   },
+   "new_notfail_bonf2_1y": {
+    "fwer": {
+     "rate": 0.003,
+     "ci95": [
+      0.001,
+      0.019
+     ]
+    },
+    "fdr": {
+     "mean": 0.003,
+     "ci95": [
+      -0.003,
+      0.01
+     ]
+    },
+    "tpr": {
+     "mean": 0.106,
+     "ci95": [
+      0.085,
+      0.126
+     ]
+    },
+    "accepted_mean": 0.32,
+    "stage_counts_mean": {
+     "discovered": 14.78,
+     "to_validation": 4.28,
+     "passed_validation": 3.66
+    }
+   },
+   "new_notfail_bonf2_3y_alpha0.01": {
+    "fwer": {
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.013
+     ]
+    },
+    "fdr": {
+     "mean": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    },
+    "tpr": {
+     "mean": 0.13,
+     "ci95": [
+      0.11,
+      0.15
+     ]
+    },
+    "accepted_mean": 0.39
+   },
+   "new_notfail_bonf2_3y_alpha0.1": {
+    "fwer": {
+     "rate": 0.003,
+     "ci95": [
+      0.001,
+      0.019
+     ]
+    },
+    "fdr": {
+     "mean": 0.003,
+     "ci95": [
+      -0.003,
+      0.01
+     ]
+    },
+    "tpr": {
+     "mean": 0.313,
+     "ci95": [
+      0.287,
+      0.34
+     ]
+    },
+    "accepted_mean": 0.943
+   },
+   "recall_at_k": {
+    "lower_bound": {
+     "1": 0.301,
+     "3": 0.679,
+     "5": 0.763,
+     "10": 0.846
+    },
+    "z": {
+     "1": 0.299,
+     "3": 0.681,
+     "5": 0.768,
+     "10": 0.844
+    },
+    "raw_mean": {
+     "1": 0.301,
+     "3": 0.688,
+     "5": 0.768,
+     "10": 0.846
+    },
+    "old_t_iid": {
+     "1": 0.294,
+     "3": 0.688,
+     "5": 0.76,
+     "10": 0.844
+    }
+   },
+   "discovery_recall_true": 0.833
+  }
+ },
+ "rare_events": {
+  "0": {
+   "draws": 1000,
+   "events_mean": 42.7,
+   "clusters_mean": 28.7,
+   "naive_over_cluster_t_ratio": 1.23,
+   "old_combo_rule": {
+    "rate": 0.014,
+    "ci95": [
+     0.008,
+     0.023
+    ],
+    "n": 1000
+   },
+   "old_min100": {
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.004
+    ],
+    "n": 1000
+   },
+   "new_discovered_cluster_se": {
+    "rate": 0.177,
+    "ci95": [
+     0.155,
+     0.202
+    ],
+    "n": 1000
+   },
+   "new_discovered_naive_se": {
+    "rate": 0.229,
+    "ci95": [
+     0.204,
+     0.256
+    ],
+    "n": 1000
+   },
+   "new_retained_cluster_se": {
+    "rate": 0.524,
+    "ci95": [
+     0.493,
+     0.555
+    ],
+    "n": 1000
+   },
+   "new_complete_fwd2y": {
+    "rate": 0.012,
+    "ci95": [
+     0.007,
+     0.021
+    ],
+    "n": 1000
+   }
+  },
+  "50": {
+   "draws": 1000,
+   "events_mean": 43.0,
+   "clusters_mean": 28.7,
+   "naive_over_cluster_t_ratio": 1.24,
+   "old_combo_rule": {
+    "rate": 0.045,
+    "ci95": [
+     0.034,
+     0.06
+    ],
+    "n": 1000
+   },
+   "old_min100": {
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.004
+    ],
+    "n": 1000
+   },
+   "new_discovered_cluster_se": {
+    "rate": 0.292,
+    "ci95": [
+     0.265,
+     0.321
+    ],
+    "n": 1000
+   },
+   "new_discovered_naive_se": {
+    "rate": 0.355,
+    "ci95": [
+     0.326,
+     0.385
+    ],
+    "n": 1000
+   },
+   "new_retained_cluster_se": {
+    "rate": 0.645,
+    "ci95": [
+     0.615,
+     0.674
+    ],
+    "n": 1000
+   },
+   "new_complete_fwd2y": {
+    "rate": 0.033,
+    "ci95": [
+     0.024,
+     0.046
+    ],
+    "n": 1000
+   }
+  },
+  "100": {
+   "draws": 1000,
+   "events_mean": 42.8,
+   "clusters_mean": 28.5,
+   "naive_over_cluster_t_ratio": 1.25,
+   "old_combo_rule": {
+    "rate": 0.082,
+    "ci95": [
+     0.067,
+     0.101
+    ],
+    "n": 1000
+   },
+   "old_min100": {
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.004
+    ],
+    "n": 1000
+   },
+   "new_discovered_cluster_se": {
+    "rate": 0.456,
+    "ci95": [
+     0.425,
+     0.487
+    ],
+    "n": 1000
+   },
+   "new_discovered_naive_se": {
+    "rate": 0.529,
+    "ci95": [
+     0.498,
+     0.56
+    ],
+    "n": 1000
+   },
+   "new_retained_cluster_se": {
+    "rate": 0.787,
+    "ci95": [
+     0.761,
+     0.811
+    ],
+    "n": 1000
+   },
+   "new_complete_fwd2y": {
+    "rate": 0.089,
+    "ci95": [
+     0.073,
+     0.108
+    ],
+    "n": 1000
+   }
+  },
+  "200": {
+   "draws": 1000,
+   "events_mean": 42.5,
+   "clusters_mean": 28.4,
+   "naive_over_cluster_t_ratio": 1.24,
+   "old_combo_rule": {
+    "rate": 0.286,
+    "ci95": [
+     0.259,
+     0.315
+    ],
+    "n": 1000
+   },
+   "old_min100": {
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.004
+    ],
+    "n": 1000
+   },
+   "new_discovered_cluster_se": {
+    "rate": 0.749,
+    "ci95": [
+     0.721,
+     0.775
+    ],
+    "n": 1000
+   },
+   "new_discovered_naive_se": {
+    "rate": 0.818,
+    "ci95": [
+     0.793,
+     0.841
+    ],
+    "n": 1000
+   },
+   "new_retained_cluster_se": {
+    "rate": 0.944,
+    "ci95": [
+     0.928,
+     0.957
+    ],
+    "n": 1000
+   },
+   "new_complete_fwd2y": {
+    "rate": 0.294,
+    "ci95": [
+     0.267,
+     0.323
+    ],
+    "n": 1000
+   }
+  },
+  "400": {
+   "draws": 1000,
+   "events_mean": 42.7,
+   "clusters_mean": 28.6,
+   "naive_over_cluster_t_ratio": 1.23,
+   "old_combo_rule": {
+    "rate": 0.659,
+    "ci95": [
+     0.629,
+     0.688
+    ],
+    "n": 1000
+   },
+   "old_min100": {
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.004
+    ],
+    "n": 1000
+   },
+   "new_discovered_cluster_se": {
+    "rate": 0.963,
+    "ci95": [
+     0.949,
+     0.973
+    ],
+    "n": 1000
+   },
+   "new_discovered_naive_se": {
+    "rate": 0.984,
+    "ci95": [
+     0.974,
+     0.99
+    ],
+    "n": 1000
+   },
+   "new_retained_cluster_se": {
+    "rate": 0.999,
+    "ci95": [
+     0.994,
+     1.0
+    ],
+    "n": 1000
+   },
+   "new_complete_fwd2y": {
+    "rate": 0.723,
+    "ci95": [
+     0.694,
+     0.75
+    ],
+    "n": 1000
+   }
+  }
+ },
+ "runtime": {
+  "total_seconds": 1854.7,
+  "candidate_records": 1635.4,
+  "pipelines:20fam_0true_rho05": 5.7,
+  "scenario:20fam_0true_rho05": 206.7,
+  "pipelines:20fam_1true_rho05": 2.8,
+  "scenario:20fam_1true_rho05": 202.1,
+  "pipelines:20fam_3true_rho05": 2.3,
+  "scenario:20fam_3true_rho05": 138.6,
+  "pipelines:20fam_1true_rho0": 2.1,
+  "scenario:20fam_1true_rho0": 132.8,
+  "pipelines:180trial_0true_rho05": 10.1,
+  "scenario:180trial_0true_rho05": 229.6,
+  "pipelines:180trial_1true_rho05": 14.8,
+  "scenario:180trial_1true_rho05": 273.3,
+  "pipelines:180trial_3true_rho05": 16.3,
+  "scenario:180trial_3true_rho05": 318.4,
+  "peak_python_mb": 147.6
+ }
+}

@@ -115,6 +115,19 @@ def test_alpha_ledger_cannot_be_reset_by_new_campaigns(isolated):
     assert tr.AlphaLedger().campaign_index("c3") == 3
 
 
+def test_confirmation_spends_from_the_global_ledger(isolated):
+    led = tr.AlphaLedger()
+    kw = dict(forward_mean_bps=30, forward_se_bps=10, n_obs=500, planned_n=500, previously_seen=False, parameters_frozen=True, preregistered=True, slots=2)
+    a = sg.confirmation_status(ledger=led, campaign="c1", candidate="x", **kw)
+    assert a["alpha_per_candidate"] == pytest.approx(min(0.025, led.allocation("c1") / 2))
+    sg.confirmation_status(ledger=led, campaign="c1", candidate="y", **kw)
+    assert led.remaining("c1") == pytest.approx(0.0, abs=1e-12)
+    third = sg.confirmation_status(ledger=led, campaign="c1", candidate="z", **kw)
+    assert third["status"] == sg.INSUFFICIENT_EVIDENCE and "exhausted" in third["reason"]
+    with pytest.raises(ValueError):
+        sg.confirmation_status(ledger=led, campaign="c1", **kw)
+
+
 def test_dependence_aware_standard_errors():
     rng = np.random.default_rng(3)
     e = rng.standard_normal(4000)
