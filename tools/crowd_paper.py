@@ -21,6 +21,7 @@ import math
 import os
 import sys
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -155,6 +156,74 @@ def frame(st, now_ms):
     return rows
 
 
+def telegram(text):
+    """Send via the host's existing bot (TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID from the systemd EnvironmentFile).
+    Returns True (sent), False (failed, retry next run) or None (not configured). The token never enters logs or state."""
+    token, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
+    if not token or not chat:
+        return None
+    data = urllib.parse.urlencode(dict(chat_id=chat, text=text, disable_web_page_preview="true")).encode()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=data), timeout=20) as r:
+            return bool(json.loads(r.read()).get("ok"))
+    except Exception:
+        return False
+
+
+def fmt_pct(x):
+    return f"{x:+.2f}%"
+
+
+def decision_message(day, rows, ledger, summary):
+    lines = [f"TradeBOTU CROWD_MA200 paper | {day} 00:00 UTC"]
+    for r in sorted(rows, key=lambda x: SYMBOLS.index(x["symbol"])):
+        w = r["CROWD_MA200"] / 3
+        if w == 0:
+            pos = "duz"
+        else:
+            pos = ("LONG " if w > 0 else "SHORT ") + ("1/3" if abs(r["CROWD_MA200"]) == 1 else "1/6")
+            if abs(r["CROWD_MA200"]) == 0.5:
+                pos += " (200g trendin tersi, yarim boyut)"
+        lines.append(f"{r['symbol']}: {pos} | z24 {r['z24']:+.2f}" + ("" if r.get("inputs_complete", True) else " | veri eksikti"))
+    prev_days = sorted({x["time"][:10] for x in ledger["CROWD_MA200"] if x["status"] == "DONE" and x["time"][:10] < day})
+    if prev_days:
+        last = prev_days[-1]
+        net = sum(x["net_pct"] for x in ledger["CROWD_MA200"] if x["time"][:10] == last and x["status"] == "DONE")
+        lines.append(f"Onceki gun ({last}): {fmt_pct(net)}")
+    sm = summary["CROWD_MA200"]
+    lines.append(f"Toplam: {fmt_pct(sm['total_pct'])} ({sm['days']} gun) | Maks DD: {sm['max_dd_pct']:.2f}%")
+    lines.append("Paper kayit: emir yok, anahtar yok.")
+    return "\n".join(lines)
+
+
+def notify(state, all_rows, ledger, summary, now_ms, enabled):
+    p = state / "notified.json"
+    sent = set(json.loads(p.read_text(encoding="utf-8"))) if p.exists() else set()
+    out = {}
+    by_day = {}
+    for r in all_rows:
+        by_day.setdefault(r["time"][:10], []).append(r)
+    complete_days = sorted(d for d, rs in by_day.items() if len(rs) == len(SYMBOLS))
+    for d in complete_days[:-1]:  # never back-send older days
+        sent.add(f"decision:{d}")
+    jobs = []
+    if complete_days and f"decision:{complete_days[-1]}" not in sent:
+        d = complete_days[-1]
+        jobs.append((f"decision:{d}", decision_message(d, by_day[d], ledger, summary)))
+    today = iso(now_ms)[:10]
+    t0 = calendar.timegm(time.strptime(today, "%Y-%m-%d")) * 1000
+    if t0 >= START_MS and now_ms >= t0 + H and today not in complete_days and f"alert:{today}" not in sent:
+        jobs.append((f"alert:{today}", f"TradeBOTU CROWD_MA200 paper | UYARI: {today} 00:00 karari 01:00 UTC'ye kadar yazilamadi "
+                                       f"(veri/baglanti). Kaydedici her saat yeniden deneyecek."))
+    for key, text in jobs:
+        res = telegram(text) if enabled else None
+        out[key] = {True: "SENT", False: "FAILED_RETRY", None: "NOT_CONFIGURED"}[res]
+        if res:
+            sent.add(key)
+    atomic_write(p, json.dumps(sorted(sent)))
+    return out
+
+
 def decide(r):
     z = r["z24"]
     side = 0.0 if z is None else (-1.0 if z > .5 else (1.0 if z < -.5 else 0.0))
@@ -170,6 +239,7 @@ def main():
     ap.add_argument("--no-fetch", action="store_true")
     ap.add_argument("--now-ms", type=int)
     ap.add_argument("--start-ms", type=int, help="testing only: decisions from this time instead of the lockbox start")
+    ap.add_argument("--no-telegram", action="store_true")
     a = ap.parse_args()
     global START_MS
     START_MS = a.start_ms or START_MS
@@ -268,6 +338,7 @@ def main():
         summary[name] = dict(days=len(daily), total_pct=round((eq - 1) * 100, 2), max_dd_pct=round(dd * 100, 2),
                              pending=sum(x["status"] == "PENDING" for x in items))
     status["summary"] = summary
+    status["telegram"] = notify(state, all_rows, ledger, summary, now_ms, enabled=not a.no_telegram and not a.no_fetch)
     status["latest"] = {s: next((r for r in reversed(all_rows) if r["symbol"] == s), None) for s in SYMBOLS}
     atomic_write(state / "ledger.json", json.dumps(dict(schema_version="crowd_paper_ledger_v1", lockbox_start=iso(START_MS), **status,
                                                         logged_decisions=len(all_rows), new_decisions=len(new), ledger=ledger), indent=1))

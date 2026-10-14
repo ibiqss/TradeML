@@ -7,6 +7,7 @@ Wants=network-online.target
 Type=oneshot
 User=tradebot
 Group=tradebot
+EnvironmentFile=/etc/tradebot/shadow.env
 ExecStart=/usr/bin/python3 /opt/tradebot/crowd-paper/crowd_paper.py --state /var/lib/tradebot/crowd_paper
 NoNewPrivileges=true
 PrivateTmp=true
