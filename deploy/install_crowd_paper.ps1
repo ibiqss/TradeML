@@ -26,7 +26,7 @@ sudo -n install -o root -g root -m 644 /tmp/tradebot-crowd-paper.service /tmp/tr
 rm -f /tmp/crowd_paper.py /tmp/tradebot-crowd-paper.service /tmp/tradebot-crowd-paper.timer
 sudo -n systemctl daemon-reload
 sudo -n systemctl enable --now tradebot-crowd-paper.timer
-sha256sum /opt/tradebot/crowd-paper/crowd_paper.py
+sudo -n sha256sum /opt/tradebot/crowd-paper/crowd_paper.py
 systemctl list-timers --no-pager | grep crowd-paper
 "@
 & ssh.exe @sshArgs -p 48222 $target $remote.Replace("`r", "")
