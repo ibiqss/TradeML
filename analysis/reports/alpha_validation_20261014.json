@@ -1,0 +1,93 @@
+{
+  "schema_version": "alpha_validation_execution_v1",
+  "generated_at": "2026-10-14",
+  "status": "HISTORICAL_DIAGNOSTIC_NOT_NEW_OOS",
+  "research_vs_trading": "Bu rapor araştırma bulgusudur; işlem onayı değildir. config/pipeline_freeze.json aktif; hiçbir aday promote edilmedi, emir yok.",
+  "reproducibility": {
+    "plan": "analysis/strategy_factory/ideas/alpha_validation_20261014/PLAN.md (commit d8d9fad5, sonuçlardan önce)",
+    "tool": "tools/alpha_validation.py {e1,e2,e3,e4} analysis/strategy_factory/ideas/alpha_validation_20261014",
+    "seed": 20261014,
+    "data": "data/snapshots/refresh_20261011 (+ newdata_20261012, usdtusd_20261012 via tools/combo_context_study.build)",
+    "outputs": ["e1_crowd_attribution.json", "e2_rare_events.json", "e2_event_ledger.csv", "e3_execution.json", "e4_power.json", "RESULTS.md"],
+    "reproduction_checks": "CROWD_MA200 maks fark 0 (+363.9% / +51.4%); S8 40/+231.6 bps; K2+C4 53/+351 ve 57/+234; K2 72 24/+420, 33/+114; C4 40/+127 — hepsi önceki sonuçlarla birebir"
+  },
+
+  "E1_crowd_attribution": {
+    "explained_vs_unexplained": {
+      "full": {"incremental_alpha_ann_pct": 44.6, "nw_t": 2.95, "beta_market": 0.004, "beta_trend": 0.122, "beta_trend_t": 3.01, "r2": 0.047, "explained_share_of_mean_return": 0.066},
+      "selection": {"incremental_alpha_ann_pct": 44.4, "nw_t": 2.62, "explained_share": 0.057},
+      "test": {"incremental_alpha_ann_pct": 37.0, "nw_t": 1.18, "beta_trend": 0.316, "beta_trend_t": 3.51, "r2": 0.243, "explained_share": 0.263}
+    },
+    "exposure": {"net_mean": {"selection": 0.042, "test": -0.071, "full": 0.019}, "gross_mean": 0.51, "share_days_net_short": 0.45},
+    "beta": {"unconditional": {"selection": 0.004, "test": -0.227, "full": -0.031}, "downside": {"selection": -0.173, "test": -0.462, "full": -0.215},
+             "crash_days_beta": {"selection": -0.56, "test": -1.81, "full": -0.56}, "crash_days_share_of_crowd_sum": {"selection": 0.31, "test": 1.22, "full": 0.55}},
+    "benchmark_relative": {"short_equal_risk": {"selection": "-62.9% / -0.65", "test": "+10.5% / 0.52"}, "trend_equal_risk": {"selection": "+23.3% / 0.34", "test": "+18.5% / 0.75"}, "crowd": {"selection": "+363.9% / 1.42", "test": "+51.4% / 1.41"}},
+    "timing_null": {"N1_common_circular_shift_p": {"selection": 0.006, "test": 0.052, "full": 0.003}, "N2_run_shuffle_p": {"selection": 0.0, "test": 0.052, "full": 0.0}},
+    "crash_dependence": {"test_total_without_best_k_days_pct": {"1": 34.6, "3": 13.1, "5": 0.3, "10": -22.1}, "full_total_without_best_k_days_pct": {"1": 465.9, "3": 356.8, "5": 282.2, "10": 164.4}, "test_best_days": ["2026-02-05", "2026-01-31", "2026-06-02", "2026-06-05", "2025-11-21"]},
+    "bootstrap_90ci": {"sharpe": {"selection": [0.61, 2.17], "test": [-0.37, 2.92], "full": [0.68, 2.11]}, "incremental_alpha_ann_pct": {"selection": [16.0, 70.1], "test": [-15.3, 80.5], "full": [18.4, 68.6]}},
+    "limitations": ["Tam ve seçim dönemleri, CROWD'un çok sayıda konfigürasyon arasından seçildiği pencereler; buradaki alpha t'leri seçim yanlılığından arındırılmadı", "Test penceresi ≥20 çalışmada görüldü (contaminated)", "Faktör modeli yalnız piyasa + SMA200 trend; momentum/carry/volatilite faktörleri yok", "Sabit ağırlıklı saatlik MTM; gerçek dolum yok"]
+  },
+
+  "E2_rare_events": {
+    "ledger": "analysis/strategy_factory/ideas/alpha_validation_20261014/e2_event_ledger.csv (giriş/çıkış, coin, yön, brüt, funding, net, küme)",
+    "candidates": {
+      "S8_72": {"events": 40, "clusters": 32, "mean_net_bps": 231.6, "median_net_bps": 91.3, "cluster_t": 2.01, "cluster_boot_95ci_bps": [26.1, 476.5], "without_top_1_3_5_clusters_bps": [152.5, 54.9, 16.8], "top5_share_of_sum": 0.94, "regime_null_p": 0.003},
+      "S8_24": {"events": 41, "clusters": 33, "mean_net_bps": 56.7, "cluster_t": 0.75, "cluster_boot_95ci_bps": [-89.8, 206.1], "regime_null_p": 0.052},
+      "K2C4_joint_K2_168": {"events": 110, "clusters": 77, "mean_net_bps": 290.0, "median_net_bps": -75.5, "cluster_t": 2.69, "cluster_boot_95ci_bps": [98.0, 513.7], "without_top_1_3_5_clusters_bps": [219.2, 157.6, 105.5], "top5_share_of_sum": 0.66, "regime_null_p": 0.0},
+      "K2_72": {"events": 57, "clusters": 45, "mean_net_bps": 242.5, "cluster_t": 1.96, "cluster_boot_95ci_bps": [30.7, 503.8], "without_top_1_3_5_clusters_bps": [168.8, 68.9, 24.3], "top5_share_of_sum": 0.91, "regime_null_p": 0.0},
+      "C4_72": {"events": 74, "clusters": 53, "mean_net_bps": 158.5, "cluster_t": 1.99, "cluster_boot_95ci_bps": [12.0, 316.4], "without_top_1_3_5_clusters_bps": [120.3, 63.7, 22.1], "top5_share_of_sum": 0.88, "regime_null_p": 0.007}
+    },
+    "limitations": ["Tüm dönemler incelenmiş; yarılar sağlamlık, test değil", "Rejim eşli null çakışmasızlık kuralını S8'de uygulamıyor (K2/C4'te core.execute uyguluyor)", "Bağımsız küme sayısı 32–77; çoklu deneme (playbook/atlas aramaları) düzeltmesi yok"]
+  },
+
+  "E3_execution": {
+    "fee_split": "10 bps/taraf = 5 bps taker ücreti (Binance USDⓈ-M VIP0, dış bilgi) + 5 bps varsayımsal kayma; maker 2 bps",
+    "measured_spread": null,
+    "depth_proxies": "bookdepth ±%1 en zayıf taraf saatlik minimum medyanı: BTC ~$98M; ±%0.2 (yalnız 2026, kapsama %19.5): BTC $25M, ETH $10.5M, SOL $2.7M. Corwin–Schultz 5m vekili medyan: BTC 1.8, ETH 2.8, SOL 5.0 bps (ölçüm değil).",
+    "cost_sensitivity_test": {"CROWD_MA200": {"rt10": "+56.2% / 1.50", "rt12": "+55.2%", "rt15": "+53.8%", "rt20": "+51.4% / 1.41", "rt40": "+42.2% / 1.22"}, "TOP_FOLLOW": {"rt10": "+24.8%", "rt20": "+23.5%", "rt40": "+20.9%"},
+                             "events_mean_net_bps_rt10_to_rt40": {"S8_72": [241.6, 211.6], "K2C4_joint": [300.0, 270.0], "K2_72": [252.5, 222.5], "C4_72": [168.5, 138.5]},
+                             "crowd_5m_W288_k3_H144_test_bps": {"rt10": 8.3, "rt12": 6.3, "rt15": 3.3, "rt20": -1.8}},
+    "implicit_rebalancing": {"CROWD_MA200": {"constant_weight": "+363.9% / +51.4%", "drifting_units": "+347.2% / +49.7%", "turnover_equity_per_year": [65.4, 69.4]}, "verdict": "etki küçük"},
+    "unmeasured": ["gerçek spread ve boyuta bağlı kayma", "maker dolum olasılığı, kuyruk önceliği, aleyhte seçim", "funding yayın/settlement gecikmesi", "kısmi dolum"],
+    "forward_measurement_plan": {
+      "collect": "Sunucuda kamu verisi (anahtarsız): Binance USDⓈ-M bookTicker (en iyi alış/satış + miktar, her güncelleme veya 100 ms örnek), depth20@100ms anlık görüntü (1 s örnek), aggTrade akışı; BTC/ETH/SOL; 4–8 hafta; günlük parquet",
+      "metrics": ["kotasyon spread'i dağılımı (saat/gün/oynaklık rejimine göre)", "1/3 özsermaye büyüklüğü için defter yürütme kayması (10k / 100k / 1M)", "00:00 UTC karar anı çevresindeki spread/derinlik", "efektif spread = 2·|işlem − orta fiyat|"],
+      "maker_model_requirements": ["Kuyruk pozisyonu: emir anındaki aynı fiyat seviyesindeki miktar; dolum yalnız o miktar + bizimki işlem gördüğünde", "Fiyat seviyesinden geçiş (trade-through) ile dokunma ayrımı", "Aleyhte seçim: dolumdan 1 s / 10 s / 60 s sonra orta fiyat hareketi, dolmayan emirlerin fırsat maliyeti", "Doğrulanana kadar simüle maker dolumları 'executable' etiketlenmez"],
+      "status": "yalnız tasarım; sunucu kurulumu kullanıcı izni gerektirir"
+    }
+  },
+
+  "E4_discovery_power": {
+    "daily_family_acceptance_A": {"sharpe_0": 0.035, "sharpe_0.5": 0.147, "sharpe_1.0": 0.403, "sharpe_1.5": 0.685, "sharpe_2.0": 0.908},
+    "theory_acceptance_A": {"sharpe_0.5": 0.102, "sharpe_1.0": 0.389, "sharpe_1.5": 0.750, "sharpe_2.0": 0.941},
+    "true_rule_acceptance": {"sharpe_0.5": 0.074, "sharpe_1.0": 0.273, "sharpe_1.5": 0.543, "sharpe_2.0": 0.768},
+    "null_family_wise": {"per_family": 0.035, "campaign_20_simulated": 0.432, "campaign_180_extrapolated": 0.998},
+    "event_family_true_cell_pass": {"edge_0": 0.012, "edge_50": 0.054, "edge_100": 0.152, "edge_200": 0.43, "edge_400": 0.876, "min_100_trades_gate": 0.0, "events_mean": 44},
+    "stage_power_loss_sharpe_1": {"selection_t_ge_2": 0.491, "test_positive": 0.796, "joint": 0.403, "pick_within_1_step": 0.65},
+    "recommended_separation": "Keşif (sıralama, belirsizlik etiketli, eşik yok) → doğrulama (yürüyen pencere, küme bootstrap, maliyet stresi, komşuluk) → teyit (dondurulmuş parametre, görülmemiş veri, önceden kayıtlı FWER bütçesi). Ayrıntı: gate refactor çalışması."
+  },
+
+  "answers": {
+    "incremental_alpha_evidence": {
+      "supported_historically": ["CROWD_MA200 (tam dönem artımlı alpha t 2.95, zamanlama null'u p ≤ 0.006; ama test penceresinde t 1.18, p 0.052)", "K2+C4 ortak defter (küme t 2.69, %95 GA [98, 514] bps, en büyük 5 küme çıkınca +106 bps, rejim null p 0.000)"],
+      "weak": ["S8 72s, K2 72s, C4 72s: küme t ~2.0 ama en büyük 5 küme çıkınca +17…+24 bps", "TOP_FOLLOW: seçim Sharpe 0.37"],
+      "caveat": "Hepsi önceden görülmüş verilerde; seçim yanlılığından arındırılmamış. Hiçbiri yeni OOS kanıtı taşımıyor."
+    },
+    "explained_by_market_exposure": {"answer": "Hiçbir aday ağırlıkla piyasa betasıyla açıklanmıyor (CROWD tam dönem beta −0.03, R² 0.005). Ancak CROWD test penceresinde trend faktörü getirinin ~%26'sını açıklıyor (beta 0.32, t 3.5) ve çöküş günlerinde güçlü negatif beta (−1.81) taşıyor: test kazancı ağırlıkla çöküşlerde net short olmaktan.", "trend_long": "TREND_LONG zaten maruziyet stratejisi (önceki delay_profile bulgusu)"},
+    "viable_only_at_lower_costs": ["crowd_5m W288 k3 H144 (test RT15'te +3.3, RT20'de −1.8 bps)", "intraday_atlas ve micro_5m kısa ufuklu hücreler (brüt ≤ 15 bps)", "Günlük ve olay adayları maliyete duyarsız"],
+    "statistically_underpowered": ["CROWD_MA200 test penceresi (Sharpe GA [−0.37, 2.92])", "S8 (32 küme), K2 72s (45), C4 72s (53)", "Tüm 11 aylık tek-pencere kararları (Sharpe 1.0'da kabul gücü %40)"],
+    "next_single_highest_value_investment": {
+      "choice": "Kapı mimarisini keşif/doğrulama/teyit olarak ayırmak + CROWD_MA200 ve K2+C4 için dondurulmuş forward teyit protokolünü (önceden kayıtlı FWER bütçesiyle) çalıştırmak",
+      "why": "Mevcut kapılar Sharpe ≤ 1 sinyallerin %60+'ını eliyor ve aynı anda 20 ailelik kampanyada yanlış kabulü %43'e çıkarıyor; geçmiş veri tükendi, kanıt ancak görülmemiş veriden gelebilir.",
+      "secondary": "Sunucuda top-of-book/trade kaydı (E3 planı) — yalnız kısa ufuklu aileleri etkiliyor"
+    }
+  },
+
+  "ranked_bottlenecks": [
+    {"rank": 1, "item": "Kanıt penceresi tükendi ve güç düşük", "evidence": "CROWD test Sharpe GA [−0.37, 2.92]; E4 Sharpe 1.0 kabul %40"},
+    {"rank": 2, "item": "Kampanya düzeyinde yanlış kabul kontrolü yok", "evidence": "aile başı %3.5 → 20 ailede %43"},
+    {"rank": 3, "item": "Getiri kuyruk olaylarına yoğun", "evidence": "CROWD test en iyi 5 gün → +0.3%; S8/K2/C4 en iyi 5 küme → ~0"},
+    {"rank": 4, "item": "Nadir olay aileleri sayım kapılarıyla yapısal olarak elenebilir", "evidence": "≥100 işlem kapısı E4'te %0 geçiş; ~44 olaylık aileler"},
+    {"rank": 5, "item": "Yürütme maliyeti ölçülmemiş", "evidence": "spread ölçümü yok; yalnız kısa ufuklu aileleri etkiliyor"}
+  ]
+}

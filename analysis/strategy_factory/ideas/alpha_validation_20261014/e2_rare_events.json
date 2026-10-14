@@ -1,0 +1,332 @@
+{
+ "schema_version": "alpha_validation_e2_v1",
+ "plan_commit": "d8d9fad5",
+ "status": "HISTORICAL_DIAGNOSTIC_NOT_NEW_OOS",
+ "candidates": {
+  "S8_72": {
+   "events": 40,
+   "by_symbol": {
+    "BTC": 17,
+    "ETH": 16,
+    "SOL": 7
+   },
+   "by_side": {
+    "long": 22,
+    "short": 18
+   },
+   "independent_clusters": 32,
+   "multi_coin_clusters": 7,
+   "max_cluster_size": 3,
+   "mean_gross_bps": 252.8,
+   "mean_net_bps": 231.6,
+   "median_net_bps": 91.3,
+   "win": 0.62,
+   "cluster_t": 2.01,
+   "cluster_boot_ci_bps": {
+    "p025": 26.1,
+    "p05": 55.8,
+    "p95": 440.3,
+    "p975": 476.5,
+    "share_le_0": 0.0084
+   },
+   "top_clusters": {
+    "1": {
+     "events_removed": 1,
+     "mean_net_bps_without": 152.5,
+     "sum_net_pct_without": 59.5,
+     "share_of_sum": 0.36
+    },
+    "3": {
+     "events_removed": 5,
+     "mean_net_bps_without": 54.9,
+     "sum_net_pct_without": 19.2,
+     "share_of_sum": 0.79
+    },
+    "5": {
+     "events_removed": 7,
+     "mean_net_bps_without": 16.8,
+     "sum_net_pct_without": 5.5,
+     "share_of_sum": 0.94
+    }
+   },
+   "halves": {
+    "H1": {
+     "events": 20,
+     "clusters": 14,
+     "mean_net_bps": 206.9
+    },
+    "H2": {
+     "events": 20,
+     "clusters": 18,
+     "mean_net_bps": 256.3
+    }
+   },
+   "regime_matched_null": {
+    "draws": 1000,
+    "null_mean_bps_median": -8.7,
+    "null_mean_bps_p95": 134.6,
+    "p_null_ge_real": 0.003
+   }
+  },
+  "S8_24": {
+   "events": 41,
+   "by_symbol": {
+    "BTC": 18,
+    "ETH": 16,
+    "SOL": 7
+   },
+   "by_side": {
+    "long": 23,
+    "short": 18
+   },
+   "independent_clusters": 33,
+   "multi_coin_clusters": 6,
+   "max_cluster_size": 3,
+   "mean_gross_bps": 77.2,
+   "mean_net_bps": 56.7,
+   "median_net_bps": 49.9,
+   "win": 0.51,
+   "cluster_t": 0.75,
+   "cluster_boot_ci_bps": {
+    "p025": -89.8,
+    "p05": -64.7,
+    "p95": 181.3,
+    "p975": 206.1,
+    "share_le_0": 0.2338
+   },
+   "top_clusters": {
+    "1": {
+     "events_removed": 2,
+     "mean_net_bps_without": 17.5,
+     "sum_net_pct_without": 6.8,
+     "share_of_sum": 0.71
+    },
+    "3": {
+     "events_removed": 4,
+     "mean_net_bps_without": -42.4,
+     "sum_net_pct_without": -15.7,
+     "share_of_sum": 1.67
+    },
+    "5": {
+     "events_removed": 7,
+     "mean_net_bps_without": -73.9,
+     "sum_net_pct_without": -25.1,
+     "share_of_sum": 2.08
+    }
+   },
+   "halves": {
+    "H1": {
+     "events": 20,
+     "clusters": 14,
+     "mean_net_bps": 74.2
+    },
+    "H2": {
+     "events": 21,
+     "clusters": 19,
+     "mean_net_bps": 40.0
+    }
+   },
+   "regime_matched_null": {
+    "draws": 1000,
+    "null_mean_bps_median": -16.3,
+    "null_mean_bps_p95": 57.5,
+    "p_null_ge_real": 0.052
+   }
+  },
+  "K2C4_joint_K2_168": {
+   "events": 110,
+   "by_symbol": {
+    "BTC": 38,
+    "ETH": 37,
+    "SOL": 35
+   },
+   "by_side": {
+    "long": 23,
+    "short": 87
+   },
+   "independent_clusters": 77,
+   "multi_coin_clusters": 22,
+   "max_cluster_size": 5,
+   "mean_gross_bps": 339.0,
+   "mean_net_bps": 290.0,
+   "median_net_bps": -75.5,
+   "win": 0.46,
+   "cluster_t": 2.69,
+   "cluster_boot_ci_bps": {
+    "p025": 98.0,
+    "p05": 128.4,
+    "p95": 476.4,
+    "p975": 513.7,
+    "share_le_0": 0.0004
+   },
+   "top_clusters": {
+    "1": {
+     "events_removed": 2,
+     "mean_net_bps_without": 219.2,
+     "sum_net_pct_without": 236.7,
+     "share_of_sum": 0.26
+    },
+    "3": {
+     "events_removed": 5,
+     "mean_net_bps_without": 157.6,
+     "sum_net_pct_without": 165.4,
+     "share_of_sum": 0.48
+    },
+    "5": {
+     "events_removed": 8,
+     "mean_net_bps_without": 105.5,
+     "sum_net_pct_without": 107.6,
+     "share_of_sum": 0.66
+    }
+   },
+   "halves": {
+    "H1": {
+     "events": 53,
+     "clusters": 38,
+     "mean_net_bps": 350.6
+    },
+    "H2": {
+     "events": 57,
+     "clusters": 39,
+     "mean_net_bps": 233.6
+    }
+   },
+   "regime_matched_null": {
+    "draws": 1000,
+    "null_mean_bps_median": -4.4,
+    "null_mean_bps_p95": 91.3,
+    "p_null_ge_real": 0.0
+   }
+  },
+  "K2_72": {
+   "events": 57,
+   "by_symbol": {
+    "BTC": 17,
+    "ETH": 20,
+    "SOL": 20
+   },
+   "by_side": {
+    "long": 0,
+    "short": 57
+   },
+   "independent_clusters": 45,
+   "multi_coin_clusters": 10,
+   "max_cluster_size": 3,
+   "mean_gross_bps": 281.5,
+   "mean_net_bps": 242.5,
+   "median_net_bps": -28.5,
+   "win": 0.47,
+   "cluster_t": 1.96,
+   "cluster_boot_ci_bps": {
+    "p025": 30.7,
+    "p05": 59.4,
+    "p95": 460.6,
+    "p975": 503.8,
+    "share_le_0": 0.012
+   },
+   "top_clusters": {
+    "1": {
+     "events_removed": 1,
+     "mean_net_bps_without": 168.8,
+     "sum_net_pct_without": 94.5,
+     "share_of_sum": 0.32
+    },
+    "3": {
+     "events_removed": 4,
+     "mean_net_bps_without": 68.9,
+     "sum_net_pct_without": 36.5,
+     "share_of_sum": 0.74
+    },
+    "5": {
+     "events_removed": 7,
+     "mean_net_bps_without": 24.3,
+     "sum_net_pct_without": 12.2,
+     "share_of_sum": 0.91
+    }
+   },
+   "halves": {
+    "H1": {
+     "events": 24,
+     "clusters": 19,
+     "mean_net_bps": 419.5
+    },
+    "H2": {
+     "events": 33,
+     "clusters": 26,
+     "mean_net_bps": 113.7
+    }
+   },
+   "regime_matched_null": {
+    "draws": 1000,
+    "null_mean_bps_median": -12.1,
+    "null_mean_bps_p95": 110.4,
+    "p_null_ge_real": 0.0
+   }
+  },
+  "C4_72": {
+   "events": 74,
+   "by_symbol": {
+    "BTC": 25,
+    "ETH": 27,
+    "SOL": 22
+   },
+   "by_side": {
+    "long": 23,
+    "short": 51
+   },
+   "independent_clusters": 53,
+   "multi_coin_clusters": 16,
+   "max_cluster_size": 5,
+   "mean_gross_bps": 181.7,
+   "mean_net_bps": 158.5,
+   "median_net_bps": -39.6,
+   "win": 0.47,
+   "cluster_t": 1.99,
+   "cluster_boot_ci_bps": {
+    "p025": 12.0,
+    "p05": 33.9,
+    "p95": 290.4,
+    "p975": 316.4,
+    "share_le_0": 0.0152
+   },
+   "top_clusters": {
+    "1": {
+     "events_removed": 2,
+     "mean_net_bps_without": 120.3,
+     "sum_net_pct_without": 86.6,
+     "share_of_sum": 0.26
+    },
+    "3": {
+     "events_removed": 6,
+     "mean_net_bps_without": 63.7,
+     "sum_net_pct_without": 43.3,
+     "share_of_sum": 0.63
+    },
+    "5": {
+     "events_removed": 10,
+     "mean_net_bps_without": 22.1,
+     "sum_net_pct_without": 14.1,
+     "share_of_sum": 0.88
+    }
+   },
+   "halves": {
+    "H1": {
+     "events": 40,
+     "clusters": 30,
+     "mean_net_bps": 126.6
+    },
+    "H2": {
+     "events": 34,
+     "clusters": 23,
+     "mean_net_bps": 196.0
+    }
+   },
+   "regime_matched_null": {
+    "draws": 1000,
+    "null_mean_bps_median": -0.5,
+    "null_mean_bps_p95": 96.9,
+    "p_null_ge_real": 0.007
+   }
+  }
+ }
+}

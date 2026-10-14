@@ -1,0 +1,221 @@
+{
+ "schema_version": "alpha_validation_e4_v1",
+ "plan_commit": "d8d9fad5",
+ "status": "SYNTHETIC_POWER_STUDY",
+ "setup": {
+  "days": 1685,
+  "sel_years": 3.67,
+  "test_years": 0.94,
+  "draws_daily": 1000,
+  "draws_event": 500,
+  "grid": {
+   "k": [
+    0.25,
+    0.5,
+    1.0,
+    1.5
+   ],
+   "L": [
+    1,
+    3,
+    7
+   ],
+   "directions": [
+    "contrarian(true)",
+    "follow"
+   ]
+  },
+  "true_cell": "contrarian, k 0.5, L 1",
+  "real_3day_return_sd_pct": 6.51
+ },
+ "calibration": {
+  "delta_grid": [
+   0.0,
+   5.0,
+   10.0,
+   15.0,
+   20.0,
+   25.0,
+   30.0,
+   35.0,
+   40.0,
+   45.0,
+   50.0,
+   55.0,
+   60.0,
+   65.0,
+   70.0,
+   75.0,
+   80.0
+  ],
+  "mean_oracle_sharpe": [
+   -0.27,
+   -0.01,
+   0.4,
+   0.72,
+   1.02,
+   1.39,
+   1.71,
+   2.02,
+   2.33,
+   2.74,
+   3.06,
+   3.31,
+   3.54,
+   4.09,
+   4.39,
+   4.71,
+   5.01
+  ],
+  "delta_for_target_bps": {
+   "0.5": 11.55,
+   "1.0": 19.6,
+   "1.5": 26.79,
+   "2.0": 34.74
+  }
+ },
+ "daily_family": {
+  "0.0": {
+   "oracle_test_pos": 0.329,
+   "oracle_test_t196": 0.011,
+   "oracle_sel_t2": 0.004,
+   "pick_exact": 0.01,
+   "pick_within1": 0.12,
+   "pick_sel_t2": 0.076,
+   "pick_test_pos": 0.403,
+   "accept_A": 0.035,
+   "accept_B": 0.088,
+   "accept_C": 0.076,
+   "accept_A_true_rule": 0.001,
+   "delta_daily_bps": 0.0,
+   "oracle_full_sharpe_mean": -0.27
+  },
+  "0.5": {
+   "oracle_test_pos": 0.669,
+   "oracle_test_t196": 0.09,
+   "oracle_sel_t2": 0.152,
+   "pick_exact": 0.07,
+   "pick_within1": 0.428,
+   "pick_sel_t2": 0.233,
+   "pick_test_pos": 0.576,
+   "accept_A": 0.147,
+   "accept_B": 0.261,
+   "accept_C": 0.233,
+   "accept_A_true_rule": 0.074,
+   "delta_daily_bps": 11.55,
+   "oracle_full_sharpe_mean": 0.51,
+   "theory": {
+    "P_sel_t2": 0.149,
+    "P_test_pos": 0.686,
+    "P_admission": 0.102
+   }
+  },
+  "1.0": {
+   "oracle_test_pos": 0.864,
+   "oracle_test_t196": 0.269,
+   "oracle_sel_t2": 0.445,
+   "pick_exact": 0.081,
+   "pick_within1": 0.65,
+   "pick_sel_t2": 0.491,
+   "pick_test_pos": 0.796,
+   "accept_A": 0.403,
+   "accept_B": 0.571,
+   "accept_C": 0.491,
+   "accept_A_true_rule": 0.273,
+   "delta_daily_bps": 19.6,
+   "oracle_full_sharpe_mean": 1.03,
+   "theory": {
+    "P_sel_t2": 0.467,
+    "P_test_pos": 0.834,
+    "P_admission": 0.389
+   }
+  },
+  "1.5": {
+   "oracle_test_pos": 0.947,
+   "oracle_test_t196": 0.482,
+   "oracle_sel_t2": 0.76,
+   "pick_exact": 0.132,
+   "pick_within1": 0.766,
+   "pick_sel_t2": 0.762,
+   "pick_test_pos": 0.902,
+   "accept_A": 0.685,
+   "accept_B": 0.815,
+   "accept_C": 0.762,
+   "accept_A_true_rule": 0.543,
+   "delta_daily_bps": 26.79,
+   "oracle_full_sharpe_mean": 1.49,
+   "theory": {
+    "P_sel_t2": 0.809,
+    "P_test_pos": 0.927,
+    "P_admission": 0.75
+   }
+  },
+  "2.0": {
+   "oracle_test_pos": 0.992,
+   "oracle_test_t196": 0.704,
+   "oracle_sel_t2": 0.949,
+   "pick_exact": 0.183,
+   "pick_within1": 0.836,
+   "pick_sel_t2": 0.934,
+   "pick_test_pos": 0.971,
+   "accept_A": 0.908,
+   "accept_B": 0.949,
+   "accept_C": 0.934,
+   "accept_A_true_rule": 0.768,
+   "delta_daily_bps": 34.74,
+   "oracle_full_sharpe_mean": 2.04,
+   "theory": {
+    "P_sel_t2": 0.967,
+    "P_test_pos": 0.974,
+    "P_admission": 0.941
+   }
+  }
+ },
+ "null_family_wise": {
+  "per_family_false_accept": 0.035,
+  "campaign_M20_simulated": 0.432,
+  "campaign_M180_extrapolated": 0.998
+ },
+ "event_family": {
+  "0": {
+   "true_pass": 0.012,
+   "any_pass": 0.018,
+   "true_pass_n100": 0.0,
+   "true_cell_events_mean": 43.8,
+   "true_cell_day_clusters_mean": 43.5,
+   "theory_t": 0.0
+  },
+  "50": {
+   "true_pass": 0.054,
+   "any_pass": 0.072,
+   "true_pass_n100": 0.0,
+   "true_cell_events_mean": 43.5,
+   "true_cell_day_clusters_mean": 43.1,
+   "theory_t": 0.51
+  },
+  "100": {
+   "true_pass": 0.152,
+   "any_pass": 0.19,
+   "true_pass_n100": 0.0,
+   "true_cell_events_mean": 44.1,
+   "true_cell_day_clusters_mean": 43.7,
+   "theory_t": 1.02
+  },
+  "200": {
+   "true_pass": 0.43,
+   "any_pass": 0.476,
+   "true_pass_n100": 0.0,
+   "true_cell_events_mean": 43.9,
+   "true_cell_day_clusters_mean": 43.5,
+   "theory_t": 2.04
+  },
+  "400": {
+   "true_pass": 0.876,
+   "any_pass": 0.926,
+   "true_pass_n100": 0.0,
+   "true_cell_events_mean": 44.1,
+   "true_cell_day_clusters_mean": 43.7,
+   "theory_t": 4.08
+  }
+ }
+}
