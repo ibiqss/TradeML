@@ -1,0 +1,823 @@
+{
+ "schema_version": "maker_execution_v1",
+ "plan_commit": "d76ba4e7",
+ "status": "DESCRIPTIVE_PREVIOUSLY_INSPECTED_HISTORY",
+ "cells": {
+  "1h|mom_24h|4h": {
+   "decisions": 18436,
+   "fill_rate": 0.978,
+   "exit_maker_share": 0.976,
+   "df_net_bps_reported": -20.2,
+   "T20_per_decision": -20.2,
+   "T12_per_decision": -12.2,
+   "MAKER_per_decision": -6.8,
+   "MAKER_per_trade": -6.9,
+   "MAKER_per_trade_ci90": [
+    -9.5,
+    -4.4
+   ],
+   "MAKER_per_trade_half1": -7.2,
+   "MAKER_per_trade_half2": -6.7,
+   "adverse_selection": {
+    "T12_filled": -13.3,
+    "T12_missed": 34.0
+   },
+   "by_symbol": {
+    "BTC": -6.2,
+    "ETH": -6.1,
+    "SOL": -8.5
+   },
+   "maker_viable": false
+  },
+  "1h|mom_24h|12h": {
+   "decisions": 6111,
+   "fill_rate": 0.978,
+   "exit_maker_share": 0.975,
+   "df_net_bps_reported": -19.0,
+   "T20_per_decision": -19.0,
+   "T12_per_decision": -11.0,
+   "MAKER_per_decision": -4.6,
+   "MAKER_per_trade": -4.7,
+   "MAKER_per_trade_ci90": [
+    -12.5,
+    4.0
+   ],
+   "MAKER_per_trade_half1": -3.7,
+   "MAKER_per_trade_half2": -5.6,
+   "adverse_selection": {
+    "T12_filled": -11.1,
+    "T12_missed": -7.9
+   },
+   "by_symbol": {
+    "BTC": -4.1,
+    "ETH": -4.0,
+    "SOL": -5.9
+   },
+   "maker_viable": false
+  },
+  "1h|flow_24h|4h": {
+   "decisions": 19354,
+   "fill_rate": 0.973,
+   "exit_maker_share": 0.973,
+   "df_net_bps_reported": -22.2,
+   "T20_per_decision": -22.2,
+   "T12_per_decision": -14.2,
+   "MAKER_per_decision": -8.9,
+   "MAKER_per_trade": -9.2,
+   "MAKER_per_trade_ci90": [
+    -11.5,
+    -6.9
+   ],
+   "MAKER_per_trade_half1": -8.6,
+   "MAKER_per_trade_half2": -9.7,
+   "adverse_selection": {
+    "T12_filled": -15.4,
+    "T12_missed": 29.2
+   },
+   "by_symbol": {
+    "BTC": -7.7,
+    "ETH": -7.9,
+    "SOL": -11.9
+   },
+   "maker_viable": false
+  },
+  "1h|flow_24h|72h": {
+   "decisions": 1096,
+   "fill_rate": 0.979,
+   "exit_maker_share": 0.986,
+   "df_net_bps_reported": 35.8,
+   "T20_per_decision": 35.8,
+   "T12_per_decision": 43.8,
+   "MAKER_per_decision": 48.4,
+   "MAKER_per_trade": 49.4,
+   "MAKER_per_trade_ci90": [
+    10.8,
+    87.8
+   ],
+   "MAKER_per_trade_half1": 63.5,
+   "MAKER_per_trade_half2": 36.8,
+   "adverse_selection": {
+    "T12_filled": 42.0,
+    "T12_missed": 125.8
+   },
+   "by_symbol": {
+    "BTC": 47.4,
+    "ETH": 31.6,
+    "SOL": 68.4
+   },
+   "maker_viable": true
+  },
+  "1h|oi_24h|4h": {
+   "decisions": 18531,
+   "fill_rate": 0.973,
+   "exit_maker_share": 0.973,
+   "df_net_bps_reported": -18.9,
+   "T20_per_decision": -18.9,
+   "T12_per_decision": -10.9,
+   "MAKER_per_decision": -5.8,
+   "MAKER_per_trade": -6.0,
+   "MAKER_per_trade_ci90": [
+    -7.9,
+    -4.1
+   ],
+   "MAKER_per_trade_half1": -6.3,
+   "MAKER_per_trade_half2": -5.7,
+   "adverse_selection": {
+    "T12_filled": -12.4,
+    "T12_missed": 44.3
+   },
+   "by_symbol": {
+    "BTC": -4.3,
+    "ETH": -5.8,
+    "SOL": -7.8
+   },
+   "maker_viable": false
+  },
+  "1h|oi_24h|12h": {
+   "decisions": 6211,
+   "fill_rate": 0.976,
+   "exit_maker_share": 0.975,
+   "df_net_bps_reported": -16.1,
+   "T20_per_decision": -16.1,
+   "T12_per_decision": -8.1,
+   "MAKER_per_decision": -2.9,
+   "MAKER_per_trade": -3.0,
+   "MAKER_per_trade_ci90": [
+    -9.1,
+    2.7
+   ],
+   "MAKER_per_trade_half1": -3.4,
+   "MAKER_per_trade_half2": -2.6,
+   "adverse_selection": {
+    "T12_filled": -9.5,
+    "T12_missed": 46.6
+   },
+   "by_symbol": {
+    "BTC": -2.2,
+    "ETH": -4.1,
+    "SOL": -2.7
+   },
+   "maker_viable": false
+  },
+  "1h|oi_24h|24h": {
+   "decisions": 3095,
+   "fill_rate": 0.977,
+   "exit_maker_share": 0.976,
+   "df_net_bps_reported": -6.3,
+   "T20_per_decision": -6.3,
+   "T12_per_decision": 1.7,
+   "MAKER_per_decision": 5.7,
+   "MAKER_per_trade": 5.9,
+   "MAKER_per_trade_ci90": [
+    -9.6,
+    19.5
+   ],
+   "MAKER_per_trade_half1": 10.2,
+   "MAKER_per_trade_half2": 1.8,
+   "adverse_selection": {
+    "T12_filled": -0.7,
+    "T12_missed": 104.8
+   },
+   "by_symbol": {
+    "BTC": 0.8,
+    "ETH": -7.9,
+    "SOL": 24.5
+   },
+   "maker_viable": false
+  },
+  "1h|crowd_z|24h": {
+   "decisions": 3171,
+   "fill_rate": 0.974,
+   "exit_maker_share": 0.981,
+   "df_net_bps_reported": -2.2,
+   "T20_per_decision": -2.2,
+   "T12_per_decision": 5.8,
+   "MAKER_per_decision": 8.8,
+   "MAKER_per_trade": 9.0,
+   "MAKER_per_trade_ci90": [
+    -4.2,
+    21.8
+   ],
+   "MAKER_per_trade_half1": 22.7,
+   "MAKER_per_trade_half2": -3.3,
+   "adverse_selection": {
+    "T12_filled": 2.1,
+    "T12_missed": 141.9
+   },
+   "by_symbol": {
+    "BTC": 5.8,
+    "ETH": -0.3,
+    "SOL": 21.7
+   },
+   "maker_viable": false
+  },
+  "1h|crowd_z|72h": {
+   "decisions": 1051,
+   "fill_rate": 0.968,
+   "exit_maker_share": 0.976,
+   "df_net_bps_reported": 35.6,
+   "T20_per_decision": 35.6,
+   "T12_per_decision": 43.6,
+   "MAKER_per_decision": 45.4,
+   "MAKER_per_trade": 46.9,
+   "MAKER_per_trade_ci90": [
+    13.5,
+    82.2
+   ],
+   "MAKER_per_trade_half1": 85.1,
+   "MAKER_per_trade_half2": 12.8,
+   "adverse_selection": {
+    "T12_filled": 40.1,
+    "T12_missed": 147.7
+   },
+   "by_symbol": {
+    "BTC": 49.5,
+    "ETH": 22.0,
+    "SOL": 69.7
+   },
+   "maker_viable": true
+  },
+  "1h|volr|4h": {
+   "decisions": 19091,
+   "fill_rate": 0.973,
+   "exit_maker_share": 0.972,
+   "df_net_bps_reported": -16.4,
+   "T20_per_decision": -16.4,
+   "T12_per_decision": -8.4,
+   "MAKER_per_decision": -3.4,
+   "MAKER_per_trade": -3.5,
+   "MAKER_per_trade_ci90": [
+    -5.6,
+    -1.4
+   ],
+   "MAKER_per_trade_half1": -0.2,
+   "MAKER_per_trade_half2": -6.5,
+   "adverse_selection": {
+    "T12_filled": -9.9,
+    "T12_missed": 46.3
+   },
+   "by_symbol": {
+    "BTC": -3.4,
+    "ETH": -4.8,
+    "SOL": -2.2
+   },
+   "maker_viable": false
+  },
+  "1h|bar_ret|4h": {
+   "decisions": 17991,
+   "fill_rate": 0.976,
+   "exit_maker_share": 0.974,
+   "df_net_bps_reported": -20.5,
+   "T20_per_decision": -20.5,
+   "T12_per_decision": -12.5,
+   "MAKER_per_decision": -7.8,
+   "MAKER_per_trade": -8.0,
+   "MAKER_per_trade_ci90": [
+    -10.3,
+    -5.6
+   ],
+   "MAKER_per_trade_half1": -4.8,
+   "MAKER_per_trade_half2": -11.0,
+   "adverse_selection": {
+    "T12_filled": -14.1,
+    "T12_missed": 52.5
+   },
+   "by_symbol": {
+    "BTC": -5.9,
+    "ETH": -8.9,
+    "SOL": -9.2
+   },
+   "maker_viable": false
+  },
+  "4h|mom_24h|12h": {
+   "decisions": 6134,
+   "fill_rate": 0.978,
+   "exit_maker_share": 0.975,
+   "df_net_bps_reported": -18.9,
+   "T20_per_decision": -18.9,
+   "T12_per_decision": -10.9,
+   "MAKER_per_decision": -4.5,
+   "MAKER_per_trade": -4.6,
+   "MAKER_per_trade_ci90": [
+    -11.9,
+    2.9
+   ],
+   "MAKER_per_trade_half1": -3.7,
+   "MAKER_per_trade_half2": -5.4,
+   "adverse_selection": {
+    "T12_filled": -11.0,
+    "T12_missed": -5.4
+   },
+   "by_symbol": {
+    "BTC": -3.9,
+    "ETH": -4.3,
+    "SOL": -5.6
+   },
+   "maker_viable": false
+  },
+  "4h|mom_24h|168h": {
+   "decisions": 473,
+   "fill_rate": 0.994,
+   "exit_maker_share": 0.987,
+   "df_net_bps_reported": 27.4,
+   "T20_per_decision": 27.4,
+   "T12_per_decision": 35.4,
+   "MAKER_per_decision": 40.4,
+   "MAKER_per_trade": 40.7,
+   "MAKER_per_trade_ci90": [
+    -80.8,
+    178.0
+   ],
+   "MAKER_per_trade_half1": -6.4,
+   "MAKER_per_trade_half2": 84.7,
+   "adverse_selection": {
+    "T12_filled": 33.4,
+    "T12_missed": 348.2
+   },
+   "by_symbol": {
+    "BTC": 66.2,
+    "ETH": 57.2,
+    "SOL": -2.1
+   },
+   "maker_viable": false
+  },
+  "4h|mom_72h|168h": {
+   "decisions": 405,
+   "fill_rate": 0.993,
+   "exit_maker_share": 0.99,
+   "df_net_bps_reported": 26.7,
+   "T20_per_decision": 26.7,
+   "T12_per_decision": 34.7,
+   "MAKER_per_decision": 39.6,
+   "MAKER_per_trade": 39.9,
+   "MAKER_per_trade_ci90": [
+    -110.4,
+    183.8
+   ],
+   "MAKER_per_trade_half1": 15.5,
+   "MAKER_per_trade_half2": 61.3,
+   "adverse_selection": {
+    "T12_filled": 32.4,
+    "T12_missed": 348.2
+   },
+   "by_symbol": {
+    "BTC": 73.2,
+    "ETH": 8.8,
+    "SOL": 36.5
+   },
+   "maker_viable": false
+  },
+  "4h|mom_168h|168h": {
+   "decisions": 454,
+   "fill_rate": 0.989,
+   "exit_maker_share": 0.989,
+   "df_net_bps_reported": 14.3,
+   "T20_per_decision": 14.3,
+   "T12_per_decision": 22.3,
+   "MAKER_per_decision": 24.8,
+   "MAKER_per_trade": 25.1,
+   "MAKER_per_trade_ci90": [
+    -83.9,
+    136.8
+   ],
+   "MAKER_per_trade_half1": 2.1,
+   "MAKER_per_trade_half2": 46.9,
+   "adverse_selection": {
+    "T12_filled": 17.9,
+    "T12_missed": 417.8
+   },
+   "by_symbol": {
+    "BTC": 36.3,
+    "ETH": -18.0,
+    "SOL": 56.0
+   },
+   "maker_viable": false
+  },
+  "4h|flow_24h|72h": {
+   "decisions": 1100,
+   "fill_rate": 0.979,
+   "exit_maker_share": 0.986,
+   "df_net_bps_reported": 34.6,
+   "T20_per_decision": 34.6,
+   "T12_per_decision": 42.6,
+   "MAKER_per_decision": 47.2,
+   "MAKER_per_trade": 48.2,
+   "MAKER_per_trade_ci90": [
+    9.0,
+    86.7
+   ],
+   "MAKER_per_trade_half1": 62.9,
+   "MAKER_per_trade_half2": 35.2,
+   "adverse_selection": {
+    "T12_filled": 40.9,
+    "T12_missed": 125.8
+   },
+   "by_symbol": {
+    "BTC": 47.4,
+    "ETH": 27.8,
+    "SOL": 69.0
+   },
+   "maker_viable": true
+  },
+  "4h|crowd_z|24h": {
+   "decisions": 3181,
+   "fill_rate": 0.974,
+   "exit_maker_share": 0.981,
+   "df_net_bps_reported": -1.9,
+   "T20_per_decision": -1.9,
+   "T12_per_decision": 6.1,
+   "MAKER_per_decision": 9.1,
+   "MAKER_per_trade": 9.3,
+   "MAKER_per_trade_ci90": [
+    -4.6,
+    22.6
+   ],
+   "MAKER_per_trade_half1": 22.5,
+   "MAKER_per_trade_half2": -2.6,
+   "adverse_selection": {
+    "T12_filled": 2.4,
+    "T12_missed": 141.9
+   },
+   "by_symbol": {
+    "BTC": 5.8,
+    "ETH": -0.1,
+    "SOL": 22.4
+   },
+   "maker_viable": false
+  },
+  "4h|crowd_z|72h": {
+   "decisions": 1053,
+   "fill_rate": 0.968,
+   "exit_maker_share": 0.976,
+   "df_net_bps_reported": 35.9,
+   "T20_per_decision": 35.9,
+   "T12_per_decision": 43.9,
+   "MAKER_per_decision": 45.7,
+   "MAKER_per_trade": 47.2,
+   "MAKER_per_trade_ci90": [
+    15.6,
+    80.9
+   ],
+   "MAKER_per_trade_half1": 85.0,
+   "MAKER_per_trade_half2": 13.4,
+   "adverse_selection": {
+    "T12_filled": 40.4,
+    "T12_missed": 147.7
+   },
+   "by_symbol": {
+    "BTC": 49.5,
+    "ETH": 22.2,
+    "SOL": 70.4
+   },
+   "maker_viable": true
+  },
+  "4h|volr|12h": {
+   "decisions": 6342,
+   "fill_rate": 0.973,
+   "exit_maker_share": 0.976,
+   "df_net_bps_reported": -15.2,
+   "T20_per_decision": -15.2,
+   "T12_per_decision": -7.2,
+   "MAKER_per_decision": -1.6,
+   "MAKER_per_trade": -1.7,
+   "MAKER_per_trade_ci90": [
+    -8.2,
+    5.5
+   ],
+   "MAKER_per_trade_half1": 4.8,
+   "MAKER_per_trade_half2": -7.7,
+   "adverse_selection": {
+    "T12_filled": -8.3,
+    "T12_missed": 33.9
+   },
+   "by_symbol": {
+    "BTC": -2.6,
+    "ETH": -5.2,
+    "SOL": 2.8
+   },
+   "maker_viable": false
+  },
+  "12h|mom_24h|168h": {
+   "decisions": 471,
+   "fill_rate": 0.994,
+   "exit_maker_share": 0.989,
+   "df_net_bps_reported": 34.4,
+   "T20_per_decision": 34.4,
+   "T12_per_decision": 42.4,
+   "MAKER_per_decision": 47.5,
+   "MAKER_per_trade": 47.8,
+   "MAKER_per_trade_ci90": [
+    -89.0,
+    180.5
+   ],
+   "MAKER_per_trade_half1": 7.8,
+   "MAKER_per_trade_half2": 84.4,
+   "adverse_selection": {
+    "T12_filled": 40.4,
+    "T12_missed": 348.2
+   },
+   "by_symbol": {
+    "BTC": 66.2,
+    "ETH": 73.1,
+    "SOL": 3.2
+   },
+   "maker_viable": false
+  },
+  "12h|mom_72h|168h": {
+   "decisions": 399,
+   "fill_rate": 0.992,
+   "exit_maker_share": 0.99,
+   "df_net_bps_reported": 32.6,
+   "T20_per_decision": 32.6,
+   "T12_per_decision": 40.6,
+   "MAKER_per_decision": 45.4,
+   "MAKER_per_trade": 45.7,
+   "MAKER_per_trade_ci90": [
+    -101.4,
+    199.3
+   ],
+   "MAKER_per_trade_half1": 20.4,
+   "MAKER_per_trade_half2": 67.8,
+   "adverse_selection": {
+    "T12_filled": 38.2,
+    "T12_missed": 348.2
+   },
+   "by_symbol": {
+    "BTC": 68.8,
+    "ETH": 18.6,
+    "SOL": 49.1
+   },
+   "maker_viable": false
+  },
+  "12h|flow_24h|72h": {
+   "decisions": 1099,
+   "fill_rate": 0.979,
+   "exit_maker_share": 0.986,
+   "df_net_bps_reported": 36.2,
+   "T20_per_decision": 36.2,
+   "T12_per_decision": 44.2,
+   "MAKER_per_decision": 48.8,
+   "MAKER_per_trade": 49.8,
+   "MAKER_per_trade_ci90": [
+    10.0,
+    88.3
+   ],
+   "MAKER_per_trade_half1": 63.9,
+   "MAKER_per_trade_half2": 37.3,
+   "adverse_selection": {
+    "T12_filled": 42.5,
+    "T12_missed": 125.8
+   },
+   "by_symbol": {
+    "BTC": 45.5,
+    "ETH": 30.1,
+    "SOL": 73.3
+   },
+   "maker_viable": true
+  },
+  "12h|crowd_z|24h": {
+   "decisions": 3195,
+   "fill_rate": 0.974,
+   "exit_maker_share": 0.981,
+   "df_net_bps_reported": -3.1,
+   "T20_per_decision": -3.1,
+   "T12_per_decision": 4.9,
+   "MAKER_per_decision": 7.7,
+   "MAKER_per_trade": 7.9,
+   "MAKER_per_trade_ci90": [
+    -5.5,
+    21.8
+   ],
+   "MAKER_per_trade_half1": 20.8,
+   "MAKER_per_trade_half2": -3.7,
+   "adverse_selection": {
+    "T12_filled": 1.0,
+    "T12_missed": 150.5
+   },
+   "by_symbol": {
+    "BTC": 4.1,
+    "ETH": -1.3,
+    "SOL": 21.0
+   },
+   "maker_viable": false
+  },
+  "12h|crowd_z|72h": {
+   "decisions": 1057,
+   "fill_rate": 0.967,
+   "exit_maker_share": 0.977,
+   "df_net_bps_reported": 38.8,
+   "T20_per_decision": 38.8,
+   "T12_per_decision": 46.8,
+   "MAKER_per_decision": 47.9,
+   "MAKER_per_trade": 49.5,
+   "MAKER_per_trade_ci90": [
+    15.3,
+    87.7
+   ],
+   "MAKER_per_trade_half1": 90.1,
+   "MAKER_per_trade_half2": 13.2,
+   "adverse_selection": {
+    "T12_filled": 42.7,
+    "T12_missed": 164.3
+   },
+   "by_symbol": {
+    "BTC": 49.5,
+    "ETH": 20.9,
+    "SOL": 79.0
+   },
+   "maker_viable": true
+  },
+  "12h|bar_ret|24h": {
+   "decisions": 3229,
+   "fill_rate": 0.977,
+   "exit_maker_share": 0.976,
+   "df_net_bps_reported": -15.4,
+   "T20_per_decision": -15.4,
+   "T12_per_decision": -7.4,
+   "MAKER_per_decision": -0.5,
+   "MAKER_per_trade": -0.5,
+   "MAKER_per_trade_ci90": [
+    -17.0,
+    16.6
+   ],
+   "MAKER_per_trade_half1": 2.2,
+   "MAKER_per_trade_half2": -3.0,
+   "adverse_selection": {
+    "T12_filled": -6.9,
+    "T12_missed": -26.9
+   },
+   "by_symbol": {
+    "BTC": -9.7,
+    "ETH": 11.3,
+    "SOL": -3.1
+   },
+   "maker_viable": false
+  },
+  "12h|bar_flow|72h": {
+   "decisions": 1076,
+   "fill_rate": 0.979,
+   "exit_maker_share": 0.982,
+   "df_net_bps_reported": 10.9,
+   "T20_per_decision": 10.9,
+   "T12_per_decision": 18.9,
+   "MAKER_per_decision": 22.2,
+   "MAKER_per_trade": 22.6,
+   "MAKER_per_trade_ci90": [
+    -16.4,
+    64.2
+   ],
+   "MAKER_per_trade_half1": 51.4,
+   "MAKER_per_trade_half2": -3.5,
+   "adverse_selection": {
+    "T12_filled": 15.6,
+    "T12_missed": 172.4
+   },
+   "by_symbol": {
+    "BTC": 14.7,
+    "ETH": 27.7,
+    "SOL": 25.1
+   },
+   "maker_viable": false
+  },
+  "24h|mom_24h|168h": {
+   "decisions": 469,
+   "fill_rate": 0.994,
+   "exit_maker_share": 0.991,
+   "df_net_bps_reported": 35.0,
+   "T20_per_decision": 35.0,
+   "T12_per_decision": 43.0,
+   "MAKER_per_decision": 48.3,
+   "MAKER_per_trade": 48.6,
+   "MAKER_per_trade_ci90": [
+    -82.7,
+    177.6
+   ],
+   "MAKER_per_trade_half1": 22.5,
+   "MAKER_per_trade_half2": 72.0,
+   "adverse_selection": {
+    "T12_filled": 41.1,
+    "T12_missed": 348.2
+   },
+   "by_symbol": {
+    "BTC": 66.2,
+    "ETH": 78.3,
+    "SOL": 0.9
+   },
+   "maker_viable": false
+  },
+  "24h|mom_72h|168h": {
+   "decisions": 405,
+   "fill_rate": 0.993,
+   "exit_maker_share": 0.99,
+   "df_net_bps_reported": 33.5,
+   "T20_per_decision": 33.5,
+   "T12_per_decision": 41.5,
+   "MAKER_per_decision": 46.4,
+   "MAKER_per_trade": 46.8,
+   "MAKER_per_trade_ci90": [
+    -96.8,
+    189.5
+   ],
+   "MAKER_per_trade_half1": 23.1,
+   "MAKER_per_trade_half2": 67.4,
+   "adverse_selection": {
+    "T12_filled": 39.2,
+    "T12_missed": 348.2
+   },
+   "by_symbol": {
+    "BTC": 67.9,
+    "ETH": 14.0,
+    "SOL": 56.7
+   },
+   "maker_viable": false
+  },
+  "24h|flow_24h|72h": {
+   "decisions": 1100,
+   "fill_rate": 0.979,
+   "exit_maker_share": 0.986,
+   "df_net_bps_reported": 31.5,
+   "T20_per_decision": 31.5,
+   "T12_per_decision": 39.5,
+   "MAKER_per_decision": 44.0,
+   "MAKER_per_trade": 45.0,
+   "MAKER_per_trade_ci90": [
+    2.5,
+    85.9
+   ],
+   "MAKER_per_trade_half1": 53.8,
+   "MAKER_per_trade_half2": 37.1,
+   "adverse_selection": {
+    "T12_filled": 37.6,
+    "T12_missed": 125.8
+   },
+   "by_symbol": {
+    "BTC": 38.9,
+    "ETH": 30.5,
+    "SOL": 65.1
+   },
+   "maker_viable": true
+  },
+  "24h|bar_ret|168h": {
+   "decisions": 469,
+   "fill_rate": 0.994,
+   "exit_maker_share": 0.991,
+   "df_net_bps_reported": 35.0,
+   "T20_per_decision": 35.0,
+   "T12_per_decision": 43.0,
+   "MAKER_per_decision": 48.3,
+   "MAKER_per_trade": 48.6,
+   "MAKER_per_trade_ci90": [
+    -74.1,
+    179.6
+   ],
+   "MAKER_per_trade_half1": 22.5,
+   "MAKER_per_trade_half2": 72.0,
+   "adverse_selection": {
+    "T12_filled": 41.1,
+    "T12_missed": 348.2
+   },
+   "by_symbol": {
+    "BTC": 66.2,
+    "ETH": 78.3,
+    "SOL": 0.9
+   },
+   "maker_viable": false
+  },
+  "24h|bar_flow|72h": {
+   "decisions": 1100,
+   "fill_rate": 0.979,
+   "exit_maker_share": 0.986,
+   "df_net_bps_reported": 31.5,
+   "T20_per_decision": 31.5,
+   "T12_per_decision": 39.5,
+   "MAKER_per_decision": 44.0,
+   "MAKER_per_trade": 45.0,
+   "MAKER_per_trade_ci90": [
+    3.1,
+    84.5
+   ],
+   "MAKER_per_trade_half1": 53.8,
+   "MAKER_per_trade_half2": 37.1,
+   "adverse_selection": {
+    "T12_filled": 37.6,
+    "T12_missed": 125.8
+   },
+   "by_symbol": {
+    "BTC": 38.9,
+    "ETH": 30.5,
+    "SOL": 65.1
+   },
+   "maker_viable": true
+  }
+ },
+ "maker_viable": [
+  "1h|flow_24h|72h",
+  "1h|crowd_z|72h",
+  "4h|flow_24h|72h",
+  "4h|crowd_z|72h",
+  "12h|flow_24h|72h",
+  "12h|crowd_z|72h",
+  "24h|flow_24h|72h",
+  "24h|bar_flow|72h"
+ ]
+}

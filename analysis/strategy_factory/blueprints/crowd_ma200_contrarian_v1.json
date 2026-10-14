@@ -1,0 +1,64 @@
+{
+  "id": "crowd_ma200_contrarian_v1",
+  "name": "Crowd-contrarian with 200-day SMA side filter (CROWD_MA200)",
+  "timeframe": "1h data, daily 00:00 UTC decision",
+  "research_only": true,
+  "live_promotion": false,
+  "strategy_candidate_generation": false,
+  "frozen_source": {
+    "rule_tag": "crowd-forward-source-20261014",
+    "rule_commit": "6b27891e",
+    "research_function": "tools/crowd_forward.py::decisions (identical to tools/crowd_basket.py::crowd_ma200)",
+    "paper_recorder": "tools/crowd_paper.py (stdlib re-implementation; parity 852/852 decisions and identical ledger on refresh_20261011, 2026-01-01 -> 2026-10-11)",
+    "forward_plan": "analysis/strategy_factory/ideas/crowd_forward_20261014/FORWARD_PLAN.md",
+    "confirmation_preregistration": "analysis/strategy_factory/ideas/forward_confirmation_20261014/PREREGISTRATION.md"
+  },
+  "market_mechanism": "When the share of Binance USD-M accounts that are net long is unusually high (low) relative to its last 90 days, positioning is crowded and fragile: forced deleveraging and late-entrant exits push price against the crowd over the next 1-3 days. The edge is a stress payoff (gains concentrate on crash/squeeze days), not a steady drift. The 200-day SMA filter halves size when fading the crowd against the prevailing long-term trend.",
+  "setup": {
+    "assets": ["BTCUSDT", "ETHUSDT", "SOLUSDT"],
+    "venue": "Binance USD-M perpetual",
+    "input": "globalLongShortAccountRatio (5m; Vision metrics count_long_short_ratio), known at API timestamp = Vision create_time + 5 min, stale after 2 h",
+    "z_score": "90-day (2160 hourly points, min 720) z-score of the hourly as-of ratio",
+    "z24": "24-hour mean of z (min 12 points)",
+    "regime": "sign(close at 00:00 UTC - SMA of the last 200 daily 00:00 closes, min 60)"
+  },
+  "trigger": {
+    "decision_time": "every day 00:00 UTC on closed data",
+    "short": "z24 > +0.5",
+    "long": "z24 < -0.5",
+    "flat": "|z24| <= 0.5 or z24 unavailable"
+  },
+  "confirmation": {
+    "required": [
+      "the 23:00 UTC 1h bar is closed and the ratio point stamped 00:00 is available (else the paper recorder waits up to 1 h, then decides on as-of data and flags inputs_complete=false)"
+    ],
+    "size_rule": "full size (1/3 of equity per coin) when side agrees with regime; half size (1/6) when it fades the regime"
+  },
+  "invalidation": {
+    "position": "none intraday; the position is re-decided every 24 h",
+    "research_kill": [
+      "forward max drawdown <= -30% at any time (FORWARD_PLAN.md early stop)",
+      "12-month forward look (2027-10-14): total return <= 0 or daily Sharpe < 0.5 or max drawdown <= -30%",
+      "confirmation looks 2027/2028/2029-10-14 per PREREGISTRATION.md (alpha 0.01 per look)"
+    ]
+  },
+  "exit_model": {
+    "type": "fixed_hold",
+    "hold": "24 h, then the next daily decision (unchanged weight = no trade)",
+    "early_exit": false,
+    "note": "early profit-taking or stop-outs would miss the few large stress days that carry the edge"
+  },
+  "risk_model": {
+    "gross_exposure_max": 1.0,
+    "per_coin_weight": "+-1/3 full, +-1/6 half",
+    "costs_paper": "10 bps per side on weight changes + actual funding",
+    "leverage": "1x notional; no pyramiding",
+    "known_profile": "returns are positively skewed and concentrated: on 2025-11 -> 2026-10 removing the best 5 days took +51.4% to +0.3%; expect long flat or slightly negative stretches",
+    "unmodeled": ["fills a few minutes after 00:00", "exchange outage", "ratio publication delay", "API rounding to 4 decimals (z24 effect < 1e-4)"]
+  },
+  "validation_gates": {
+    "status": "NOT_ADMITTED_BY_V2_PIPELINE",
+    "note": "Discovery-level evidence on previously inspected history (selection 2022-03 -> 2025-10 Sharpe 1.42; test 2025-11 -> 2026-10 +51.4%, Sharpe 1.41, max DD -17.8%). The v2 sixteen-gate admission was not run; config/pipeline_freeze.json is unchanged. Only the pre-registered forward confirmation counts as evidence.",
+    "operational_mode": "paper only: public data, no API keys, no orders"
+  }
+}
