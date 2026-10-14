@@ -1,0 +1,13 @@
+{
+ "schema_version": "usdt_usd_snapshot_v1",
+ "fetched_at": "2026-10-14T19:00:00+00:00",
+ "source": "https://api.exchange.coinbase.com/products/USDT-USD/candles",
+ "files": {
+  "coinbase/USDT-USD_1h.parquet": {
+   "sha256": "5b267827ee9cb7a231c8938e19887094832c504f77dec48a2a8905a78ccec1ea",
+   "rows": 41932,
+   "start": "2022-01-01 00:00:00+00:00",
+   "end": "2026-10-14 18:00:00+00:00"
+  }
+ }
+}

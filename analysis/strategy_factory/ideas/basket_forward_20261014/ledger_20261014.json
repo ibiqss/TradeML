@@ -1,0 +1,40 @@
+{
+ "schema_version": "basket_forward_ledger_v1",
+ "lockbox_start": "2026-10-14T00:00:00Z",
+ "data_through": "2026-10-14 18:00:00+00:00",
+ "code_commit": "3bcad9e216ccc1821643f923fbee219e0f1d5a09",
+ "logged_decisions": 3,
+ "new_decisions": 3,
+ "pending": 3,
+ "summary": {},
+ "latest": {
+  "BTC": {
+   "symbol": "BTC",
+   "time": "2026-10-14 00:00:00+00:00",
+   "CROWD_MA200": 0.0,
+   "TOP_FOLLOW": 0.0,
+   "TREND_LONG": 0.0,
+   "first_seen_data_through": "2026-10-14 18:00:00+00:00",
+   "code_commit": "3bcad9e216ccc1821643f923fbee219e0f1d5a09"
+  },
+  "ETH": {
+   "symbol": "ETH",
+   "time": "2026-10-14 00:00:00+00:00",
+   "CROWD_MA200": -0.166667,
+   "TOP_FOLLOW": 0.0,
+   "TREND_LONG": 0.0,
+   "first_seen_data_through": "2026-10-14 18:00:00+00:00",
+   "code_commit": "3bcad9e216ccc1821643f923fbee219e0f1d5a09"
+  },
+  "SOL": {
+   "symbol": "SOL",
+   "time": "2026-10-14 00:00:00+00:00",
+   "CROWD_MA200": -0.166667,
+   "TOP_FOLLOW": 0.0,
+   "TREND_LONG": 0.0,
+   "first_seen_data_through": "2026-10-14 18:00:00+00:00",
+   "code_commit": "3bcad9e216ccc1821643f923fbee219e0f1d5a09"
+  }
+ },
+ "daily": {}
+}

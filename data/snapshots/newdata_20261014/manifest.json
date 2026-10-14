@@ -1,0 +1,140 @@
+{
+  "schema_version": "new_data_snapshot_v1",
+  "fetched_at": "2026-10-14T19:06:53.399572+00:00",
+  "window_start": "2022-01-01T00:00:00+00:00",
+  "window_end": "2026-10-14T19:00:00+00:00",
+  "files": {
+    "deribit/BTC_dvol_1h.parquet": {
+      "sha256": "bcf5014e0b037c880b6ca62774f43d5a4da09f70c2a0a0e8fa28eaac26d91a36",
+      "bytes": 765466,
+      "source": "https://www.deribit.com/api/v2/public/get_volatility_index_data",
+      "rows": 41948,
+      "first": "2022-01-01 00:00:00+00:00",
+      "last": "2026-10-14 19:00:00+00:00"
+    },
+    "deribit/ETH_dvol_1h.parquet": {
+      "sha256": "1ac7307c91215ad2d8c920203b1662d647dcefacbde46d35032e9291d479b479",
+      "bytes": 799236,
+      "source": "https://www.deribit.com/api/v2/public/get_volatility_index_data",
+      "rows": 41948,
+      "first": "2022-01-01 00:00:00+00:00",
+      "last": "2026-10-14 19:00:00+00:00"
+    },
+    "coinbase/BTC-USD_1h.parquet": {
+      "sha256": "0d658ab4f9b5bf137660740661ef111b9d0331f5524707e45692f15a6927c68f",
+      "bytes": 1993774,
+      "source": "https://api.exchange.coinbase.com/products/{product}/candles",
+      "rows": 41934,
+      "first": "2022-01-01 00:00:00+00:00",
+      "last": "2026-10-14 18:00:00+00:00"
+    },
+    "coinbase/ETH-USD_1h.parquet": {
+      "sha256": "0a164d5b0245444e8bea92133c5b1cb067515690eb25e89a518ed4b73f9aaee3",
+      "bytes": 1829384,
+      "source": "https://api.exchange.coinbase.com/products/{product}/candles",
+      "rows": 41934,
+      "first": "2022-01-01 00:00:00+00:00",
+      "last": "2026-10-14 18:00:00+00:00"
+    },
+    "coinbase/SOL-USD_1h.parquet": {
+      "sha256": "dc2be3a6080b67dd1a11f879c7072c4d41c71b8948bd5d965015a9be99a2240e",
+      "bytes": 1385606,
+      "source": "https://api.exchange.coinbase.com/products/{product}/candles",
+      "rows": 41932,
+      "first": "2022-01-01 00:00:00+00:00",
+      "last": "2026-10-14 18:00:00+00:00"
+    },
+    "stablecoins/USDT_supply_daily.parquet": {
+      "sha256": "6bfa798d6dacc2c52ff18546e3ee6fb6450e8ef2cd45f1cb8784aa1cd6298c13",
+      "bytes": 46640,
+      "source": "https://stablecoins.llama.fi/stablecoincharts/all?stablecoin=1",
+      "rows": 1808,
+      "first": "2021-11-02 00:00:00+00:00",
+      "last": "2026-10-14 00:00:00+00:00"
+    },
+    "stablecoins/USDC_supply_daily.parquet": {
+      "sha256": "29375253e8e322b368d29c4d8fbe5d813a1ae91017d40a1f01f2c20a58317307",
+      "bytes": 48000,
+      "source": "https://stablecoins.llama.fi/stablecoincharts/all?stablecoin=2",
+      "rows": 1808,
+      "first": "2021-11-02 00:00:00+00:00",
+      "last": "2026-10-14 00:00:00+00:00"
+    },
+    "stablecoins/ALL_supply_daily.parquet": {
+      "sha256": "db7e63eeba562af12798dc21ea5db9def65ae4e3be231d8caaf586510b088ac1",
+      "bytes": 49033,
+      "source": "https://stablecoins.llama.fi/stablecoincharts/all",
+      "rows": 1808,
+      "first": "2021-11-02 00:00:00+00:00",
+      "last": "2026-10-14 00:00:00+00:00"
+    },
+    "bybit/BTCUSDT_funding.parquet": {
+      "sha256": "a5622eb87b0ea340681b7ff13cd9ba66dbe7bd4cd62a3a8f7918150c10a5196e",
+      "bytes": 79337,
+      "source": "https://api.bybit.com/v5/market/funding/history",
+      "rows": 5244,
+      "first": "2022-01-01 00:00:00+00:00",
+      "last": "2026-10-14 16:00:00+00:00"
+    },
+    "bybit/BTCUSDT_open_interest_1h.parquet": {
+      "sha256": "511735cb4b3ea9035b69f8d197f22d1ccd0c535d5f4fdc30aefc9a964b236535",
+      "bytes": 715932,
+      "source": "https://api.bybit.com/v5/market/open-interest",
+      "rows": 41948,
+      "first": "2022-01-01 00:00:00+00:00",
+      "last": "2026-10-14 19:00:00+00:00"
+    },
+    "bybit/ETHUSDT_funding.parquet": {
+      "sha256": "915622f43eac360979945733dc159775d91ea3c3211c92877be74444dac1d9b3",
+      "bytes": 79327,
+      "source": "https://api.bybit.com/v5/market/funding/history",
+      "rows": 5244,
+      "first": "2022-01-01 00:00:00+00:00",
+      "last": "2026-10-14 16:00:00+00:00"
+    },
+    "bybit/ETHUSDT_open_interest_1h.parquet": {
+      "sha256": "c154584616771461a946f343f515f5e79d0ce1ecc39e6c750be14cd3270a2c70",
+      "bytes": 704622,
+      "source": "https://api.bybit.com/v5/market/open-interest",
+      "rows": 41948,
+      "first": "2022-01-01 00:00:00+00:00",
+      "last": "2026-10-14 19:00:00+00:00"
+    },
+    "bybit/SOLUSDT_funding.parquet": {
+      "sha256": "85bfb411ee8edff4a87e2b941f1902b7c1e601fe740fda94a9cb002272359c15",
+      "bytes": 78774,
+      "source": "https://api.bybit.com/v5/market/funding/history",
+      "rows": 5244,
+      "first": "2022-01-01 00:00:00+00:00",
+      "last": "2026-10-14 16:00:00+00:00"
+    },
+    "bybit/SOLUSDT_open_interest_1h.parquet": {
+      "sha256": "ea8e40619804c2890a87a0aa5e9edeb819787d18286b5372481be96c1b43c58d",
+      "bytes": 713380,
+      "source": "https://api.bybit.com/v5/market/open-interest",
+      "rows": 41948,
+      "first": "2022-01-01 00:00:00+00:00",
+      "last": "2026-10-14 19:00:00+00:00"
+    },
+    "etf/bitcoin_flows_raw.html": {
+      "sha256": "3ffce7e6cf2286d5528a915e6cd53e88a6bbf629ba826cd7c44283076bf9ffc8",
+      "bytes": 829863,
+      "source": "https://farside.co.uk/bitcoin-etf-flow-all-data/"
+    },
+    "etf/bitcoin_flows_table.json": {
+      "sha256": "91ef185c2a2372009f0060735870f824997b935c980cec20f4905efc7ac96cec",
+      "rows": 710,
+      "parsed_from": "etf/bitcoin_flows_raw.html"
+    },
+    "etf/ethereum_flows_raw.html": {
+      "sha256": "938455c625d88ea796a55a8ba53cb26c7461d9508d6e8f2fb78406d78ad79cf4",
+      "bytes": 631457,
+      "source": "https://farside.co.uk/ethereum-etf-flow-all-data/"
+    },
+    "etf/ethereum_flows_table.json": {
+      "sha256": "cdaa4c52cecd42adc36e2d6745945cf21befbff3a35c9958131a3972582587c8",
+      "rows": 573,
+      "parsed_from": "etf/ethereum_flows_raw.html"
+    }
+  }
+}

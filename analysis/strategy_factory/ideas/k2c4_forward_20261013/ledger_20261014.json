@@ -1,0 +1,13 @@
+{
+ "schema_version": "k2c4_forward_ledger_v2",
+ "lockbox_start": "2026-10-14T00:00:00Z",
+ "data_through": "2026-10-14 18:00:00+00:00",
+ "code_commit": "3090922722d9f16299260733d16dc860626ff0b9",
+ "logged_decisions": 0,
+ "new_decisions": 0,
+ "skipped_coin_busy": 0,
+ "completed": 0,
+ "pending": 0,
+ "completed_mean_net_bps": null,
+ "trades": []
+}

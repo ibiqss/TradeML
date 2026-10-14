@@ -1,0 +1,406 @@
+{
+ "schema_version": "market_data_snapshot_manifest_v1",
+ "created_at": "2026-10-14T19:06:10.148200+00:00",
+ "note": "Copies of canonical data extended in place; canonical pinned files untouched. Historical files carry no receipt-time proof.",
+ "files": [
+  {
+   "path": "data/snapshots/refresh_20261014/derived/BTCUSDT_funding_mark_filled.parquet",
+   "sha256": "d35d2493966d2db1c69398f428c07adaa65d8a2a9971f492d9b3504d04c62fde",
+   "rows": 3405,
+   "first": "2023-08-31 00:00:00+00:00",
+   "last": "2026-10-08 16:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/derived/ETHUSDT_funding_mark_filled.parquet",
+   "sha256": "c50e22b47f165e3a90d83d15863b6f3e4d6b7e84db5f19e9c766ef327faf96e7",
+   "rows": 3405,
+   "first": "2023-08-31 00:00:00+00:00",
+   "last": "2026-10-08 16:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/derived/SOLUSDT_funding_mark_filled.parquet",
+   "sha256": "95b4666dd1b189ba0a405f9ac794db3909bc0cbbc0ad4a7e3c167d86f29bf043",
+   "rows": 6724,
+   "first": "2020-09-13 16:00:00.004000+00:00",
+   "last": "2026-10-08 16:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/BTCUSDT_funding.parquet",
+   "sha256": "487a5feee8e48faab9ea8f2e87bc2707801ced49da8ca13679aba34e1d4a570c",
+   "rows": 5248,
+   "first": "2021-12-30 16:00:00.017000+00:00",
+   "last": "2026-10-14 16:00:00.002000+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/BTCUSDT_index_price_1h.parquet",
+   "sha256": "91e72a3268374c0d2923f8ab9948fe23414e9eff53e06b76868059f0275c9b36",
+   "rows": 41982,
+   "first": "2021-12-30 12:00:00+00:00",
+   "last": "2026-10-14 17:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/BTCUSDT_mark_price_1h.parquet",
+   "sha256": "d0ca239d4492b041392ec9975198d99ef00d9f16a61730246baf361dc3144f70",
+   "rows": 41982,
+   "first": "2021-12-30 12:00:00+00:00",
+   "last": "2026-10-14 17:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/BTCUSDT_mark_price_5m.parquet",
+   "sha256": "9ad3460bac6c7486e2b547d6ef44f43fef6d5932b48c72a599da1161e2db2a96",
+   "rows": 503791,
+   "first": "2021-12-30 11:55:00+00:00",
+   "last": "2026-10-14 18:50:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/BTCUSDT_metrics_5m.parquet",
+   "sha256": "ea29e1c234128b9f852f8fadb92300366aacd94e0a5c7ea674263f7539164023",
+   "rows": 511917,
+   "first": "2021-12-01 00:00:00+00:00",
+   "last": "2026-10-13 23:55:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/BTCUSDT_open_interest_1h.parquet",
+   "sha256": "767699d48733797f24906c265378866990535e3c5f956c902cf75c1f77a32420",
+   "rows": 42678,
+   "first": "2021-12-01 01:00:00+00:00",
+   "last": "2026-10-14 18:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/BTCUSDT_open_interest_5m.parquet",
+   "sha256": "696be62d36ca3cbf8ad22d9b8669e10d704bbf6eddefd7c4151ab347099bf821",
+   "rows": 512144,
+   "first": "2021-12-01 00:05:00+00:00",
+   "last": "2026-10-14 18:55:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/BTCUSDT_premium_index_1h.parquet",
+   "sha256": "e222d24d35e4c14b3fd73907280e997490d076c463a7d665afa60be6b9a7d473",
+   "rows": 41982,
+   "first": "2021-12-30 12:00:00+00:00",
+   "last": "2026-10-14 17:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/ETHUSDT_funding.parquet",
+   "sha256": "a5e7e3cd6b259b83ac1ab56310a0d39588c87902038d42d009d26965892c2711",
+   "rows": 5248,
+   "first": "2021-12-30 16:00:00.017000+00:00",
+   "last": "2026-10-14 16:00:00.002000+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/ETHUSDT_index_price_1h.parquet",
+   "sha256": "b31bfb0798eaf9f64b70f86bcfdf685c2b9fe15c67d3a1190a66a1d7d1a59eaa",
+   "rows": 41982,
+   "first": "2021-12-30 12:00:00+00:00",
+   "last": "2026-10-14 17:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/ETHUSDT_mark_price_1h.parquet",
+   "sha256": "aac2fe223ffcd517126da837f37847d9c48cc380e109b37bd0a82e65ab2f1ded",
+   "rows": 41982,
+   "first": "2021-12-30 12:00:00+00:00",
+   "last": "2026-10-14 17:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/ETHUSDT_mark_price_5m.parquet",
+   "sha256": "cf3e170b20701e4714d5a17560b6b3eddcc71c2bac41c11ceff3d7f277797d13",
+   "rows": 503789,
+   "first": "2021-12-30 12:00:00+00:00",
+   "last": "2026-10-14 18:50:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/ETHUSDT_metrics_5m.parquet",
+   "sha256": "73af093b4cdcf96c01e6e8c64d3b7b8ff832c132ffe46c2abad4126e2078d7bf",
+   "rows": 511917,
+   "first": "2021-12-01 00:00:00+00:00",
+   "last": "2026-10-13 23:55:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/ETHUSDT_open_interest_1h.parquet",
+   "sha256": "e10cfb53092efea1ecb7b1a677cde8d26dd27e25b2f34e88197132f670f586ab",
+   "rows": 42679,
+   "first": "2021-12-01 01:00:00+00:00",
+   "last": "2026-10-14 19:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/ETHUSDT_open_interest_5m.parquet",
+   "sha256": "30fac9df4ea77b47508c60db830be1ff0fe99670cd655b7533eee5d3c147b5a3",
+   "rows": 512144,
+   "first": "2021-12-01 00:05:00+00:00",
+   "last": "2026-10-14 18:55:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/ETHUSDT_premium_index_1h.parquet",
+   "sha256": "b45a210fcc129eb33c51b6fe5bada94c2a34d798567073e80832c70cd5179671",
+   "rows": 41982,
+   "first": "2021-12-30 12:00:00+00:00",
+   "last": "2026-10-14 17:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/SOLUSDT_funding.parquet",
+   "sha256": "2fa61f9343f8f7c9ff69dc0674711f1d1439d80a544c7df5b654c2e1ae577702",
+   "rows": 6742,
+   "first": "2020-09-13 16:00:00.004000+00:00",
+   "last": "2026-10-14 16:00:00.002000+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/SOLUSDT_index_price_1h.parquet",
+   "sha256": "545cf54146a3e71208fff34c5c4457057fe61b7ab1b5883cde87b45020325467",
+   "rows": 54054,
+   "first": "2020-08-14 12:00:00+00:00",
+   "last": "2026-10-14 17:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/SOLUSDT_mark_price_1h.parquet",
+   "sha256": "e38ea2953b2ec846a127e1330f6a92b2e62bfac677301c14ca22c66f26ba9476",
+   "rows": 53335,
+   "first": "2020-09-13 11:00:00+00:00",
+   "last": "2026-10-14 17:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/SOLUSDT_mark_price_5m.parquet",
+   "sha256": "1f87d34f1ad534ca8f8024d1cc62fadf05d40bc69339cefe4fa69356c7be6694",
+   "rows": 503790,
+   "first": "2021-12-30 12:00:00+00:00",
+   "last": "2026-10-14 18:50:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/SOLUSDT_metrics_5m.parquet",
+   "sha256": "7de0cfd98aeaef265c08c1ea5cf352bf476fbd5fd0dc9278715f29235ee441c4",
+   "rows": 511899,
+   "first": "2021-12-01 00:00:00+00:00",
+   "last": "2026-10-13 23:55:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/SOLUSDT_open_interest_1h.parquet",
+   "sha256": "60084e018801ba8e976da31732ed9ab290ca9663792831af7db538f90de9e3e6",
+   "rows": 42677,
+   "first": "2021-12-01 01:00:00+00:00",
+   "last": "2026-10-14 19:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/SOLUSDT_open_interest_5m.parquet",
+   "sha256": "0e0e31568e60cf06ae9fc33625c2d9c32c52c9dd17dfdc737697dfb7ea9a107f",
+   "rows": 512127,
+   "first": "2021-12-01 00:05:00+00:00",
+   "last": "2026-10-14 19:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/futures_context/SOLUSDT_premium_index_1h.parquet",
+   "sha256": "75da41761f69d3e8dccb12b7aae3c66bbc4bd16f603882cf14402b1617035d36",
+   "rows": 53314,
+   "first": "2020-09-14 07:00:00+00:00",
+   "last": "2026-10-14 17:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/historical/.snapshots/BTCUSDT/1h/parquet/0afa20f1b44c05930af90cbf2bf44ae98b7d4a377b97a9aaf5de1ffb2cf67316.parquet",
+   "sha256": "0afa20f1b44c05930af90cbf2bf44ae98b7d4a377b97a9aaf5de1ffb2cf67316",
+   "rows": 59411,
+   "first": "2020-01-01 00:00:00+00:00",
+   "last": "2026-10-11 10:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/historical/.snapshots/BTCUSDT/1h/parquet/ca552a13814522ace457106d363f2dd4351d1be5978bc0050f8482765e4d0625.parquet",
+   "sha256": "ca552a13814522ace457106d363f2dd4351d1be5978bc0050f8482765e4d0625",
+   "rows": 59490,
+   "first": "2020-01-01 00:00:00+00:00",
+   "last": "2026-10-14 17:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/historical/.snapshots/BTCUSDT/5m/parquet/7487b437c916992da709b6ec8351b568f38a01659970dc4d91918bfd72290e85.parquet",
+   "sha256": "7487b437c916992da709b6ec8351b568f38a01659970dc4d91918bfd72290e85",
+   "rows": 713891,
+   "first": "2020-01-01 00:00:00+00:00",
+   "last": "2026-10-14 18:50:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/historical/.snapshots/BTCUSDT/5m/parquet/8827e96b24484fc66265942885bd61c5ebb1508079d68622a7872a4a7b176b03.parquet",
+   "sha256": "8827e96b24484fc66265942885bd61c5ebb1508079d68622a7872a4a7b176b03",
+   "rows": 712942,
+   "first": "2020-01-01 00:00:00+00:00",
+   "last": "2026-10-11 11:45:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/historical/.snapshots/ETHUSDT/1h/parquet/7886f893a2d95a1bc6e8c0638d7c562f735329ffd122bdb6d3c5d74cf03499bd.parquet",
+   "sha256": "7886f893a2d95a1bc6e8c0638d7c562f735329ffd122bdb6d3c5d74cf03499bd",
+   "rows": 59411,
+   "first": "2020-01-01 00:00:00+00:00",
+   "last": "2026-10-11 10:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/historical/.snapshots/ETHUSDT/1h/parquet/8ea498c501e8167120919e01ff657c9bb66b62790787dc116ee61ba90430fc71.parquet",
+   "sha256": "8ea498c501e8167120919e01ff657c9bb66b62790787dc116ee61ba90430fc71",
+   "rows": 59490,
+   "first": "2020-01-01 00:00:00+00:00",
+   "last": "2026-10-14 17:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/historical/.snapshots/ETHUSDT/5m/parquet/70a36610890c474ecb2e3045da13b7b922926d4adbe22c39a12ca6b12a26da56.parquet",
+   "sha256": "70a36610890c474ecb2e3045da13b7b922926d4adbe22c39a12ca6b12a26da56",
+   "rows": 712942,
+   "first": "2020-01-01 00:00:00+00:00",
+   "last": "2026-10-11 11:45:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/historical/.snapshots/ETHUSDT/5m/parquet/83de9523039fbc4a980fa2fd9e2afccd9adddeee534a0baff86c6e0902f314ec.parquet",
+   "sha256": "83de9523039fbc4a980fa2fd9e2afccd9adddeee534a0baff86c6e0902f314ec",
+   "rows": 713891,
+   "first": "2020-01-01 00:00:00+00:00",
+   "last": "2026-10-14 18:50:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/historical/.snapshots/SOLUSDT/1h/parquet/6917a2681d829ed700ff3ff460ba0c261ad6377e74693aa7369f21a2ee68351e.parquet",
+   "sha256": "6917a2681d829ed700ff3ff460ba0c261ad6377e74693aa7369f21a2ee68351e",
+   "rows": 53236,
+   "first": "2020-09-14 07:00:00+00:00",
+   "last": "2026-10-11 10:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/historical/.snapshots/SOLUSDT/1h/parquet/752a9152385aef271d368e9394e8b9c0a7583188cf97d6c0a4a37a6613b0ba74.parquet",
+   "sha256": "752a9152385aef271d368e9394e8b9c0a7583188cf97d6c0a4a37a6613b0ba74",
+   "rows": 53315,
+   "first": "2020-09-14 07:00:00+00:00",
+   "last": "2026-10-14 17:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/historical/.snapshots/SOLUSDT/5m/parquet/8b224247980e86ee3a17431a33f7a64ee7907ce09449aba06d2ef9d539555cc9.parquet",
+   "sha256": "8b224247980e86ee3a17431a33f7a64ee7907ce09449aba06d2ef9d539555cc9",
+   "rows": 639791,
+   "first": "2020-09-14 07:00:00+00:00",
+   "last": "2026-10-14 18:50:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/historical/.snapshots/SOLUSDT/5m/parquet/db0c29d4692a282d42c14d775cd666d882ecd2646c00bbf98b77f44bcc163c16.parquet",
+   "sha256": "db0c29d4692a282d42c14d775cd666d882ecd2646c00bbf98b77f44bcc163c16",
+   "rows": 638842,
+   "first": "2020-09-14 07:00:00+00:00",
+   "last": "2026-10-11 11:45:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/historical/BTCUSDT_1h.parquet",
+   "sha256": "ca552a13814522ace457106d363f2dd4351d1be5978bc0050f8482765e4d0625",
+   "rows": 59490,
+   "first": "2020-01-01 00:00:00+00:00",
+   "last": "2026-10-14 17:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/historical/BTCUSDT_5m.parquet",
+   "sha256": "7487b437c916992da709b6ec8351b568f38a01659970dc4d91918bfd72290e85",
+   "rows": 713891,
+   "first": "2020-01-01 00:00:00+00:00",
+   "last": "2026-10-14 18:50:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/historical/ETHUSDT_1h.parquet",
+   "sha256": "8ea498c501e8167120919e01ff657c9bb66b62790787dc116ee61ba90430fc71",
+   "rows": 59490,
+   "first": "2020-01-01 00:00:00+00:00",
+   "last": "2026-10-14 17:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/historical/ETHUSDT_5m.parquet",
+   "sha256": "83de9523039fbc4a980fa2fd9e2afccd9adddeee534a0baff86c6e0902f314ec",
+   "rows": 713891,
+   "first": "2020-01-01 00:00:00+00:00",
+   "last": "2026-10-14 18:50:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/historical/SOLUSDT_1h.parquet",
+   "sha256": "752a9152385aef271d368e9394e8b9c0a7583188cf97d6c0a4a37a6613b0ba74",
+   "rows": 53315,
+   "first": "2020-09-14 07:00:00+00:00",
+   "last": "2026-10-14 17:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/historical/SOLUSDT_5m.parquet",
+   "sha256": "8b224247980e86ee3a17431a33f7a64ee7907ce09449aba06d2ef9d539555cc9",
+   "rows": 639791,
+   "first": "2020-09-14 07:00:00+00:00",
+   "last": "2026-10-14 18:50:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/microstructure/BTCUSDT_aggtrades_1h.parquet",
+   "sha256": "32eb46b82288aa1ad251d367814c79413336b9a9b1e508ca956aa22b687ef26c",
+   "rows": 24432,
+   "first": "2023-12-08 00:00:00+00:00",
+   "last": "2026-09-20 23:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/microstructure/ETHUSDT_aggtrades_1h.parquet",
+   "sha256": "db5f01869a1d95093cea185e6bbd90a05cfcc81edf45bd3174f12c34ca1d0235",
+   "rows": 24432,
+   "first": "2023-12-08 00:00:00+00:00",
+   "last": "2026-09-20 23:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/microstructure/SOLUSDT_aggtrades_1h.parquet",
+   "sha256": "edc2cbe09c7fe414c3212179ec85bfffc8721a34c559bc48381e334757d7b42f",
+   "rows": 24432,
+   "first": "2023-12-08 00:00:00+00:00",
+   "last": "2026-09-20 23:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/microstructure_spot/BTCUSDT_aggtrades_1h.parquet",
+   "sha256": "8605ac24475ac9b100b6f3bbcdd7b942799817805aa1f8e8a9a683b4e6c7e9ad",
+   "rows": 6408,
+   "first": "2025-11-27 00:00:00+00:00",
+   "last": "2026-08-20 23:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/microstructure_spot/ETHUSDT_aggtrades_1h.parquet",
+   "sha256": "66b8037033173f905958bfcb552c3bfff0840227eec0e546110d5ccbf4e6d4cd",
+   "rows": 6408,
+   "first": "2025-11-27 00:00:00+00:00",
+   "last": "2026-08-20 23:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/microstructure_spot/SOLUSDT_aggtrades_1h.parquet",
+   "sha256": "70fe928cb7f4a4404003b0941c350e75908e7b7f15b79dfb9fc7c0ffd86d1354",
+   "rows": 6408,
+   "first": "2025-11-27 00:00:00+00:00",
+   "last": "2026-08-20 23:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/orderbook_context/BTCUSDT_bookdepth_1h.parquet",
+   "sha256": "770e4ac174d1dc92654730eb4daedf1cfd9668a579c393c81426968249bd9523",
+   "rows": 32869,
+   "first": "2023-01-01 00:00:00+00:00",
+   "last": "2026-10-13 23:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/orderbook_context/ETHUSDT_bookdepth_1h.parquet",
+   "sha256": "a47feadc5cf07865c3016e358e0f19b94459006486e61c7bb07a0f7719f9e415",
+   "rows": 32893,
+   "first": "2023-01-01 00:00:00+00:00",
+   "last": "2026-10-13 23:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/orderbook_context/SOLUSDT_bookdepth_1h.parquet",
+   "sha256": "f51136d2e5b85818c5961d72b3b85dee8e2b7b8dd00c381f120a4161b0fa240c",
+   "rows": 32821,
+   "first": "2023-01-01 00:00:00+00:00",
+   "last": "2026-10-13 23:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/spot_historical/BTCUSDT_1h.parquet",
+   "sha256": "52dd27be8319bbcb30cc00a8a362f32a302e7720bc6690f823b3d0edff5f5334",
+   "rows": 41981,
+   "first": "2021-12-30 13:00:00+00:00",
+   "last": "2026-10-14 18:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/spot_historical/ETHUSDT_1h.parquet",
+   "sha256": "41a0bfc8c45dad210314287c9459a81416330dd24ba175559a7bbf1be830ce83",
+   "rows": 41981,
+   "first": "2021-12-30 13:00:00+00:00",
+   "last": "2026-10-14 18:00:00+00:00"
+  },
+  {
+   "path": "data/snapshots/refresh_20261014/spot_historical/SOLUSDT_1h.parquet",
+   "sha256": "5d87d9616c4c86f1c1bdec240ec5b9e3a74a53463cf0c122462eeb83d9acf618",
+   "rows": 41981,
+   "first": "2021-12-30 13:00:00+00:00",
+   "last": "2026-10-14 18:00:00+00:00"
+  }
+ ]
+}

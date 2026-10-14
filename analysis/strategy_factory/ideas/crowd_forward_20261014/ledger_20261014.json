@@ -1,0 +1,105 @@
+{
+ "schema_version": "crowd_forward_ledger_v1",
+ "lockbox_start": "2026-10-14T00:00:00Z",
+ "data_through": "2026-10-14 18:00:00+00:00",
+ "code_commit": "6b27891e070d2408713b40861e8794b98d0f247c",
+ "logged_decisions": 3,
+ "new_decisions": 3,
+ "summary": {
+  "CROWD_MA200": {
+   "days": 0,
+   "total_pct": 0.0,
+   "max_dd_pct": 0.0,
+   "pending": 3
+  },
+  "CROWD_P1": {
+   "days": 0,
+   "total_pct": 0.0,
+   "max_dd_pct": 0.0,
+   "pending": 3
+  }
+ },
+ "latest": {
+  "BTC": {
+   "symbol": "BTC",
+   "time": "2026-10-14 00:00:00+00:00",
+   "z24": -0.1503,
+   "side": 0.0,
+   "sma_regime": 1.0,
+   "CROWD_MA200": 0.0,
+   "CROWD_P1": 0.0,
+   "first_seen_data_through": "2026-10-14 18:00:00+00:00",
+   "code_commit": "6b27891e070d2408713b40861e8794b98d0f247c"
+  },
+  "ETH": {
+   "symbol": "ETH",
+   "time": "2026-10-14 00:00:00+00:00",
+   "z24": 0.7135,
+   "side": -1.0,
+   "sma_regime": 1.0,
+   "CROWD_MA200": -0.5,
+   "CROWD_P1": -1.0,
+   "first_seen_data_through": "2026-10-14 18:00:00+00:00",
+   "code_commit": "6b27891e070d2408713b40861e8794b98d0f247c"
+  },
+  "SOL": {
+   "symbol": "SOL",
+   "time": "2026-10-14 00:00:00+00:00",
+   "z24": 0.7389,
+   "side": -1.0,
+   "sma_regime": 1.0,
+   "CROWD_MA200": -0.5,
+   "CROWD_P1": -1.0,
+   "first_seen_data_through": "2026-10-14 18:00:00+00:00",
+   "code_commit": "6b27891e070d2408713b40861e8794b98d0f247c"
+  }
+ },
+ "ledger": {
+  "CROWD_MA200": [
+   {
+    "symbol": "BTC",
+    "time": "2026-10-14 00:00:00+00:00",
+    "weight": 0.0,
+    "status": "PENDING",
+    "net_pct": 0.0
+   },
+   {
+    "symbol": "ETH",
+    "time": "2026-10-14 00:00:00+00:00",
+    "weight": -0.1667,
+    "status": "PENDING",
+    "net_pct": 0.4247
+   },
+   {
+    "symbol": "SOL",
+    "time": "2026-10-14 00:00:00+00:00",
+    "weight": -0.1667,
+    "status": "PENDING",
+    "net_pct": 0.3619
+   }
+  ],
+  "CROWD_P1": [
+   {
+    "symbol": "BTC",
+    "time": "2026-10-14 00:00:00+00:00",
+    "weight": 0.0,
+    "status": "PENDING",
+    "net_pct": 0.0
+   },
+   {
+    "symbol": "ETH",
+    "time": "2026-10-14 00:00:00+00:00",
+    "weight": -0.3333,
+    "status": "PENDING",
+    "net_pct": 0.8493
+   },
+   {
+    "symbol": "SOL",
+    "time": "2026-10-14 00:00:00+00:00",
+    "weight": -0.3333,
+    "status": "PENDING",
+    "net_pct": 0.7239
+   }
+  ]
+ }
+}

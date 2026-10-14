@@ -1,0 +1,3 @@
+{"symbol": "BTC", "time": "2026-10-14 00:00:00+00:00", "z24": -0.1503, "side": 0.0, "sma_regime": 1.0, "CROWD_MA200": 0.0, "CROWD_P1": 0.0, "first_seen_data_through": "2026-10-14 18:00:00+00:00", "code_commit": "6b27891e070d2408713b40861e8794b98d0f247c"}
+{"symbol": "ETH", "time": "2026-10-14 00:00:00+00:00", "z24": 0.7135, "side": -1.0, "sma_regime": 1.0, "CROWD_MA200": -0.5, "CROWD_P1": -1.0, "first_seen_data_through": "2026-10-14 18:00:00+00:00", "code_commit": "6b27891e070d2408713b40861e8794b98d0f247c"}
+{"symbol": "SOL", "time": "2026-10-14 00:00:00+00:00", "z24": 0.7389, "side": -1.0, "sma_regime": 1.0, "CROWD_MA200": -0.5, "CROWD_P1": -1.0, "first_seen_data_through": "2026-10-14 18:00:00+00:00", "code_commit": "6b27891e070d2408713b40861e8794b98d0f247c"}
