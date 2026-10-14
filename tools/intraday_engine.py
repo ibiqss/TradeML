@@ -26,6 +26,8 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 SNAP = ROOT / "data/snapshots/refresh_20261011"
 SYMBOLS = ("BTC", "ETH", "SOL")
 START = pd.Timestamp("2022-01-01", tz="UTC")
@@ -255,10 +257,27 @@ def evaluate(trades, notional=1 / 3):
     return {w: dict(trades=trade_stats(trades, rng), book=book_stats(d, rng)) for w, rng in WINDOWS.items()}
 
 
-def works(ev):
-    """Fixed admission rule shared by all intraday families: selection net > 0 with t >= 2 and >= 100 trades, test net > 0."""
+def works(ev, mode=None):
+    """Admission rule. Legacy (default): selection net > 0 with t >= 2 and >= 100 trades, test net > 0.
+    TRADEBOTU_GATE_MODE=staged (or mode="staged"): True when the selection window classifies as DISCOVERED or
+    REQUIRES_VALIDATION (research/validation/staged_gates.py); the reused test window is not used for acceptance."""
+    from research.validation.staged_gates import DISCOVERED, REQUIRES_VALIDATION, gate_mode
+    if gate_mode(mode) == "staged":
+        return classify(ev)["status"] in (DISCOVERED, REQUIRES_VALIDATION)
     s, t = ev["selection"]["trades"], ev["test"]["trades"]
     return bool(s.get("n", 0) >= 100 and s.get("net_bps", -1) > 0 and s.get("t", 0) >= 2 and t.get("n", 0) >= 20 and t.get("net_bps", -1) > 0)
+
+
+def classify(ev, cost_bps=2e4 * TAKER):
+    """Staged discovery status of the selection window (no minimum trade count; uses the day-clustered t as the
+    standard error). The test window is reported but, being previously inspected, is never acceptance evidence."""
+    from research.validation.staged_gates import discovery_status
+    s = ev["selection"]["trades"]
+    n, net, t = s.get("n", 0), s.get("net_bps"), s.get("t")
+    se = abs(net / t) if net is not None and t not in (None, 0) else None
+    out = discovery_status(mean_net_bps=net if net is not None else 0.0, cost_bps=cost_bps, n_obs=n, se_bps=se, effective_n=n)
+    out["test_window_diagnostic"] = ev.get("test", {}).get("trades")
+    return out
 
 
 def plateau_pick(points, key=lambda v: v["selection"]["trades"].get("t", -9), dims=None):

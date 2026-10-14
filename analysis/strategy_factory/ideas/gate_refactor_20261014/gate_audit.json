@@ -1,0 +1,828 @@
+{
+ "schema_version": "gate_audit_v1",
+ "status": "READ_ONLY_AUDIT",
+ "total_hits": 919,
+ "hits_by_area": {
+  "analysis/equity_research": {
+   "min_count": 3
+  },
+  "analysis/fund_research": {
+   "random_percentile": 6
+  },
+  "analysis/reports": {
+   "fdr_q": 2,
+   "random_percentile": 11,
+   "sharpe_pf": 2,
+   "min_count": 1
+  },
+  "analysis/strategy_factory": {
+   "random_percentile": 567,
+   "sharpe_pf": 20,
+   "min_count": 153,
+   "fdr_q": 15,
+   "t_stat": 4
+  },
+  "research": {
+   "random_percentile": 33,
+   "min_count": 2,
+   "fdr_q": 3
+  },
+  "tools": {
+   "sharpe_pf": 15,
+   "min_count": 24,
+   "t_stat": 21,
+   "fdr_q": 12,
+   "random_percentile": 25
+  }
+ },
+ "min_count_threshold_values": {
+  "0": 4,
+  "1": 1,
+  "2": 3,
+  "3": 5,
+  "5": 2,
+  "6": 1,
+  "8": 5,
+  "10": 17,
+  "12": 5,
+  "15": 6,
+  "20": 53,
+  "30": 17,
+  "35": 7,
+  "40": 6,
+  "50": 6,
+  "60": 1,
+  "80": 20,
+  "100": 9,
+  "300": 1
+ },
+ "active_campaign_gates": [
+  {
+   "file": "tools/agent_book_study.py",
+   "line": 169,
+   "category": "sharpe_pf",
+   "code": "rep[\"admission\"] = dict(sel_sharpe_ge_0_5=bool(g[\"sel_sharpe\"] >= 0.5), corr_lt_0_3=bool(rep[\"corr_basket\"][\"selection\"] < 0.3),"
+  },
+  {
+   "file": "tools/agent_crowd_blend_study.py",
+   "line": 162,
+   "category": "min_count",
+   "code": "keys = [k for k in keys if grid[k][\"selection\"][\"trades\"] >= 30]"
+  },
+  {
+   "file": "tools/agent_crowd_sources_study.py",
+   "line": 163,
+   "category": "min_count",
+   "code": "elig = [ix for ix in order if pts[ix][\"trades\"] >= 30]"
+  },
+  {
+   "file": "tools/agent_crowd_timing_study.py",
+   "line": 291,
+   "category": "min_count",
+   "code": "elig = [ix for ix in grid if grid[ix][\"sel\"][\"trades\"] >= 30]"
+  },
+  {
+   "file": "tools/agent_crowd_xex_study.py",
+   "line": 138,
+   "category": "sharpe_pf",
+   "code": "res[\"xa_not_binance_specific\"] = bool(out[\"XA\"][\"selection\"][\"total_pct\"] > 0 and out[\"XA\"][\"selection\"][\"sharpe\"] >= 0.7)"
+  },
+  {
+   "file": "tools/agent_fng_study.py",
+   "line": 293,
+   "category": "sharpe_pf",
+   "code": "c = dict(sel_sharpe_ge_0_5=sel[\"sharpe\"] >= 0.5, corr_basket_lt_0_3=rec[\"corr_basket_sel\"] < 0.3,"
+  },
+  {
+   "file": "tools/agent_fng_study.py",
+   "line": 300,
+   "category": "sharpe_pf",
+   "code": "res[\"grid_summary\"] = {n: dict(n=len(g), n_sel_sharpe_ge_0_5=sum(v[\"sel_sharpe\"] >= 0.5 for v in g.values()),"
+  },
+  {
+   "file": "tools/agent_macro_study.py",
+   "line": 211,
+   "category": "t_stat",
+   "code": "standalone=bool((r[\"book\"][\"selection\"][\"sharpe\"] or 0) >= 0.5 or (sel.get(\"n\", 0) >= 30 and sel.get(\"mean_net_bps\", -1) > 0 and (sel.get(\"t_clustered\") or 0) >= 2)),"
+  },
+  {
+   "file": "tools/agent_macro_study.py",
+   "line": 255,
+   "category": "sharpe_pf",
+   "code": "h4[name] = dict(book=m, beats_reference=bool(sel[\"sharpe\"] > 1.42 and sel[\"max_dd_pct\"] > -25.3),"
+  },
+  {
+   "file": "tools/agent_newtypes_test.py",
+   "line": 101,
+   "category": "min_count",
+   "code": "eligible = [i for i, v in pts.items() if v[\"sel_trades\"] >= 30]"
+  },
+  {
+   "file": "tools/agent_newtypes_test.py",
+   "line": 113,
+   "category": "sharpe_pf",
+   "code": "admit = bool(c[\"sel\"][\"sharpe\"] > 0 and corr < 0.3 and b_sel_with > b_sel_without)"
+  },
+  {
+   "file": "tools/agent_newtypes_test.py",
+   "line": 121,
+   "category": "sharpe_pf",
+   "code": "sel_positive_share=round(float(np.mean([v[\"sel\"][\"sharpe\"] > 0 for v in pts.values()])), 2)),"
+  },
+  {
+   "file": "tools/agent_positioning_study.py",
+   "line": 186,
+   "category": "min_count",
+   "code": "eligible = [ix for ix in order if pts[ix][\"sel_trades\"] >= 30]"
+  },
+  {
+   "file": "tools/agent_positioning_study.py",
+   "line": 206,
+   "category": "sharpe_pf",
+   "code": "members = [n for n, h in res[\"hypotheses\"].items() if h[\"sel_sharpe\"] > 0]"
+  },
+  {
+   "file": "tools/agent_side_pairs_study.py",
+   "line": 219,
+   "category": "min_count",
+   "code": "elig = [k for k in rows if filt(k) and rows[k][\"sel_trades\"] >= 30]"
+  },
+  {
+   "file": "tools/agent_side_range_study.py",
+   "line": 187,
+   "category": "min_count",
+   "code": "t = tab[(tab.E == E) & (tab.sel_trades >= 40)].sort_values(\"sel_sharpe\", ascending=False)"
+  },
+  {
+   "file": "tools/agent_vol_study.py",
+   "line": 208,
+   "category": "min_count",
+   "code": "cands = [x for x in results if x[\"family\"] == fam and not x[\"params\"].get(\"ref\") and x[\"sel\"] and x[\"sel\"][\"trades\"] >= 20]"
+  },
+  {
+   "file": "tools/agent_xcoins_study.py",
+   "line": 127,
+   "category": "sharpe_pf",
+   "code": "c1, c2, c3 = pos_sel >= 4, b5[\"selection\"][\"sharpe\"] >= 0.7, b5[\"test\"][\"total_pct\"] > 0"
+  },
+  {
+   "file": "tools/alpha_validation.py",
+   "line": 629,
+   "category": "t_stat",
+   "code": "stats[\"oracle_test_t196\"] += o[\"test_t\"] >= 1.96"
+  },
+  {
+   "file": "tools/alpha_validation.py",
+   "line": 630,
+   "category": "t_stat",
+   "code": "stats[\"oracle_sel_t2\"] += o[\"sel_t\"] >= 2"
+  },
+  {
+   "file": "tools/alpha_validation.py",
+   "line": 636,
+   "category": "t_stat",
+   "code": "stats[\"pick_sel_t2\"] += p[\"sel_t\"] >= 2"
+  },
+  {
+   "file": "tools/alpha_validation.py",
+   "line": 638,
+   "category": "t_stat",
+   "code": "A = p[\"sel_t\"] >= 2 and p[\"test_total\"] > 0"
+  },
+  {
+   "file": "tools/alpha_validation.py",
+   "line": 641,
+   "category": "t_stat",
+   "code": "stats[\"accept_B\"] += p[\"sel_t\"] >= 1.5 and p[\"test_total\"] > 0"
+  },
+  {
+   "file": "tools/alpha_validation.py",
+   "line": 642,
+   "category": "t_stat",
+   "code": "stats[\"accept_C\"] += p[\"sel_t\"] >= 2"
+  },
+  {
+   "file": "tools/alpha_validation.py",
+   "line": 662,
+   "category": "t_stat",
+   "code": "if p[\"sel_t\"] >= 2 and p[\"test_total\"] > 0:"
+  },
+  {
+   "file": "tools/alpha_validation.py",
+   "line": 707,
+   "category": "fdr_q",
+   "code": "passed = {k: (qv[f\"{k[0]}|{k[1]}\"] <= 0.10 and v[\"t\"] > 0 and v[\"ok_halves\"]) for k, v in res_cells.items()}"
+  },
+  {
+   "file": "tools/alpha_validation.py",
+   "line": 711,
+   "category": "min_count",
+   "code": "cnt[\"true_pass_n100\"] += passed[(TRUE_Q, TRUE_H)] and tc[\"n\"] >= 100"
+  },
+  {
+   "file": "tools/audit_transition_long_730d_inventory.py",
+   "line": 94,
+   "category": "min_count",
+   "code": "if (row[\"trades\"] or 0) >= 80"
+  },
+  {
+   "file": "tools/combo_context_study.py",
+   "line": 252,
+   "category": "fdr_q",
+   "code": "r[\"passed\"] = bool(r[\"q_bh\"] is not None and r[\"q_bh\"] <= 0.10 and r[\"t\"] > 0 and all("
+  },
+  {
+   "file": "tools/combo_context_study.py",
+   "line": 253,
+   "category": "min_count",
+   "code": "hv[h][\"events\"] >= 15 and hv[h][\"net_bps\"] > 0 and hv[h][\"excess_bps\"] > 0 for h in A_HALVES))"
+  },
+  {
+   "file": "tools/combo_context_study.py",
+   "line": 344,
+   "category": "t_stat",
+   "code": "passed=bool(res[\"alpha_t\"] >= 2 and all(v[\"alpha_annual_pct\"] > 0 and v[\"sharpe\"] > 0 for v in res[\"halves\"].values())"
+  },
+  {
+   "file": "tools/combo_context_study.py",
+   "line": 344,
+   "category": "sharpe_pf",
+   "code": "passed=bool(res[\"alpha_t\"] >= 2 and all(v[\"alpha_annual_pct\"] > 0 and v[\"sharpe\"] > 0 for v in res[\"halves\"].values())"
+  },
+  {
+   "file": "tools/confluence_atlas.py",
+   "line": 130,
+   "category": "fdr_q",
+   "code": "r[\"passed\"] = bool(r[\"q_bh\"] is not None and r[\"q_bh\"] <= .10 and (r[side][\"test_bps\"] or 0) > 0)"
+  },
+  {
+   "file": "tools/crowd_5m.py",
+   "line": 84,
+   "category": "t_stat",
+   "code": "r[\"works\"] = bool(sel[\"net_bps\"] > 0 and sel[\"t\"] >= 2 and te.get(\"net_bps\", -1) > 0)"
+  },
+  {
+   "file": "tools/delay_profile_screen.py",
+   "line": 246,
+   "category": "random_percentile",
+   "code": "random_timing_null=dict(draws=NULL_DRAWS, mean_bps=float(null.mean()), p90_bps=float(np.quantile(null, .9)),"
+  },
+  {
+   "file": "tools/delay_profile_screen.py",
+   "line": 265,
+   "category": "random_percentile",
+   "code": "lines += [\"\", f\"Random-timing null ({null['draws']} draws): mean {null['mean_bps']:.1f}, p90 {null['p90_bps']:.1f}, \""
+  },
+  {
+   "file": "tools/dvol_fear.py",
+   "line": 89,
+   "category": "min_count",
+   "code": "eligible = [i for i, v in pts.items() if v[\"sel_trades\"] >= 30]"
+  },
+  {
+   "file": "tools/dvol_fear.py",
+   "line": 99,
+   "category": "sharpe_pf",
+   "code": "admit = bool(c[\"sel\"][\"sharpe\"] > 0 and corr < 0.3 and metrics(plus, BASKET_SEL)[\"sharpe\"] > metrics(base, BASKET_SEL)[\"sharpe\"])"
+  },
+  {
+   "file": "tools/evaluate_sideways_stability_guard.py",
+   "line": 68,
+   "category": "min_count",
+   "code": "valid = [x for x in folds if x[\"trades\"] >= 8]"
+  },
+  {
+   "file": "tools/gate_audit.py",
+   "line": 22,
+   "category": "random_percentile",
+   "code": "\"random_percentile\": re.compile(r\"(MIN_RANDOM_PCTL|p90|share_ge_real[^\\n]{0,10}<=)\"),"
+  },
+  {
+   "file": "tools/gate_audit.py",
+   "line": 58,
+   "category": "t_stat",
+   "code": "(\"alpha_t >= 2\", lambda r: r[\"alpha_t\"] >= 2), (\"q_bh <= 0.10\", lambda r: r[\"q_bh\"] <= .10),"
+  },
+  {
+   "file": "tools/gate_audit.py",
+   "line": 58,
+   "category": "fdr_q",
+   "code": "(\"alpha_t >= 2\", lambda r: r[\"alpha_t\"] >= 2), (\"q_bh <= 0.10\", lambda r: r[\"q_bh\"] <= .10),"
+  },
+  {
+   "file": "tools/gate_audit.py",
+   "line": 59,
+   "category": "sharpe_pf",
+   "code": "(\"both halves alpha > 0 and Sharpe > 0\", lambda r: all(r[\"halves\"][h][\"alpha_bps_day\"] > 0 and r[\"halves\"][h][\"sharpe\"] > 0 for h in r[\"halves\"]))])"
+  },
+  {
+   "file": "tools/gate_audit.py",
+   "line": 63,
+   "category": "fdr_q",
+   "code": "(\"t > 0\", lambda r: r[\"t\"] > 0), (\"q_bh <= 0.10\", lambda r: r[\"q_bh\"] <= .10),"
+  },
+  {
+   "file": "tools/gate_audit.py",
+   "line": 64,
+   "category": "min_count",
+   "code": "(\"each half >= 15 events\", lambda r: all(v[\"events\"] >= 15 for v in r[\"halves\"].values())),"
+  },
+  {
+   "file": "tools/gate_audit.py",
+   "line": 68,
+   "category": "t_stat",
+   "code": "(\"selection net > 0 (taker)\", lambda r: r[\"taker\"][\"selection\"][\"net_bps\"] > 0), (\"selection t >= 2\", lambda r: r[\"taker\"][\"selection\"][\"t\"] >= 2),"
+  },
+  {
+   "file": "tools/gate_audit.py",
+   "line": 74,
+   "category": "t_stat",
+   "code": "(\"t >= 2\", lambda r: (r[\"test\"].get(\"t\") or 0) >= 2), (\"q_bh <= 0.10\", lambda r: r[\"q_bh\"] is not None and r[\"q_bh\"] <= .10)])"
+  },
+  {
+   "file": "tools/gate_audit.py",
+   "line": 74,
+   "category": "fdr_q",
+   "code": "(\"t >= 2\", lambda r: (r[\"test\"].get(\"t\") or 0) >= 2), (\"q_bh <= 0.10\", lambda r: r[\"q_bh\"] is not None and r[\"q_bh\"] <= .10)])"
+  },
+  {
+   "file": "tools/idea_catalog_screen.py",
+   "line": 226,
+   "category": "t_stat",
+   "code": "replicates=bool(b.get(\"status\") == \"MEASURED\" and np.sign(b[\"excess_bps\"]) == np.sign(a[\"excess_bps\"]) and b[\"t\"] * np.sign(a[\"t\"]) >= 1.0)))"
+  },
+  {
+   "file": "tools/indicator_sweep.py",
+   "line": 250,
+   "category": "t_stat",
+   "code": "r[\"passed\"] = bool(r[\"alpha_t\"] >= 2 and r[\"q_bh\"] <= 0.10 and all(r[\"halves\"][h][\"alpha_bps_day\"] > 0 and r[\"halves\"][h][\"sharpe\"] > 0 for h in HALVES))"
+  },
+  {
+   "file": "tools/indicator_sweep.py",
+   "line": 250,
+   "category": "fdr_q",
+   "code": "r[\"passed\"] = bool(r[\"alpha_t\"] >= 2 and r[\"q_bh\"] <= 0.10 and all(r[\"halves\"][h][\"alpha_bps_day\"] > 0 and r[\"halves\"][h][\"sharpe\"] > 0 for h in HALVES))"
+  },
+  {
+   "file": "tools/indicator_sweep.py",
+   "line": 250,
+   "category": "sharpe_pf",
+   "code": "r[\"passed\"] = bool(r[\"alpha_t\"] >= 2 and r[\"q_bh\"] <= 0.10 and all(r[\"halves\"][h][\"alpha_bps_day\"] > 0 and r[\"halves\"][h][\"sharpe\"] > 0 for h in HALVES))"
+  },
+  {
+   "file": "tools/intraday_atlas.py",
+   "line": 138,
+   "category": "t_stat",
+   "code": "disc = [r for r in rows if r[\"days_train\"] >= 100 and (r[cost][\"train_bps\"] or -1) > 0 and (r[cost][\"train_t\"] or 0) >= 3.0]"
+  },
+  {
+   "file": "tools/intraday_atlas.py",
+   "line": 138,
+   "category": "min_count",
+   "code": "disc = [r for r in rows if r[\"days_train\"] >= 100 and (r[cost][\"train_bps\"] or -1) > 0 and (r[cost][\"train_t\"] or 0) >= 3.0]"
+  },
+  {
+   "file": "tools/intraday_atlas.py",
+   "line": 143,
+   "category": "fdr_q",
+   "code": "r[f\"{cost}_passed\"] = bool(r[f\"{cost}_q\"] is not None and r[f\"{cost}_q\"] <= .10 and (r[cost][\"test_bps\"] or 0) > 0)"
+  },
+  {
+   "file": "tools/intraday_engine.py",
+   "line": 259,
+   "category": "t_stat",
+   "code": "\"\"\"Fixed admission rule shared by all intraday families: selection net > 0 with t >= 2 and >= 100 trades, test net > 0.\"\"\""
+  },
+  {
+   "file": "tools/intraday_engine.py",
+   "line": 261,
+   "category": "t_stat",
+   "code": "return bool(s.get(\"n\", 0) >= 100 and s.get(\"net_bps\", -1) > 0 and s.get(\"t\", 0) >= 2 and t.get(\"n\", 0) >= 20 and t.get(\"net_bps\", -1) > 0)"
+  },
+  {
+   "file": "tools/k2c4_ablation.py",
+   "line": 155,
+   "category": "t_stat",
+   "code": "f\"{r['test'].get('net_bps')!s:>7} t{r['test'].get('t_week')!s:>5} CI{r['test'].get('ci90')}  coins {r['test_by_coin']}  null {r['test_null_share']}\", flush=True)"
+  },
+  {
+   "file": "tools/k2c4_reeval.py",
+   "line": 147,
+   "category": "random_percentile",
+   "code": "null_p90_pct=round(float(np.quantile(null, .9) * 100), 1), share_ge_real=round(float(np.mean(null >= real)), 4))"
+  },
+  {
+   "file": "tools/lessons40.py",
+   "line": 121,
+   "category": "t_stat",
+   "code": "v[\"verified_in_history\"] = bool(tt.get(\"n\", 0) >= 20 and (tt.get(\"net_bps\") or 0) > 0 and (tt.get(\"t\") or 0) >= 2 and v[\"q_bh\"] is not None and v[\"q_bh\"] <= .10)"
+  },
+  {
+   "file": "tools/lessons40.py",
+   "line": 121,
+   "category": "fdr_q",
+   "code": "v[\"verified_in_history\"] = bool(tt.get(\"n\", 0) >= 20 and (tt.get(\"net_bps\") or 0) > 0 and (tt.get(\"t\") or 0) >= 2 and v[\"q_bh\"] is not None and v[\"q_bh\"] <= .10)"
+  },
+  {
+   "file": "tools/lessons40.py",
+   "line": 130,
+   "category": "t_stat",
+   "code": "tt[\"generalises\"] = bool((tt[\"weekly_ic_t\"] or 0) >= 2 and tt[\"pooled_ic\"] > 0)"
+  },
+  {
+   "file": "tools/long_hold_study.py",
+   "line": 95,
+   "category": "random_percentile",
+   "code": "pools[key] = dict(pool=len(pool), pool_mean_bps=round(float(pool.mean() * 1e4), 1), null_p90_bps=round(float(np.quantile(null, .9) * 1e4), 1),"
+  },
+  {
+   "file": "tools/long_hold_study.py",
+   "line": 98,
+   "category": "random_percentile",
+   "code": "passed = bool(res[\"test_bps\"] > 0 and res[\"test_bps\"] > table[\"FIXED_72\"][\"test_bps\"] and pools[chosen][\"share_ge_real\"] <= .10)"
+  },
+  {
+   "file": "tools/playbook2_wf.py",
+   "line": 173,
+   "category": "min_count",
+   "code": "if 0 <= nb[k] <= 2 and points[tuple(nb)][\"train\"][\"trades\"] >= 10:"
+  },
+  {
+   "file": "tools/playbook2_wf.py",
+   "line": 176,
+   "category": "min_count",
+   "code": "eligible = [i for i, p in points.items() if p[\"train\"][\"trades\"] >= 30 and (p[\"train\"][\"net_bps\"] or 0) > 0]"
+  },
+  {
+   "file": "tools/playbook2_wf.py",
+   "line": 207,
+   "category": "fdr_q",
+   "code": "v[\"passed\"] = bool(te.get(\"trades\", 0) >= 20 and (te.get(\"net_bps\") or 0) > 0 and v[\"q_bh_one_sided\"] is not None and v[\"q_bh_one_sided\"] <= .10"
+  },
+  {
+   "file": "tools/playbook2_wf.py",
+   "line": 208,
+   "category": "random_percentile",
+   "code": "and te[\"net_bps\"] > (v[\"grid_test_median_bps\"] or 0) and tn.get(\"share_ge_real\", 1) <= .10)"
+  },
+  {
+   "file": "tools/playbook_param_wf.py",
+   "line": 126,
+   "category": "min_count",
+   "code": "if 0 <= n[k] <= 2 and points[tuple(n)][\"train\"][\"trades\"] >= 10:"
+  },
+  {
+   "file": "tools/playbook_param_wf.py",
+   "line": 129,
+   "category": "min_count",
+   "code": "eligible = [i for i, p in points.items() if p[\"train\"][\"trades\"] >= 30 and (p[\"train\"][\"net_bps\"] or 0) > 0]"
+  },
+  {
+   "file": "tools/playbook_param_wf.py",
+   "line": 148,
+   "category": "fdr_q",
+   "code": "and v[\"q_bh_one_sided\"] <= .10 and te[\"net_bps\"] > (v[\"grid_test_median_bps\"] or 0))"
+  },
+  {
+   "file": "tools/playbook_study.py",
+   "line": 163,
+   "category": "fdr_q",
+   "code": "r[\"passed\"] = bool(r[\"q_bh\"] is not None and r[\"q_bh\"] <= .10 and r[\"t\"] > 0"
+  },
+  {
+   "file": "tools/playbook_study.py",
+   "line": 164,
+   "category": "min_count",
+   "code": "and all(r[h][\"trades\"] >= 15 and (r[h][\"net_bps\"] or 0) > 0 for h in (\"H1\", \"H2\"))"
+  },
+  {
+   "file": "tools/portfolio_sleeves_study.py",
+   "line": 90,
+   "category": "random_percentile",
+   "code": "null_p90 = float(np.quantile(null, 0.9))"
+  },
+  {
+   "file": "tools/portfolio_sleeves_study.py",
+   "line": 96,
+   "category": "random_percentile",
+   "code": "beats_random_p90=rg[\"full\"][\"sharpe\"] > null_p90)"
+  },
+  {
+   "file": "tools/portfolio_sleeves_study.py",
+   "line": 110,
+   "category": "random_percentile",
+   "code": "p90=round(null_p90, 3), median=round(float(np.median(null)), 3), share_ge=round(float(np.mean(np.array(null) >= rg[\"full\"][\"sharpe\"])), 3)),"
+  },
+  {
+   "file": "tools/research_new_short_mechanisms.py",
+   "line": 100,
+   "category": "min_count",
+   "code": "qualified=[k for k,m in training.items() if m['trade_count']>=30 and m['net_bps']>0 and (m['pf'] is None or m['pf']>=1.2)]"
+  },
+  {
+   "file": "tools/research_new_short_mechanisms.py",
+   "line": 100,
+   "category": "sharpe_pf",
+   "code": "qualified=[k for k,m in training.items() if m['trade_count']>=30 and m['net_bps']>0 and (m['pf'] is None or m['pf']>=1.2)]"
+  },
+  {
+   "file": "tools/strategy_rotation.py",
+   "line": 111,
+   "category": "random_percentile",
+   "code": "null_p90_pct=round(float(np.quantile(null, .9) * 100), 1), share_ge_real=round(float(np.mean(null >= real_total)), 3)),"
+  },
+  {
+   "file": "tools/summarize_idea_engine.py",
+   "line": 17,
+   "category": "min_count",
+   "code": "MIN_TRADES = 30"
+  },
+  {
+   "file": "tools/summarize_rebased_replay.py",
+   "line": 21,
+   "category": "min_count",
+   "code": "MIN_TRADES = 30"
+  },
+  {
+   "file": "tools/transition_episode_long_search.py",
+   "line": 106,
+   "category": "random_percentile",
+   "code": "(value[\"agg_large_sell_quote_10k\"] > value[\"sell_p90_10k_240\"])"
+  },
+  {
+   "file": "tools/transition_long_5m_search.py",
+   "line": 373,
+   "category": "random_percentile",
+   "code": "\"random\": {\"runs\": len(random_totals), \"p90_total_bps\": float(np.percentile(random_totals, 90)) if random_totals else None, \"actual_total_bps\": float(actual.sum()) if len(actual) else None, \"beaten\": bool(random_totals a"
+  },
+  {
+   "file": "tools/transition_long_5m_symbol_router.py",
+   "line": 104,
+   "category": "random_percentile",
+   "code": "\"random\": {\"runs\": len(random_totals), \"actual_total_bps\": float(actual.sum()) if len(actual) else None, \"p90_total_bps\": float(np.percentile(random_totals, 90)) if random_totals else None, \"beaten\": bool(random_totals a"
+  },
+  {
+   "file": "tools/transition_long_deep_search.py",
+   "line": 187,
+   "category": "random_percentile",
+   "code": "attack = (f.agg_large_sell_quote_10k.shift(1) > f.sell_p90_10k_240.shift(1)) & (f.large_delta_ratio_10k.shift(1) <= -0.03)"
+  },
+  {
+   "file": "tools/transition_long_independent_mechanism_screen_v3.py",
+   "line": 128,
+   "category": "random_percentile",
+   "code": "sell_attack = f[\"agg_large_sell_quote_10k\"] > f[\"sell_p90_10k_240\"]"
+  },
+  {
+   "file": "tools/transition_long_independent_mechanism_screen_v3.py",
+   "line": 316,
+   "category": "random_percentile",
+   "code": "sell_attack = f[\"agg_large_sell_quote_10k\"] > f[\"sell_p90_10k_240\"]"
+  },
+  {
+   "file": "tools/validate_transition_episode_candidate.py",
+   "line": 248,
+   "category": "random_percentile",
+   "code": "return {\"status\": \"INSUFFICIENT\", \"runs\": int(runs), \"actual_net_bps\": actual_total, \"p90_net_bps\": None, \"episode_policy\": \"one random position per transition episode within declared entry window\"}"
+  },
+  {
+   "file": "tools/validate_transition_episode_candidate.py",
+   "line": 249,
+   "category": "random_percentile",
+   "code": "p90 = float(np.percentile(random_totals, 90))"
+  },
+  {
+   "file": "tools/validate_transition_episode_candidate.py",
+   "line": 250,
+   "category": "random_percentile",
+   "code": "return {\"status\": \"PASS\" if actual_total > p90 else \"FAIL\", \"runs\": int(runs), \"seed\": 20260902, \"actual_net_bps\": actual_total, \"p90_net_bps\": p90, \"valid_runs\": len(random_totals), \"episode_policy\": \"one random positio"
+  },
+  {
+   "file": "tools/validate_transition_long_ranker_loss_pause.py",
+   "line": 132,
+   "category": "random_percentile",
+   "code": "output[symbol] = {\"status\": \"INSUFFICIENT\", \"real_event_count\": count, \"p90_net_bps\": None}"
+  },
+  {
+   "file": "tools/validate_transition_long_ranker_loss_pause.py",
+   "line": 139,
+   "category": "random_percentile",
+   "code": "output[symbol] = {\"status\": \"INSUFFICIENT\", \"real_event_count\": count, \"universe_event_count\": int(len(values)), \"p90_net_bps\": None}"
+  },
+  {
+   "file": "tools/validate_transition_long_ranker_loss_pause.py",
+   "line": 142,
+   "category": "random_percentile",
+   "code": "p90 = float(np.percentile(samples, 90))"
+  },
+  {
+   "file": "tools/validate_transition_long_ranker_loss_pause.py",
+   "line": 143,
+   "category": "random_percentile",
+   "code": "output[symbol] = {\"status\": \"PASS\" if actual_net > p90 else \"FAIL\", \"actual_net_bps\": actual_net, \"p90_net_bps\": p90, \"real_event_count\": count, \"universe_event_count\": int(len(values)), \"sampling\": \"same_count_without_r"
+  },
+  {
+   "file": "tools/validate_transition_long_ranker_loss_pause.py",
+   "line": 194,
+   "category": "min_count",
+   "code": "\"minimum_closed_trades\": {\"status\": \"PASS\" if full[\"trade_count\"] >= 80 else \"FAIL\", \"value\": full[\"trade_count\"], \"required\": 80},"
+  },
+  {
+   "file": "tools/validate_transition_long_ranker_loss_pause.py",
+   "line": 195,
+   "category": "sharpe_pf",
+   "code": "\"full_pf\": {\"status\": \"PASS\" if full[\"pf\"] is not None and full[\"pf\"] >= 1.2 else \"FAIL\", \"value\": full[\"pf\"]},"
+  },
+  {
+   "file": "tools/validate_transition_long_ranker_loss_pause.py",
+   "line": 200,
+   "category": "random_percentile",
+   "code": "\"random_p90_beaten\": {\"status\": \"PASS\" if all(item.get(\"status\") == \"PASS\" for item in random_controls.values()) else \"FAIL\", \"by_symbol\": random_controls},"
+  }
+ ],
+ "attrition": {
+  "indicator_sweep (tools/indicator_sweep.py:250)": {
+   "candidates": 108,
+   "stages": [
+    {
+     "gate": "alpha_t >= 2",
+     "survivors_after": 0,
+     "rejects_if_alone": 108
+    },
+    {
+     "gate": "q_bh <= 0.10",
+     "survivors_after": 0,
+     "rejects_if_alone": 90
+    },
+    {
+     "gate": "both halves alpha > 0 and Sharpe > 0",
+     "survivors_after": 0,
+     "rejects_if_alone": 98
+    }
+   ]
+  },
+  "combo_context A (tools/combo_context_study.py:251-253)": {
+   "candidates": 16,
+   "stages": [
+    {
+     "gate": "t > 0",
+     "survivors_after": 11,
+     "rejects_if_alone": 5
+    },
+    {
+     "gate": "q_bh <= 0.10",
+     "survivors_after": 0,
+     "rejects_if_alone": 16
+    },
+    {
+     "gate": "each half >= 15 events",
+     "survivors_after": 0,
+     "rejects_if_alone": 4
+    },
+    {
+     "gate": "each half net > 0 and excess > 0",
+     "survivors_after": 0,
+     "rejects_if_alone": 10
+    }
+   ]
+  },
+  "crowd_5m (tools/crowd_5m.py:84)": {
+   "candidates": 12,
+   "stages": [
+    {
+     "gate": "selection net > 0 (taker)",
+     "survivors_after": 1,
+     "rejects_if_alone": 11
+    },
+    {
+     "gate": "selection t >= 2",
+     "survivors_after": 0,
+     "rejects_if_alone": 12
+    },
+    {
+     "gate": "test net > 0",
+     "survivors_after": 0,
+     "rejects_if_alone": 12
+    }
+   ]
+  },
+  "lessons40 (tools/lessons40.py:121)": {
+   "candidates": 10,
+   "stages": [
+    {
+     "gate": "n >= 20",
+     "survivors_after": 10,
+     "rejects_if_alone": 0
+    },
+    {
+     "gate": "net > 0",
+     "survivors_after": 3,
+     "rejects_if_alone": 7
+    },
+    {
+     "gate": "t >= 2",
+     "survivors_after": 0,
+     "rejects_if_alone": 10
+    },
+    {
+     "gate": "q_bh <= 0.10",
+     "survivors_after": 0,
+     "rejects_if_alone": 10
+    }
+   ]
+  },
+  "combo_context A positive-net cells (diagnostic)": {
+   "count": 11,
+   "cells": [
+    {
+     "state": "S1_crowded_long",
+     "horizon": 24,
+     "events": 68,
+     "net_bps": 14.0,
+     "t": 0.81,
+     "q_bh": 0.5562
+    },
+    {
+     "state": "S1_crowded_long",
+     "horizon": 72,
+     "events": 53,
+     "net_bps": 104.2,
+     "t": 1.76,
+     "q_bh": 0.3115
+    },
+    {
+     "state": "S2_crowded_short",
+     "horizon": 24,
+     "events": 55,
+     "net_bps": 20.8,
+     "t": 0.75,
+     "q_bh": 0.5562
+    },
+    {
+     "state": "S2_crowded_short",
+     "horizon": 72,
+     "events": 45,
+     "net_bps": 68.4,
+     "t": 0.79,
+     "q_bh": 0.5562
+    },
+    {
+     "state": "S3_capitulation_absorption",
+     "horizon": 24,
+     "events": 50,
+     "net_bps": 88.9,
+     "t": 1.03,
+     "q_bh": 0.5364
+    },
+    {
+     "state": "S3_capitulation_absorption",
+     "horizon": 72,
+     "events": 49,
+     "net_bps": 174.0,
+     "t": 1.08,
+     "q_bh": 0.5364
+    },
+    {
+     "state": "S5_trend_pullback",
+     "horizon": 24,
+     "events": 124,
+     "net_bps": 10.6,
+     "t": 0.66,
+     "q_bh": 0.5786
+    },
+    {
+     "state": "S6_spot_led_rally",
+     "horizon": 24,
+     "events": 361,
+     "net_bps": 7.2,
+     "t": 1.14,
+     "q_bh": 0.5364
+    },
+    {
+     "state": "S6_spot_led_rally",
+     "horizon": 72,
+     "events": 192,
+     "net_bps": 41.7,
+     "t": 0.88,
+     "q_bh": 0.5562
+    },
+    {
+     "state": "S8_squeeze_break",
+     "horizon": 24,
+     "events": 41,
+     "net_bps": 56.7,
+     "t": 1.09,
+     "q_bh": 0.5364
+    },
+    {
+     "state": "S8_squeeze_break",
+     "horizon": 72,
+     "events": 40,
+     "net_bps": 231.6,
+     "t": 2.16,
+     "q_bh": 0.2459
+    }
+   ]
+  }
+ }
+}
