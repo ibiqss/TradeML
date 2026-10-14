@@ -1,0 +1,1950 @@
+{
+ "schema_version": "alpha_perf_eval_v1",
+ "hypotheses_commit": "22e4dd86",
+ "status": "HISTORICAL_PREVIOUSLY_INSPECTED_NOT_OOS_NOT_CONFIRMATION",
+ "cost_assumptions": {
+  "base_rt_bps": 20,
+  "base_split": "10 bps/side = 5 bps exchange taker fee (Binance USD\u24c8-M VIP0, external) + 5 bps assumed slippage",
+  "stress_rt_bps": 40,
+  "funding": "actual Binance funding",
+  "spread_measured": false
+ },
+ "windows": {
+  "train": [
+   "2022-03-01",
+   "2024-07-01"
+  ],
+  "historical_test_seen": [
+   "2024-07-01",
+   "2026-10-11"
+  ],
+  "full": [
+   "2022-03-01",
+   "2026-10-11"
+  ]
+ },
+ "components": {
+  "K3": {
+   "selected_params": [
+    -2.5,
+    -1,
+    1.5,
+    24
+   ],
+   "plateau_lower_bound_bps": 122.4,
+   "grid_points_with_trades": 81,
+   "train": {
+    "n": 5,
+    "clusters": 4,
+    "mean_net_bps": 329.6,
+    "se_bps": 207.1
+   },
+   "historical_test_seen": {
+    "n": 8,
+    "clusters": 4,
+    "mean_net_bps": 526.6,
+    "se_bps": 134.0
+   },
+   "parameter_stability": {
+    "grid_rank_corr_train_vs_test": 0.166,
+    "chosen_point_test_percentile": 0.46,
+    "grid_test_positive_share": 1.0
+   },
+   "walk_forward_selected_params": {
+    "2023": "(-2, -1.5, 1.0, 24)",
+    "2024": "(-2, -1.5, 1.5, 24)",
+    "2025": "(-2.5, -1, 1.5, 24)",
+    "2026": "(-2.5, -1, 1.5, 24)"
+   },
+   "staged_discovery_train": {
+    "status": "DISCOVERED",
+    "z": 1.59,
+    "se_quality": "ROBUST"
+   },
+   "staged_validation_seen_test": {
+    "status": "VALIDATION_SUPPORTED",
+    "z": 29.18
+   }
+  },
+  "K4": {
+   "selected_params": [
+    0.5,
+    1.5,
+    20,
+    72
+   ],
+   "plateau_lower_bound_bps": 155.7,
+   "grid_points_with_trades": 81,
+   "train": {
+    "n": 40,
+    "clusters": 27,
+    "mean_net_bps": 288.7,
+    "se_bps": 82.7
+   },
+   "historical_test_seen": {
+    "n": 58,
+    "clusters": 40,
+    "mean_net_bps": 99.9,
+    "se_bps": 92.1
+   },
+   "parameter_stability": {
+    "grid_rank_corr_train_vs_test": -0.279,
+    "chosen_point_test_percentile": 0.31,
+    "grid_test_positive_share": 1.0
+   },
+   "walk_forward_selected_params": {
+    "2023": "(0.5, 0.5, 10, 24)",
+    "2024": "(0, 1.5, 20, 72)",
+    "2025": "(0.5, 1.5, 20, 72)",
+    "2026": "(0.5, 1.5, 20, 72)"
+   },
+   "staged_discovery_train": {
+    "status": "DISCOVERED",
+    "z": 3.49,
+    "se_quality": "ROBUST"
+   },
+   "staged_validation_seen_test": {
+    "status": "VALIDATION_SUPPORTED",
+    "z": 1.79
+   }
+  },
+  "K5": {
+   "selected_params": [
+    0.5,
+    20,
+    8,
+    72
+   ],
+   "plateau_lower_bound_bps": -176.1,
+   "grid_points_with_trades": 63,
+   "train": {
+    "n": 11,
+    "clusters": 7,
+    "mean_net_bps": 62.5,
+    "se_bps": 143.1
+   },
+   "historical_test_seen": {
+    "n": 21,
+    "clusters": 17,
+    "mean_net_bps": 62.7,
+    "se_bps": 82.3
+   },
+   "parameter_stability": {
+    "grid_rank_corr_train_vs_test": 0.253,
+    "chosen_point_test_percentile": 0.6,
+    "grid_test_positive_share": 0.71
+   },
+   "walk_forward_selected_params": {
+    "2023": "(0.5, 20, 8, 72)",
+    "2024": "(0.5, 20, 8, 72)",
+    "2025": "(0.5, 40, 16, 48)",
+    "2026": "(0.5, 20, 8, 72)"
+   },
+   "staged_discovery_train": {
+    "status": "UNDERPOWERED",
+    "z": 0.44,
+    "se_quality": "ROBUST"
+   },
+   "staged_validation_seen_test": {
+    "status": "VALIDATION_FAILED",
+    "z": -3.73
+   }
+  },
+  "K6": {
+   "selected_params": [
+    -0.25,
+    20,
+    16,
+    24
+   ],
+   "plateau_lower_bound_bps": 152.3,
+   "grid_points_with_trades": 63,
+   "train": {
+    "n": 5,
+    "clusters": 4,
+    "mean_net_bps": 367.4,
+    "se_bps": 188.9
+   },
+   "historical_test_seen": {
+    "n": 4,
+    "clusters": 4,
+    "mean_net_bps": 56.0,
+    "se_bps": 76.6
+   },
+   "parameter_stability": {
+    "grid_rank_corr_train_vs_test": 0.449,
+    "chosen_point_test_percentile": 0.56,
+    "grid_test_positive_share": 0.65
+   },
+   "walk_forward_selected_params": {
+    "2023": "(-0.5, 10, 4, 24)",
+    "2024": "(-0.5, 20, 4, 24)",
+    "2025": "(0, 20, 16, 24)"
+   },
+   "staged_discovery_train": {
+    "status": "DISCOVERED",
+    "z": 1.94,
+    "se_quality": "ROBUST"
+   },
+   "staged_validation_seen_test": {
+    "status": "VALIDATION_SUPPORTED",
+    "z": 1.05
+   }
+  },
+  "FS72": {
+   "selected_params": "fixed rule (no parameters)",
+   "train": {
+    "n": 193,
+    "clusters": 95,
+    "mean_net_bps": 42.2
+   },
+   "historical_test_seen": {
+    "n": 195,
+    "mean": 86.7,
+    "se": 49.0,
+    "G": 97
+   },
+   "staged_discovery_train": {
+    "status": "UNDERPOWERED",
+    "z": 0.47
+   },
+   "note": "window 2022-03-01 -> 2026-10-08; BTC/ETH funding before 2023-08 unavailable in this source (counted 0)"
+  },
+  "H1_overlap": {
+   "k3_trades": 13,
+   "k3_trades_overlapping_a_forced_selling_event": 13
+  }
+ },
+ "strategies": {
+  "H1_forced_flow": {
+   "components": [
+    "K3",
+    "FS72"
+   ],
+   "overlap_skipped_trades": 13,
+   "windows": {
+    "train": {
+     "rt20": {
+      "trades": {
+       "trades": 193,
+       "win_rate": 0.565,
+       "avg_net_bps": 42.2,
+       "median_net_bps": 51.4,
+       "profit_factor": 1.16,
+       "avg_holding_hours": 72.0,
+       "longest_losing_streak": 7,
+       "top5_trades_share_of_net_sum": 1.36,
+       "independent_clusters": 95,
+       "cluster_t": 0.47,
+       "by_coin": {
+        "BTC": {
+         "trades": 59,
+         "avg_net_bps": 4.4,
+         "win_rate": 0.576
+        },
+        "ETH": {
+         "trades": 70,
+         "avg_net_bps": -13.0,
+         "win_rate": 0.5
+        },
+        "SOL": {
+         "trades": 64,
+         "avg_net_bps": 137.6,
+         "win_rate": 0.625
+        }
+       }
+      },
+      "book": {
+       "total_net_pct": 16.6,
+       "annualized_net_pct": 6.8,
+       "sharpe": 0.37,
+       "sortino": 0.29,
+       "max_drawdown_pct": -41.2,
+       "capital_utilization_mean_gross": 0.302,
+       "capital_utilization_max_gross": 1.333,
+       "exposure_adjusted_alpha_ann_pct": -1.2,
+       "alpha_nw_t": -0.06,
+       "market_beta": 0.279,
+       "corr_with_crowd_ma200": -0.159,
+       "yearly_net_pct": {
+        "2022": -39.7,
+        "2023": 47.3,
+        "2024": 31.4
+       },
+       "yearly_max_dd_pct": {
+        "2022": -40.8,
+        "2023": -13.0,
+        "2024": -16.5
+       }
+      }
+     },
+     "rt40": {
+      "trades": {
+       "trades": 193,
+       "win_rate": 0.539,
+       "avg_net_bps": 22.2,
+       "median_net_bps": 31.4,
+       "profit_factor": 1.08,
+       "avg_holding_hours": 72.0,
+       "longest_losing_streak": 7,
+       "top5_trades_share_of_net_sum": 2.55,
+       "independent_clusters": 95,
+       "cluster_t": 0.24,
+       "by_coin": {
+        "BTC": {
+         "trades": 59,
+         "avg_net_bps": -15.6,
+         "win_rate": 0.525
+        },
+        "ETH": {
+         "trades": 70,
+         "avg_net_bps": -33.0,
+         "win_rate": 0.486
+        },
+        "SOL": {
+         "trades": 64,
+         "avg_net_bps": 117.6,
+         "win_rate": 0.609
+        }
+       }
+      },
+      "book": {
+       "total_net_pct": 2.5,
+       "annualized_net_pct": 1.1,
+       "sharpe": 0.2,
+       "sortino": 0.15,
+       "max_drawdown_pct": -43.6,
+       "capital_utilization_mean_gross": 0.302,
+       "capital_utilization_max_gross": 1.333,
+       "exposure_adjusted_alpha_ann_pct": -6.7,
+       "alpha_nw_t": -0.36,
+       "market_beta": 0.281,
+       "corr_with_crowd_ma200": -0.158,
+       "yearly_net_pct": {
+        "2022": -42.5,
+        "2023": 40.1,
+        "2024": 27.2
+       },
+       "yearly_max_dd_pct": {
+        "2022": -43.3,
+        "2023": -15.0,
+        "2024": -17.1
+       }
+      }
+     }
+    },
+    "historical_test_seen": {
+     "rt20": {
+      "trades": {
+       "trades": 195,
+       "win_rate": 0.564,
+       "avg_net_bps": 86.7,
+       "median_net_bps": 76.0,
+       "profit_factor": 1.54,
+       "avg_holding_hours": 72.0,
+       "longest_losing_streak": 8,
+       "top5_trades_share_of_net_sum": 0.43,
+       "independent_clusters": 97,
+       "cluster_t": 1.77,
+       "by_coin": {
+        "BTC": {
+         "trades": 63,
+         "avg_net_bps": 11.8,
+         "win_rate": 0.524
+        },
+        "ETH": {
+         "trades": 65,
+         "avg_net_bps": 62.8,
+         "win_rate": 0.6
+        },
+        "SOL": {
+         "trades": 67,
+         "avg_net_bps": 180.3,
+         "win_rate": 0.567
+        }
+       }
+      },
+      "book": {
+       "total_net_pct": 65.2,
+       "annualized_net_pct": 24.6,
+       "sharpe": 1.06,
+       "sortino": 1.25,
+       "max_drawdown_pct": -19.1,
+       "capital_utilization_mean_gross": 0.312,
+       "capital_utilization_max_gross": 1.667,
+       "exposure_adjusted_alpha_ann_pct": 20.9,
+       "alpha_nw_t": 1.64,
+       "market_beta": 0.233,
+       "corr_with_crowd_ma200": -0.178,
+       "yearly_net_pct": {
+        "2024": 22.2,
+        "2025": 18.2,
+        "2026": 14.4
+       },
+       "yearly_max_dd_pct": {
+        "2024": -6.2,
+        "2025": -19.1,
+        "2026": -13.0
+       }
+      }
+     },
+     "rt40": {
+      "trades": {
+       "trades": 195,
+       "win_rate": 0.554,
+       "avg_net_bps": 66.7,
+       "median_net_bps": 56.0,
+       "profit_factor": 1.39,
+       "avg_holding_hours": 72.0,
+       "longest_losing_streak": 8,
+       "top5_trades_share_of_net_sum": 0.55,
+       "independent_clusters": 97,
+       "cluster_t": 1.36,
+       "by_coin": {
+        "BTC": {
+         "trades": 63,
+         "avg_net_bps": -8.2,
+         "win_rate": 0.508
+        },
+        "ETH": {
+         "trades": 65,
+         "avg_net_bps": 42.8,
+         "win_rate": 0.585
+        },
+        "SOL": {
+         "trades": 67,
+         "avg_net_bps": 160.3,
+         "win_rate": 0.567
+        }
+       }
+      },
+      "book": {
+       "total_net_pct": 45.1,
+       "annualized_net_pct": 17.7,
+       "sharpe": 0.81,
+       "sortino": 0.96,
+       "max_drawdown_pct": -20.0,
+       "capital_utilization_mean_gross": 0.312,
+       "capital_utilization_max_gross": 1.667,
+       "exposure_adjusted_alpha_ann_pct": 15.2,
+       "alpha_nw_t": 1.2,
+       "market_beta": 0.235,
+       "corr_with_crowd_ma200": -0.176,
+       "yearly_net_pct": {
+        "2024": 19.6,
+        "2025": 11.3,
+        "2026": 9.0
+       },
+       "yearly_max_dd_pct": {
+        "2024": -6.3,
+        "2025": -20.0,
+        "2026": -13.6
+       }
+      }
+     }
+    },
+    "full": {
+     "rt20": {
+      "trades": {
+       "trades": 388,
+       "win_rate": 0.564,
+       "avg_net_bps": 64.6,
+       "median_net_bps": 64.2,
+       "profit_factor": 1.3,
+       "avg_holding_hours": 72.0,
+       "longest_losing_streak": 8,
+       "top5_trades_share_of_net_sum": 0.45,
+       "independent_clusters": 192,
+       "cluster_t": 1.26,
+       "by_coin": {
+        "BTC": {
+         "trades": 122,
+         "avg_net_bps": 8.2,
+         "win_rate": 0.549
+        },
+        "ETH": {
+         "trades": 135,
+         "avg_net_bps": 23.5,
+         "win_rate": 0.548
+        },
+        "SOL": {
+         "trades": 131,
+         "avg_net_bps": 159.4,
+         "win_rate": 0.595
+        }
+       }
+      },
+      "book": {
+       "total_net_pct": 92.7,
+       "annualized_net_pct": 15.3,
+       "sharpe": 0.65,
+       "sortino": 0.57,
+       "max_drawdown_pct": -41.2,
+       "capital_utilization_mean_gross": 0.307,
+       "capital_utilization_max_gross": 1.667,
+       "exposure_adjusted_alpha_ann_pct": 10.0,
+       "alpha_nw_t": 0.86,
+       "market_beta": 0.26,
+       "corr_with_crowd_ma200": -0.166,
+       "yearly_net_pct": {
+        "2022": -39.7,
+        "2023": 47.3,
+        "2024": 60.6,
+        "2025": 18.2,
+        "2026": 14.4
+       },
+       "yearly_max_dd_pct": {
+        "2022": -40.8,
+        "2023": -13.0,
+        "2024": -16.5,
+        "2025": -19.1,
+        "2026": -13.0
+       }
+      }
+     },
+     "rt40": {
+      "trades": {
+       "trades": 388,
+       "win_rate": 0.546,
+       "avg_net_bps": 44.6,
+       "median_net_bps": 44.2,
+       "profit_factor": 1.2,
+       "avg_holding_hours": 72.0,
+       "longest_losing_streak": 8,
+       "top5_trades_share_of_net_sum": 0.65,
+       "independent_clusters": 192,
+       "cluster_t": 0.87,
+       "by_coin": {
+        "BTC": {
+         "trades": 122,
+         "avg_net_bps": -11.8,
+         "win_rate": 0.516
+        },
+        "ETH": {
+         "trades": 135,
+         "avg_net_bps": 3.5,
+         "win_rate": 0.533
+        },
+        "SOL": {
+         "trades": 131,
+         "avg_net_bps": 139.4,
+         "win_rate": 0.588
+        }
+       }
+      },
+      "book": {
+       "total_net_pct": 48.7,
+       "annualized_net_pct": 9.0,
+       "sharpe": 0.45,
+       "sortino": 0.4,
+       "max_drawdown_pct": -43.6,
+       "capital_utilization_mean_gross": 0.307,
+       "capital_utilization_max_gross": 1.667,
+       "exposure_adjusted_alpha_ann_pct": 4.3,
+       "alpha_nw_t": 0.37,
+       "market_beta": 0.262,
+       "corr_with_crowd_ma200": -0.165,
+       "yearly_net_pct": {
+        "2022": -42.5,
+        "2023": 40.1,
+        "2024": 52.2,
+        "2025": 11.3,
+        "2026": 9.0
+       },
+       "yearly_max_dd_pct": {
+        "2022": -43.3,
+        "2023": -15.0,
+        "2024": -17.1,
+        "2025": -20.0,
+        "2026": -13.6
+       }
+      }
+     }
+    }
+   },
+   "walk_forward": {
+    "rt20": {
+     "trades": {
+      "trades": 318,
+      "win_rate": 0.569,
+      "avg_net_bps": 119.7,
+      "median_net_bps": 72.5,
+      "profit_factor": 1.77,
+      "avg_holding_hours": 72.0,
+      "longest_losing_streak": 8,
+      "top5_trades_share_of_net_sum": 0.26,
+      "independent_clusters": 159,
+      "cluster_t": 2.93,
+      "by_coin": {
+       "BTC": {
+        "trades": 100,
+        "avg_net_bps": 56.9,
+        "win_rate": 0.55
+       },
+       "ETH": {
+        "trades": 107,
+        "avg_net_bps": 69.6,
+        "win_rate": 0.561
+       },
+       "SOL": {
+        "trades": 111,
+        "avg_net_bps": 224.6,
+        "win_rate": 0.595
+       }
+      }
+     },
+     "book": {
+      "total_net_pct": 219.8,
+      "annualized_net_pct": 36.0,
+      "sharpe": 1.41,
+      "sortino": 1.64,
+      "max_drawdown_pct": -19.1,
+      "capital_utilization_mean_gross": 0.307,
+      "capital_utilization_max_gross": 1.667,
+      "exposure_adjusted_alpha_ann_pct": 18.5,
+      "alpha_nw_t": 1.9,
+      "market_beta": 0.235,
+      "corr_with_crowd_ma200": -0.075,
+      "yearly_net_pct": {
+       "2023": 47.3,
+       "2024": 60.6,
+       "2025": 18.2,
+       "2026": 14.4
+      },
+      "yearly_max_dd_pct": {
+       "2023": -13.0,
+       "2024": -16.5,
+       "2025": -19.1,
+       "2026": -13.0
+      }
+     }
+    },
+    "rt40": {
+     "trades": {
+      "trades": 318,
+      "win_rate": 0.55,
+      "avg_net_bps": 99.7,
+      "median_net_bps": 52.5,
+      "profit_factor": 1.6,
+      "avg_holding_hours": 72.0,
+      "longest_losing_streak": 8,
+      "top5_trades_share_of_net_sum": 0.31,
+      "independent_clusters": 159,
+      "cluster_t": 2.44,
+      "by_coin": {
+       "BTC": {
+        "trades": 100,
+        "avg_net_bps": 36.9,
+        "win_rate": 0.51
+       },
+       "ETH": {
+        "trades": 107,
+        "avg_net_bps": 49.6,
+        "win_rate": 0.551
+       },
+       "SOL": {
+        "trades": 111,
+        "avg_net_bps": 204.6,
+        "win_rate": 0.586
+       }
+      }
+     },
+     "book": {
+      "total_net_pct": 158.6,
+      "annualized_net_pct": 28.6,
+      "sharpe": 1.17,
+      "sortino": 1.37,
+      "max_drawdown_pct": -20.0,
+      "capital_utilization_mean_gross": 0.307,
+      "capital_utilization_max_gross": 1.667,
+      "exposure_adjusted_alpha_ann_pct": 12.8,
+      "alpha_nw_t": 1.32,
+      "market_beta": 0.237,
+      "corr_with_crowd_ma200": -0.073,
+      "yearly_net_pct": {
+       "2023": 40.1,
+       "2024": 52.2,
+       "2025": 11.3,
+       "2026": 9.0
+      },
+      "yearly_max_dd_pct": {
+       "2023": -15.0,
+       "2024": -17.1,
+       "2025": -20.0,
+       "2026": -13.6
+      }
+     }
+    }
+   },
+   "monthly_net_pct_rt20": {
+    "2022-03": -3.39,
+    "2022-04": 3.63,
+    "2022-05": -14.85,
+    "2022-06": 4.23,
+    "2022-07": 4.23,
+    "2022-08": -1.79,
+    "2022-09": -5.26,
+    "2022-10": 7.69,
+    "2022-11": -32.76,
+    "2022-12": -3.41,
+    "2023-01": 8.32,
+    "2023-02": 7.51,
+    "2023-03": 10.5,
+    "2023-04": -0.74,
+    "2023-05": -1.25,
+    "2023-06": -2.73,
+    "2023-07": 2.77,
+    "2023-08": -3.16,
+    "2023-09": -0.33,
+    "2023-10": 3.39,
+    "2023-11": 8.29,
+    "2023-12": 8.07,
+    "2024-01": 2.56,
+    "2024-02": 5.87,
+    "2024-03": 21.04,
+    "2024-04": -11.23,
+    "2024-05": 10.73,
+    "2024-06": 1.74,
+    "2024-07": 6.71,
+    "2024-08": 4.01,
+    "2024-09": 5.39,
+    "2024-10": 2.17,
+    "2024-11": 3.97,
+    "2024-12": -1.62,
+    "2025-01": 6.91,
+    "2025-02": -10.54,
+    "2025-03": -4.68,
+    "2025-04": 12.22,
+    "2025-05": 1.81,
+    "2025-06": 5.81,
+    "2025-07": 6.94,
+    "2025-08": 0.77,
+    "2025-09": -2.69,
+    "2025-10": 1.47,
+    "2025-11": -7.32,
+    "2025-12": 8.74,
+    "2026-01": -5.18,
+    "2026-02": 2.56,
+    "2026-03": 2.91,
+    "2026-04": 6.55,
+    "2026-05": -1.85,
+    "2026-06": -3.46,
+    "2026-07": 4.59,
+    "2026-08": 1.54,
+    "2026-09": 6.39,
+    "2026-10": 0.19
+   },
+   "net_negative_after_costs": {
+    "rt20": false,
+    "rt40": false
+   }
+  },
+  "H2_failed_breakout": {
+   "components": [
+    "K5",
+    "K6"
+   ],
+   "overlap_skipped_trades": 0,
+   "windows": {
+    "train": {
+     "rt20": {
+      "trades": {
+       "trades": 16,
+       "win_rate": 0.5,
+       "avg_net_bps": 157.8,
+       "median_net_bps": 47.7,
+       "profit_factor": 2.09,
+       "avg_holding_hours": 33.4,
+       "longest_losing_streak": 3,
+       "top5_trades_share_of_net_sum": 1.48,
+       "independent_clusters": 11,
+       "cluster_t": 1.36,
+       "by_coin": {
+        "BTC": {
+         "trades": 6,
+         "avg_net_bps": 96.5,
+         "win_rate": 0.5
+        },
+        "ETH": {
+         "trades": 6,
+         "avg_net_bps": 136.5,
+         "win_rate": 0.5
+        },
+        "SOL": {
+         "trades": 4,
+         "avg_net_bps": 281.4,
+         "win_rate": 0.5
+        }
+       }
+      },
+      "book": {
+       "total_net_pct": 8.5,
+       "annualized_net_pct": 3.6,
+       "sharpe": 0.84,
+       "sortino": 0.17,
+       "max_drawdown_pct": -3.5,
+       "capital_utilization_mean_gross": 0.015,
+       "capital_utilization_max_gross": 1.333,
+       "exposure_adjusted_alpha_ann_pct": 3.7,
+       "alpha_nw_t": 1.56,
+       "market_beta": -0.002,
+       "corr_with_crowd_ma200": -0.12,
+       "yearly_net_pct": {
+        "2022": 7.4,
+        "2023": -1.9,
+        "2024": 3.0
+       },
+       "yearly_max_dd_pct": {
+        "2022": -3.5,
+        "2023": -1.9,
+        "2024": 0.0
+       }
+      }
+     },
+     "rt40": {
+      "trades": {
+       "trades": 16,
+       "win_rate": 0.5,
+       "avg_net_bps": 137.8,
+       "median_net_bps": 27.7,
+       "profit_factor": 1.89,
+       "avg_holding_hours": 33.4,
+       "longest_losing_streak": 3,
+       "top5_trades_share_of_net_sum": 1.65,
+       "independent_clusters": 11,
+       "cluster_t": 1.19,
+       "by_coin": {
+        "BTC": {
+         "trades": 6,
+         "avg_net_bps": 76.5,
+         "win_rate": 0.5
+        },
+        "ETH": {
+         "trades": 6,
+         "avg_net_bps": 116.5,
+         "win_rate": 0.5
+        },
+        "SOL": {
+         "trades": 4,
+         "avg_net_bps": 261.4,
+         "win_rate": 0.5
+        }
+       }
+      },
+      "book": {
+       "total_net_pct": 7.4,
+       "annualized_net_pct": 3.1,
+       "sharpe": 0.74,
+       "sortino": 0.15,
+       "max_drawdown_pct": -3.7,
+       "capital_utilization_mean_gross": 0.015,
+       "capital_utilization_max_gross": 1.333,
+       "exposure_adjusted_alpha_ann_pct": 3.3,
+       "alpha_nw_t": 1.4,
+       "market_beta": -0.003,
+       "corr_with_crowd_ma200": -0.12,
+       "yearly_net_pct": {
+        "2022": 6.5,
+        "2023": -2.1,
+        "2024": 3.0
+       },
+       "yearly_max_dd_pct": {
+        "2022": -3.7,
+        "2023": -2.1,
+        "2024": 0.0
+       }
+      }
+     }
+    },
+    "historical_test_seen": {
+     "rt20": {
+      "trades": {
+       "trades": 25,
+       "win_rate": 0.44,
+       "avg_net_bps": 61.6,
+       "median_net_bps": -66.1,
+       "profit_factor": 1.69,
+       "avg_holding_hours": 33.5,
+       "longest_losing_streak": 3,
+       "top5_trades_share_of_net_sum": 1.7,
+       "independent_clusters": 21,
+       "cluster_t": 0.89,
+       "by_coin": {
+        "BTC": {
+         "trades": 5,
+         "avg_net_bps": 44.6,
+         "win_rate": 0.4
+        },
+        "ETH": {
+         "trades": 6,
+         "avg_net_bps": 168.1,
+         "win_rate": 0.667
+        },
+        "SOL": {
+         "trades": 14,
+         "avg_net_bps": 22.1,
+         "win_rate": 0.357
+        }
+       }
+      },
+      "book": {
+       "total_net_pct": 5.1,
+       "annualized_net_pct": 2.2,
+       "sharpe": 0.59,
+       "sortino": 0.33,
+       "max_drawdown_pct": -3.5,
+       "capital_utilization_mean_gross": 0.024,
+       "capital_utilization_max_gross": 1.0,
+       "exposure_adjusted_alpha_ann_pct": 2.4,
+       "alpha_nw_t": 1.01,
+       "market_beta": -0.007,
+       "corr_with_crowd_ma200": -0.101,
+       "yearly_net_pct": {
+        "2024": 0.8,
+        "2025": -0.9,
+        "2026": 5.2
+       },
+       "yearly_max_dd_pct": {
+        "2024": -0.8,
+        "2025": -2.1,
+        "2026": -2.1
+       }
+      }
+     },
+     "rt40": {
+      "trades": {
+       "trades": 25,
+       "win_rate": 0.44,
+       "avg_net_bps": 41.6,
+       "median_net_bps": -86.1,
+       "profit_factor": 1.41,
+       "avg_holding_hours": 33.5,
+       "longest_losing_streak": 3,
+       "top5_trades_share_of_net_sum": 2.42,
+       "independent_clusters": 21,
+       "cluster_t": 0.6,
+       "by_coin": {
+        "BTC": {
+         "trades": 5,
+         "avg_net_bps": 24.6,
+         "win_rate": 0.4
+        },
+        "ETH": {
+         "trades": 6,
+         "avg_net_bps": 148.1,
+         "win_rate": 0.667
+        },
+        "SOL": {
+         "trades": 14,
+         "avg_net_bps": 2.1,
+         "win_rate": 0.357
+        }
+       }
+      },
+      "book": {
+       "total_net_pct": 3.4,
+       "annualized_net_pct": 1.5,
+       "sharpe": 0.39,
+       "sortino": 0.21,
+       "max_drawdown_pct": -4.1,
+       "capital_utilization_mean_gross": 0.024,
+       "capital_utilization_max_gross": 1.0,
+       "exposure_adjusted_alpha_ann_pct": 1.6,
+       "alpha_nw_t": 0.71,
+       "market_beta": -0.008,
+       "corr_with_crowd_ma200": -0.101,
+       "yearly_net_pct": {
+        "2024": 0.5,
+        "2025": -1.3,
+        "2026": 4.2
+       },
+       "yearly_max_dd_pct": {
+        "2024": -0.9,
+        "2025": -2.4,
+        "2026": -2.4
+       }
+      }
+     }
+    },
+    "full": {
+     "rt20": {
+      "trades": {
+       "trades": 41,
+       "win_rate": 0.463,
+       "avg_net_bps": 99.1,
+       "median_net_bps": -66.1,
+       "profit_factor": 1.89,
+       "avg_holding_hours": 33.5,
+       "longest_losing_streak": 3,
+       "top5_trades_share_of_net_sum": 1.01,
+       "independent_clusters": 32,
+       "cluster_t": 1.6,
+       "by_coin": {
+        "BTC": {
+         "trades": 11,
+         "avg_net_bps": 72.9,
+         "win_rate": 0.455
+        },
+        "ETH": {
+         "trades": 12,
+         "avg_net_bps": 152.3,
+         "win_rate": 0.583
+        },
+        "SOL": {
+         "trades": 18,
+         "avg_net_bps": 79.7,
+         "win_rate": 0.389
+        }
+       }
+      },
+      "book": {
+       "total_net_pct": 14.1,
+       "annualized_net_pct": 2.9,
+       "sharpe": 0.72,
+       "sortino": 0.24,
+       "max_drawdown_pct": -3.5,
+       "capital_utilization_mean_gross": 0.019,
+       "capital_utilization_max_gross": 1.333,
+       "exposure_adjusted_alpha_ann_pct": 3.1,
+       "alpha_nw_t": 1.83,
+       "market_beta": -0.004,
+       "corr_with_crowd_ma200": -0.112,
+       "yearly_net_pct": {
+        "2022": 7.4,
+        "2023": -1.9,
+        "2024": 3.9,
+        "2025": -0.9,
+        "2026": 5.2
+       },
+       "yearly_max_dd_pct": {
+        "2022": -3.5,
+        "2023": -1.9,
+        "2024": -0.8,
+        "2025": -2.1,
+        "2026": -2.1
+       }
+      }
+     },
+     "rt40": {
+      "trades": {
+       "trades": 41,
+       "win_rate": 0.463,
+       "avg_net_bps": 79.1,
+       "median_net_bps": -86.1,
+       "profit_factor": 1.65,
+       "avg_holding_hours": 33.5,
+       "longest_losing_streak": 3,
+       "top5_trades_share_of_net_sum": 1.23,
+       "independent_clusters": 32,
+       "cluster_t": 1.28,
+       "by_coin": {
+        "BTC": {
+         "trades": 11,
+         "avg_net_bps": 52.9,
+         "win_rate": 0.455
+        },
+        "ETH": {
+         "trades": 12,
+         "avg_net_bps": 132.3,
+         "win_rate": 0.583
+        },
+        "SOL": {
+         "trades": 18,
+         "avg_net_bps": 59.7,
+         "win_rate": 0.389
+        }
+       }
+      },
+      "book": {
+       "total_net_pct": 11.0,
+       "annualized_net_pct": 2.3,
+       "sharpe": 0.57,
+       "sortino": 0.18,
+       "max_drawdown_pct": -4.1,
+       "capital_utilization_mean_gross": 0.019,
+       "capital_utilization_max_gross": 1.333,
+       "exposure_adjusted_alpha_ann_pct": 2.5,
+       "alpha_nw_t": 1.5,
+       "market_beta": -0.005,
+       "corr_with_crowd_ma200": -0.111,
+       "yearly_net_pct": {
+        "2022": 6.5,
+        "2023": -2.1,
+        "2024": 3.5,
+        "2025": -1.3,
+        "2026": 4.2
+       },
+       "yearly_max_dd_pct": {
+        "2022": -3.7,
+        "2023": -2.1,
+        "2024": -0.9,
+        "2025": -2.4,
+        "2026": -2.4
+       }
+      }
+     }
+    }
+   },
+   "walk_forward": {
+    "rt20": {
+     "trades": {
+      "trades": 31,
+      "win_rate": 0.484,
+      "avg_net_bps": 48.5,
+      "median_net_bps": -48.2,
+      "profit_factor": 1.54,
+      "avg_holding_hours": 33.2,
+      "longest_losing_streak": 3,
+      "top5_trades_share_of_net_sum": 1.74,
+      "independent_clusters": 27,
+      "cluster_t": 0.82,
+      "by_coin": {
+       "BTC": {
+        "trades": 9,
+        "avg_net_bps": 40.7,
+        "win_rate": 0.444
+       },
+       "ETH": {
+        "trades": 9,
+        "avg_net_bps": 121.3,
+        "win_rate": 0.667
+       },
+       "SOL": {
+        "trades": 13,
+        "avg_net_bps": 3.6,
+        "win_rate": 0.385
+       }
+      }
+     },
+     "book": {
+      "total_net_pct": 4.9,
+      "annualized_net_pct": 1.3,
+      "sharpe": 0.41,
+      "sortino": 0.17,
+      "max_drawdown_pct": -4.2,
+      "capital_utilization_mean_gross": 0.017,
+      "capital_utilization_max_gross": 1.0,
+      "exposure_adjusted_alpha_ann_pct": 1.6,
+      "alpha_nw_t": 1.04,
+      "market_beta": -0.005,
+      "corr_with_crowd_ma200": -0.094,
+      "yearly_net_pct": {
+       "2023": -0.9,
+       "2024": 1.8,
+       "2025": -1.4,
+       "2026": 5.4
+      },
+      "yearly_max_dd_pct": {
+       "2023": -1.8,
+       "2024": -1.2,
+       "2025": -2.5,
+       "2026": -2.1
+      }
+     }
+    },
+    "rt40": {
+     "trades": {
+      "trades": 31,
+      "win_rate": 0.452,
+      "avg_net_bps": 28.5,
+      "median_net_bps": -68.2,
+      "profit_factor": 1.29,
+      "avg_holding_hours": 33.2,
+      "longest_losing_streak": 3,
+      "top5_trades_share_of_net_sum": 2.84,
+      "independent_clusters": 27,
+      "cluster_t": 0.48,
+      "by_coin": {
+       "BTC": {
+        "trades": 9,
+        "avg_net_bps": 20.7,
+        "win_rate": 0.333
+       },
+       "ETH": {
+        "trades": 9,
+        "avg_net_bps": 101.3,
+        "win_rate": 0.667
+       },
+       "SOL": {
+        "trades": 13,
+        "avg_net_bps": -16.4,
+        "win_rate": 0.385
+       }
+      }
+     },
+     "book": {
+      "total_net_pct": 2.8,
+      "annualized_net_pct": 0.7,
+      "sharpe": 0.24,
+      "sortino": 0.1,
+      "max_drawdown_pct": -4.8,
+      "capital_utilization_mean_gross": 0.017,
+      "capital_utilization_max_gross": 1.0,
+      "exposure_adjusted_alpha_ann_pct": 1.1,
+      "alpha_nw_t": 0.7,
+      "market_beta": -0.005,
+      "corr_with_crowd_ma200": -0.094,
+      "yearly_net_pct": {
+       "2023": -1.2,
+       "2024": 1.3,
+       "2025": -1.7,
+       "2026": 4.5
+      },
+      "yearly_max_dd_pct": {
+       "2023": -1.9,
+       "2024": -1.3,
+       "2025": -2.8,
+       "2026": -2.4
+      }
+     }
+    }
+   },
+   "monthly_net_pct_rt20": {
+    "2022-03": 0.0,
+    "2022-04": 2.99,
+    "2022-05": 0.0,
+    "2022-06": 0.0,
+    "2022-07": 2.68,
+    "2022-08": 0.83,
+    "2022-09": -1.0,
+    "2022-10": 0.0,
+    "2022-11": 0.0,
+    "2022-12": 1.7,
+    "2023-01": 0.0,
+    "2023-02": 0.0,
+    "2023-03": 0.0,
+    "2023-04": -0.71,
+    "2023-05": 0.0,
+    "2023-06": -1.17,
+    "2023-07": 0.0,
+    "2023-08": 0.0,
+    "2023-09": 0.0,
+    "2023-10": 0.0,
+    "2023-11": 0.0,
+    "2023-12": 0.0,
+    "2024-01": 0.0,
+    "2024-02": 0.0,
+    "2024-03": 3.04,
+    "2024-04": 0.0,
+    "2024-05": 0.0,
+    "2024-06": 0.0,
+    "2024-07": 0.0,
+    "2024-08": 0.0,
+    "2024-09": 0.81,
+    "2024-10": 0.0,
+    "2024-11": 0.0,
+    "2024-12": 0.0,
+    "2025-01": 0.0,
+    "2025-02": 0.0,
+    "2025-03": 0.0,
+    "2025-04": 0.0,
+    "2025-05": 0.0,
+    "2025-06": 0.42,
+    "2025-07": -1.85,
+    "2025-08": 0.54,
+    "2025-09": 0.0,
+    "2025-10": 0.0,
+    "2025-11": 0.0,
+    "2025-12": 0.0,
+    "2026-01": -0.2,
+    "2026-02": 0.0,
+    "2026-03": 5.85,
+    "2026-04": 0.0,
+    "2026-05": 0.0,
+    "2026-06": 0.0,
+    "2026-07": -0.19,
+    "2026-08": 0.0,
+    "2026-09": 0.0,
+    "2026-10": -0.22
+   },
+   "net_negative_after_costs": {
+    "rt20": false,
+    "rt40": false
+   }
+  },
+  "H3_spot_led": {
+   "components": [
+    "K4"
+   ],
+   "overlap_skipped_trades": 0,
+   "windows": {
+    "train": {
+     "rt20": {
+      "trades": {
+       "trades": 40,
+       "win_rate": 0.625,
+       "avg_net_bps": 288.7,
+       "median_net_bps": 196.6,
+       "profit_factor": 4.57,
+       "avg_holding_hours": 67.3,
+       "longest_losing_streak": 3,
+       "top5_trades_share_of_net_sum": 0.51,
+       "independent_clusters": 27,
+       "cluster_t": 3.49,
+       "by_coin": {
+        "BTC": {
+         "trades": 17,
+         "avg_net_bps": 266.9,
+         "win_rate": 0.588
+        },
+        "ETH": {
+         "trades": 15,
+         "avg_net_bps": 328.6,
+         "win_rate": 0.6
+        },
+        "SOL": {
+         "trades": 8,
+         "avg_net_bps": 260.3,
+         "win_rate": 0.75
+        }
+       }
+      },
+      "book": {
+       "total_net_pct": 45.5,
+       "annualized_net_pct": 17.4,
+       "sharpe": 1.78,
+       "sortino": 1.02,
+       "max_drawdown_pct": -4.6,
+       "capital_utilization_mean_gross": 0.059,
+       "capital_utilization_max_gross": 1.0,
+       "exposure_adjusted_alpha_ann_pct": 14.9,
+       "alpha_nw_t": 2.95,
+       "market_beta": 0.035,
+       "corr_with_crowd_ma200": 0.286,
+       "yearly_net_pct": {
+        "2022": 5.9,
+        "2023": 21.1,
+        "2024": 13.5
+       },
+       "yearly_max_dd_pct": {
+        "2022": -3.2,
+        "2023": -4.1,
+        "2024": -1.6
+       }
+      }
+     },
+     "rt40": {
+      "trades": {
+       "trades": 40,
+       "win_rate": 0.625,
+       "avg_net_bps": 268.7,
+       "median_net_bps": 176.6,
+       "profit_factor": 4.04,
+       "avg_holding_hours": 67.3,
+       "longest_losing_streak": 3,
+       "top5_trades_share_of_net_sum": 0.53,
+       "independent_clusters": 27,
+       "cluster_t": 3.25,
+       "by_coin": {
+        "BTC": {
+         "trades": 17,
+         "avg_net_bps": 246.9,
+         "win_rate": 0.588
+        },
+        "ETH": {
+         "trades": 15,
+         "avg_net_bps": 308.6,
+         "win_rate": 0.6
+        },
+        "SOL": {
+         "trades": 8,
+         "avg_net_bps": 240.3,
+         "win_rate": 0.75
+        }
+       }
+      },
+      "book": {
+       "total_net_pct": 41.7,
+       "annualized_net_pct": 16.1,
+       "sharpe": 1.66,
+       "sortino": 0.95,
+       "max_drawdown_pct": -4.6,
+       "capital_utilization_mean_gross": 0.059,
+       "capital_utilization_max_gross": 1.0,
+       "exposure_adjusted_alpha_ann_pct": 13.8,
+       "alpha_nw_t": 2.76,
+       "market_beta": 0.034,
+       "corr_with_crowd_ma200": 0.283,
+       "yearly_net_pct": {
+        "2022": 5.3,
+        "2023": 19.5,
+        "2024": 12.6
+       },
+       "yearly_max_dd_pct": {
+        "2022": -3.4,
+        "2023": -4.1,
+        "2024": -1.6
+       }
+      }
+     }
+    },
+    "historical_test_seen": {
+     "rt20": {
+      "trades": {
+       "trades": 58,
+       "win_rate": 0.517,
+       "avg_net_bps": 99.9,
+       "median_net_bps": 16.4,
+       "profit_factor": 1.74,
+       "avg_holding_hours": 66.0,
+       "longest_losing_streak": 7,
+       "top5_trades_share_of_net_sum": 1.19,
+       "independent_clusters": 40,
+       "cluster_t": 1.08,
+       "by_coin": {
+        "BTC": {
+         "trades": 29,
+         "avg_net_bps": 34.6,
+         "win_rate": 0.448
+        },
+        "ETH": {
+         "trades": 14,
+         "avg_net_bps": 322.9,
+         "win_rate": 0.5
+        },
+        "SOL": {
+         "trades": 15,
+         "avg_net_bps": 17.8,
+         "win_rate": 0.667
+        }
+       }
+      },
+      "book": {
+       "total_net_pct": 19.7,
+       "annualized_net_pct": 8.2,
+       "sharpe": 0.79,
+       "sortino": 0.55,
+       "max_drawdown_pct": -13.3,
+       "capital_utilization_mean_gross": 0.087,
+       "capital_utilization_max_gross": 1.0,
+       "exposure_adjusted_alpha_ann_pct": 7.6,
+       "alpha_nw_t": 1.09,
+       "market_beta": 0.054,
+       "corr_with_crowd_ma200": 0.269,
+       "yearly_net_pct": {
+        "2024": 11.6,
+        "2025": 8.5,
+        "2026": -1.1
+       },
+       "yearly_max_dd_pct": {
+        "2024": -4.4,
+        "2025": -4.7,
+        "2026": -11.9
+       }
+      }
+     },
+     "rt40": {
+      "trades": {
+       "trades": 58,
+       "win_rate": 0.483,
+       "avg_net_bps": 79.9,
+       "median_net_bps": -3.6,
+       "profit_factor": 1.55,
+       "avg_holding_hours": 66.0,
+       "longest_losing_streak": 10,
+       "top5_trades_share_of_net_sum": 1.47,
+       "independent_clusters": 40,
+       "cluster_t": 0.87,
+       "by_coin": {
+        "BTC": {
+         "trades": 29,
+         "avg_net_bps": 14.6,
+         "win_rate": 0.414
+        },
+        "ETH": {
+         "trades": 14,
+         "avg_net_bps": 302.9,
+         "win_rate": 0.5
+        },
+        "SOL": {
+         "trades": 15,
+         "avg_net_bps": -2.2,
+         "win_rate": 0.6
+        }
+       }
+      },
+      "book": {
+       "total_net_pct": 15.2,
+       "annualized_net_pct": 6.4,
+       "sharpe": 0.63,
+       "sortino": 0.44,
+       "max_drawdown_pct": -14.4,
+       "capital_utilization_mean_gross": 0.087,
+       "capital_utilization_max_gross": 1.0,
+       "exposure_adjusted_alpha_ann_pct": 5.9,
+       "alpha_nw_t": 0.85,
+       "market_beta": 0.053,
+       "corr_with_crowd_ma200": 0.267,
+       "yearly_net_pct": {
+        "2024": 10.2,
+        "2025": 7.2,
+        "2026": -2.5
+       },
+       "yearly_max_dd_pct": {
+        "2024": -4.9,
+        "2025": -4.8,
+        "2026": -12.5
+       }
+      }
+     }
+    },
+    "full": {
+     "rt20": {
+      "trades": {
+       "trades": 98,
+       "win_rate": 0.561,
+       "avg_net_bps": 176.9,
+       "median_net_bps": 86.7,
+       "profit_factor": 2.57,
+       "avg_holding_hours": 66.5,
+       "longest_losing_streak": 7,
+       "top5_trades_share_of_net_sum": 0.45,
+       "independent_clusters": 67,
+       "cluster_t": 2.75,
+       "by_coin": {
+        "BTC": {
+         "trades": 46,
+         "avg_net_bps": 120.5,
+         "win_rate": 0.5
+        },
+        "ETH": {
+         "trades": 29,
+         "avg_net_bps": 325.8,
+         "win_rate": 0.552
+        },
+        "SOL": {
+         "trades": 23,
+         "avg_net_bps": 102.1,
+         "win_rate": 0.696
+        }
+       }
+      },
+      "book": {
+       "total_net_pct": 74.2,
+       "annualized_net_pct": 12.8,
+       "sharpe": 1.25,
+       "sortino": 0.8,
+       "max_drawdown_pct": -13.3,
+       "capital_utilization_mean_gross": 0.073,
+       "capital_utilization_max_gross": 1.0,
+       "exposure_adjusted_alpha_ann_pct": 11.2,
+       "alpha_nw_t": 2.61,
+       "market_beta": 0.043,
+       "corr_with_crowd_ma200": 0.275,
+       "yearly_net_pct": {
+        "2022": 5.9,
+        "2023": 21.1,
+        "2024": 26.7,
+        "2025": 8.5,
+        "2026": -1.1
+       },
+       "yearly_max_dd_pct": {
+        "2022": -3.2,
+        "2023": -4.1,
+        "2024": -4.4,
+        "2025": -4.7,
+        "2026": -11.9
+       }
+      }
+     },
+     "rt40": {
+      "trades": {
+       "trades": 98,
+       "win_rate": 0.541,
+       "avg_net_bps": 156.9,
+       "median_net_bps": 66.7,
+       "profit_factor": 2.29,
+       "avg_holding_hours": 66.5,
+       "longest_losing_streak": 10,
+       "top5_trades_share_of_net_sum": 0.5,
+       "independent_clusters": 67,
+       "cluster_t": 2.44,
+       "by_coin": {
+        "BTC": {
+         "trades": 46,
+         "avg_net_bps": 100.5,
+         "win_rate": 0.478
+        },
+        "ETH": {
+         "trades": 29,
+         "avg_net_bps": 305.8,
+         "win_rate": 0.552
+        },
+        "SOL": {
+         "trades": 23,
+         "avg_net_bps": 82.1,
+         "win_rate": 0.652
+        }
+       }
+      },
+      "book": {
+       "total_net_pct": 63.2,
+       "annualized_net_pct": 11.2,
+       "sharpe": 1.11,
+       "sortino": 0.7,
+       "max_drawdown_pct": -14.4,
+       "capital_utilization_mean_gross": 0.073,
+       "capital_utilization_max_gross": 1.0,
+       "exposure_adjusted_alpha_ann_pct": 9.8,
+       "alpha_nw_t": 2.29,
+       "market_beta": 0.042,
+       "corr_with_crowd_ma200": 0.273,
+       "yearly_net_pct": {
+        "2022": 5.3,
+        "2023": 19.5,
+        "2024": 24.1,
+        "2025": 7.2,
+        "2026": -2.5
+       },
+       "yearly_max_dd_pct": {
+        "2022": -3.4,
+        "2023": -4.1,
+        "2024": -4.9,
+        "2025": -4.8,
+        "2026": -12.5
+       }
+      }
+     }
+    }
+   },
+   "walk_forward": {
+    "rt20": {
+     "trades": {
+      "trades": 100,
+      "win_rate": 0.51,
+      "avg_net_bps": 115.0,
+      "median_net_bps": 16.4,
+      "profit_factor": 1.78,
+      "avg_holding_hours": 56.8,
+      "longest_losing_streak": 7,
+      "top5_trades_share_of_net_sum": 0.68,
+      "independent_clusters": 68,
+      "cluster_t": 1.7,
+      "by_coin": {
+       "BTC": {
+        "trades": 46,
+        "avg_net_bps": 98.7,
+        "win_rate": 0.457
+       },
+       "ETH": {
+        "trades": 28,
+        "avg_net_bps": 203.8,
+        "win_rate": 0.5
+       },
+       "SOL": {
+        "trades": 26,
+        "avg_net_bps": 48.1,
+        "win_rate": 0.615
+       }
+      }
+     },
+     "book": {
+      "total_net_pct": 43.8,
+      "annualized_net_pct": 10.1,
+      "sharpe": 0.99,
+      "sortino": 0.67,
+      "max_drawdown_pct": -13.3,
+      "capital_utilization_mean_gross": 0.082,
+      "capital_utilization_max_gross": 1.0,
+      "exposure_adjusted_alpha_ann_pct": 6.6,
+      "alpha_nw_t": 1.29,
+      "market_beta": 0.056,
+      "corr_with_crowd_ma200": 0.303,
+      "yearly_net_pct": {
+       "2023": 10.9,
+       "2024": 20.9,
+       "2025": 8.5,
+       "2026": -1.1
+      },
+      "yearly_max_dd_pct": {
+       "2023": -3.2,
+       "2024": -6.7,
+       "2025": -4.7,
+       "2026": -11.9
+      }
+     }
+    },
+    "rt40": {
+     "trades": {
+      "trades": 100,
+      "win_rate": 0.49,
+      "avg_net_bps": 95.0,
+      "median_net_bps": -3.6,
+      "profit_factor": 1.6,
+      "avg_holding_hours": 56.8,
+      "longest_losing_streak": 10,
+      "top5_trades_share_of_net_sum": 0.81,
+      "independent_clusters": 68,
+      "cluster_t": 1.4,
+      "by_coin": {
+       "BTC": {
+        "trades": 46,
+        "avg_net_bps": 78.7,
+        "win_rate": 0.435
+       },
+       "ETH": {
+        "trades": 28,
+        "avg_net_bps": 183.8,
+        "win_rate": 0.5
+       },
+       "SOL": {
+        "trades": 26,
+        "avg_net_bps": 28.1,
+        "win_rate": 0.577
+       }
+      }
+     },
+     "book": {
+      "total_net_pct": 34.6,
+      "annualized_net_pct": 8.2,
+      "sharpe": 0.82,
+      "sortino": 0.55,
+      "max_drawdown_pct": -14.4,
+      "capital_utilization_mean_gross": 0.082,
+      "capital_utilization_max_gross": 1.0,
+      "exposure_adjusted_alpha_ann_pct": 4.8,
+      "alpha_nw_t": 0.95,
+      "market_beta": 0.055,
+      "corr_with_crowd_ma200": 0.3,
+      "yearly_net_pct": {
+       "2023": 9.4,
+       "2024": 17.7,
+       "2025": 7.2,
+       "2026": -2.5
+      },
+      "yearly_max_dd_pct": {
+       "2023": -3.3,
+       "2024": -7.0,
+       "2025": -4.8,
+       "2026": -12.5
+      }
+     }
+    }
+   },
+   "monthly_net_pct_rt20": {
+    "2022-03": 0.72,
+    "2022-04": 0.0,
+    "2022-05": 0.0,
+    "2022-06": 0.0,
+    "2022-07": 4.81,
+    "2022-08": -1.07,
+    "2022-09": -0.87,
+    "2022-10": 3.31,
+    "2022-11": 0.0,
+    "2022-12": -1.02,
+    "2023-01": 8.42,
+    "2023-02": 0.0,
+    "2023-03": 0.35,
+    "2023-04": 1.74,
+    "2023-05": 0.0,
+    "2023-06": 2.84,
+    "2023-07": -2.49,
+    "2023-08": 0.0,
+    "2023-09": -0.26,
+    "2023-10": 3.76,
+    "2023-11": 2.12,
+    "2023-12": 3.23,
+    "2024-01": 0.8,
+    "2024-02": 6.63,
+    "2024-03": 1.69,
+    "2024-04": 0.0,
+    "2024-05": 3.85,
+    "2024-06": 0.0,
+    "2024-07": 0.59,
+    "2024-08": 0.12,
+    "2024-09": -1.02,
+    "2024-10": 0.74,
+    "2024-11": 9.2,
+    "2024-12": 1.78,
+    "2025-01": 0.02,
+    "2025-02": 0.0,
+    "2025-03": 0.0,
+    "2025-04": 0.35,
+    "2025-05": 1.19,
+    "2025-06": 0.0,
+    "2025-07": 7.68,
+    "2025-08": -2.02,
+    "2025-09": 0.67,
+    "2025-10": 0.6,
+    "2025-11": 0.0,
+    "2025-12": 0.0,
+    "2026-01": -0.22,
+    "2026-02": 0.0,
+    "2026-03": -4.5,
+    "2026-04": -5.07,
+    "2026-05": 0.93,
+    "2026-06": 0.0,
+    "2026-07": -1.65,
+    "2026-08": 12.82,
+    "2026-09": -2.43,
+    "2026-10": 0.0
+   },
+   "net_negative_after_costs": {
+    "rt20": false,
+    "rt40": false
+   }
+  }
+ },
+ "portfolio": {
+  "rt20": {
+   "train": {
+    "total_net_pct": 26.2,
+    "annualized_net_pct": 10.5,
+    "sharpe": 0.95,
+    "sortino": 0.8,
+    "max_drawdown_pct": -14.7,
+    "capital_utilization_mean_gross": 0.125,
+    "capital_utilization_max_gross": 0.667,
+    "exposure_adjusted_alpha_ann_pct": 5.8,
+    "alpha_nw_t": 0.95,
+    "market_beta": 0.104,
+    "corr_with_crowd_ma200": -0.085,
+    "yearly_net_pct": {
+     "2022": -10.3,
+     "2023": 21.3,
+     "2024": 16.0
+    },
+    "yearly_max_dd_pct": {
+     "2022": -14.5,
+     "2023": -4.2,
+     "2024": -5.1
+    }
+   },
+   "historical_test_seen": {
+    "total_net_pct": 29.8,
+    "annualized_net_pct": 12.1,
+    "sharpe": 1.36,
+    "sortino": 1.78,
+    "max_drawdown_pct": -6.7,
+    "capital_utilization_mean_gross": 0.141,
+    "capital_utilization_max_gross": 0.889,
+    "exposure_adjusted_alpha_ann_pct": 10.3,
+    "alpha_nw_t": 2.35,
+    "market_beta": 0.093,
+    "corr_with_crowd_ma200": -0.064,
+    "yearly_net_pct": {
+     "2024": 11.5,
+     "2025": 9.2,
+     "2026": 6.6
+    },
+    "yearly_max_dd_pct": {
+     "2024": -2.1,
+     "2025": -6.7,
+     "2026": -4.6
+    }
+   },
+   "full": {
+    "total_net_pct": 63.7,
+    "annualized_net_pct": 11.3,
+    "sharpe": 1.12,
+    "sortino": 1.09,
+    "max_drawdown_pct": -14.7,
+    "capital_utilization_mean_gross": 0.133,
+    "capital_utilization_max_gross": 0.889,
+    "exposure_adjusted_alpha_ann_pct": 8.1,
+    "alpha_nw_t": 2.13,
+    "market_beta": 0.099,
+    "corr_with_crowd_ma200": -0.076,
+    "yearly_net_pct": {
+     "2022": -10.3,
+     "2023": 21.3,
+     "2024": 29.3,
+     "2025": 9.2,
+     "2026": 6.6
+    },
+    "yearly_max_dd_pct": {
+     "2022": -14.5,
+     "2023": -4.2,
+     "2024": -5.1,
+     "2025": -6.7,
+     "2026": -4.6
+    }
+   },
+   "strategy_daily_corr_full": {
+    "H1_forced_flow~H2_failed_breakout": 0.01,
+    "H1_forced_flow~H3_spot_led": 0.062,
+    "H2_failed_breakout~H3_spot_led": -0.197
+   }
+  },
+  "rt40": {
+   "train": {
+    "total_net_pct": 19.4,
+    "annualized_net_pct": 7.9,
+    "sharpe": 0.74,
+    "sortino": 0.63,
+    "max_drawdown_pct": -15.4,
+    "capital_utilization_mean_gross": 0.125,
+    "capital_utilization_max_gross": 0.667,
+    "exposure_adjusted_alpha_ann_pct": 3.4,
+    "alpha_nw_t": 0.56,
+    "market_beta": 0.104,
+    "corr_with_crowd_ma200": -0.085,
+    "yearly_net_pct": {
+     "2022": -12.1,
+     "2023": 18.7,
+     "2024": 14.4
+    },
+    "yearly_max_dd_pct": {
+     "2022": -15.3,
+     "2023": -5.2,
+     "2024": -5.3
+    }
+   },
+   "historical_test_seen": {
+    "total_net_pct": 22.0,
+    "annualized_net_pct": 9.1,
+    "sharpe": 1.04,
+    "sortino": 1.36,
+    "max_drawdown_pct": -7.0,
+    "capital_utilization_mean_gross": 0.141,
+    "capital_utilization_max_gross": 0.889,
+    "exposure_adjusted_alpha_ann_pct": 7.6,
+    "alpha_nw_t": 1.73,
+    "market_beta": 0.094,
+    "corr_with_crowd_ma200": -0.063,
+    "yearly_net_pct": {
+     "2024": 10.1,
+     "2025": 6.4,
+     "2026": 4.1
+    },
+    "yearly_max_dd_pct": {
+     "2024": -2.1,
+     "2025": -7.0,
+     "2026": -5.3
+    }
+   },
+   "full": {
+    "total_net_pct": 45.6,
+    "annualized_net_pct": 8.5,
+    "sharpe": 0.86,
+    "sortino": 0.85,
+    "max_drawdown_pct": -15.4,
+    "capital_utilization_mean_gross": 0.133,
+    "capital_utilization_max_gross": 0.889,
+    "exposure_adjusted_alpha_ann_pct": 5.5,
+    "alpha_nw_t": 1.46,
+    "market_beta": 0.1,
+    "corr_with_crowd_ma200": -0.076,
+    "yearly_net_pct": {
+     "2022": -12.1,
+     "2023": 18.7,
+     "2024": 26.0,
+     "2025": 6.4,
+     "2026": 4.1
+    },
+    "yearly_max_dd_pct": {
+     "2022": -15.3,
+     "2023": -5.2,
+     "2024": -5.3,
+     "2025": -7.0,
+     "2026": -5.3
+    }
+   },
+   "strategy_daily_corr_full": {
+    "H1_forced_flow~H2_failed_breakout": 0.008,
+    "H1_forced_flow~H3_spot_led": 0.063,
+    "H2_failed_breakout~H3_spot_led": -0.2
+   }
+  }
+ }
+}
