@@ -117,7 +117,9 @@ def test_gate_split_preserves_every_calculation_body():
         node = next(item for item in ast.parse(path.read_text(encoding="utf-8")).body
                     if isinstance(item, ast.FunctionDef) and item.name == function)
         normalized = Normalize().visit(node)
-        actual = ast.dump(ast.Module(body=normalized.body, type_ignores=[]), include_attributes=False)
+        # Python 3.13 changed ast.dump to omit empty fields; the fingerprints were taken with the old format.
+        extra = {"show_empty": True} if sys.version_info >= (3, 13) else {}
+        actual = ast.dump(ast.Module(body=normalized.body, type_ignores=[]), include_attributes=False, **extra)
         assert hashlib.sha256(actual.encode()).hexdigest() == expected_hash, reference
 
 

@@ -169,11 +169,11 @@ def test_concurrent_spends_cannot_overspend(isolated):
 
 
 def test_campaign_order_is_fixed_by_registration_and_never_resets(isolated):
-    led = tr.AlphaLedger()
+    led = tr.AlphaLedger(policy="k^-2")
     a1 = led.register_campaign("first", "p1")
     a2 = led.register_campaign("second", "p2")
     assert a2 == pytest.approx(a1 / 4) and led.register_campaign("first", "p1") == pytest.approx(a1)
-    led2 = tr.AlphaLedger()
+    led2 = tr.AlphaLedger(policy="k^-2")
     assert led2.campaign_index("third") == 3 and led2.allocation("first") == pytest.approx(a1)
 
 
@@ -219,8 +219,26 @@ def test_alpha_policy_is_fixed_for_the_ledger_lifetime(isolated):
     a1 = led.register_campaign("c1", "p1")
     assert a1 == pytest.approx(0.05 / 2.612375348685488)
     with pytest.raises(ValueError):
-        tr.AlphaLedger(policy="k^-2").allocation("c1")          # cannot silently switch policy
+        tr.AlphaLedger().allocation("c1")                        # default per_period cannot read a k^-1.5 ledger
     with pytest.raises(ValueError):
         tr.AlphaLedger(policy="k^-1.5", total=0.10).allocation("c1")
-    per = tr.AlphaLedger(path=isolated / "per.jsonl", policy="per_period", campaigns_per_period=6)
-    assert per.register_campaign("x", "p") == pytest.approx(0.05 / 6)
+
+
+def test_default_is_annual_pool_that_renews_only_in_a_new_calendar_year(isolated):
+    import datetime as dt
+    now = {"t": dt.datetime(2026, 10, 14, tzinfo=dt.timezone.utc)}
+    led = lambda: tr.AlphaLedger(clock=lambda: now["t"])
+    assert led().policy == "per_period" and led().total == 0.05
+    led().spend("campA", "x", 0.03, preregistration_id="p")
+    led().spend("campB", "y", 0.02, preregistration_id="p")       # campaigns share one annual pool
+    assert led().remaining("campC") == pytest.approx(0.0, abs=1e-15)
+    with pytest.raises(ValueError):
+        led().spend("campC", "z", 0.001, preregistration_id="p")  # a new campaign cannot reset the year
+    now["t"] = dt.datetime(2026, 12, 31, 23, 59, tzinfo=dt.timezone.utc)
+    assert led().remaining("campD") == pytest.approx(0.0, abs=1e-15)
+    now["t"] = dt.datetime(2027, 1, 1, 0, 1, tzinfo=dt.timezone.utc)
+    assert led().remaining("campD") == pytest.approx(0.05)          # renews only in the next calendar year
+    led().spend("campD", "w", 0.01, preregistration_id="p")
+    now["t"] = dt.datetime(2026, 6, 1, tzinfo=dt.timezone.utc)
+    with pytest.raises(ValueError):
+        led().spend("campE", "v", 0.001, preregistration_id="p")  # cannot write into an earlier year

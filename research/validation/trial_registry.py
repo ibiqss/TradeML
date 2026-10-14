@@ -103,11 +103,13 @@ DEFAULT_ALPHA_LEDGER = ROOT / "analysis/strategy_factory/trial_registry/alpha_le
 
 
 class AlphaLedger:
-    """Global confirmation error budget that new campaigns cannot reset (FWER, not FDR).
+    """Confirmation error budget that new campaigns cannot reset (FWER, not FDR).
 
-    Campaign k (in order of first registration) may spend at most total * 6 / (pi^2 k^2); the series sums to `total`,
-    so the probability of ANY false confirmation across all campaigns ever run stays <= total (Bonferroni over
-    campaigns and over each campaign's spends). Only pre-registered confirmation tests spend: every spend needs a
+    Default policy "per_period" (decided 2026-10-14): one pool of `total` (0.05) per UTC calendar year shared by every
+    campaign; the probability of ANY false confirmation within a calendar year stays <= total (Bonferroni over that
+    year's spends). There is NO family-wise guarantee across years. The pool renews only when the calendar year
+    changes; writing into an earlier year than the ledger's latest is refused. The k^-2 / k^-1.5 policies give a
+    global guarantee across all campaigns instead. Only pre-registered confirmation tests spend: every spend needs a
     preregistration id. Re-running the same (campaign, candidate, preregistration, look) is idempotent - it returns the
     original spend instead of consuming more. Reads/checks/appends happen under an exclusive lock file, so concurrent
     writers cannot overspend; lines are append-only."""
@@ -117,19 +119,19 @@ class AlphaLedger:
 
     POLICIES = ("k^-2", "k^-1.5", "per_period")
 
-    def __init__(self, path=None, total=0.05, policy="k^-2", campaigns_per_period=6):
+    def __init__(self, path=None, total=0.05, policy="per_period", clock=None):
         """policy (pre-registered, fixed for the ledger's lifetime; every row records it):
+        - "per_period" (default): one pool of `total` per UTC calendar year -> FWER <= total within a year only
         - "k^-2": campaign k gets total*6/(pi^2 k^2)  -> global FWER <= total over all campaigns ever run
         - "k^-1.5": total/(zeta(1.5) k^1.5)           -> global FWER <= total, decays more slowly
-        - "per_period": total/campaigns_per_period per campaign -> FWER <= total within each block of
-          `campaigns_per_period` campaigns only (NOT a global guarantee)."""
+        clock: callable returning an aware datetime (tests only); defaults to the UTC wall clock."""
         import os
         if policy not in self.POLICIES:
             raise ValueError(f"unknown alpha policy {policy}")
         self.path = Path(path or os.environ.get(ALPHA_LEDGER_ENV) or DEFAULT_ALPHA_LEDGER)
         self.total = float(total)
         self.policy = policy
-        self.campaigns_per_period = int(campaigns_per_period)
+        self._clock = clock
 
     # ---- locking
     def _lock(self):
@@ -186,14 +188,30 @@ class AlphaLedger:
                 order.append(r["campaign"])
         return order
 
+    def period(self):
+        import datetime as dt
+        now = self._clock() if self._clock else dt.datetime.now(dt.timezone.utc)
+        return int(now.astimezone(dt.timezone.utc).year)
+
+    def _check_period(self, rows):
+        latest = max((r.get("period", 0) for r in rows), default=0)
+        if self.period() < latest:
+            raise ValueError(f"clock period {self.period()} is earlier than the ledger's latest period {latest}; refusing to write")
+
     def _allocation(self, rows, campaign):
+        if self.policy == "per_period":
+            return self.total
         order = self._order(rows)
         k = order.index(campaign) + 1 if campaign in order else len(order) + 1
         if self.policy == "k^-2":
             return self.total * 6 / (math.pi ** 2 * k * k)
-        if self.policy == "k^-1.5":
-            return self.total / (2.612375348685488 * k ** 1.5)
-        return self.total / self.campaigns_per_period
+        return self.total / (2.612375348685488 * k ** 1.5)
+
+    def _remaining(self, rows, campaign):
+        if self.policy == "per_period":
+            year = self.period()
+            return self.total - sum(r["alpha"] for r in rows if r.get("period") == year)
+        return self._allocation(rows, campaign) - sum(r["alpha"] for r in rows if r["campaign"] == campaign)
 
     def campaign_index(self, campaign):
         order = self._order(self._rows())
@@ -206,8 +224,7 @@ class AlphaLedger:
         return sum(r["alpha"] for r in self._rows() if r["campaign"] == campaign)
 
     def remaining(self, campaign):
-        rows = self._rows()
-        return self._allocation(rows, campaign) - sum(r["alpha"] for r in rows if r["campaign"] == campaign)
+        return self._remaining(self._rows(), campaign)
 
     def total_spent(self):
         return sum(r["alpha"] for r in self._rows())
@@ -232,9 +249,10 @@ class AlphaLedger:
         lock = self._lock()
         try:
             rows = self._rows()
+            self._check_period(rows)
             if campaign not in self._order(rows):
                 self._append(dict(campaign=campaign, candidate=None, alpha=0.0, preregistration_id=preregistration_id, look=0, note="register",
-                                  policy=self.policy, total=self.total))
+                                  policy=self.policy, total=self.total, period=self.period()))
             return self._allocation(self._rows(), campaign)
         finally:
             self._unlock(lock)
@@ -252,11 +270,12 @@ class AlphaLedger:
             for r in rows:
                 if (r["campaign"], r["candidate"], r.get("preregistration_id"), r.get("look")) == (campaign, candidate, preregistration_id, look):
                     return dict(r, duplicate=True)
-            remaining = self._allocation(rows, campaign) - sum(r["alpha"] for r in rows if r["campaign"] == campaign)
+            self._check_period(rows)
+            remaining = self._remaining(rows, campaign)
             if alpha > remaining + 1e-15:
                 raise ValueError(f"alpha {alpha} exceeds remaining budget {remaining:.6f} of campaign {campaign}")
             rec = dict(campaign=campaign, candidate=candidate, alpha=float(alpha), preregistration_id=preregistration_id, look=look, note=note,
-                       policy=self.policy, total=self.total)
+                       policy=self.policy, total=self.total, period=self.period())
             self._append(rec)
             return rec
         finally:

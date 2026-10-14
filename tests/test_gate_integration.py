@@ -103,7 +103,7 @@ def test_sequential_boundaries_control_type_one_error():
 
 
 def test_alpha_ledger_cannot_be_reset_by_new_campaigns(isolated):
-    led = tr.AlphaLedger()
+    led = tr.AlphaLedger(policy="k^-2")
     a1 = led.allocation("c1")
     assert abs(a1 - 0.05 * 6 / math.pi ** 2) < 1e-12
     led.spend("c1", "cand", a1 / 2, preregistration_id="p1")
@@ -111,8 +111,8 @@ def test_alpha_ledger_cannot_be_reset_by_new_campaigns(isolated):
     with pytest.raises(ValueError):
         led.spend("c1", "cand2", a1, preregistration_id="p1")
     led.spend("c2", "cand", led.allocation("c2"), preregistration_id="p2")
-    assert tr.AlphaLedger().remaining("c2") == pytest.approx(0.0, abs=1e-15)
-    assert tr.AlphaLedger().campaign_index("c3") == 3
+    assert tr.AlphaLedger(policy="k^-2").remaining("c2") == pytest.approx(0.0, abs=1e-15)
+    assert tr.AlphaLedger(policy="k^-2").campaign_index("c3") == 3
 
 
 def test_confirmation_spends_from_the_global_ledger(isolated):
