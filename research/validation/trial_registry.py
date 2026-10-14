@@ -115,10 +115,21 @@ class AlphaLedger:
     LOCK_TIMEOUT_S = 30.0
     STALE_LOCK_S = 120.0
 
-    def __init__(self, path=None, total=0.05):
+    POLICIES = ("k^-2", "k^-1.5", "per_period")
+
+    def __init__(self, path=None, total=0.05, policy="k^-2", campaigns_per_period=6):
+        """policy (pre-registered, fixed for the ledger's lifetime; every row records it):
+        - "k^-2": campaign k gets total*6/(pi^2 k^2)  -> global FWER <= total over all campaigns ever run
+        - "k^-1.5": total/(zeta(1.5) k^1.5)           -> global FWER <= total, decays more slowly
+        - "per_period": total/campaigns_per_period per campaign -> FWER <= total within each block of
+          `campaigns_per_period` campaigns only (NOT a global guarantee)."""
         import os
+        if policy not in self.POLICIES:
+            raise ValueError(f"unknown alpha policy {policy}")
         self.path = Path(path or os.environ.get(ALPHA_LEDGER_ENV) or DEFAULT_ALPHA_LEDGER)
         self.total = float(total)
+        self.policy = policy
+        self.campaigns_per_period = int(campaigns_per_period)
 
     # ---- locking
     def _lock(self):
@@ -159,7 +170,12 @@ class AlphaLedger:
     def _rows(self):
         if not self.path.exists():
             return []
-        return [json.loads(x) for x in self.path.read_text(encoding="utf-8").splitlines() if x.strip()]
+        rows = [json.loads(x) for x in self.path.read_text(encoding="utf-8").splitlines() if x.strip()]
+        for r in rows:
+            if (r.get("policy", "k^-2"), r.get("total", 0.05)) != (self.policy, self.total):
+                raise ValueError(f"alpha ledger was created with policy {r.get('policy')} total {r.get('total')}; "
+                                 f"refusing to read it as {self.policy} total {self.total}")
+        return rows
 
     # ---- budget arithmetic (pure functions of the rows)
     @staticmethod
@@ -173,7 +189,11 @@ class AlphaLedger:
     def _allocation(self, rows, campaign):
         order = self._order(rows)
         k = order.index(campaign) + 1 if campaign in order else len(order) + 1
-        return self.total * 6 / (math.pi ** 2 * k * k)
+        if self.policy == "k^-2":
+            return self.total * 6 / (math.pi ** 2 * k * k)
+        if self.policy == "k^-1.5":
+            return self.total / (2.612375348685488 * k ** 1.5)
+        return self.total / self.campaigns_per_period
 
     def campaign_index(self, campaign):
         order = self._order(self._rows())
@@ -213,7 +233,8 @@ class AlphaLedger:
         try:
             rows = self._rows()
             if campaign not in self._order(rows):
-                self._append(dict(campaign=campaign, candidate=None, alpha=0.0, preregistration_id=preregistration_id, look=0, note="register"))
+                self._append(dict(campaign=campaign, candidate=None, alpha=0.0, preregistration_id=preregistration_id, look=0, note="register",
+                                  policy=self.policy, total=self.total))
             return self._allocation(self._rows(), campaign)
         finally:
             self._unlock(lock)
@@ -234,7 +255,8 @@ class AlphaLedger:
             remaining = self._allocation(rows, campaign) - sum(r["alpha"] for r in rows if r["campaign"] == campaign)
             if alpha > remaining + 1e-15:
                 raise ValueError(f"alpha {alpha} exceeds remaining budget {remaining:.6f} of campaign {campaign}")
-            rec = dict(campaign=campaign, candidate=candidate, alpha=float(alpha), preregistration_id=preregistration_id, look=look, note=note)
+            rec = dict(campaign=campaign, candidate=candidate, alpha=float(alpha), preregistration_id=preregistration_id, look=look, note=note,
+                       policy=self.policy, total=self.total)
             self._append(rec)
             return rec
         finally:

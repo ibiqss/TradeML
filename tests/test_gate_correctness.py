@@ -212,3 +212,15 @@ def test_staged_collections_are_initialised_where_they_are_used(name):
 def test_every_tool_calls_the_shared_hook_once(name):
     src = (ROOT / "tools" / name).read_text(encoding="utf-8")
     assert src.count("staged_hook(") == 1
+
+
+def test_alpha_policy_is_fixed_for_the_ledger_lifetime(isolated):
+    led = tr.AlphaLedger(policy="k^-1.5")
+    a1 = led.register_campaign("c1", "p1")
+    assert a1 == pytest.approx(0.05 / 2.612375348685488)
+    with pytest.raises(ValueError):
+        tr.AlphaLedger(policy="k^-2").allocation("c1")          # cannot silently switch policy
+    with pytest.raises(ValueError):
+        tr.AlphaLedger(policy="k^-1.5", total=0.10).allocation("c1")
+    per = tr.AlphaLedger(path=isolated / "per.jsonl", policy="per_period", campaigns_per_period=6)
+    assert per.register_campaign("x", "p") == pytest.approx(0.05 / 6)
