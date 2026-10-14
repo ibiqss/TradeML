@@ -62,6 +62,25 @@ class ConfirmationPolicy:
     family_alpha: float = 0.05       # family-wise over the campaign's confirmation slots (Bonferroni)
 
 
+UNKNOWN_UNCERTAINTY = "UNKNOWN_UNCERTAINTY"
+
+# Standard-error provenance. Only ROBUST estimates (computed from raw observations with serial / cross-coin dependence
+# handled) may be promoted to validation; NAIVE (iid) and APPROXIMATE (derived from rounded or mismatched summary
+# statistics) candidates keep their discovery status but are flagged and never promoted automatically.
+SE_ROBUST = {"newey_west", "interval_cluster", "day_cluster", "week_cluster", "cluster"}
+SE_NAIVE = {"iid"}
+
+
+def se_quality(method):
+    if method in SE_ROBUST:
+        return "ROBUST"
+    if method in SE_NAIVE:
+        return "NAIVE"
+    if method and str(method).startswith("derived"):
+        return "APPROXIMATE"
+    return "UNSPECIFIED" if method is None else "APPROXIMATE"
+
+
 def _se(std_bps, n_eff, se_bps):
     if se_bps is not None:
         return float(se_bps)
@@ -70,20 +89,26 @@ def _se(std_bps, n_eff, se_bps):
     return float(std_bps) / math.sqrt(n_eff)
 
 
-def discovery_status(*, mean_net_bps, cost_bps, n_obs, std_bps=None, se_bps=None, effective_n=None, policy=DiscoveryPolicy()):
+def discovery_status(*, mean_net_bps, cost_bps, n_obs, std_bps=None, se_bps=None, effective_n=None, se_method=None, policy=DiscoveryPolicy()):
     """Classify one candidate from its discovery-window statistics (net of base costs).
 
     effective_n: independent clusters (e.g. cross-coin overlapping events merged); defaults to n_obs.
-    Either std_bps (per observation) or se_bps (already cluster-robust) must be given.
+    Either std_bps (per observation) or se_bps (already cluster-robust) must be given; se_method records how the
+    standard error was obtained (see se_quality). Missing or invalid uncertainty -> UNKNOWN_UNCERTAINTY (never DISCOVERED).
     """
     n_eff = effective_n if effective_n is not None else n_obs
     se = _se(std_bps, n_eff, se_bps)
+    quality = se_quality(se_method if se_bps is not None else ("iid" if std_bps is not None else None))
+    out = dict(mean_net_bps=mean_net_bps, cost_bps=cost_bps, n_obs=n_obs, effective_n=n_eff, se_bps=se, se_method=se_method, se_quality=quality,
+               z=None, lower_bound_bps=None, mde_net_bps=None, stressed_net_bps=None, cost_fragile=False)
+    if mean_net_bps is None or not math.isfinite(float(mean_net_bps)):
+        out["status"], out["reason"] = UNKNOWN_UNCERTAINTY, "no expectancy estimate"
+        return out
     stressed = mean_net_bps - (policy.cost_stress_multiplier - 1) * cost_bps
-    out = dict(mean_net_bps=mean_net_bps, stressed_net_bps=stressed, cost_bps=cost_bps, n_obs=n_obs, effective_n=n_eff,
-               se_bps=se, z=None, lower_bound_bps=None, mde_net_bps=None, cost_fragile=bool(mean_net_bps > 0 and stressed <= 0))
+    out.update(stressed_net_bps=stressed, cost_fragile=bool(mean_net_bps > 0 and stressed <= 0))
     if se is None or not math.isfinite(se) or se <= 0 or n_eff is None or n_eff < 2:
-        out["status"] = UNDERPOWERED if mean_net_bps > 0 else ECONOMICALLY_UNVIABLE
-        out["reason"] = "too few independent observations to estimate uncertainty"
+        out["status"] = UNKNOWN_UNCERTAINTY
+        out["reason"] = "uncertainty cannot be estimated from the available observations (not negative evidence)"
         return out
     z = mean_net_bps / se
     out.update(z=z, lower_bound_bps=mean_net_bps - policy.z_rank * se,
@@ -100,10 +125,10 @@ def discovery_status(*, mean_net_bps, cost_bps, n_obs, std_bps=None, se_bps=None
     return out
 
 
-def promote_for_validation(results, budget):
+def promote_for_validation(results, budget, require_robust=True):
     """results: {candidate_id: discovery_status dict}. The top `budget` DISCOVERED candidates by lower bound (and not
     cost-fragile) become REQUIRES_VALIDATION. Returns a new dict; inputs are not mutated."""
-    ranked = sorted((k for k, v in results.items() if v["status"] == DISCOVERED and not v["cost_fragile"]),
+    ranked = sorted((k for k, v in results.items() if v["status"] == DISCOVERED and not v["cost_fragile"] and (not require_robust or v.get("se_quality") == "ROBUST")),
                     key=lambda k: results[k]["lower_bound_bps"], reverse=True)
     out = {k: dict(v) for k, v in results.items()}
     for k in ranked[:max(0, int(budget))]:
@@ -144,7 +169,7 @@ def validation_qvalues(pvalues, method="BH"):
 
 
 def confirmation_status(*, forward_mean_bps, forward_se_bps, n_obs, planned_n, previously_seen, parameters_frozen, preregistered, slots,
-                        policy=ConfirmationPolicy(), ledger=None, campaign=None, candidate=None):
+                        policy=ConfirmationPolicy(), ledger=None, campaign=None, candidate=None, preregistration_id=None, look=1):
     """Pre-registered one-sided test on unseen forward data. alpha per candidate = family_alpha / slots.
     With a trial_registry.AlphaLedger, alpha is also capped by the campaign's remaining global budget and spent
     (append-only), so repeated campaigns cannot reset the error budget."""
@@ -155,12 +180,13 @@ def confirmation_status(*, forward_mean_bps, forward_se_bps, n_obs, planned_n, p
         return dict(status=INSUFFICIENT_EVIDENCE, reason="not enough forward observations")
     alpha = policy.family_alpha / max(1, int(slots))
     if ledger is not None:
-        if not campaign or not candidate:
-            raise ValueError("campaign and candidate are required when an alpha ledger is used")
-        alpha = min(alpha, ledger.allocation(campaign) / max(1, int(slots)), ledger.remaining(campaign))
+        if not campaign or not candidate or not preregistration_id:
+            raise ValueError("campaign, candidate and preregistration_id are required when an alpha ledger is used")
+        prior = ledger.existing(campaign, candidate, preregistration_id, look)
+        alpha = prior["alpha"] if prior else min(alpha, ledger.allocation(campaign) / max(1, int(slots)), ledger.remaining(campaign))
         if alpha <= 0:
             return dict(status=INSUFFICIENT_EVIDENCE, reason="campaign alpha budget exhausted")
-        ledger.spend(campaign, candidate, alpha, note="confirmation_status")
+        alpha = ledger.spend(campaign, candidate, alpha, preregistration_id=preregistration_id, look=look, note="confirmation_status")["alpha"]
     z = forward_mean_bps / forward_se_bps
     p = 1 - NORMAL.cdf(z)
     out = dict(z=z, p_one_sided=p, alpha_per_candidate=alpha, n_obs=n_obs, planned_n=planned_n)
@@ -186,6 +212,37 @@ def newey_west_se(values, lags=5):
     for L in range(1, min(lags, n - 1) + 1):
         s += 2 * (1 - L / (lags + 1)) * (e[L:] @ e[:-L]) / n
     return math.sqrt(max(s, 0.0) / n)
+
+
+def interval_clusters(starts, ends):
+    """Cluster ids for observations whose [start, end] holding windows overlap (transitively), across all assets.
+    Inputs need not be sorted; ids follow the input order."""
+    import numpy as np
+    s = np.asarray(starts)
+    e = np.asarray(ends)
+    order = np.argsort(s, kind="stable")
+    cid = np.empty(len(s), dtype=int)
+    c, cur_end = -1, None
+    for i in order:
+        if cur_end is None or s[i] > cur_end:
+            c += 1
+            cur_end = e[i]
+        elif e[i] > cur_end:
+            cur_end = e[i]
+        cid[i] = c
+    return cid
+
+
+def robust_event_candidate(cid, net_bps, starts, ends, **extra):
+    """Candidate dict for staged gates from raw event-level net returns (bps) and holding windows."""
+    import numpy as np
+    net = np.asarray(net_bps, dtype=float)
+    out = dict(id=cid, mean_net_bps=float(net.mean()) if len(net) else None, n_obs=int(len(net)), **extra)
+    if len(net) >= 2:
+        clusters = interval_clusters(starts, ends)
+        se, G = cluster_se(net, clusters)
+        out.update(se_bps=se, effective_n=G, se_method="interval_cluster", naive_se_bps=float(net.std(ddof=1) / math.sqrt(len(net))))
+    return out
 
 
 def cluster_se(values, clusters):
@@ -254,7 +311,7 @@ def stage_candidates(candidates, *, campaign, family, window, cost_bps, validati
     filtered by a trade count, and the top `validation_slots` by lower bound become REQUIRES_VALIDATION."""
     res = {}
     for c in candidates:
-        res[str(c["id"])] = discovery_status(mean_net_bps=float(c["mean_net_bps"]) if c.get("mean_net_bps") is not None else 0.0,
+        res[str(c["id"])] = discovery_status(mean_net_bps=float(c["mean_net_bps"]) if c.get("mean_net_bps") is not None else None, se_method=c.get("se_method"),
                                              cost_bps=float(c.get("cost_bps", cost_bps)), n_obs=int(c.get("n_obs") or 0),
                                              std_bps=c.get("std_bps"), se_bps=c.get("se_bps"), effective_n=c.get("effective_n"), policy=policy)
     res = promote_for_validation(res, validation_slots)

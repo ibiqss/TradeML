@@ -15,7 +15,7 @@ from research.validation import staged_gates as sg  # noqa: E402
 from research.validation import trial_registry as tr  # noqa: E402
 
 IDEAS = ROOT / "analysis/strategy_factory/ideas"
-STATUSES = {sg.DISCOVERED, sg.UNDERPOWERED, sg.ECONOMICALLY_UNVIABLE, sg.REQUIRES_VALIDATION}
+STATUSES = {sg.DISCOVERED, sg.UNDERPOWERED, sg.ECONOMICALLY_UNVIABLE, sg.REQUIRES_VALIDATION, sg.UNKNOWN_UNCERTAINTY}
 
 
 def _fixtures():
@@ -106,11 +106,11 @@ def test_alpha_ledger_cannot_be_reset_by_new_campaigns(isolated):
     led = tr.AlphaLedger()
     a1 = led.allocation("c1")
     assert abs(a1 - 0.05 * 6 / math.pi ** 2) < 1e-12
-    led.spend("c1", "cand", a1 / 2)
+    led.spend("c1", "cand", a1 / 2, preregistration_id="p1")
     assert led.allocation("c2") == pytest.approx(a1 / 4)
     with pytest.raises(ValueError):
-        led.spend("c1", "cand2", a1)
-    led.spend("c2", "cand", led.allocation("c2"))
+        led.spend("c1", "cand2", a1, preregistration_id="p1")
+    led.spend("c2", "cand", led.allocation("c2"), preregistration_id="p2")
     assert tr.AlphaLedger().remaining("c2") == pytest.approx(0.0, abs=1e-15)
     assert tr.AlphaLedger().campaign_index("c3") == 3
 
@@ -118,14 +118,16 @@ def test_alpha_ledger_cannot_be_reset_by_new_campaigns(isolated):
 def test_confirmation_spends_from_the_global_ledger(isolated):
     led = tr.AlphaLedger()
     kw = dict(forward_mean_bps=30, forward_se_bps=10, n_obs=500, planned_n=500, previously_seen=False, parameters_frozen=True, preregistered=True, slots=2)
-    a = sg.confirmation_status(ledger=led, campaign="c1", candidate="x", **kw)
+    a = sg.confirmation_status(ledger=led, campaign="c1", candidate="x", preregistration_id="p1", **kw)
     assert a["alpha_per_candidate"] == pytest.approx(min(0.025, led.allocation("c1") / 2))
-    sg.confirmation_status(ledger=led, campaign="c1", candidate="y", **kw)
+    sg.confirmation_status(ledger=led, campaign="c1", candidate="y", preregistration_id="p1", **kw)
     assert led.remaining("c1") == pytest.approx(0.0, abs=1e-12)
-    third = sg.confirmation_status(ledger=led, campaign="c1", candidate="z", **kw)
+    again = sg.confirmation_status(ledger=led, campaign="c1", candidate="x", preregistration_id="p1", **kw)
+    assert again["alpha_per_candidate"] == pytest.approx(a["alpha_per_candidate"])  # duplicate run reuses its alpha
+    third = sg.confirmation_status(ledger=led, campaign="c1", candidate="z", preregistration_id="p1", **kw)
     assert third["status"] == sg.INSUFFICIENT_EVIDENCE and "exhausted" in third["reason"]
     with pytest.raises(ValueError):
-        sg.confirmation_status(ledger=led, campaign="c1", **kw)
+        sg.confirmation_status(ledger=led, campaign="c1", candidate="w", **kw)
 
 
 def test_dependence_aware_standard_errors():

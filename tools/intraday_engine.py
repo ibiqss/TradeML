@@ -275,9 +275,23 @@ def classify(ev, cost_bps=2e4 * TAKER):
     s = ev["selection"]["trades"]
     n, net, t = s.get("n", 0), s.get("net_bps"), s.get("t")
     se = abs(net / t) if net is not None and t not in (None, 0) else None
-    out = discovery_status(mean_net_bps=net if net is not None else 0.0, cost_bps=cost_bps, n_obs=n, se_bps=se, effective_n=n)
+    # Derived from rounded summary statistics: flagged APPROXIMATE (never auto-promoted). Prefer classify_trades().
+    out = discovery_status(mean_net_bps=net, cost_bps=cost_bps, n_obs=n, se_bps=se, se_method="derived_day_cluster_t")
     out["test_window_diagnostic"] = ev.get("test", {}).get("trades")
     return out
+
+
+def classify_trades(trades, window=SEL, cost_bps=2e4 * TAKER):
+    """Staged discovery status from the raw trade ledger: trades whose holding windows overlap (any coin) form one
+    independent cluster, and the cluster-robust standard error uses those clusters."""
+    from research.validation.staged_gates import cluster_se, discovery_status, interval_clusters
+    x = trades[(trades["entry_t"] >= window[0]) & (trades["entry_t"] < window[1])].sort_values("entry_t")
+    net = x["net"].to_numpy() * 1e4
+    if len(net) < 2:
+        return discovery_status(mean_net_bps=float(net.mean()) if len(net) else None, cost_bps=cost_bps, n_obs=len(net), se_bps=None)
+    cid = interval_clusters(x["entry_t"].to_numpy(), x["exit_t"].to_numpy())
+    se, G = cluster_se(net, cid)
+    return discovery_status(mean_net_bps=float(net.mean()), cost_bps=cost_bps, n_obs=len(net), se_bps=se, effective_n=G, se_method="interval_cluster")
 
 
 def plateau_pick(points, key=lambda v: v["selection"]["trades"].get("t", -9), dims=None):

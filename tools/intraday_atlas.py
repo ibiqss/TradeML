@@ -132,6 +132,9 @@ def main():
                                                     test_bps=None if m_te is None else round(m_te * 1e4, 2), test_t=t_te),
                                          maker=dict(train_bps=None if mm_tr is None else round(mm_tr * 1e4, 2), train_t=tm_tr,
                                                     test_bps=None if mm_te is None else round(mm_te * 1e4, 2), test_t=tm_te)))
+                        staged_raw.append(dict(id=f"{cell}|{direction}|{hk}", params=dict(cell=cell, direction=direction, horizon=hk),
+                                               mean_net_bps=None if m_tr is None else m_tr * 1e4, n_obs=int(tr.sum()), effective_n=d_tr,
+                                               se_bps=abs(m_tr / t_tr) * 1e4 if m_tr is not None and t_tr else None, se_method="day_cluster"))
     print("rows", len(rows), flush=True)
     summary = {}
     for cost in ("taker", "maker"):
@@ -169,7 +172,7 @@ def main():
         indent=1, default=str), encoding="utf-8")
     print("consistency", consistency)
     from research.validation.staged_gates import staged_hook
-    staged_hook(out, "intraday_atlas", staged_candidates(rows), campaign="intraday_atlas", family="intraday_5m_cells", window=(START, SPLIT), cost_bps=TAKER * 1e4)
+    staged_hook(out, "intraday_atlas", staged_raw, campaign="intraday_atlas", family="intraday_5m_cells", window=(START, SPLIT), cost_bps=TAKER * 1e4)
     for cost in ("taker", "maker"):
         print(cost, "discovered", summary[cost]["discovered"], "passed", summary[cost]["passed"])
         for c in sorted(summary[cost]["cells"], key=lambda c: -(c[cost]["test_t"] or -9))[:15]:
@@ -180,12 +183,12 @@ def main():
 
 
 def staged_candidates(rows):
-    """Training-window taker net per cell x direction x horizon; day-clustered t gives the standard error, days are the effective n."""
+    """Fallback from saved rows: SE derived from rounded statistics (APPROXIMATE)."""
     out = []
     for r in rows:
         m, t = r["taker"]["train_bps"], r["taker"]["train_t"]
         out.append(dict(id=f"{r['cell']}|{r['direction']}|{r['horizon']}", params=dict(cell=r["cell"], direction=r["direction"], horizon=r["horizon"]),
-                        mean_net_bps=m, se_bps=abs(m / t) if m is not None and t else None, n_obs=r["n_train"], effective_n=r["days_train"]))
+                        mean_net_bps=m, se_bps=abs(m / t) if m is not None and t else None, n_obs=r["n_train"], effective_n=r["days_train"], se_method="derived_day_cluster_t"))
     return out
 
 

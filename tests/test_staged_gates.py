@@ -51,7 +51,7 @@ def test_discovery_statuses():
     d = sg.discovery_status(mean_net_bps=230.0, cost_bps=20, n_obs=40, std_bps=735, effective_n=32)
     assert d["status"] == sg.DISCOVERED and d["effective_n"] == 32
     d = sg.discovery_status(mean_net_bps=5.0, cost_bps=20, n_obs=1, std_bps=50)
-    assert d["status"] == sg.UNDERPOWERED                 # too few observations is never negative evidence
+    assert d["status"] == sg.UNKNOWN_UNCERTAINTY          # too few observations: uncertainty unknown, never negative evidence
     d = sg.discovery_status(mean_net_bps=8.0, cost_bps=20, n_obs=4000, std_bps=100)
     assert d["status"] == sg.DISCOVERED and d["cost_fragile"] is True
 
@@ -60,7 +60,7 @@ def test_promotion_budget_ranks_by_lower_bound_and_skips_cost_fragile():
     res = {"a": sg.discovery_status(mean_net_bps=100, cost_bps=20, n_obs=10, std_bps=300),
            "b": sg.discovery_status(mean_net_bps=60, cost_bps=20, n_obs=400, std_bps=300),
            "c": sg.discovery_status(mean_net_bps=8, cost_bps=20, n_obs=40000, std_bps=100)}
-    out = sg.promote_for_validation(res, budget=1)
+    out = sg.promote_for_validation(res, budget=1, require_robust=False)  # iid SE inputs (NAIVE)
     assert out["b"]["status"] == sg.REQUIRES_VALIDATION and out["a"]["status"] == sg.DISCOVERED
     assert out["c"]["status"] == sg.DISCOVERED and res["b"]["status"] == sg.DISCOVERED
 

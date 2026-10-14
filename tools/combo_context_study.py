@@ -201,6 +201,9 @@ def clustered_t(values, days):
     return float(v.mean() / math.sqrt(var)) if var > 0 else None
 
 
+STAGED_RAW_A = {}  # staged-gate side channel: raw event candidates per state|horizon (legacy rows untouched)
+
+
 def part_a(frames):
     rows = []
     decision = lambda f: f[f.index.hour % 4 == 0]
@@ -231,6 +234,10 @@ def part_a(frames):
         for H in (24, 72):
             ev = events_by.get((name, H), [])
             row = dict(state=name, horizon=H, events=len(ev))
+            from research.validation.staged_gates import robust_event_candidate
+            STAGED_RAW_A[f"{name}|{H}"] = robust_event_candidate(
+                f"{name}|{H}", [(e["side"] * e["fwd"] - 0.002 - e["side"] * e["fund"]) * 1e4 for e in ev], [e["t"] for e in ev],
+                [e["t"] + pd.Timedelta(hours=H) for e in ev], params=dict(state=name, horizon=H))
             if ev:
                 net = np.array([e["side"] * e["fwd"] - 0.002 - e["side"] * e["fund"] for e in ev])
                 exc = np.array([e["side"] * (e["fwd"] - base[(e["symbol"], H, half_of(e["t"]))]) for e in ev])
@@ -366,7 +373,7 @@ def main():
         result["A"] = part_a(frames)
         (out / "combo_context_A.json").write_text(json.dumps(result["A"], indent=1, default=str), encoding="utf-8")
         from research.validation.staged_gates import staged_hook
-        staged_hook(out, "combo_context_A", staged_candidates(result["A"]), campaign="combo_context_A", family="context_states",
+        staged_hook(out, "combo_context_A", list(STAGED_RAW_A.values()) or staged_candidates(result["A"]), campaign="combo_context_A", family="context_states",
                     window=(A_HALVES["H1"][0], A_HALVES["H2"][1]), cost_bps=20.0)
         for r in result["A"]:
             print(r["state"], r["horizon"], r["events"], r.get("net_bps"), r.get("excess_bps"), r.get("t"), r.get("q_bh"), r.get("passed"),
@@ -377,12 +384,12 @@ def main():
 
 
 def staged_candidates(rows):
-    """Part A states: net bps per event; the standard error comes from the day-clustered excess t (same events)."""
+    """Fallback from saved rows: SE derived from the EXCESS t while the mean is NET (mismatched; APPROXIMATE)."""
     out = []
     for r in rows:
         t = r.get("t")
         out.append(dict(id=f"{r['state']}|{r['horizon']}", params=dict(state=r["state"], horizon=r["horizon"]), mean_net_bps=r.get("net_bps"),
-                        se_bps=abs(r["excess_bps"] / t) if t else None, n_obs=r["events"]))
+                        se_bps=abs(r["excess_bps"] / t) if t else None, n_obs=r["events"], se_method="derived_excess_t"))
     return out
 
 

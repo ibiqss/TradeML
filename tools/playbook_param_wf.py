@@ -94,11 +94,19 @@ def stats(trades):
                 win_rate=round(float((net > 0).mean()), 3))
 
 
+def staged_from_trades(code, params, trades):
+    """Every grid point is a registered trial (no trade-count filter): raw training trade nets, overlapping holding
+    windows across coins form one cluster."""
+    from research.validation.staged_gates import robust_event_candidate
+    return robust_event_candidate(f"{code}|{params}", [x["net"] * 1e4 for x in trades], [x["t"] for x in trades],
+                                  [x["t"] + pd.Timedelta(hours=x["hours"]) for x in trades], params=dict(code=code, params=list(params)))
+
+
 def staged_candidate(code, params, train):
-    """Every grid point is a registered trial: training net bps with the day-clustered t as the standard error (no trade-count filter)."""
+    """Fallback from summaries: SE derived from the rounded day-clustered t (APPROXIMATE)."""
     m, t = train.get("net_bps"), train.get("t")
     return dict(id=f"{code}|{params}", params=dict(code=code, params=list(params)), mean_net_bps=m, se_bps=abs(m / t) if m is not None and t else None,
-                n_obs=train.get("trades", 0))
+                n_obs=train.get("trades", 0), se_method="derived_day_cluster_t")
 
 
 def main():
@@ -125,7 +133,7 @@ def main():
             train = [x for x in trades if x["t"] < SPLIT]
             test = [x for x in trades if x["t"] >= SPLIT]
             points[idx] = dict(params=params, train=stats(train), test=stats(test), test_trades=test)
-            staged_trials.append(staged_candidate(code, params, points[idx]["train"]))
+            staged_trials.append(staged_from_trades(code, params, train))
         def plateau(idx):
             vals = [points[idx]["train"]["net_bps"]]
             for k in range(4):

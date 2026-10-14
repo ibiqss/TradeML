@@ -127,7 +127,7 @@ def daily_family(world, rng, delta, shuffle=False):
     out["old_disc"] = av.tstat(ps) >= 2
     out["old_full"] = out["old_disc"] and av.total(pt) > 0
     m, se = ms(ps)
-    disc = sg.discovery_status(mean_net_bps=m, cost_bps=float(P["c"][world.sel].mean() * 1e4), n_obs=int(len(ps)), se_bps=se)
+    disc = sg.discovery_status(mean_net_bps=m, cost_bps=float(P["c"][world.sel].mean() * 1e4), n_obs=int(len(ps)), se_bps=se, se_method="iid")
     out["disc"] = disc
     folds = [ms(P["p"][h]) for h in world.test_halves]
     di, ki, li = pick
@@ -191,7 +191,7 @@ def campaigns(world, rng, n_campaigns, true_families, families=20, budget_val=5,
         stats["old_false"].append(sum(not t for t in old_acc))
         stats["old_true"].append(sum(old_acc))
         disc = {i: r["disc"] for i, (_, r) in enumerate(fams)}
-        promoted = sg.promote_for_validation(disc, budget_val)
+        promoted = sg.promote_for_validation(disc, budget_val, require_robust=False)  # v1 design: iid SE
         to_val = [i for i, v in promoted.items() if v["status"] == sg.REQUIRES_VALIDATION]
         supported = [i for i in to_val if fams[i][1]["val"]["status"] == sg.VALIDATION_SUPPORTED]
         supported = sorted(supported, key=lambda i: fams[i][1]["val"]["z"], reverse=True)[:slots]
@@ -273,7 +273,7 @@ def event_family(world, rng, edge_bps, draws):
         tc = cells[(TQ, TH)]
         old_pass = tc is not None and q[f"{(TQ, TH)}"] <= .10 and okh[(TQ, TH)]
         disc = sg.discovery_status(mean_net_bps=tc["mean"] if tc else 0.0, cost_bps=20.0, n_obs=tc["n"] if tc else 0,
-                                   se_bps=tc["se"] if tc else None, effective_n=tc["clusters"] if tc else 0)
+                                   se_bps=tc["se"] if tc else None, se_method="cluster", effective_n=tc["clusters"] if tc else 0)
         fw = cluster_stats(events(TQ, TH, n, n + nf))
         conf = fw is not None and fw["se"] > 0 and sg.confirmation_status(forward_mean_bps=fw["mean"], forward_se_bps=fw["se"], n_obs=fw["n"], planned_n=fw["n"],
                                                                            previously_seen=False, parameters_frozen=True, preregistered=True, slots=1)["status"] == sg.FORWARD_CONFIRMED

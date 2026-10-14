@@ -103,46 +103,139 @@ DEFAULT_ALPHA_LEDGER = ROOT / "analysis/strategy_factory/trial_registry/alpha_le
 
 
 class AlphaLedger:
-    """Global confirmation error budget that new campaigns cannot reset.
+    """Global confirmation error budget that new campaigns cannot reset (FWER, not FDR).
 
-    Campaign k (in order of first reservation) may spend at most total * 6 / (pi^2 k^2); the series sums to `total`,
-    so the family-wise false-confirmation probability across ALL campaigns ever run stays <= total (Bonferroni over
-    campaigns). Spends are append-only lines; overspending raises."""
+    Campaign k (in order of first registration) may spend at most total * 6 / (pi^2 k^2); the series sums to `total`,
+    so the probability of ANY false confirmation across all campaigns ever run stays <= total (Bonferroni over
+    campaigns and over each campaign's spends). Only pre-registered confirmation tests spend: every spend needs a
+    preregistration id. Re-running the same (campaign, candidate, preregistration, look) is idempotent - it returns the
+    original spend instead of consuming more. Reads/checks/appends happen under an exclusive lock file, so concurrent
+    writers cannot overspend; lines are append-only."""
+
+    LOCK_TIMEOUT_S = 30.0
+    STALE_LOCK_S = 120.0
 
     def __init__(self, path=None, total=0.05):
         import os
         self.path = Path(path or os.environ.get(ALPHA_LEDGER_ENV) or DEFAULT_ALPHA_LEDGER)
         self.total = float(total)
 
+    # ---- locking
+    def _lock(self):
+        import os
+        import time
+        lock = self.path.with_suffix(self.path.suffix + ".lock")
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        t0 = time.monotonic()
+        while True:
+            try:
+                fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                os.write(fd, str(os.getpid()).encode())
+                os.close(fd)
+                return lock
+            except (FileExistsError, PermissionError):  # Windows reports a lock file being deleted as PermissionError
+                try:
+                    if time.time() - lock.stat().st_mtime > self.STALE_LOCK_S:
+                        lock.unlink()
+                        continue
+                except (FileNotFoundError, PermissionError):
+                    pass
+                if time.monotonic() - t0 > self.LOCK_TIMEOUT_S:
+                    raise TimeoutError(f"alpha ledger lock busy: {lock}")
+                time.sleep(0.01)
+
+    @staticmethod
+    def _unlock(lock):
+        import time
+        for _ in range(200):
+            try:
+                lock.unlink()
+                return
+            except FileNotFoundError:
+                return
+            except PermissionError:
+                time.sleep(0.005)
+
     def _rows(self):
         if not self.path.exists():
             return []
         return [json.loads(x) for x in self.path.read_text(encoding="utf-8").splitlines() if x.strip()]
 
-    def campaign_index(self, campaign):
+    # ---- budget arithmetic (pure functions of the rows)
+    @staticmethod
+    def _order(rows):
         order = []
-        for r in self._rows():
+        for r in rows:
             if r["campaign"] not in order:
                 order.append(r["campaign"])
+        return order
+
+    def _allocation(self, rows, campaign):
+        order = self._order(rows)
+        k = order.index(campaign) + 1 if campaign in order else len(order) + 1
+        return self.total * 6 / (math.pi ** 2 * k * k)
+
+    def campaign_index(self, campaign):
+        order = self._order(self._rows())
         return order.index(campaign) + 1 if campaign in order else len(order) + 1
 
     def allocation(self, campaign):
-        k = self.campaign_index(campaign)
-        return self.total * 6 / (math.pi ** 2 * k * k)
+        return self._allocation(self._rows(), campaign)
 
     def spent(self, campaign):
         return sum(r["alpha"] for r in self._rows() if r["campaign"] == campaign)
 
     def remaining(self, campaign):
-        return self.allocation(campaign) - self.spent(campaign)
+        rows = self._rows()
+        return self._allocation(rows, campaign) - sum(r["alpha"] for r in rows if r["campaign"] == campaign)
 
-    def spend(self, campaign, candidate, alpha, note=""):
-        if alpha <= 0:
-            raise ValueError("alpha must be positive")
-        if alpha > self.remaining(campaign) + 1e-15:
-            raise ValueError(f"alpha {alpha} exceeds remaining budget {self.remaining(campaign):.6f} of campaign {campaign}")
-        rec = dict(campaign=campaign, candidate=candidate, alpha=float(alpha), note=note)
+    def total_spent(self):
+        return sum(r["alpha"] for r in self._rows())
+
+    # ---- writes
+    def _append(self, rec):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(rec, sort_keys=True) + "\n")
-        return rec
+            fh.write(json.dumps(rec, sort_keys=True) + chr(10))
+            fh.flush()
+
+    def existing(self, campaign, candidate, preregistration_id, look=1):
+        for r in self._rows():
+            if (r["campaign"], r["candidate"], r.get("preregistration_id"), r.get("look")) == (campaign, candidate, preregistration_id, look):
+                return r
+        return None
+
+    def register_campaign(self, campaign, preregistration_id):
+        """Fix the campaign's position (and therefore its allocation) before any test is run."""
+        if not preregistration_id:
+            raise ValueError("a preregistration id is required")
+        lock = self._lock()
+        try:
+            rows = self._rows()
+            if campaign not in self._order(rows):
+                self._append(dict(campaign=campaign, candidate=None, alpha=0.0, preregistration_id=preregistration_id, look=0, note="register"))
+            return self._allocation(self._rows(), campaign)
+        finally:
+            self._unlock(lock)
+
+    def spend(self, campaign, candidate, alpha, preregistration_id=None, look=1, note=""):
+        if not preregistration_id:
+            raise ValueError("only pre-registered confirmation tests may spend alpha: preregistration_id required")
+        if not candidate:
+            raise ValueError("candidate required")
+        if not alpha > 0:
+            raise ValueError("alpha must be positive")
+        lock = self._lock()
+        try:
+            rows = self._rows()
+            for r in rows:
+                if (r["campaign"], r["candidate"], r.get("preregistration_id"), r.get("look")) == (campaign, candidate, preregistration_id, look):
+                    return dict(r, duplicate=True)
+            remaining = self._allocation(rows, campaign) - sum(r["alpha"] for r in rows if r["campaign"] == campaign)
+            if alpha > remaining + 1e-15:
+                raise ValueError(f"alpha {alpha} exceeds remaining budget {remaining:.6f} of campaign {campaign}")
+            rec = dict(campaign=campaign, candidate=candidate, alpha=float(alpha), preregistration_id=preregistration_id, look=look, note=note)
+            self._append(rec)
+            return rec
+        finally:
+            self._unlock(lock)

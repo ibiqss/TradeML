@@ -112,7 +112,7 @@ def campaign_data(world, rng, n_fam, n_true, rho, grid, sharpe=1.0):
 
 # ---------------------------------------------------------------- pipelines
 def discovery(rec):
-    return sg.discovery_status(mean_net_bps=rec["sel_mean"], cost_bps=rec["cost_bps"], n_obs=rec["n"], se_bps=rec["sel_se_nw"], effective_n=rec["n"])
+    return sg.discovery_status(mean_net_bps=rec["sel_mean"], cost_bps=rec["cost_bps"], n_obs=rec["n"], se_bps=rec["sel_se_nw"], effective_n=rec["n"], se_method="newey_west")
 
 
 def rank_scores(recs, rule):
@@ -364,8 +364,8 @@ def rare_events(world, rng, draws):
             if tc is None:
                 continue
             old = qv[str((TQ, TH))] <= .10 and tc["mean"] > 0 and tc["okh"]
-            d_cl = sg.discovery_status(mean_net_bps=tc["mean"], cost_bps=20.0, n_obs=tc["n"], se_bps=tc["se_c"], effective_n=tc["G"])["status"]
-            d_nv = sg.discovery_status(mean_net_bps=tc["mean"], cost_bps=20.0, n_obs=tc["n"], se_bps=tc["se_n"])["status"]
+            d_cl = sg.discovery_status(mean_net_bps=tc["mean"], cost_bps=20.0, n_obs=tc["n"], se_bps=tc["se_c"], effective_n=tc["G"], se_method="interval_cluster")["status"]
+            d_nv = sg.discovery_status(mean_net_bps=tc["mean"], cost_bps=20.0, n_obs=tc["n"], se_bps=tc["se_n"], se_method="iid")["status"]
             fnet, fcid, _ = evs(TQ, TH, n, n + nf)
             fse, _ = sg.cluster_se(fnet, fcid) if len(fnet) >= 3 else (None, 0)
             conf = bool(fse and fnet.mean() / fse >= NORMAL.inv_cdf(0.95))

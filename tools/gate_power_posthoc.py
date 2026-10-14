@@ -33,7 +33,7 @@ def run(world, rng, n_campaigns, true_families, families=20, budget_val=5, slots
         fams = [(i < true_families, gp.daily_family(world, rng, gp.DELTA[1.0] if i < true_families else 0.0)) for i in range(families)]
         old["false"].append(sum(1 for t, r in fams if r["old_full"] and not t))
         old["true"].append(sum(1 for t, r in fams if r["old_full"] and t))
-        promoted = sg.promote_for_validation({i: r["disc"] for i, (_, r) in enumerate(fams)}, budget_val)
+        promoted = sg.promote_for_validation({i: r["disc"] for i, (_, r) in enumerate(fams)}, budget_val, require_robust=False)
         to_val = [i for i, v in promoted.items() if v["status"] == sg.REQUIRES_VALIDATION]
         for name, (ok, yrs) in VARIANTS.items():
             cand = to_val if ok is None else [i for i in to_val if fams[i][1]["val"]["status"] in ok]

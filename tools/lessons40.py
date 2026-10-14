@@ -105,12 +105,14 @@ def main():
     out = Path(sys.argv[1])
     p = panel()
     res = dict(schema_version="lessons40_v1", plan_commits=["7786e41e", "d814f15c"], hypotheses={}, ic_scan={})
-    pvals = {}
+    pvals, staged_raw = {}, []
     for name, (side, cond) in HYP.items():
         mask = cond(p)
         for h in (3, 7):
             key = f"{name}_{h}d"
-            res["hypotheses"][key] = dict(side="LONG" if side > 0 else "SHORT", test=ev_stats(events(p, mask, side, h, TEST)),
+            ev_t = events(p, mask, side, h, TEST)
+            staged_raw.append(staged_from_events(key, ev_t, h, side))
+            res["hypotheses"][key] = dict(side="LONG" if side > 0 else "SHORT", test=ev_stats(ev_t),
                                           discovery_6m=ev_stats(events(p, mask, side, h, DISC)))
             if res["hypotheses"][key]["test"].get("p") is not None:
                 pvals[key] = res["hypotheses"][key]["test"]["p"]
@@ -131,7 +133,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     (out / "lessons.json").write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
     from research.validation.staged_gates import staged_hook
-    staged_hook(out, "lessons40", staged_candidates(res["hypotheses"]), campaign="lessons40", family="recent_month_hypotheses", window=TEST, cost_bps=20.0)
+    staged_hook(out, "lessons40", staged_raw, campaign="lessons40", family="recent_month_hypotheses", window=TEST, cost_bps=20.0)
     for k, v in res["hypotheses"].items():
         print(f"{k:34s} {v['side']:5s} | geçmiş: n {v['test'].get('n')} net {v['test'].get('net_bps')} bps t {v['test'].get('t')} q {v['q_bh']} "
               f"| son 6 ay: n {v['discovery_6m'].get('n')} net {v['discovery_6m'].get('net_bps')} | kalabalık kuralı aynı yön {v['test'].get('crowd_rule_agrees')} top {v['test'].get('top_rule_agrees')} | {'DOĞRULANDI' if v['verified_in_history'] else '-'}")
@@ -141,13 +143,22 @@ def main():
             print("   ", f, "keşif işareti", v["test"][f]["discovery_sign"], "| geçmiş:", {k: v["test"][f][k] for k in ("pooled_ic", "weekly_ic_t", "top_minus_bottom_quintile_bps", "generalises")})
 
 
+def staged_from_events(key, ev, horizon_days, side):
+    """Raw history-window event nets; events whose holding windows overlap (any coin) form one cluster."""
+    from research.validation.staged_gates import robust_event_candidate
+    if len(ev) == 0:
+        return dict(id=key, mean_net_bps=None, n_obs=0, params=dict(side=side))
+    return robust_event_candidate(key, ev["net"].to_numpy() * 1e4, ev["t"].to_numpy(), (ev["t"] + pd.Timedelta(days=horizon_days)).to_numpy(),
+                                  params=dict(side="LONG" if side > 0 else "SHORT"))
+
+
 def staged_candidates(hypotheses):
-    """History-window event statistics (week-clustered t gives the standard error)."""
+    """Fallback from saved summaries: SE derived from the rounded week-clustered t (APPROXIMATE)."""
     out = []
     for k, v in hypotheses.items():
         tt = v["test"]
         m, t = tt.get("net_bps"), tt.get("t")
-        out.append(dict(id=k, params=dict(side=v["side"]), mean_net_bps=m, se_bps=abs(m / t) if m is not None and t else None, n_obs=tt.get("n", 0)))
+        out.append(dict(id=k, params=dict(side=v["side"]), mean_net_bps=m, se_bps=abs(m / t) if m is not None and t else None, n_obs=tt.get("n", 0), se_method="derived_week_cluster_t"))
     return out
 
 

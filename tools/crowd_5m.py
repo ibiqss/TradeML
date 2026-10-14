@@ -69,7 +69,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     out = Path(sys.argv[1])
     data = {s: load(s) for s in SYMBOLS}
-    rows = []
+    rows, staged_raw = [], []
     for W, k, H in itertools.product(*GRID.values()):
         ev = pd.concat([events(*data[s], W, k, H).assign(symbol=s) for s in SYMBOLS]).sort_values("t")
         row = dict(W_bars=W, k=k, H_bars=H)
@@ -77,6 +77,7 @@ def main():
             row[cname] = dict(selection=stats(ev, SEL, cost), test=stats(ev, TEST, cost))
         row["by_coin_test_taker_net_bps"] = {s: stats(ev[ev.symbol == s], TEST, COSTS["taker"]).get("net_bps") for s in SYMBOLS}
         rows.append(row)
+        staged_raw.append(staged_from_events(ev, W, k, H))
     q = adjusted_pvalues({str(i): r["taker"]["selection"]["p"] for i, r in enumerate(rows)}, method="BH")
     for i, r in enumerate(rows):
         sel, te = r["taker"]["selection"], r["taker"]["test"]
@@ -86,17 +87,25 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     (out / "crowd_5m.json").write_text(json.dumps(dict(schema_version="crowd_5m_v1", plan_commit="18efc278", cells=rows), indent=1, default=str), encoding="utf-8")
     from research.validation.staged_gates import staged_hook
-    staged_hook(out, "crowd_5m", staged_candidates(rows), campaign="crowd_5m", family="crowd_ratio_5m", window=SEL, cost_bps=COSTS["taker"] * 1e4)
+    staged_hook(out, "crowd_5m", staged_raw, campaign="crowd_5m", family="crowd_ratio_5m", window=SEL, cost_bps=COSTS["taker"] * 1e4)
+
+
+def staged_from_events(ev, W, k, H):
+    """Raw selection-window taker net per event; events whose holding windows overlap (any coin) form one cluster."""
+    from research.validation.staged_gates import robust_event_candidate
+    e = ev[(ev["t"] >= SEL[0]) & (ev["t"] < SEL[1])]
+    return robust_event_candidate(f"W{W}_k{k}_H{H}", (e["gross"].to_numpy() - COSTS["taker"]) * 1e4, e["t"].to_numpy(),
+                                  (e["t"] + pd.Timedelta(minutes=5 * H)).to_numpy(), params=dict(W=W, k=k, H=H))
 
 
 def staged_candidates(rows):
-    """Selection-window taker statistics for the shared staged gates (day-clustered t gives the standard error)."""
+    """Fallback from saved summaries: SE derived from the rounded day-clustered t (APPROXIMATE, never auto-promoted)."""
     out = []
     for r in rows:
         s = r["taker"]["selection"]
         net, t = s.get("net_bps"), s.get("t")
         out.append(dict(id=f"W{r['W_bars']}_k{r['k']}_H{r['H_bars']}", params=dict(W=r["W_bars"], k=r["k"], H=r["H_bars"]), mean_net_bps=net,
-                        se_bps=abs(net / t) if net is not None and t else None, n_obs=s.get("n", 0)))
+                        se_bps=abs(net / t) if net is not None and t else None, n_obs=s.get("n", 0), se_method="derived_day_cluster_t"))
     return out
 
 

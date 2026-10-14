@@ -230,7 +230,7 @@ def main():
                     daily.setdefault((name, tf, leg), []).append(dict(pnl=pnl, exposure=float(p.abs().mean()), turns=float(p.diff().abs().sum())))
         print(s, "done", flush=True)
     mkt = cut(pd.concat(market, axis=1).mean(axis=1).dropna(), EVAL)
-    rows = []
+    rows, staged_raw = [], []
     for (name, tf, leg), parts in daily.items():
         y = cut(pd.concat([p["pnl"] for p in parts], axis=1).mean(axis=1), EVAL).reindex(mkt.index).fillna(0.0)
         a, beta, t = nw_alpha(y.to_numpy(), mkt.to_numpy())
@@ -244,6 +244,9 @@ def main():
                          alpha_annual_pct=round(a * 365 * 100, 2), beta=round(beta, 3), alpha_t=round(t, 2),
                          p=float(2 * (1 - NORMAL.cdf(abs(t)))), exposure=round(float(np.mean([p["exposure"] for p in parts])), 3),
                          turnover_per_year=round(float(np.mean([p["turns"] for p in parts])) / years, 1), halves=halves))
+        staged_raw.append(dict(id=f"{name}|{tf}|{leg}", params=dict(rule=name, tf=tf, leg=leg), mean_net_bps=a * 1e4, n_obs=len(y),
+                               se_bps=abs(a / t) * 1e4 if t else None, se_method="newey_west",
+                               cost_bps=float(np.mean([p["turns"] for p in parts])) / years * COST * 1e4 / 365))
     q = adjusted_pvalues({str(i): r["p"] for i, r in enumerate(rows)}, method="BH")
     for i, r in enumerate(rows):
         r["q_bh"] = round(float(q[str(i)]), 4)
@@ -260,18 +263,18 @@ def main():
                      f"{r['q_bh']} | {r['halves']['H1']['alpha_t']} | {r['halves']['H2']['alpha_t']} | {r['exposure']} | {r['turnover_per_year']} |")
     (out / "indicator_sweep.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     from research.validation.staged_gates import staged_hook
-    staged_hook(out, "indicator_sweep", staged_candidates(rows), campaign="indicator_sweep", family="indicator_rules", window=EVAL, cost_bps=COST * 1e4)
+    staged_hook(out, "indicator_sweep", staged_raw, campaign="indicator_sweep", family="indicator_rules", window=EVAL, cost_bps=COST * 1e4)
     print("\n".join(lines[:40]))
 
 
 def staged_candidates(rows):
-    """Daily beta-adjusted alpha (bps/day) with its Newey-West t as the standard error; cost = turnover x 10 bps per day."""
+    """Fallback from saved rows: SE derived from the rounded Newey-West t (APPROXIMATE)."""
     days = (pd.Timestamp(EVAL[1]) - pd.Timestamp(EVAL[0])).days
     out = []
     for r in rows:
         m = r["alpha_annual_pct"] * 100 / 365
         out.append(dict(id=f"{r['rule']}|{r['tf']}|{r['leg']}", params=dict(rule=r["rule"], tf=r["tf"], leg=r["leg"]), mean_net_bps=m,
-                        se_bps=abs(m / r["alpha_t"]) if r["alpha_t"] else None, n_obs=days, cost_bps=r["turnover_per_year"] * COST * 1e4 / 365))
+                        se_bps=abs(m / r["alpha_t"]) if r["alpha_t"] else None, n_obs=days, cost_bps=r["turnover_per_year"] * COST * 1e4 / 365, se_method="derived_newey_west_t"))
     return out
 
 
