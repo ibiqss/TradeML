@@ -1,0 +1,152 @@
+{
+  "schema_version": "gate_final_correctness_audit_v1",
+  "generated_at": "2026-10-14",
+  "branch": "research/gate-refactor-20261014 (birleştirilmedi)",
+  "scope": "Yalnız kapı altyapısı. Alpha araştırması, strateji, parametre ve canlı sistem değişmedi.",
+
+  "final_gate_readiness_verdict": {
+    "verdict": "ARAŞTIRMA KULLANIMINA HAZIR; ana dala birleştirme ve teyit kararları için iki koşul var",
+    "ready": [
+      "Staged mod 7 aracın hepsinde adayları legacy budamasından önce alıyor; gerçek veri koşusunda hiçbir aday kaybolmadı (kayıt satırı = üretilen aday, 7/7 araç)",
+      "Legacy davranış birebir: legacy çıktı dosyaları iki modda ve entegrasyon öncesi kodla (33bdefc0) bayt bayt aynı (5/5 araç kontrol edildi, 2 araç commit'li çıktıyla da aynı)",
+      "Belirsizlik ya ham gözlemlerden sağlam (robust) hesaplanıyor ya da açıkça UNKNOWN_UNCERTAINTY / APPROXIMATE; sağlam olmayan SE doğrulamaya otomatik geçmiyor",
+      "AlphaLedger sessizce sıfırlanamıyor ve aşırı harcanamıyor (kilit, tekrar-koşu idempotentliği, ön kayıt şartı, politika sabitleme; eşzamanlılık testi)",
+      "Kapı testleri temiz worktree'de ve ana repoda geçiyor"
+    ],
+    "conditions_before_merge": [
+      "tests/test_research_layout_boundaries.py::test_gate_split_preserves_every_calculation_body — önceden var olan yönetişim hash uyuşmazlığı (research/validation/correctness.py, baseline 92a63639'dan beri değişmemiş). Kapı kodundan bağımsız ama dal birleşmeden önce sahibi tarafından kasıtlı mı değil mi kararlaştırılmalı",
+      "Global alfa bütçesi politikası kullanıcı tarafından önceden seçilmeli (k⁻² sonraki kampanyaların gücünü pratikte sıfırlıyor; G3)"
+    ]
+  },
+
+  "candidate_flow_audit": {
+    "method": "7 araç gerçek veride legacy ve staged modda ayrı klasörlere koşuldu (geçici kayıt); tools/gate_audit_g1.py; ham: analysis/strategy_factory/ideas/gate_audit_20261014/gate_audit_g1.json",
+    "per_engine": {
+      "crowd_5m": {"generated": 12, "legacy_rejected": 12, "staged_retained": 1, "staged_rejected_unviable": 11, "unknown_uncertainty": 0, "registry_complete": true, "legacy_identical_across_modes": true},
+      "indicator_sweep": {"generated": 108, "legacy_rejected": 108, "staged_retained": 47, "staged_rejected_unviable": 61, "unknown_uncertainty": 0, "registry_complete": true, "legacy_identical_across_modes": true},
+      "combo_context_A": {"generated": 16, "legacy_rejected": 16, "staged_retained": 10, "staged_rejected_unviable": 6, "unknown_uncertainty": 0, "registry_complete": true, "legacy_identical_across_modes": true},
+      "lessons40": {"generated": 10, "legacy_rejected": 10, "staged_retained": 3, "staged_rejected_unviable": 7, "unknown_uncertainty": 0, "registry_complete": true, "legacy_identical_across_modes": true},
+      "playbook_param_wf": {"generated": 648, "legacy_rejected": 648, "staged_retained": 320, "staged_rejected_unviable": 253, "unknown_uncertainty": 75, "registry_complete": true, "legacy_identical_across_modes": true},
+      "playbook2_wf": {"generated": 405, "legacy_rejected": 405, "staged_retained": 58, "staged_rejected_unviable": 314, "unknown_uncertainty": 33, "registry_complete": true, "legacy_identical_across_modes": true},
+      "intraday_atlas": {"generated": 2208, "legacy_pruned_before_generation": 8, "legacy_rejected": 2208, "staged_retained": 5, "staged_rejected_unviable": 2203, "unknown_uncertainty": 0, "registry_complete": true, "legacy_identical_across_modes": true}
+    },
+    "totals": {"generated": 3407, "legacy_accepted": 0, "staged_retained": 444, "staged_rejected_unviable": 2855, "unknown_uncertainty": 108, "legacy_accepted_missing_from_staged": 0},
+    "findings": [
+      "intraday_atlas, 500'den az karar noktası olan hücreleri aday üretmeden önce atlıyordu (legacy budaması). Staged modda bu hücreler artık legacy_pruned=true işaretiyle üretilip kayda giriyor (gerçek koşuda 8 aday); legacy çıktısı değişmedi",
+      "Playbook araçlarında plateau seçimi için 'eğitimde ≥30 işlem' uygunluk filtresi var; staged mod her ızgara noktasını bu filtreden önce kaydediyor (648 + 405)",
+      "Hiçbir araçta legacy kabul yok (0); staged'in tuttuğu 444 aday keşif etiketi taşıyor, kabul değil. Hepsinin penceresi kirli (görülmüş)",
+      "UNKNOWN_UNCERTAINTY 108 aday: hiç ya da 1 işlemi olan ızgara noktaları (eskiden UNDERPOWERED/UNVIABLE sayılıyordu)"
+    ],
+    "legacy_output_identity": {
+      "across_modes": "7/7 bayt bayt aynı",
+      "vs_pre_integration_code_33bdefc0": "5/5 bayt bayt aynı (indicator_sweep, combo_context_A, playbook_params, playbooks2, intraday_atlas)",
+      "vs_committed_historical_outputs": "crowd_5m ve lessons40 aynı; diğer 5'i farklı — fark bu çalışmadan önceki kod/veri değişikliklerinden (örn. indicator_sweep yalnız p 16. ondalıkta, combo_context_A q 0.5562 → 0.5165 eski review düzeltmeleri sonrası); entegrasyon öncesi kod aynı farkı üretiyor"
+    },
+    "end_to_end_tests": "tests/test_gate_correctness.py: intraday_engine ham işlem defterinden n=40 nadir olay (legacy reddi, staged DISCOVERED, robust SE, etkin n 40); 6 adaptörün t<2, t<3 (2.5) ve n<100 durumlarında her adayı kayda geçirip kendi başına elememesi (3 parametre seti)"
+  },
+
+  "se_calculation_audit": {
+    "before": {
+      "crowd_5m": "yuvarlanmış net ve t'den türetilmiş",
+      "indicator_sweep": "yuvarlanmış alpha ve NW t'den türetilmiş",
+      "intraday_atlas": "yuvarlanmış istatistikten türetilmiş",
+      "combo_context_A": "net ortalama + EXCESS t (uyumsuz)",
+      "lessons40": "yuvarlanmış hafta-küme t'den",
+      "playbooks": "yuvarlanmış gün-küme t'den",
+      "intraday_engine.classify": "yuvarlanmış t'den, etkin n = işlem sayısı"
+    },
+    "after": {
+      "crowd_5m, combo_context_A, lessons40, playbook_param_wf, playbook2_wf": "ham olay/işlem netlerinden küme-robust SE; tutma pencereleri (herhangi bir coinde) çakışan olaylar tek küme (interval_clusters) — eşzamanlı coin işlemlerinin bağımlılığı korunuyor",
+      "indicator_sweep": "yuvarlanmamış Newey-West (HAC, 5 gecikme) regresyon SE",
+      "intraday_atlas": "yuvarlanmamış gün-küme SE (etkin n = gün)",
+      "intraday_engine": "classify_trades(): ham defterden interval-küme SE; eski classify() APPROXIMATE etiketli",
+      "fallback": "Kayıtlı özetlerden türetilen adaptörler korunuyor ama se_method 'derived_*' → APPROXIMATE"
+    },
+    "provenance_rules": "se_quality ROBUST (newey_west, interval/day/week cluster) | NAIVE (iid) | APPROXIMATE (türetilmiş) | UNSPECIFIED. promote_for_validation varsayılan olarak yalnız ROBUST'u yükseltir. SE yok / ≤ 0 / NaN / etkin n < 2 / ortalama yok → UNKNOWN_UNCERTAINTY, asla DISCOVERED",
+    "effective_sample_tests": [
+      "Küme SE kapsama: 30 küme × 3 eşzamanlı olay (ortak şok), 2000 simülasyon → %95 GA kapsaması 0.92–0.97 aralığında; naif SE < 0.85",
+      "Newey-West: AR(1) φ 0.4, 1000 simülasyon → kapsama ≥ 0.91; iid < 0.85",
+      "3 coin × aynı 10 gün, 12 s tutma → n 30, etkin n 10"
+    ],
+    "naive_vs_robust_decision_flips_real_runs": {"crowd_5m": "0 / 12", "combo_context_A": "1 / 16", "lessons40": "0 / 10", "playbook_param_wf": "11 / 573", "playbook2_wf": "1 / 372", "note": "indicator_sweep ve intraday_atlas'ta naif karşılaştırma yok (NW / gün-küme doğrudan)"},
+    "synthetic_rare_events": "Kümelenmiş olaylarda naif t küme t'sini ~1.24 kat abartıyor; null'da yanlış DISCOVERED naif 0.23 / küme 0.18 (gate_final_study)"
+  },
+
+  "alpha_ledger_policy_assessment": {
+    "implementation": {
+      "only_confirmation_spends": "Yalnız confirmation_status(ledger=..., preregistration_id=...) harcıyor; discovery/validation/staged_hook'un hiçbir yolu harcamıyor (test: harcama fonksiyonları hata fırlatacak şekilde yamalı iken tüm akış koşuyor)",
+      "preregistration_required": "spend ve register_campaign ön kayıt kimliği olmadan ValueError",
+      "duplicate_runs": "(kampanya, aday, ön kayıt, bakış) aynıysa ikinci çağrı yeni harcama yapmaz, ilk alfayı döndürür; yeni bakış = yeni test (ya da önceden kayıtlı sıralı tasarım)",
+      "concurrency": "Kilit dosyası (O_CREAT|O_EXCL, Windows'ta silinme sırasında PermissionError da yeniden deneniyor, bayat kilit 120 s). 16 iş parçacığı × 40 deneme: tam 10 harcama, toplam ≤ tahsis, 11 satır bozulmasız",
+      "no_silent_reset": "Kampanya sırası kayıtla sabit; yeni ledger örneği aynı dosyadan aynı sırayı okur; dosyadaki politika/toplam ile farklı açmak ValueError",
+      "policy_fixed": "Politika (k^-2 | k^-1.5 | per_period) ve toplam her satıra yazılıyor; ledger ömrü boyunca değiştirilemez"
+    },
+    "synthetic_policy_comparison": {
+      "setup": "60 kampanya dizisi × 20.000; kampanyanın %25'inde gerçek aday (α 0.025'te güç ≈ 0.40); kampanya başına 1 teyit testi",
+      "results": {
+        "k^-2 (global FWER ≤ 0.05)": {"global_fwer": 0.037, "fdr": 0.031, "tpr_1_10": 0.133, "tpr_11_30": 0.020, "tpr_31_60": 0.007},
+        "k^-1.5 (global FWER ≤ 0.05)": {"global_fwer": 0.033, "fdr": 0.025, "tpr_1_10": 0.139, "tpr_11_30": 0.036, "tpr_31_60": 0.017},
+        "geometric 2^-k (global FWER ≤ 0.05)": {"global_fwer": 0.038, "tpr_1_10": 0.136, "tpr_11_30": 0.001, "tpr_31_60": 0.0},
+        "per_period 0.05/yıl (yalnız yıl içinde FWER)": {"global_fwer": 0.315, "max_per_year_fwer": 0.040, "fdr": 0.091, "tpr_each_segment": 0.245},
+        "kampanya başına 0.05 (global kontrol yok)": {"global_fwer": 0.901, "fdr": 0.222, "tpr_each_segment": 0.525},
+        "LOND (çevrimiçi FDR ≤ 0.05; FWER garantisi YOK)": {"global_fwer": 0.040, "fdr": 0.029, "tpr_1_10": 0.142, "tpr_11_30": 0.025, "tpr_31_60": 0.009}
+      },
+      "reading": "Sonsuz kampanya dizisinde global FWER kontrolü, ilerideki kampanyaların gücünü kaçınılmaz olarak sıfıra yaklaştırır (k^-2'de 31.–60. kampanyalarda %0.7). k^-1.5 aynı garantiyle biraz daha yavaş düşer. Dönem başına bütçe gücü sabit tutar ama garanti yalnız dönem içidir (60 kampanyada global FWER 0.31). FWER ve FDR ayrı garantilerdir; LOND bu ayarda FDR ≈ 0.03 verir ama FWER garantisi taşımaz. Bu seçim istatistik değil politika kararıdır ve gerçek alpha sonuçlarına bakılarak yapılmamalıdır; ledger üçünü de destekler, varsayılan k^-2."
+    }
+  },
+
+  "robustness_g5": {
+    "file": "analysis/strategy_factory/ideas/gate_audit_20261014/gate_budget_robustness.json",
+    "setup": "20 aile, 1 gerçek Sharpe 1.0, null ρ 0.5, 200 kampanya, eşli veri",
+    "results_tpr_fwer": {
+      "baseline": {"old_no_forward": [0.42, 0.41], "old_plus_conf_3y": [0.145, 0.0], "new_3y": [0.23, 0.005], "new_obf": [0.22, 0.01]},
+      "regime_shift_dead_after_selection": {"dead_signal_confirmed": {"old_no_forward": 0.21, "old_plus_conf": 0.0, "new": 0.0}},
+      "disappear_forward": {"dead_signal_confirmed": {"old_no_forward": 0.375, "old_plus_conf": 0.005, "new": 0.01}},
+      "flip_forward": {"dead_signal_confirmed": {"old_no_forward": 0.375, "old_plus_conf": 0.0, "new": 0.0}},
+      "decay_forward": {"old_no_forward": [0.425, 0.34], "old_plus_conf_3y": [0.04, 0.015], "new_3y": [0.07, 0.035]},
+      "common_coin_signal": {"old_no_forward": [0.20, 0.325], "old_plus_conf_3y": [0.065, 0.02], "new_3y": [0.11, 0.015], "top5_recall": {"lower_bound": 0.67, "old_t": 0.585}},
+      "null_rho_0.9": {"old_no_forward": [0.395, 0.28], "old_plus_conf_3y": [0.12, 0.005], "new_3y": [0.225, 0.02]},
+      "fat_tail_stress": {"old_no_forward": [0.435, 0.375], "old_plus_conf_3y": [0.10, 0.005], "new_3y": [0.18, 0.015]},
+      "iid_forward": {"old_no_forward": [0.43, 0.405], "old_plus_conf_3y": [0.115, 0.005], "new_3y": [0.17, 0.02]}
+    },
+    "top5_recall_lower_bound": "0.67–0.79 (eski t sıralaması 0.585–0.79)",
+    "reading": "Yeni zincirin FWER'i bütün streslerde ≤ 0.035 kalıyor; eski ileri-verisiz kapı 0.28–0.41. Rejim değişimi, kaybolma ve işaret dönmesinde ileri teyit ölü sinyali kabul etmiyor (eski kapı %21–38 kabul ediyor). Sönen sinyalde ve coin-ortak sinyalde (etkin örneklem 3 kat küçük) güç belirgin düşüyor; bu bir uygulama hatası değil, bilgi kaybı."
+  },
+
+  "test_results": {
+    "gate_tests": "tests/test_gate_correctness.py (24), test_gate_integration.py (11), test_staged_gates.py (9), test_intraday_engine.py (6): 52 test, 3 ardışık koşuda kararlı (eşzamanlılık testi dahil)",
+    "clean_worktree_93ee6ad3_subset": "47 geçti; test_pipeline_contracts::test_shadow_bundle_hash_is_verified_on_load temiz kopyada izlenmeyen bir arşiv dosyası (archive/strategy_restart_20260825/...registry.json) gerektirdiği için kaldı (ana repoda geçiyor)",
+    "clean_worktree_1c1b0852_previous_79_plus": "109 geçti, 1 kaldı (yönetişim hash'i)",
+    "main_repo_subset": "198 geçti, 1 kaldı: test_research_layout_boundaries::test_gate_split_preserves_every_calculation_body (önceden var olan; research/validation/correctness.py gövde hash'i kayıtlı anlık görüntüden farklı; ikisi de baseline 92a63639'dan beri değişmemiş, önceden import hatası tarafından gizleniyordu)",
+    "previous_3_failures_root_causes": [
+      "backtrader kurulu değildi → requirements-validation.txt'deki backtrader==1.9.78.123 kuruldu",
+      "py_clob_client / py_order_utils / py_builder_signing_sdk paketleri site-packages'a üst seviye 'tests' paketi kuruyor ve repo tests/ (namespace) gölgeleniyordu → tests/conftest.py oturum için 'tests' adını repo klasörüne sabitliyor (kullanıcı paketlerine dokunulmadı); bu, 'from tests.x import' kullanan ~70 test dosyasını bu ortamda yeniden çalışır hale getirdi",
+      "yönetişim hash uyuşmazlığı → kapsam dışı, çözülmedi, yukarıda"
+    ],
+    "extended_suite": "tests.* fixture'larını import eden ~70 dosyalık geniş set temiz worktree'de 1 saati aştığı için durduruldu; sonuç yok (kapı kapsamı dışında, uzun yönetişim/E2E backtest testleri)",
+    "regression_found_and_fixed": "intraday_atlas.main'de staged_raw tanımsızdı → İKİ modda da çöküyordu (7f6eb456/4c5e936c arasında eklenen kod). Birim testleri araç main'ini koşmadığı için yakalamamıştı; gerçek akış koşusunda yakalandı, düzeltildi (1c1b0852) ve araç dosyaları için statik koruma testi eklendi"
+  },
+
+  "corrections_implemented": [
+    "UNKNOWN_UNCERTAINTY statüsü; SE yöntemi ve kalite etiketi; yalnız ROBUST SE otomatik doğrulamaya",
+    "7 araçta ham gözlemlerden robust SE (interval-küme / NW / gün-küme); türetilmiş SE APPROXIMATE",
+    "interval_clusters ve robust_event_candidate (çakışan çok-coin pencereleri tek küme)",
+    "intraday_engine.classify_trades (ham defter)",
+    "intraday_atlas: tanımsız değişken düzeltmesi + legacy budamasından önce kayıt (legacy_pruned)",
+    "AlphaLedger: kilit, idempotent tekrar, ön kayıt kimliği, register_campaign, politika sabitleme (k^-2 / k^-1.5 / per_period), existing()",
+    "confirmation_status: ledger ile ön kayıt kimliği zorunlu, tekrar koşuda aynı alfa",
+    "tests/conftest.py: 'tests' paket gölgelemesi düzeltmesi; backtrader kurulumu",
+    "Statik koruma: her araçta staged koleksiyonları tanımlı ve staged_hook tek kez çağrılıyor"
+  ],
+  "commits": ["4c5e936c", "38caceaf", "1c1b0852", "93ee6ad3", "+ bu rapor"],
+
+  "remaining_issues": [
+    "Yönetişim hash testi (correctness.py) — kapsam dışı, sahibinin kararı gerekiyor",
+    "Global alfa politikası seçimi kullanıcıda (öneri: yıllık dönem bütçesi isteniyorsa açıkça 'yıl içi FWER' olarak; global garanti isteniyorsa k^-1.5)",
+    "Adaptörlerin kayıtlı-özet fallback'leri hâlâ var (APPROXIMATE; otomatik yükseltilmez)",
+    "~15 eski ajan aracı staged_hook'a bağlı değil (agent_*, dvol_fear, exit_policy_study, long_hold_study, strategy_rotation)",
+    "Forward lockbox'lar (crowd/basket/k2c4) henüz ledger'a kayıtlı değil; ilk gerçek teyit testi ön kayıtla kaydedilmeli",
+    "Geniş regresyon seti (~70 dosya) bu ortamda >1 saat; tam koşu yapılmadı",
+    "Sentetik dayanıklılık sınırlı: tek sinyal ailesi; gerçek rejim kırılmaları daha sert olabilir"
+  ]
+}
