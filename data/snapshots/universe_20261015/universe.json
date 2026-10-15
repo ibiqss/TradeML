@@ -1,0 +1,3702 @@
+{
+ "rule": {
+  "top": 15,
+  "lookback_days": 90,
+  "min_age_days": 180
+ },
+ "members_ever": [
+  "1000BONKUSDT",
+  "1000FLOKIUSDT",
+  "1000PEPEUSDT",
+  "1000SATSUSDT",
+  "1000SHIBUSDT",
+  "AAVEUSDT",
+  "ADAUSDT",
+  "AKEUSDT",
+  "APEUSDT",
+  "APTUSDT",
+  "ARBUSDT",
+  "ARPAUSDT",
+  "ATOMUSDT",
+  "AUCTIONUSDT",
+  "AVAXUSDT",
+  "AXSUSDT",
+  "BANKUSDT",
+  "BCHUSDT",
+  "BEATUSDT",
+  "BLURUSDT",
+  "BLZUSDT",
+  "BNBUSDT",
+  "BOMEUSDT",
+  "CHZUSDT",
+  "COMPUSDT",
+  "DASHUSDT",
+  "DOGEUSDT",
+  "DOTUSDT",
+  "DYDXUSDT",
+  "ENAUSDT",
+  "EOSUSDT",
+  "ETCUSDT",
+  "FARTCOINUSDT",
+  "FILUSDT",
+  "FTMUSDT",
+  "FTTUSDT",
+  "GALAUSDT",
+  "GMTUSDT",
+  "HBARUSDT",
+  "HYPEUSDT",
+  "INJUSDT",
+  "KNCUSDT",
+  "LABUSDT",
+  "LDOUSDT",
+  "LINAUSDT",
+  "LINKUSDT",
+  "LPTUSDT",
+  "LRCUSDT",
+  "LTCUSDT",
+  "LUNAUSDT",
+  "MANAUSDT",
+  "MASKUSDT",
+  "MATICUSDT",
+  "MKRUSDT",
+  "MOODENGUSDT",
+  "NEARUSDT",
+  "OMUSDT",
+  "ONDOUSDT",
+  "OPUSDT",
+  "ORDIUSDT",
+  "PAXGUSDT",
+  "PENGUUSDT",
+  "PEOPLEUSDT",
+  "PIPPINUSDT",
+  "PNUTUSDT",
+  "PUMPUSDT",
+  "RAVEUSDT",
+  "REEFUSDT",
+  "RIVERUSDT",
+  "RUNEUSDT",
+  "SANDUSDT",
+  "SEIUSDT",
+  "SIRENUSDT",
+  "STORJUSDT",
+  "SUIUSDT",
+  "SXPUSDT",
+  "TAOUSDT",
+  "TIAUSDT",
+  "TOMOUSDT",
+  "TONUSDT",
+  "TRBUSDT",
+  "TRUMPUSDT",
+  "TRXUSDT",
+  "UNFIUSDT",
+  "UNIUSDT",
+  "VELVETUSDT",
+  "VIRTUALUSDT",
+  "WAVESUSDT",
+  "WIFUSDT",
+  "WLDUSDT",
+  "XLMUSDT",
+  "XRPUSDT",
+  "ZECUSDT",
+  "ZILUSDT"
+ ],
+ "months": {
+  "2022-01-01": [
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 2857.7
+   },
+   {
+    "symbol": "SANDUSDT",
+    "mean_daily_quote_volume_musd": 1619.1
+   },
+   {
+    "symbol": "MANAUSDT",
+    "mean_daily_quote_volume_musd": 1251.1
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 966.0
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 928.0
+   },
+   {
+    "symbol": "LUNAUSDT",
+    "mean_daily_quote_volume_musd": 913.1
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 867.4
+   },
+   {
+    "symbol": "DOTUSDT",
+    "mean_daily_quote_volume_musd": 823.9
+   },
+   {
+    "symbol": "FTMUSDT",
+    "mean_daily_quote_volume_musd": 807.3
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 792.3
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 782.1
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 733.3
+   },
+   {
+    "symbol": "AXSUSDT",
+    "mean_daily_quote_volume_musd": 666.3
+   },
+   {
+    "symbol": "LRCUSDT",
+    "mean_daily_quote_volume_musd": 620.2
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 564.6
+   }
+  ],
+  "2022-02-01": [
+   {
+    "symbol": "SANDUSDT",
+    "mean_daily_quote_volume_musd": 1624.2
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 1358.0
+   },
+   {
+    "symbol": "LUNAUSDT",
+    "mean_daily_quote_volume_musd": 1156.4
+   },
+   {
+    "symbol": "MANAUSDT",
+    "mean_daily_quote_volume_musd": 1080.0
+   },
+   {
+    "symbol": "FTMUSDT",
+    "mean_daily_quote_volume_musd": 995.0
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 815.8
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 800.6
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 780.6
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 757.1
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 713.9
+   },
+   {
+    "symbol": "DOTUSDT",
+    "mean_daily_quote_volume_musd": 667.7
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 664.6
+   },
+   {
+    "symbol": "NEARUSDT",
+    "mean_daily_quote_volume_musd": 653.6
+   },
+   {
+    "symbol": "ATOMUSDT",
+    "mean_daily_quote_volume_musd": 630.7
+   },
+   {
+    "symbol": "LRCUSDT",
+    "mean_daily_quote_volume_musd": 627.6
+   }
+  ],
+  "2022-03-01": [
+   {
+    "symbol": "LUNAUSDT",
+    "mean_daily_quote_volume_musd": 1403.2
+   },
+   {
+    "symbol": "FTMUSDT",
+    "mean_daily_quote_volume_musd": 1004.8
+   },
+   {
+    "symbol": "SANDUSDT",
+    "mean_daily_quote_volume_musd": 939.8
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 899.3
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 834.3
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 759.8
+   },
+   {
+    "symbol": "NEARUSDT",
+    "mean_daily_quote_volume_musd": 723.2
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 708.2
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 703.5
+   },
+   {
+    "symbol": "ATOMUSDT",
+    "mean_daily_quote_volume_musd": 688.2
+   },
+   {
+    "symbol": "MANAUSDT",
+    "mean_daily_quote_volume_musd": 632.6
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 594.2
+   },
+   {
+    "symbol": "DOTUSDT",
+    "mean_daily_quote_volume_musd": 558.1
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 555.8
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 508.0
+   }
+  ],
+  "2022-04-01": [
+   {
+    "symbol": "LUNAUSDT",
+    "mean_daily_quote_volume_musd": 1564.2
+   },
+   {
+    "symbol": "FTMUSDT",
+    "mean_daily_quote_volume_musd": 1094.7
+   },
+   {
+    "symbol": "GALAUSDT",
+    "mean_daily_quote_volume_musd": 864.2
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 741.6
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 736.0
+   },
+   {
+    "symbol": "ATOMUSDT",
+    "mean_daily_quote_volume_musd": 685.3
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 663.8
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 656.8
+   },
+   {
+    "symbol": "NEARUSDT",
+    "mean_daily_quote_volume_musd": 633.1
+   },
+   {
+    "symbol": "SANDUSDT",
+    "mean_daily_quote_volume_musd": 616.5
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 499.6
+   },
+   {
+    "symbol": "DOTUSDT",
+    "mean_daily_quote_volume_musd": 468.3
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 457.3
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 450.0
+   },
+   {
+    "symbol": "MANAUSDT",
+    "mean_daily_quote_volume_musd": 449.9
+   }
+  ],
+  "2022-05-01": [
+   {
+    "symbol": "LUNAUSDT",
+    "mean_daily_quote_volume_musd": 1577.9
+   },
+   {
+    "symbol": "GALAUSDT",
+    "mean_daily_quote_volume_musd": 822.2
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 736.7
+   },
+   {
+    "symbol": "NEARUSDT",
+    "mean_daily_quote_volume_musd": 700.6
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 678.6
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 671.5
+   },
+   {
+    "symbol": "FTMUSDT",
+    "mean_daily_quote_volume_musd": 631.4
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 563.7
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 554.3
+   },
+   {
+    "symbol": "ZILUSDT",
+    "mean_daily_quote_volume_musd": 536.5
+   },
+   {
+    "symbol": "WAVESUSDT",
+    "mean_daily_quote_volume_musd": 523.9
+   },
+   {
+    "symbol": "SANDUSDT",
+    "mean_daily_quote_volume_musd": 464.1
+   },
+   {
+    "symbol": "ETCUSDT",
+    "mean_daily_quote_volume_musd": 436.9
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 418.4
+   },
+   {
+    "symbol": "DOTUSDT",
+    "mean_daily_quote_volume_musd": 373.4
+   }
+  ],
+  "2022-06-01": [
+   {
+    "symbol": "NEARUSDT",
+    "mean_daily_quote_volume_musd": 841.7
+   },
+   {
+    "symbol": "ZILUSDT",
+    "mean_daily_quote_volume_musd": 712.0
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 673.7
+   },
+   {
+    "symbol": "FTMUSDT",
+    "mean_daily_quote_volume_musd": 663.2
+   },
+   {
+    "symbol": "WAVESUSDT",
+    "mean_daily_quote_volume_musd": 645.2
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 562.0
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 541.0
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 517.1
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 459.1
+   },
+   {
+    "symbol": "GALAUSDT",
+    "mean_daily_quote_volume_musd": 457.0
+   },
+   {
+    "symbol": "ETCUSDT",
+    "mean_daily_quote_volume_musd": 455.0
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 432.7
+   },
+   {
+    "symbol": "DOTUSDT",
+    "mean_daily_quote_volume_musd": 366.1
+   },
+   {
+    "symbol": "SANDUSDT",
+    "mean_daily_quote_volume_musd": 354.7
+   },
+   {
+    "symbol": "AXSUSDT",
+    "mean_daily_quote_volume_musd": 351.7
+   }
+  ],
+  "2022-07-01": [
+   {
+    "symbol": "NEARUSDT",
+    "mean_daily_quote_volume_musd": 805.0
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 637.1
+   },
+   {
+    "symbol": "WAVESUSDT",
+    "mean_daily_quote_volume_musd": 633.6
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 593.2
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 562.6
+   },
+   {
+    "symbol": "ZILUSDT",
+    "mean_daily_quote_volume_musd": 506.4
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 501.6
+   },
+   {
+    "symbol": "FTMUSDT",
+    "mean_daily_quote_volume_musd": 498.8
+   },
+   {
+    "symbol": "TRXUSDT",
+    "mean_daily_quote_volume_musd": 449.3
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 422.2
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 404.4
+   },
+   {
+    "symbol": "DOTUSDT",
+    "mean_daily_quote_volume_musd": 343.1
+   },
+   {
+    "symbol": "GALAUSDT",
+    "mean_daily_quote_volume_musd": 328.3
+   },
+   {
+    "symbol": "SANDUSDT",
+    "mean_daily_quote_volume_musd": 316.0
+   },
+   {
+    "symbol": "KNCUSDT",
+    "mean_daily_quote_volume_musd": 315.5
+   }
+  ],
+  "2022-08-01": [
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 620.4
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 593.7
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 530.2
+   },
+   {
+    "symbol": "ETCUSDT",
+    "mean_daily_quote_volume_musd": 516.7
+   },
+   {
+    "symbol": "WAVESUSDT",
+    "mean_daily_quote_volume_musd": 497.3
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 484.7
+   },
+   {
+    "symbol": "NEARUSDT",
+    "mean_daily_quote_volume_musd": 459.5
+   },
+   {
+    "symbol": "FTMUSDT",
+    "mean_daily_quote_volume_musd": 423.4
+   },
+   {
+    "symbol": "TRXUSDT",
+    "mean_daily_quote_volume_musd": 412.0
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 367.5
+   },
+   {
+    "symbol": "SANDUSDT",
+    "mean_daily_quote_volume_musd": 351.5
+   },
+   {
+    "symbol": "DOTUSDT",
+    "mean_daily_quote_volume_musd": 324.5
+   },
+   {
+    "symbol": "UNFIUSDT",
+    "mean_daily_quote_volume_musd": 304.8
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 304.6
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 289.4
+   }
+  ],
+  "2022-09-01": [
+   {
+    "symbol": "ETCUSDT",
+    "mean_daily_quote_volume_musd": 939.9
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 570.5
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 543.0
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 524.6
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 513.0
+   },
+   {
+    "symbol": "UNFIUSDT",
+    "mean_daily_quote_volume_musd": 382.1
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 381.2
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 312.6
+   },
+   {
+    "symbol": "NEARUSDT",
+    "mean_daily_quote_volume_musd": 312.2
+   },
+   {
+    "symbol": "WAVESUSDT",
+    "mean_daily_quote_volume_musd": 307.1
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 290.2
+   },
+   {
+    "symbol": "SANDUSDT",
+    "mean_daily_quote_volume_musd": 288.0
+   },
+   {
+    "symbol": "DOTUSDT",
+    "mean_daily_quote_volume_musd": 274.7
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 269.0
+   },
+   {
+    "symbol": "FILUSDT",
+    "mean_daily_quote_volume_musd": 260.0
+   }
+  ],
+  "2022-10-01": [
+   {
+    "symbol": "ETCUSDT",
+    "mean_daily_quote_volume_musd": 1313.8
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 643.5
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 579.9
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 478.2
+   },
+   {
+    "symbol": "GMTUSDT",
+    "mean_daily_quote_volume_musd": 458.5
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 433.7
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 405.2
+   },
+   {
+    "symbol": "EOSUSDT",
+    "mean_daily_quote_volume_musd": 358.1
+   },
+   {
+    "symbol": "APEUSDT",
+    "mean_daily_quote_volume_musd": 357.2
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 353.8
+   },
+   {
+    "symbol": "CHZUSDT",
+    "mean_daily_quote_volume_musd": 345.9
+   },
+   {
+    "symbol": "FILUSDT",
+    "mean_daily_quote_volume_musd": 297.0
+   },
+   {
+    "symbol": "NEARUSDT",
+    "mean_daily_quote_volume_musd": 285.5
+   },
+   {
+    "symbol": "ATOMUSDT",
+    "mean_daily_quote_volume_musd": 279.5
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 258.3
+   }
+  ],
+  "2022-11-01": [
+   {
+    "symbol": "ETCUSDT",
+    "mean_daily_quote_volume_musd": 1006.8
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 975.6
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 669.7
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 448.9
+   },
+   {
+    "symbol": "CHZUSDT",
+    "mean_daily_quote_volume_musd": 409.7
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 400.8
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 387.5
+   },
+   {
+    "symbol": "EOSUSDT",
+    "mean_daily_quote_volume_musd": 380.5
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 364.5
+   },
+   {
+    "symbol": "GMTUSDT",
+    "mean_daily_quote_volume_musd": 301.4
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 300.9
+   },
+   {
+    "symbol": "ATOMUSDT",
+    "mean_daily_quote_volume_musd": 282.2
+   },
+   {
+    "symbol": "APEUSDT",
+    "mean_daily_quote_volume_musd": 274.1
+   },
+   {
+    "symbol": "NEARUSDT",
+    "mean_daily_quote_volume_musd": 253.2
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 241.0
+   }
+  ],
+  "2022-12-01": [
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 1256.4
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 1125.4
+   },
+   {
+    "symbol": "ETCUSDT",
+    "mean_daily_quote_volume_musd": 636.8
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 539.6
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 529.9
+   },
+   {
+    "symbol": "CHZUSDT",
+    "mean_daily_quote_volume_musd": 485.9
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 339.0
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 317.6
+   },
+   {
+    "symbol": "MASKUSDT",
+    "mean_daily_quote_volume_musd": 308.1
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 307.6
+   },
+   {
+    "symbol": "APEUSDT",
+    "mean_daily_quote_volume_musd": 258.2
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 257.1
+   },
+   {
+    "symbol": "ATOMUSDT",
+    "mean_daily_quote_volume_musd": 256.1
+   },
+   {
+    "symbol": "EOSUSDT",
+    "mean_daily_quote_volume_musd": 246.5
+   },
+   {
+    "symbol": "GMTUSDT",
+    "mean_daily_quote_volume_musd": 229.1
+   }
+  ],
+  "2023-01-01": [
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 1443.3
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 802.1
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 612.1
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 517.3
+   },
+   {
+    "symbol": "CHZUSDT",
+    "mean_daily_quote_volume_musd": 394.1
+   },
+   {
+    "symbol": "MASKUSDT",
+    "mean_daily_quote_volume_musd": 391.1
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 348.6
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 294.1
+   },
+   {
+    "symbol": "ETCUSDT",
+    "mean_daily_quote_volume_musd": 273.8
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 241.5
+   },
+   {
+    "symbol": "APEUSDT",
+    "mean_daily_quote_volume_musd": 214.2
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 202.3
+   },
+   {
+    "symbol": "DYDXUSDT",
+    "mean_daily_quote_volume_musd": 200.3
+   },
+   {
+    "symbol": "AXSUSDT",
+    "mean_daily_quote_volume_musd": 197.2
+   },
+   {
+    "symbol": "FTTUSDT",
+    "mean_daily_quote_volume_musd": 176.5
+   }
+  ],
+  "2023-02-01": [
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 1021.2
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 652.0
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 617.1
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 511.1
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 442.1
+   },
+   {
+    "symbol": "MASKUSDT",
+    "mean_daily_quote_volume_musd": 366.7
+   },
+   {
+    "symbol": "CHZUSDT",
+    "mean_daily_quote_volume_musd": 333.8
+   },
+   {
+    "symbol": "ETCUSDT",
+    "mean_daily_quote_volume_musd": 318.0
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 305.0
+   },
+   {
+    "symbol": "DYDXUSDT",
+    "mean_daily_quote_volume_musd": 257.1
+   },
+   {
+    "symbol": "APEUSDT",
+    "mean_daily_quote_volume_musd": 248.0
+   },
+   {
+    "symbol": "GALAUSDT",
+    "mean_daily_quote_volume_musd": 247.4
+   },
+   {
+    "symbol": "GMTUSDT",
+    "mean_daily_quote_volume_musd": 246.9
+   },
+   {
+    "symbol": "AXSUSDT",
+    "mean_daily_quote_volume_musd": 246.1
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 239.7
+   }
+  ],
+  "2023-03-01": [
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 683.8
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 560.1
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 522.6
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 437.0
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 384.8
+   },
+   {
+    "symbol": "ETCUSDT",
+    "mean_daily_quote_volume_musd": 327.4
+   },
+   {
+    "symbol": "OPUSDT",
+    "mean_daily_quote_volume_musd": 326.0
+   },
+   {
+    "symbol": "FTMUSDT",
+    "mean_daily_quote_volume_musd": 313.8
+   },
+   {
+    "symbol": "DYDXUSDT",
+    "mean_daily_quote_volume_musd": 304.9
+   },
+   {
+    "symbol": "GALAUSDT",
+    "mean_daily_quote_volume_musd": 289.6
+   },
+   {
+    "symbol": "FILUSDT",
+    "mean_daily_quote_volume_musd": 284.2
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 269.7
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 268.4
+   },
+   {
+    "symbol": "AXSUSDT",
+    "mean_daily_quote_volume_musd": 246.8
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 243.8
+   }
+  ],
+  "2023-04-01": [
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 875.6
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 572.2
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 564.4
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 547.8
+   },
+   {
+    "symbol": "OPUSDT",
+    "mean_daily_quote_volume_musd": 505.5
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 455.8
+   },
+   {
+    "symbol": "FILUSDT",
+    "mean_daily_quote_volume_musd": 420.3
+   },
+   {
+    "symbol": "FTMUSDT",
+    "mean_daily_quote_volume_musd": 403.0
+   },
+   {
+    "symbol": "MASKUSDT",
+    "mean_daily_quote_volume_musd": 400.4
+   },
+   {
+    "symbol": "DYDXUSDT",
+    "mean_daily_quote_volume_musd": 377.9
+   },
+   {
+    "symbol": "GALAUSDT",
+    "mean_daily_quote_volume_musd": 366.4
+   },
+   {
+    "symbol": "ETCUSDT",
+    "mean_daily_quote_volume_musd": 359.9
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 309.9
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 309.6
+   },
+   {
+    "symbol": "GMTUSDT",
+    "mean_daily_quote_volume_musd": 293.9
+   }
+  ],
+  "2023-05-01": [
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 873.6
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 723.4
+   },
+   {
+    "symbol": "APTUSDT",
+    "mean_daily_quote_volume_musd": 652.1
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 527.6
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 509.2
+   },
+   {
+    "symbol": "OPUSDT",
+    "mean_daily_quote_volume_musd": 493.1
+   },
+   {
+    "symbol": "MASKUSDT",
+    "mean_daily_quote_volume_musd": 440.8
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 437.2
+   },
+   {
+    "symbol": "FILUSDT",
+    "mean_daily_quote_volume_musd": 428.3
+   },
+   {
+    "symbol": "FTMUSDT",
+    "mean_daily_quote_volume_musd": 391.1
+   },
+   {
+    "symbol": "DYDXUSDT",
+    "mean_daily_quote_volume_musd": 350.8
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 303.3
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 260.6
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 258.2
+   },
+   {
+    "symbol": "ETCUSDT",
+    "mean_daily_quote_volume_musd": 248.7
+   }
+  ],
+  "2023-06-01": [
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 916.7
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 600.7
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 437.7
+   },
+   {
+    "symbol": "MASKUSDT",
+    "mean_daily_quote_volume_musd": 423.9
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 410.4
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 390.7
+   },
+   {
+    "symbol": "APTUSDT",
+    "mean_daily_quote_volume_musd": 369.3
+   },
+   {
+    "symbol": "OPUSDT",
+    "mean_daily_quote_volume_musd": 364.5
+   },
+   {
+    "symbol": "LINAUSDT",
+    "mean_daily_quote_volume_musd": 294.1
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 270.3
+   },
+   {
+    "symbol": "FILUSDT",
+    "mean_daily_quote_volume_musd": 267.5
+   },
+   {
+    "symbol": "FTMUSDT",
+    "mean_daily_quote_volume_musd": 264.5
+   },
+   {
+    "symbol": "INJUSDT",
+    "mean_daily_quote_volume_musd": 255.7
+   },
+   {
+    "symbol": "SXPUSDT",
+    "mean_daily_quote_volume_musd": 246.6
+   },
+   {
+    "symbol": "LDOUSDT",
+    "mean_daily_quote_volume_musd": 211.5
+   }
+  ],
+  "2023-07-01": [
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 676.0
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 546.7
+   },
+   {
+    "symbol": "LINAUSDT",
+    "mean_daily_quote_volume_musd": 480.8
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 435.5
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 429.9
+   },
+   {
+    "symbol": "BCHUSDT",
+    "mean_daily_quote_volume_musd": 370.3
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 330.1
+   },
+   {
+    "symbol": "INJUSDT",
+    "mean_daily_quote_volume_musd": 288.9
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 274.6
+   },
+   {
+    "symbol": "OPUSDT",
+    "mean_daily_quote_volume_musd": 257.1
+   },
+   {
+    "symbol": "TOMOUSDT",
+    "mean_daily_quote_volume_musd": 241.0
+   },
+   {
+    "symbol": "APTUSDT",
+    "mean_daily_quote_volume_musd": 232.4
+   },
+   {
+    "symbol": "ARPAUSDT",
+    "mean_daily_quote_volume_musd": 219.2
+   },
+   {
+    "symbol": "MASKUSDT",
+    "mean_daily_quote_volume_musd": 214.1
+   },
+   {
+    "symbol": "SXPUSDT",
+    "mean_daily_quote_volume_musd": 185.9
+   }
+  ],
+  "2023-08-01": [
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 1071.3
+   },
+   {
+    "symbol": "BCHUSDT",
+    "mean_daily_quote_volume_musd": 750.5
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 561.0
+   },
+   {
+    "symbol": "LINAUSDT",
+    "mean_daily_quote_volume_musd": 436.6
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 412.3
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 411.3
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 343.6
+   },
+   {
+    "symbol": "OPUSDT",
+    "mean_daily_quote_volume_musd": 281.7
+   },
+   {
+    "symbol": "TOMOUSDT",
+    "mean_daily_quote_volume_musd": 268.9
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 261.3
+   },
+   {
+    "symbol": "ARPAUSDT",
+    "mean_daily_quote_volume_musd": 226.3
+   },
+   {
+    "symbol": "COMPUSDT",
+    "mean_daily_quote_volume_musd": 221.3
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 218.5
+   },
+   {
+    "symbol": "INJUSDT",
+    "mean_daily_quote_volume_musd": 195.6
+   },
+   {
+    "symbol": "WAVESUSDT",
+    "mean_daily_quote_volume_musd": 194.9
+   }
+  ],
+  "2023-09-01": [
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 1141.4
+   },
+   {
+    "symbol": "BCHUSDT",
+    "mean_daily_quote_volume_musd": 863.7
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 551.0
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 453.2
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 417.1
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 322.4
+   },
+   {
+    "symbol": "OPUSDT",
+    "mean_daily_quote_volume_musd": 313.8
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 273.0
+   },
+   {
+    "symbol": "COMPUSDT",
+    "mean_daily_quote_volume_musd": 266.9
+   },
+   {
+    "symbol": "TOMOUSDT",
+    "mean_daily_quote_volume_musd": 263.2
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 247.3
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 245.8
+   },
+   {
+    "symbol": "LINAUSDT",
+    "mean_daily_quote_volume_musd": 224.9
+   },
+   {
+    "symbol": "WAVESUSDT",
+    "mean_daily_quote_volume_musd": 188.0
+   },
+   {
+    "symbol": "XLMUSDT",
+    "mean_daily_quote_volume_musd": 186.9
+   }
+  ],
+  "2023-10-01": [
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 1016.6
+   },
+   {
+    "symbol": "BCHUSDT",
+    "mean_daily_quote_volume_musd": 592.4
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 419.0
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 400.8
+   },
+   {
+    "symbol": "TRBUSDT",
+    "mean_daily_quote_volume_musd": 356.4
+   },
+   {
+    "symbol": "OPUSDT",
+    "mean_daily_quote_volume_musd": 264.3
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 263.8
+   },
+   {
+    "symbol": "BLZUSDT",
+    "mean_daily_quote_volume_musd": 259.6
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 256.6
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 256.5
+   },
+   {
+    "symbol": "COMPUSDT",
+    "mean_daily_quote_volume_musd": 236.8
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 215.5
+   },
+   {
+    "symbol": "MKRUSDT",
+    "mean_daily_quote_volume_musd": 203.5
+   },
+   {
+    "symbol": "XLMUSDT",
+    "mean_daily_quote_volume_musd": 193.4
+   },
+   {
+    "symbol": "TOMOUSDT",
+    "mean_daily_quote_volume_musd": 173.2
+   }
+  ],
+  "2023-11-01": [
+   {
+    "symbol": "TRBUSDT",
+    "mean_daily_quote_volume_musd": 616.2
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 598.7
+   },
+   {
+    "symbol": "BCHUSDT",
+    "mean_daily_quote_volume_musd": 351.0
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 343.0
+   },
+   {
+    "symbol": "BLZUSDT",
+    "mean_daily_quote_volume_musd": 299.8
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 286.7
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 261.1
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 240.0
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 227.1
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 200.5
+   },
+   {
+    "symbol": "OPUSDT",
+    "mean_daily_quote_volume_musd": 197.1
+   },
+   {
+    "symbol": "RUNEUSDT",
+    "mean_daily_quote_volume_musd": 193.8
+   },
+   {
+    "symbol": "LPTUSDT",
+    "mean_daily_quote_volume_musd": 177.7
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 176.4
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 165.4
+   }
+  ],
+  "2023-12-01": [
+   {
+    "symbol": "TRBUSDT",
+    "mean_daily_quote_volume_musd": 728.2
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 608.8
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 490.0
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 385.5
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 294.3
+   },
+   {
+    "symbol": "BCHUSDT",
+    "mean_daily_quote_volume_musd": 278.7
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 254.9
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 253.5
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 227.4
+   },
+   {
+    "symbol": "STORJUSDT",
+    "mean_daily_quote_volume_musd": 198.1
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 185.8
+   },
+   {
+    "symbol": "BLURUSDT",
+    "mean_daily_quote_volume_musd": 177.7
+   },
+   {
+    "symbol": "ARBUSDT",
+    "mean_daily_quote_volume_musd": 170.6
+   },
+   {
+    "symbol": "GALAUSDT",
+    "mean_daily_quote_volume_musd": 169.7
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 164.9
+   }
+  ],
+  "2024-01-01": [
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 684.3
+   },
+   {
+    "symbol": "TRBUSDT",
+    "mean_daily_quote_volume_musd": 638.9
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 632.5
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 568.2
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 542.8
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 394.3
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 375.2
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 344.8
+   },
+   {
+    "symbol": "OPUSDT",
+    "mean_daily_quote_volume_musd": 303.5
+   },
+   {
+    "symbol": "ARBUSDT",
+    "mean_daily_quote_volume_musd": 264.5
+   },
+   {
+    "symbol": "INJUSDT",
+    "mean_daily_quote_volume_musd": 255.9
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 254.1
+   },
+   {
+    "symbol": "BLURUSDT",
+    "mean_daily_quote_volume_musd": 237.8
+   },
+   {
+    "symbol": "BCHUSDT",
+    "mean_daily_quote_volume_musd": 234.9
+   },
+   {
+    "symbol": "DOTUSDT",
+    "mean_daily_quote_volume_musd": 228.7
+   }
+  ],
+  "2024-02-01": [
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 719.8
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 639.4
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 580.7
+   },
+   {
+    "symbol": "TRBUSDT",
+    "mean_daily_quote_volume_musd": 571.4
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 483.9
+   },
+   {
+    "symbol": "ARBUSDT",
+    "mean_daily_quote_volume_musd": 458.8
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 446.0
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 442.3
+   },
+   {
+    "symbol": "OPUSDT",
+    "mean_daily_quote_volume_musd": 401.4
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 395.3
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 340.8
+   },
+   {
+    "symbol": "INJUSDT",
+    "mean_daily_quote_volume_musd": 313.9
+   },
+   {
+    "symbol": "BLURUSDT",
+    "mean_daily_quote_volume_musd": 291.4
+   },
+   {
+    "symbol": "FILUSDT",
+    "mean_daily_quote_volume_musd": 291.1
+   },
+   {
+    "symbol": "ETCUSDT",
+    "mean_daily_quote_volume_musd": 266.8
+   }
+  ],
+  "2024-03-01": [
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 651.8
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 579.0
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 531.4
+   },
+   {
+    "symbol": "ARBUSDT",
+    "mean_daily_quote_volume_musd": 493.0
+   },
+   {
+    "symbol": "TRBUSDT",
+    "mean_daily_quote_volume_musd": 474.0
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 460.6
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 453.0
+   },
+   {
+    "symbol": "OPUSDT",
+    "mean_daily_quote_volume_musd": 427.2
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 426.1
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 422.1
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 420.8
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 406.0
+   },
+   {
+    "symbol": "FILUSDT",
+    "mean_daily_quote_volume_musd": 387.2
+   },
+   {
+    "symbol": "SEIUSDT",
+    "mean_daily_quote_volume_musd": 378.7
+   },
+   {
+    "symbol": "INJUSDT",
+    "mean_daily_quote_volume_musd": 344.2
+   }
+  ],
+  "2024-04-01": [
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 1109.8
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 880.8
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 788.0
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 728.7
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 623.3
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 605.0
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 592.9
+   },
+   {
+    "symbol": "ARBUSDT",
+    "mean_daily_quote_volume_musd": 527.9
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 497.2
+   },
+   {
+    "symbol": "FILUSDT",
+    "mean_daily_quote_volume_musd": 473.8
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 440.2
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 406.5
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 385.3
+   },
+   {
+    "symbol": "BCHUSDT",
+    "mean_daily_quote_volume_musd": 366.4
+   },
+   {
+    "symbol": "OPUSDT",
+    "mean_daily_quote_volume_musd": 363.6
+   }
+  ],
+  "2024-05-01": [
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 1457.0
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 1125.9
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 845.7
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 843.0
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 723.8
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 693.0
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 563.2
+   },
+   {
+    "symbol": "BCHUSDT",
+    "mean_daily_quote_volume_musd": 517.0
+   },
+   {
+    "symbol": "FILUSDT",
+    "mean_daily_quote_volume_musd": 489.6
+   },
+   {
+    "symbol": "NEARUSDT",
+    "mean_daily_quote_volume_musd": 438.0
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 403.5
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 391.1
+   },
+   {
+    "symbol": "MATICUSDT",
+    "mean_daily_quote_volume_musd": 389.7
+   },
+   {
+    "symbol": "ARBUSDT",
+    "mean_daily_quote_volume_musd": 380.9
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 375.4
+   }
+  ],
+  "2024-06-01": [
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 1576.7
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 1524.3
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 874.5
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 764.1
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 730.4
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 555.1
+   },
+   {
+    "symbol": "ORDIUSDT",
+    "mean_daily_quote_volume_musd": 542.6
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 505.3
+   },
+   {
+    "symbol": "BCHUSDT",
+    "mean_daily_quote_volume_musd": 482.1
+   },
+   {
+    "symbol": "NEARUSDT",
+    "mean_daily_quote_volume_musd": 481.1
+   },
+   {
+    "symbol": "FILUSDT",
+    "mean_daily_quote_volume_musd": 386.2
+   },
+   {
+    "symbol": "1000FLOKIUSDT",
+    "mean_daily_quote_volume_musd": 373.0
+   },
+   {
+    "symbol": "1000BONKUSDT",
+    "mean_daily_quote_volume_musd": 362.0
+   },
+   {
+    "symbol": "FTMUSDT",
+    "mean_daily_quote_volume_musd": 360.2
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 347.2
+   }
+  ],
+  "2024-07-01": [
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 1207.8
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 951.7
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 563.9
+   },
+   {
+    "symbol": "ORDIUSDT",
+    "mean_daily_quote_volume_musd": 513.1
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 461.9
+   },
+   {
+    "symbol": "PEOPLEUSDT",
+    "mean_daily_quote_volume_musd": 432.5
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 353.8
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 353.4
+   },
+   {
+    "symbol": "TRBUSDT",
+    "mean_daily_quote_volume_musd": 341.8
+   },
+   {
+    "symbol": "NEARUSDT",
+    "mean_daily_quote_volume_musd": 318.5
+   },
+   {
+    "symbol": "BCHUSDT",
+    "mean_daily_quote_volume_musd": 310.8
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 280.8
+   },
+   {
+    "symbol": "1000BONKUSDT",
+    "mean_daily_quote_volume_musd": 277.0
+   },
+   {
+    "symbol": "FILUSDT",
+    "mean_daily_quote_volume_musd": 249.0
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 233.3
+   }
+  ],
+  "2024-08-01": [
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 1265.0
+   },
+   {
+    "symbol": "WIFUSDT",
+    "mean_daily_quote_volume_musd": 675.1
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 622.0
+   },
+   {
+    "symbol": "PEOPLEUSDT",
+    "mean_daily_quote_volume_musd": 536.9
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 487.7
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 441.3
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 438.2
+   },
+   {
+    "symbol": "ORDIUSDT",
+    "mean_daily_quote_volume_musd": 428.8
+   },
+   {
+    "symbol": "TRBUSDT",
+    "mean_daily_quote_volume_musd": 337.7
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 279.1
+   },
+   {
+    "symbol": "1000BONKUSDT",
+    "mean_daily_quote_volume_musd": 277.9
+   },
+   {
+    "symbol": "1000FLOKIUSDT",
+    "mean_daily_quote_volume_musd": 239.9
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 239.3
+   },
+   {
+    "symbol": "1000SATSUSDT",
+    "mean_daily_quote_volume_musd": 238.3
+   },
+   {
+    "symbol": "NEARUSDT",
+    "mean_daily_quote_volume_musd": 215.3
+   }
+  ],
+  "2024-09-01": [
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 1024.5
+   },
+   {
+    "symbol": "WIFUSDT",
+    "mean_daily_quote_volume_musd": 653.1
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 598.0
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 447.5
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 436.1
+   },
+   {
+    "symbol": "ORDIUSDT",
+    "mean_daily_quote_volume_musd": 391.8
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 379.8
+   },
+   {
+    "symbol": "1000SATSUSDT",
+    "mean_daily_quote_volume_musd": 344.0
+   },
+   {
+    "symbol": "PEOPLEUSDT",
+    "mean_daily_quote_volume_musd": 339.0
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 236.9
+   },
+   {
+    "symbol": "TONUSDT",
+    "mean_daily_quote_volume_musd": 207.2
+   },
+   {
+    "symbol": "1000FLOKIUSDT",
+    "mean_daily_quote_volume_musd": 203.8
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 196.5
+   },
+   {
+    "symbol": "1000BONKUSDT",
+    "mean_daily_quote_volume_musd": 194.1
+   },
+   {
+    "symbol": "FILUSDT",
+    "mean_daily_quote_volume_musd": 175.9
+   }
+  ],
+  "2024-10-01": [
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 960.6
+   },
+   {
+    "symbol": "WIFUSDT",
+    "mean_daily_quote_volume_musd": 664.3
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 636.9
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 414.6
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 390.6
+   },
+   {
+    "symbol": "1000SATSUSDT",
+    "mean_daily_quote_volume_musd": 389.1
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 384.4
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 361.9
+   },
+   {
+    "symbol": "ORDIUSDT",
+    "mean_daily_quote_volume_musd": 317.3
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 224.9
+   },
+   {
+    "symbol": "PEOPLEUSDT",
+    "mean_daily_quote_volume_musd": 224.4
+   },
+   {
+    "symbol": "TONUSDT",
+    "mean_daily_quote_volume_musd": 216.3
+   },
+   {
+    "symbol": "TIAUSDT",
+    "mean_daily_quote_volume_musd": 204.6
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 195.9
+   },
+   {
+    "symbol": "BOMEUSDT",
+    "mean_daily_quote_volume_musd": 179.8
+   }
+  ],
+  "2024-11-01": [
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 964.1
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 705.1
+   },
+   {
+    "symbol": "WIFUSDT",
+    "mean_daily_quote_volume_musd": 678.8
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 563.4
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 485.0
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 370.9
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 324.4
+   },
+   {
+    "symbol": "1000SATSUSDT",
+    "mean_daily_quote_volume_musd": 283.1
+   },
+   {
+    "symbol": "REEFUSDT",
+    "mean_daily_quote_volume_musd": 271.9
+   },
+   {
+    "symbol": "ORDIUSDT",
+    "mean_daily_quote_volume_musd": 267.7
+   },
+   {
+    "symbol": "TIAUSDT",
+    "mean_daily_quote_volume_musd": 241.3
+   },
+   {
+    "symbol": "APEUSDT",
+    "mean_daily_quote_volume_musd": 217.2
+   },
+   {
+    "symbol": "FTMUSDT",
+    "mean_daily_quote_volume_musd": 211.8
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 210.2
+   },
+   {
+    "symbol": "TONUSDT",
+    "mean_daily_quote_volume_musd": 208.6
+   }
+  ],
+  "2024-12-01": [
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 2564.2
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 1423.4
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 1341.3
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 1002.0
+   },
+   {
+    "symbol": "WIFUSDT",
+    "mean_daily_quote_volume_musd": 793.1
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 521.6
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 444.9
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 426.2
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 417.7
+   },
+   {
+    "symbol": "TIAUSDT",
+    "mean_daily_quote_volume_musd": 333.8
+   },
+   {
+    "symbol": "1000BONKUSDT",
+    "mean_daily_quote_volume_musd": 333.7
+   },
+   {
+    "symbol": "XLMUSDT",
+    "mean_daily_quote_volume_musd": 331.3
+   },
+   {
+    "symbol": "ORDIUSDT",
+    "mean_daily_quote_volume_musd": 299.4
+   },
+   {
+    "symbol": "APEUSDT",
+    "mean_daily_quote_volume_musd": 289.1
+   },
+   {
+    "symbol": "APTUSDT",
+    "mean_daily_quote_volume_musd": 277.0
+   }
+  ],
+  "2025-01-01": [
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 3649.2
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 3058.9
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 1837.7
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 1147.1
+   },
+   {
+    "symbol": "WIFUSDT",
+    "mean_daily_quote_volume_musd": 798.2
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 738.6
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 727.6
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 557.2
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 515.6
+   },
+   {
+    "symbol": "XLMUSDT",
+    "mean_daily_quote_volume_musd": 493.6
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 464.3
+   },
+   {
+    "symbol": "ENAUSDT",
+    "mean_daily_quote_volume_musd": 430.0
+   },
+   {
+    "symbol": "HBARUSDT",
+    "mean_daily_quote_volume_musd": 419.9
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 411.9
+   },
+   {
+    "symbol": "1000BONKUSDT",
+    "mean_daily_quote_volume_musd": 388.0
+   }
+  ],
+  "2025-02-01": [
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 4213.0
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 4176.1
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 1887.7
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 1165.5
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 955.7
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 802.1
+   },
+   {
+    "symbol": "WIFUSDT",
+    "mean_daily_quote_volume_musd": 746.6
+   },
+   {
+    "symbol": "XLMUSDT",
+    "mean_daily_quote_volume_musd": 639.1
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 598.3
+   },
+   {
+    "symbol": "ENAUSDT",
+    "mean_daily_quote_volume_musd": 571.6
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 558.7
+   },
+   {
+    "symbol": "HBARUSDT",
+    "mean_daily_quote_volume_musd": 552.2
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 515.2
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 463.2
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 457.6
+   }
+  ],
+  "2025-03-01": [
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 4034.1
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 2529.5
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 1402.5
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 1054.6
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 788.6
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 766.8
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 621.1
+   },
+   {
+    "symbol": "ENAUSDT",
+    "mean_daily_quote_volume_musd": 598.6
+   },
+   {
+    "symbol": "WIFUSDT",
+    "mean_daily_quote_volume_musd": 583.2
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 574.7
+   },
+   {
+    "symbol": "HBARUSDT",
+    "mean_daily_quote_volume_musd": 495.2
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 412.4
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 398.0
+   },
+   {
+    "symbol": "AAVEUSDT",
+    "mean_daily_quote_volume_musd": 372.7
+   },
+   {
+    "symbol": "1000SHIBUSDT",
+    "mean_daily_quote_volume_musd": 366.9
+   }
+  ],
+  "2025-04-01": [
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 2978.0
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 1657.4
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 927.5
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 885.2
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 859.9
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 615.3
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 504.0
+   },
+   {
+    "symbol": "ENAUSDT",
+    "mean_daily_quote_volume_musd": 480.3
+   },
+   {
+    "symbol": "WIFUSDT",
+    "mean_daily_quote_volume_musd": 441.9
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 429.4
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 287.5
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 276.7
+   },
+   {
+    "symbol": "HBARUSDT",
+    "mean_daily_quote_volume_musd": 275.5
+   },
+   {
+    "symbol": "ONDOUSDT",
+    "mean_daily_quote_volume_musd": 273.9
+   },
+   {
+    "symbol": "AAVEUSDT",
+    "mean_daily_quote_volume_musd": 266.8
+   }
+  ],
+  "2025-05-01": [
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 2395.5
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 1133.8
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 844.5
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 812.2
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 779.9
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 590.4
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 425.5
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 345.2
+   },
+   {
+    "symbol": "ENAUSDT",
+    "mean_daily_quote_volume_musd": 338.6
+   },
+   {
+    "symbol": "WIFUSDT",
+    "mean_daily_quote_volume_musd": 335.7
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 266.9
+   },
+   {
+    "symbol": "ONDOUSDT",
+    "mean_daily_quote_volume_musd": 216.6
+   },
+   {
+    "symbol": "AAVEUSDT",
+    "mean_daily_quote_volume_musd": 210.7
+   },
+   {
+    "symbol": "AUCTIONUSDT",
+    "mean_daily_quote_volume_musd": 193.4
+   },
+   {
+    "symbol": "OMUSDT",
+    "mean_daily_quote_volume_musd": 190.9
+   }
+  ],
+  "2025-06-01": [
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 1939.5
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 1130.8
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 1043.9
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 956.9
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 697.9
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 474.6
+   },
+   {
+    "symbol": "WIFUSDT",
+    "mean_daily_quote_volume_musd": 319.8
+   },
+   {
+    "symbol": "ENAUSDT",
+    "mean_daily_quote_volume_musd": 317.1
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 309.8
+   },
+   {
+    "symbol": "MOODENGUSDT",
+    "mean_daily_quote_volume_musd": 289.3
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 274.9
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 274.2
+   },
+   {
+    "symbol": "PNUTUSDT",
+    "mean_daily_quote_volume_musd": 266.8
+   },
+   {
+    "symbol": "AAVEUSDT",
+    "mean_daily_quote_volume_musd": 232.1
+   },
+   {
+    "symbol": "AUCTIONUSDT",
+    "mean_daily_quote_volume_musd": 186.9
+   }
+  ],
+  "2025-07-01": [
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 1586.5
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 1192.6
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 1111.5
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 964.9
+   },
+   {
+    "symbol": "FARTCOINUSDT",
+    "mean_daily_quote_volume_musd": 609.4
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 446.6
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 367.8
+   },
+   {
+    "symbol": "WIFUSDT",
+    "mean_daily_quote_volume_musd": 359.0
+   },
+   {
+    "symbol": "MOODENGUSDT",
+    "mean_daily_quote_volume_musd": 332.5
+   },
+   {
+    "symbol": "ENAUSDT",
+    "mean_daily_quote_volume_musd": 312.9
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 281.3
+   },
+   {
+    "symbol": "AAVEUSDT",
+    "mean_daily_quote_volume_musd": 275.2
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 260.0
+   },
+   {
+    "symbol": "VIRTUALUSDT",
+    "mean_daily_quote_volume_musd": 234.9
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 213.1
+   }
+  ],
+  "2025-08-01": [
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 2078.3
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 1486.7
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 1378.8
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 942.9
+   },
+   {
+    "symbol": "FARTCOINUSDT",
+    "mean_daily_quote_volume_musd": 556.6
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 515.2
+   },
+   {
+    "symbol": "TRUMPUSDT",
+    "mean_daily_quote_volume_musd": 484.7
+   },
+   {
+    "symbol": "ENAUSDT",
+    "mean_daily_quote_volume_musd": 478.4
+   },
+   {
+    "symbol": "WIFUSDT",
+    "mean_daily_quote_volume_musd": 459.4
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 425.6
+   },
+   {
+    "symbol": "MOODENGUSDT",
+    "mean_daily_quote_volume_musd": 387.3
+   },
+   {
+    "symbol": "PENGUUSDT",
+    "mean_daily_quote_volume_musd": 352.5
+   },
+   {
+    "symbol": "AAVEUSDT",
+    "mean_daily_quote_volume_musd": 343.8
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 318.5
+   },
+   {
+    "symbol": "1000BONKUSDT",
+    "mean_daily_quote_volume_musd": 311.8
+   }
+  ],
+  "2025-09-01": [
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 2367.1
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 1590.9
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 1112.6
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 827.0
+   },
+   {
+    "symbol": "ENAUSDT",
+    "mean_daily_quote_volume_musd": 693.0
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 656.0
+   },
+   {
+    "symbol": "FARTCOINUSDT",
+    "mean_daily_quote_volume_musd": 581.0
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 528.5
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 499.3
+   },
+   {
+    "symbol": "PENGUUSDT",
+    "mean_daily_quote_volume_musd": 434.5
+   },
+   {
+    "symbol": "WIFUSDT",
+    "mean_daily_quote_volume_musd": 394.1
+   },
+   {
+    "symbol": "1000BONKUSDT",
+    "mean_daily_quote_volume_musd": 356.8
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 351.0
+   },
+   {
+    "symbol": "UNIUSDT",
+    "mean_daily_quote_volume_musd": 342.8
+   },
+   {
+    "symbol": "AAVEUSDT",
+    "mean_daily_quote_volume_musd": 337.0
+   }
+  ],
+  "2025-10-01": [
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 2443.4
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 1937.8
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 911.4
+   },
+   {
+    "symbol": "ENAUSDT",
+    "mean_daily_quote_volume_musd": 813.2
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 812.5
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 703.3
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 696.6
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 605.6
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 508.7
+   },
+   {
+    "symbol": "FARTCOINUSDT",
+    "mean_daily_quote_volume_musd": 477.5
+   },
+   {
+    "symbol": "PENGUUSDT",
+    "mean_daily_quote_volume_musd": 463.8
+   },
+   {
+    "symbol": "1000BONKUSDT",
+    "mean_daily_quote_volume_musd": 390.6
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 342.8
+   },
+   {
+    "symbol": "WIFUSDT",
+    "mean_daily_quote_volume_musd": 338.9
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 305.7
+   }
+  ],
+  "2025-11-01": [
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 1945.0
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 1916.4
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 1336.2
+   },
+   {
+    "symbol": "ENAUSDT",
+    "mean_daily_quote_volume_musd": 705.3
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 681.5
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 654.7
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 643.4
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 626.4
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 552.6
+   },
+   {
+    "symbol": "FARTCOINUSDT",
+    "mean_daily_quote_volume_musd": 358.3
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 342.1
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 314.7
+   },
+   {
+    "symbol": "ZECUSDT",
+    "mean_daily_quote_volume_musd": 309.1
+   },
+   {
+    "symbol": "PENGUUSDT",
+    "mean_daily_quote_volume_musd": 272.4
+   },
+   {
+    "symbol": "TRUMPUSDT",
+    "mean_daily_quote_volume_musd": 243.1
+   }
+  ],
+  "2025-12-01": [
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 1708.2
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 1695.3
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 1417.7
+   },
+   {
+    "symbol": "ZECUSDT",
+    "mean_daily_quote_volume_musd": 1198.4
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 559.5
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 512.4
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 506.8
+   },
+   {
+    "symbol": "HYPEUSDT",
+    "mean_daily_quote_volume_musd": 494.7
+   },
+   {
+    "symbol": "ENAUSDT",
+    "mean_daily_quote_volume_musd": 466.4
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 431.9
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 424.1
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 309.1
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 308.9
+   },
+   {
+    "symbol": "FILUSDT",
+    "mean_daily_quote_volume_musd": 246.2
+   },
+   {
+    "symbol": "FARTCOINUSDT",
+    "mean_daily_quote_volume_musd": 239.9
+   }
+  ],
+  "2026-01-01": [
+   {
+    "symbol": "ZECUSDT",
+    "mean_daily_quote_volume_musd": 1616.3
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 1502.9
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 1266.3
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 1217.9
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 473.3
+   },
+   {
+    "symbol": "HYPEUSDT",
+    "mean_daily_quote_volume_musd": 447.7
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 405.9
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 353.8
+   },
+   {
+    "symbol": "PIPPINUSDT",
+    "mean_daily_quote_volume_musd": 340.5
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 338.8
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 331.2
+   },
+   {
+    "symbol": "ENAUSDT",
+    "mean_daily_quote_volume_musd": 300.7
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 268.5
+   },
+   {
+    "symbol": "FILUSDT",
+    "mean_daily_quote_volume_musd": 240.4
+   },
+   {
+    "symbol": "TAOUSDT",
+    "mean_daily_quote_volume_musd": 228.9
+   }
+  ],
+  "2026-02-01": [
+   {
+    "symbol": "ZECUSDT",
+    "mean_daily_quote_volume_musd": 1563.0
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 1258.5
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 755.7
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 607.6
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 434.2
+   },
+   {
+    "symbol": "HYPEUSDT",
+    "mean_daily_quote_volume_musd": 391.7
+   },
+   {
+    "symbol": "PIPPINUSDT",
+    "mean_daily_quote_volume_musd": 381.3
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 380.7
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 286.4
+   },
+   {
+    "symbol": "DASHUSDT",
+    "mean_daily_quote_volume_musd": 238.3
+   },
+   {
+    "symbol": "FILUSDT",
+    "mean_daily_quote_volume_musd": 238.2
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 236.7
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 236.6
+   },
+   {
+    "symbol": "BCHUSDT",
+    "mean_daily_quote_volume_musd": 214.0
+   },
+   {
+    "symbol": "LTCUSDT",
+    "mean_daily_quote_volume_musd": 206.1
+   }
+  ],
+  "2026-03-01": [
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 1170.2
+   },
+   {
+    "symbol": "ZECUSDT",
+    "mean_daily_quote_volume_musd": 853.5
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 636.9
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 507.4
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 435.5
+   },
+   {
+    "symbol": "PIPPINUSDT",
+    "mean_daily_quote_volume_musd": 417.3
+   },
+   {
+    "symbol": "HYPEUSDT",
+    "mean_daily_quote_volume_musd": 411.0
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 314.1
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 255.6
+   },
+   {
+    "symbol": "PAXGUSDT",
+    "mean_daily_quote_volume_musd": 233.0
+   },
+   {
+    "symbol": "BCHUSDT",
+    "mean_daily_quote_volume_musd": 221.6
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 190.3
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 186.0
+   },
+   {
+    "symbol": "DASHUSDT",
+    "mean_daily_quote_volume_musd": 151.2
+   },
+   {
+    "symbol": "ENAUSDT",
+    "mean_daily_quote_volume_musd": 150.0
+   }
+  ],
+  "2026-04-01": [
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 1127.9
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 653.4
+   },
+   {
+    "symbol": "ZECUSDT",
+    "mean_daily_quote_volume_musd": 539.7
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 472.4
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 450.5
+   },
+   {
+    "symbol": "HYPEUSDT",
+    "mean_daily_quote_volume_musd": 444.7
+   },
+   {
+    "symbol": "PAXGUSDT",
+    "mean_daily_quote_volume_musd": 296.5
+   },
+   {
+    "symbol": "PIPPINUSDT",
+    "mean_daily_quote_volume_musd": 262.6
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 258.1
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 233.5
+   },
+   {
+    "symbol": "SIRENUSDT",
+    "mean_daily_quote_volume_musd": 216.2
+   },
+   {
+    "symbol": "TAOUSDT",
+    "mean_daily_quote_volume_musd": 202.8
+   },
+   {
+    "symbol": "BCHUSDT",
+    "mean_daily_quote_volume_musd": 183.5
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 162.5
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 162.0
+   }
+  ],
+  "2026-05-01": [
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 938.7
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 615.9
+   },
+   {
+    "symbol": "ZECUSDT",
+    "mean_daily_quote_volume_musd": 466.4
+   },
+   {
+    "symbol": "HYPEUSDT",
+    "mean_daily_quote_volume_musd": 422.4
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 412.5
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 348.0
+   },
+   {
+    "symbol": "RIVERUSDT",
+    "mean_daily_quote_volume_musd": 326.8
+   },
+   {
+    "symbol": "SIRENUSDT",
+    "mean_daily_quote_volume_musd": 309.7
+   },
+   {
+    "symbol": "TAOUSDT",
+    "mean_daily_quote_volume_musd": 248.4
+   },
+   {
+    "symbol": "PAXGUSDT",
+    "mean_daily_quote_volume_musd": 244.3
+   },
+   {
+    "symbol": "PIPPINUSDT",
+    "mean_daily_quote_volume_musd": 224.8
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 203.4
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 190.4
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 149.1
+   },
+   {
+    "symbol": "LINKUSDT",
+    "mean_daily_quote_volume_musd": 136.0
+   }
+  ],
+  "2026-06-01": [
+   {
+    "symbol": "ZECUSDT",
+    "mean_daily_quote_volume_musd": 715.5
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 655.1
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 579.2
+   },
+   {
+    "symbol": "HYPEUSDT",
+    "mean_daily_quote_volume_musd": 570.7
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 343.9
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 286.7
+   },
+   {
+    "symbol": "SIRENUSDT",
+    "mean_daily_quote_volume_musd": 267.7
+   },
+   {
+    "symbol": "TAOUSDT",
+    "mean_daily_quote_volume_musd": 265.3
+   },
+   {
+    "symbol": "LABUSDT",
+    "mean_daily_quote_volume_musd": 246.3
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 212.9
+   },
+   {
+    "symbol": "RIVERUSDT",
+    "mean_daily_quote_volume_musd": 198.7
+   },
+   {
+    "symbol": "NEARUSDT",
+    "mean_daily_quote_volume_musd": 175.0
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 174.5
+   },
+   {
+    "symbol": "PAXGUSDT",
+    "mean_daily_quote_volume_musd": 153.7
+   },
+   {
+    "symbol": "AVAXUSDT",
+    "mean_daily_quote_volume_musd": 126.5
+   }
+  ],
+  "2026-07-01": [
+   {
+    "symbol": "ZECUSDT",
+    "mean_daily_quote_volume_musd": 1019.3
+   },
+   {
+    "symbol": "HYPEUSDT",
+    "mean_daily_quote_volume_musd": 864.6
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 605.4
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 513.6
+   },
+   {
+    "symbol": "LABUSDT",
+    "mean_daily_quote_volume_musd": 418.7
+   },
+   {
+    "symbol": "RAVEUSDT",
+    "mean_daily_quote_volume_musd": 385.5
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 372.1
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 265.7
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 248.1
+   },
+   {
+    "symbol": "NEARUSDT",
+    "mean_daily_quote_volume_musd": 240.1
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 214.3
+   },
+   {
+    "symbol": "TAOUSDT",
+    "mean_daily_quote_volume_musd": 185.4
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 175.7
+   },
+   {
+    "symbol": "TONUSDT",
+    "mean_daily_quote_volume_musd": 143.0
+   },
+   {
+    "symbol": "XLMUSDT",
+    "mean_daily_quote_volume_musd": 131.2
+   }
+  ],
+  "2026-08-01": [
+   {
+    "symbol": "ZECUSDT",
+    "mean_daily_quote_volume_musd": 1007.1
+   },
+   {
+    "symbol": "HYPEUSDT",
+    "mean_daily_quote_volume_musd": 929.6
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 561.9
+   },
+   {
+    "symbol": "LABUSDT",
+    "mean_daily_quote_volume_musd": 500.6
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 402.7
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 354.3
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 293.4
+   },
+   {
+    "symbol": "NEARUSDT",
+    "mean_daily_quote_volume_musd": 251.0
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 202.9
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 196.5
+   },
+   {
+    "symbol": "BANKUSDT",
+    "mean_daily_quote_volume_musd": 170.4
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 170.4
+   },
+   {
+    "symbol": "XLMUSDT",
+    "mean_daily_quote_volume_musd": 141.7
+   },
+   {
+    "symbol": "TONUSDT",
+    "mean_daily_quote_volume_musd": 133.3
+   },
+   {
+    "symbol": "BEATUSDT",
+    "mean_daily_quote_volume_musd": 128.0
+   }
+  ],
+  "2026-09-01": [
+   {
+    "symbol": "ZECUSDT",
+    "mean_daily_quote_volume_musd": 863.2
+   },
+   {
+    "symbol": "HYPEUSDT",
+    "mean_daily_quote_volume_musd": 787.1
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 681.9
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 336.8
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 293.2
+   },
+   {
+    "symbol": "LABUSDT",
+    "mean_daily_quote_volume_musd": 269.0
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 262.1
+   },
+   {
+    "symbol": "BANKUSDT",
+    "mean_daily_quote_volume_musd": 194.5
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 186.3
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 168.9
+   },
+   {
+    "symbol": "NEARUSDT",
+    "mean_daily_quote_volume_musd": 164.7
+   },
+   {
+    "symbol": "ENAUSDT",
+    "mean_daily_quote_volume_musd": 163.4
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 147.5
+   },
+   {
+    "symbol": "TRUMPUSDT",
+    "mean_daily_quote_volume_musd": 144.4
+   },
+   {
+    "symbol": "VELVETUSDT",
+    "mean_daily_quote_volume_musd": 142.4
+   }
+  ],
+  "2026-10-01": [
+   {
+    "symbol": "ZECUSDT",
+    "mean_daily_quote_volume_musd": 1255.3
+   },
+   {
+    "symbol": "XRPUSDT",
+    "mean_daily_quote_volume_musd": 910.1
+   },
+   {
+    "symbol": "HYPEUSDT",
+    "mean_daily_quote_volume_musd": 629.8
+   },
+   {
+    "symbol": "DOGEUSDT",
+    "mean_daily_quote_volume_musd": 401.8
+   },
+   {
+    "symbol": "BNBUSDT",
+    "mean_daily_quote_volume_musd": 308.1
+   },
+   {
+    "symbol": "NEARUSDT",
+    "mean_daily_quote_volume_musd": 264.4
+   },
+   {
+    "symbol": "AKEUSDT",
+    "mean_daily_quote_volume_musd": 227.2
+   },
+   {
+    "symbol": "SUIUSDT",
+    "mean_daily_quote_volume_musd": 224.0
+   },
+   {
+    "symbol": "1000PEPEUSDT",
+    "mean_daily_quote_volume_musd": 223.8
+   },
+   {
+    "symbol": "ENAUSDT",
+    "mean_daily_quote_volume_musd": 218.1
+   },
+   {
+    "symbol": "UNIUSDT",
+    "mean_daily_quote_volume_musd": 210.9
+   },
+   {
+    "symbol": "BANKUSDT",
+    "mean_daily_quote_volume_musd": 197.1
+   },
+   {
+    "symbol": "ADAUSDT",
+    "mean_daily_quote_volume_musd": 176.7
+   },
+   {
+    "symbol": "WLDUSDT",
+    "mean_daily_quote_volume_musd": 169.3
+   },
+   {
+    "symbol": "PUMPUSDT",
+    "mean_daily_quote_volume_musd": 166.0
+   }
+  ]
+ },
+ "failed": {}
+}
