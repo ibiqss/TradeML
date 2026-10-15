@@ -1,0 +1,1814 @@
+{
+ "schema_version": "crowd_economics_v1",
+ "plan_commit": "4c040ff7",
+ "status": "DESCRIPTIVE_PREVIOUSLY_INSPECTED_HISTORY",
+ "configs": {
+  "P3|taker|none|ew": {
+   "risk_scale": 1.0,
+   "risk_matched": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 363.9,
+     "cagr_pct": 51.8,
+     "sharpe": 1.42,
+     "max_dd_pct": -25.3,
+     "calmar": 2.05,
+     "without_best5_pct": 168.2,
+     "gross": 0.515,
+     "by_year": {
+      "2022": 63.2,
+      "2023": 119.9,
+      "2024": 31.7,
+      "2025": -1.8
+     },
+     "turnover_per_year": 67.6
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 52.1,
+     "cagr_pct": 55.5,
+     "sharpe": 1.42,
+     "max_dd_pct": -17.8,
+     "calmar": 3.11,
+     "without_best5_pct": 0.8,
+     "gross": 0.507,
+     "by_year": {
+      "2025": 11.8,
+      "2026": 36.0
+     },
+     "turnover_per_year": 65.9
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 4.4,
+     "cagr_pct": 18.8,
+     "sharpe": 0.87,
+     "max_dd_pct": -7.0,
+     "calmar": 2.67,
+     "without_best5_pct": -13.2,
+     "gross": 0.491,
+     "by_year": {
+      "2026": 4.4
+     },
+     "turnover_per_year": 60.8
+    }
+   },
+   "at_20pct_vol": {
+    "scale": 0.603,
+    "selection_cagr_pct": 30.3,
+    "test_total_pct": 30.6,
+    "test_max_dd_pct": -11.0
+   }
+  },
+  "P3|taker|none|invvol": {
+   "risk_scale": 1.069,
+   "risk_matched": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 288.3,
+     "cagr_pct": 44.7,
+     "sharpe": 1.28,
+     "max_dd_pct": -26.9,
+     "calmar": 1.66,
+     "without_best5_pct": 125.6,
+     "gross": 0.557,
+     "by_year": {
+      "2022": 44.3,
+      "2023": 97.3,
+      "2024": 42.1,
+      "2025": -4.0
+     },
+     "turnover_per_year": 68.1
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 53.4,
+     "cagr_pct": 56.9,
+     "sharpe": 1.39,
+     "max_dd_pct": -19.6,
+     "calmar": 2.91,
+     "without_best5_pct": -0.1,
+     "gross": 0.547,
+     "by_year": {
+      "2025": 11.4,
+      "2026": 37.7
+     },
+     "turnover_per_year": 67.2
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 5.2,
+     "cagr_pct": 22.5,
+     "sharpe": 0.92,
+     "max_dd_pct": -7.4,
+     "calmar": 3.02,
+     "without_best5_pct": -14.7,
+     "gross": 0.542,
+     "by_year": {
+      "2026": 5.2
+     },
+     "turnover_per_year": 65.9
+    }
+   },
+   "at_20pct_vol": {
+    "scale": 0.644,
+    "selection_cagr_pct": 26.5,
+    "test_total_pct": 31.4,
+    "test_max_dd_pct": -12.1
+   }
+  },
+  "L4|taker|none|invvol": {
+   "risk_scale": 1.137,
+   "risk_matched": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 294.4,
+     "cagr_pct": 45.3,
+     "sharpe": 1.29,
+     "max_dd_pct": -32.9,
+     "calmar": 1.38,
+     "without_best5_pct": 127.8,
+     "gross": 0.568,
+     "by_year": {
+      "2022": 46.9,
+      "2023": 123.1,
+      "2024": 37.7,
+      "2025": -12.7
+     },
+     "turnover_per_year": 71.8
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 35.3,
+     "cagr_pct": 37.4,
+     "sharpe": 1.34,
+     "max_dd_pct": -13.8,
+     "calmar": 2.71,
+     "without_best5_pct": -2.5,
+     "gross": 0.575,
+     "by_year": {
+      "2025": -1.9,
+      "2026": 37.8
+     },
+     "turnover_per_year": 68.9
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 10.8,
+     "cagr_pct": 50.3,
+     "sharpe": 1.74,
+     "max_dd_pct": -5.5,
+     "calmar": 9.12,
+     "without_best5_pct": -10.8,
+     "gross": 0.59,
+     "by_year": {
+      "2026": 10.8
+     },
+     "turnover_per_year": 79.5
+    }
+   },
+   "at_20pct_vol": {
+    "scale": 0.685,
+    "selection_cagr_pct": 26.8,
+    "test_total_pct": 20.9,
+    "test_max_dd_pct": -8.5
+   }
+  },
+  "P3|taker|hyst|ew": {
+   "risk_scale": 0.937,
+   "risk_matched": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 338.2,
+     "cagr_pct": 49.5,
+     "sharpe": 1.37,
+     "max_dd_pct": -26.2,
+     "calmar": 1.89,
+     "without_best5_pct": 148.1,
+     "gross": 0.528,
+     "by_year": {
+      "2022": 85.0,
+      "2023": 88.0,
+      "2024": 28.5,
+      "2025": -2.0
+     },
+     "turnover_per_year": 55.5
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 38.5,
+     "cagr_pct": 40.9,
+     "sharpe": 1.18,
+     "max_dd_pct": -19.3,
+     "calmar": 2.12,
+     "without_best5_pct": -5.9,
+     "gross": 0.532,
+     "by_year": {
+      "2025": 6.1,
+      "2026": 30.5
+     },
+     "turnover_per_year": 54.7
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 2.9,
+     "cagr_pct": 11.9,
+     "sharpe": 0.64,
+     "max_dd_pct": -8.1,
+     "calmar": 1.48,
+     "without_best5_pct": -13.0,
+     "gross": 0.523,
+     "by_year": {
+      "2026": 2.9
+     },
+     "turnover_per_year": 52.9
+    }
+   },
+   "at_20pct_vol": {
+    "scale": 0.564,
+    "selection_cagr_pct": 29.1,
+    "test_total_pct": 23.3,
+    "test_max_dd_pct": -12.0
+   }
+  },
+  "P3|taker|hyst|invvol": {
+   "risk_scale": 0.991,
+   "risk_matched": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 285.0,
+     "cagr_pct": 44.3,
+     "sharpe": 1.27,
+     "max_dd_pct": -25.1,
+     "calmar": 1.77,
+     "without_best5_pct": 114.4,
+     "gross": 0.564,
+     "by_year": {
+      "2022": 71.4,
+      "2023": 64.5,
+      "2024": 39.1,
+      "2025": -1.9
+     },
+     "turnover_per_year": 56.2
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 41.0,
+     "cagr_pct": 43.6,
+     "sharpe": 1.2,
+     "max_dd_pct": -19.7,
+     "calmar": 2.21,
+     "without_best5_pct": -5.3,
+     "gross": 0.567,
+     "by_year": {
+      "2025": 6.8,
+      "2026": 32.0
+     },
+     "turnover_per_year": 55.3
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 3.8,
+     "cagr_pct": 16.1,
+     "sharpe": 0.76,
+     "max_dd_pct": -8.2,
+     "calmar": 1.95,
+     "without_best5_pct": -14.4,
+     "gross": 0.567,
+     "by_year": {
+      "2026": 3.8
+     },
+     "turnover_per_year": 58.1
+    }
+   },
+   "at_20pct_vol": {
+    "scale": 0.597,
+    "selection_cagr_pct": 26.3,
+    "test_total_pct": 24.7,
+    "test_max_dd_pct": -12.3
+   }
+  },
+  "L4|taker|hyst|invvol": {
+   "risk_scale": 1.053,
+   "risk_matched": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 379.4,
+     "cagr_pct": 53.2,
+     "sharpe": 1.45,
+     "max_dd_pct": -29.1,
+     "calmar": 1.83,
+     "without_best5_pct": 164.7,
+     "gross": 0.583,
+     "by_year": {
+      "2022": 76.3,
+      "2023": 105.0,
+      "2024": 48.6,
+      "2025": -10.7
+     },
+     "turnover_per_year": 59.2
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 31.2,
+     "cagr_pct": 33.1,
+     "sharpe": 1.27,
+     "max_dd_pct": -15.7,
+     "calmar": 2.1,
+     "without_best5_pct": -2.5,
+     "gross": 0.595,
+     "by_year": {
+      "2025": -2.1,
+      "2026": 34.0
+     },
+     "turnover_per_year": 56.0
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 11.2,
+     "cagr_pct": 52.3,
+     "sharpe": 1.95,
+     "max_dd_pct": -5.4,
+     "calmar": 9.63,
+     "without_best5_pct": -8.7,
+     "gross": 0.61,
+     "by_year": {
+      "2026": 11.2
+     },
+     "turnover_per_year": 70.5
+    }
+   },
+   "at_20pct_vol": {
+    "scale": 0.634,
+    "selection_cagr_pct": 31.0,
+    "test_total_pct": 18.6,
+    "test_max_dd_pct": -9.7
+   }
+  },
+  "P3|taker|hold3|ew": {
+   "risk_scale": 0.912,
+   "risk_matched": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 223.3,
+     "cagr_pct": 37.6,
+     "sharpe": 1.13,
+     "max_dd_pct": -34.6,
+     "calmar": 1.09,
+     "without_best5_pct": 85.7,
+     "gross": 0.588,
+     "by_year": {
+      "2022": 94.8,
+      "2023": 67.8,
+      "2024": -3.0,
+      "2025": 2.1
+     },
+     "turnover_per_year": 49.2
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 42.5,
+     "cagr_pct": 45.1,
+     "sharpe": 1.24,
+     "max_dd_pct": -20.3,
+     "calmar": 2.22,
+     "without_best5_pct": -2.5,
+     "gross": 0.587,
+     "by_year": {
+      "2025": 8.5,
+      "2026": 31.4
+     },
+     "turnover_per_year": 46.3
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 3.5,
+     "cagr_pct": 14.8,
+     "sharpe": 0.79,
+     "max_dd_pct": -6.6,
+     "calmar": 2.23,
+     "without_best5_pct": -11.3,
+     "gross": 0.569,
+     "by_year": {
+      "2026": 3.5
+     },
+     "turnover_per_year": 42.3
+    }
+   },
+   "at_20pct_vol": {
+    "scale": 0.55,
+    "selection_cagr_pct": 22.8,
+    "test_total_pct": 25.5,
+    "test_max_dd_pct": -12.7
+   }
+  },
+  "P3|taker|hold3|invvol": {
+   "risk_scale": 0.962,
+   "risk_matched": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 198.8,
+     "cagr_pct": 34.7,
+     "sharpe": 1.06,
+     "max_dd_pct": -33.7,
+     "calmar": 1.03,
+     "without_best5_pct": 68.0,
+     "gross": 0.624,
+     "by_year": {
+      "2022": 84.3,
+      "2023": 48.9,
+      "2024": 6.6,
+      "2025": 2.1
+     },
+     "turnover_per_year": 50.1
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 42.6,
+     "cagr_pct": 45.2,
+     "sharpe": 1.21,
+     "max_dd_pct": -21.2,
+     "calmar": 2.14,
+     "without_best5_pct": -3.6,
+     "gross": 0.624,
+     "by_year": {
+      "2025": 8.4,
+      "2026": 31.5
+     },
+     "turnover_per_year": 47.7
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 4.1,
+     "cagr_pct": 17.4,
+     "sharpe": 0.83,
+     "max_dd_pct": -6.9,
+     "calmar": 2.51,
+     "without_best5_pct": -13.1,
+     "gross": 0.619,
+     "by_year": {
+      "2026": 4.1
+     },
+     "turnover_per_year": 46.6
+    }
+   },
+   "at_20pct_vol": {
+    "scale": 0.58,
+    "selection_cagr_pct": 21.2,
+    "test_total_pct": 25.6,
+    "test_max_dd_pct": -13.2
+   }
+  },
+  "L4|taker|hold3|invvol": {
+   "risk_scale": 1.026,
+   "risk_matched": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 343.7,
+     "cagr_pct": 50.0,
+     "sharpe": 1.39,
+     "max_dd_pct": -28.3,
+     "calmar": 1.76,
+     "without_best5_pct": 145.1,
+     "gross": 0.649,
+     "by_year": {
+      "2022": 90.8,
+      "2023": 84.9,
+      "2024": 32.9,
+      "2025": -5.3
+     },
+     "turnover_per_year": 51.9
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 25.1,
+     "cagr_pct": 26.5,
+     "sharpe": 1.04,
+     "max_dd_pct": -17.6,
+     "calmar": 1.51,
+     "without_best5_pct": -6.4,
+     "gross": 0.658,
+     "by_year": {
+      "2025": -4.1,
+      "2026": 30.4
+     },
+     "turnover_per_year": 50.9
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 13.4,
+     "cagr_pct": 64.6,
+     "sharpe": 2.3,
+     "max_dd_pct": -5.7,
+     "calmar": 11.31,
+     "without_best5_pct": -6.7,
+     "gross": 0.686,
+     "by_year": {
+      "2026": 13.4
+     },
+     "turnover_per_year": 58.9
+    }
+   },
+   "at_20pct_vol": {
+    "scale": 0.618,
+    "selection_cagr_pct": 29.3,
+    "test_total_pct": 15.3,
+    "test_max_dd_pct": -11.0
+   }
+  },
+  "P3|maker|none|ew": {
+   "risk_scale": 0.999,
+   "risk_matched": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 448.7,
+     "cagr_pct": 58.9,
+     "sharpe": 1.56,
+     "max_dd_pct": -22.8,
+     "calmar": 2.59,
+     "without_best5_pct": 217.0,
+     "gross": 0.515,
+     "by_year": {
+      "2022": 70.3,
+      "2023": 130.3,
+      "2024": 38.1,
+      "2025": 1.3
+     },
+     "turnover_per_year": 67.6
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 59.0,
+     "cagr_pct": 62.9,
+     "sharpe": 1.55,
+     "max_dd_pct": -17.0,
+     "calmar": 3.7,
+     "without_best5_pct": 5.4,
+     "gross": 0.507,
+     "by_year": {
+      "2025": 12.6,
+      "2026": 41.2
+     },
+     "turnover_per_year": 65.9
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 5.6,
+     "cagr_pct": 24.4,
+     "sharpe": 1.08,
+     "max_dd_pct": -6.9,
+     "calmar": 3.55,
+     "without_best5_pct": -12.2,
+     "gross": 0.491,
+     "by_year": {
+      "2026": 5.6
+     },
+     "turnover_per_year": 60.8
+    }
+   },
+   "at_20pct_vol": {
+    "scale": 0.602,
+    "selection_cagr_pct": 33.9,
+    "test_total_pct": 34.1,
+    "test_max_dd_pct": -10.4
+   }
+  },
+  "P3|maker|none|invvol": {
+   "risk_scale": 1.068,
+   "risk_matched": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 365.2,
+     "cagr_pct": 52.0,
+     "sharpe": 1.42,
+     "max_dd_pct": -24.4,
+     "calmar": 2.13,
+     "without_best5_pct": 170.1,
+     "gross": 0.556,
+     "by_year": {
+      "2022": 51.3,
+      "2023": 107.2,
+      "2024": 49.6,
+      "2025": -0.8
+     },
+     "turnover_per_year": 68.1
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 61.0,
+     "cagr_pct": 65.0,
+     "sharpe": 1.53,
+     "max_dd_pct": -18.7,
+     "calmar": 3.49,
+     "without_best5_pct": 4.9,
+     "gross": 0.546,
+     "by_year": {
+      "2025": 12.3,
+      "2026": 43.4
+     },
+     "turnover_per_year": 67.2
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 6.7,
+     "cagr_pct": 29.3,
+     "sharpe": 1.13,
+     "max_dd_pct": -7.3,
+     "calmar": 4.02,
+     "without_best5_pct": -13.6,
+     "gross": 0.541,
+     "by_year": {
+      "2026": 6.7
+     },
+     "turnover_per_year": 65.9
+    }
+   },
+   "at_20pct_vol": {
+    "scale": 0.644,
+    "selection_cagr_pct": 30.3,
+    "test_total_pct": 35.3,
+    "test_max_dd_pct": -11.5
+   }
+  },
+  "L4|maker|none|invvol": {
+   "risk_scale": 1.136,
+   "risk_matched": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 361.6,
+     "cagr_pct": 51.6,
+     "sharpe": 1.42,
+     "max_dd_pct": -31.2,
+     "calmar": 1.65,
+     "without_best5_pct": 166.4,
+     "gross": 0.568,
+     "by_year": {
+      "2022": 54.4,
+      "2023": 132.3,
+      "2024": 43.1,
+      "2025": -10.1
+     },
+     "turnover_per_year": 71.8
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 40.0,
+     "cagr_pct": 42.5,
+     "sharpe": 1.48,
+     "max_dd_pct": -13.2,
+     "calmar": 3.23,
+     "without_best5_pct": 0.9,
+     "gross": 0.574,
+     "by_year": {
+      "2025": -1.3,
+      "2026": 41.9
+     },
+     "turnover_per_year": 68.9
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 12.0,
+     "cagr_pct": 56.7,
+     "sharpe": 1.91,
+     "max_dd_pct": -5.3,
+     "calmar": 10.6,
+     "without_best5_pct": -9.9,
+     "gross": 0.59,
+     "by_year": {
+      "2026": 12.0
+     },
+     "turnover_per_year": 79.5
+    }
+   },
+   "at_20pct_vol": {
+    "scale": 0.685,
+    "selection_cagr_pct": 30.2,
+    "test_total_pct": 23.4,
+    "test_max_dd_pct": -8.1
+   }
+  },
+  "P3|maker|hyst|ew": {
+   "risk_scale": 0.936,
+   "risk_matched": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 397.1,
+     "cagr_pct": 54.7,
+     "sharpe": 1.48,
+     "max_dd_pct": -25.4,
+     "calmar": 2.16,
+     "without_best5_pct": 181.4,
+     "gross": 0.528,
+     "by_year": {
+      "2022": 91.3,
+      "2023": 95.1,
+      "2024": 32.7,
+      "2025": 0.4
+     },
+     "turnover_per_year": 55.5
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 43.5,
+     "cagr_pct": 46.3,
+     "sharpe": 1.29,
+     "max_dd_pct": -18.6,
+     "calmar": 2.48,
+     "without_best5_pct": -2.4,
+     "gross": 0.532,
+     "by_year": {
+      "2025": 6.8,
+      "2026": 34.4
+     },
+     "turnover_per_year": 54.7
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 3.9,
+     "cagr_pct": 16.4,
+     "sharpe": 0.83,
+     "max_dd_pct": -7.6,
+     "calmar": 2.18,
+     "without_best5_pct": -12.2,
+     "gross": 0.522,
+     "by_year": {
+      "2026": 3.9
+     },
+     "turnover_per_year": 52.9
+    }
+   },
+   "at_20pct_vol": {
+    "scale": 0.564,
+    "selection_cagr_pct": 31.8,
+    "test_total_pct": 25.9,
+    "test_max_dd_pct": -11.6
+   }
+  },
+  "P3|maker|hyst|invvol": {
+   "risk_scale": 0.991,
+   "risk_matched": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 341.5,
+     "cagr_pct": 49.8,
+     "sharpe": 1.38,
+     "max_dd_pct": -24.2,
+     "calmar": 2.06,
+     "without_best5_pct": 145.8,
+     "gross": 0.564,
+     "by_year": {
+      "2022": 77.7,
+      "2023": 71.2,
+      "2024": 44.1,
+      "2025": 0.7
+     },
+     "turnover_per_year": 56.2
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 46.6,
+     "cagr_pct": 49.5,
+     "sharpe": 1.32,
+     "max_dd_pct": -19.1,
+     "calmar": 2.6,
+     "without_best5_pct": -1.6,
+     "gross": 0.567,
+     "by_year": {
+      "2025": 7.5,
+      "2026": 36.4
+     },
+     "turnover_per_year": 55.3
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 5.0,
+     "cagr_pct": 21.5,
+     "sharpe": 0.95,
+     "max_dd_pct": -7.6,
+     "calmar": 2.82,
+     "without_best5_pct": -13.4,
+     "gross": 0.567,
+     "by_year": {
+      "2026": 5.0
+     },
+     "turnover_per_year": 58.1
+    }
+   },
+   "at_20pct_vol": {
+    "scale": 0.597,
+    "selection_cagr_pct": 29.2,
+    "test_total_pct": 27.6,
+    "test_max_dd_pct": -11.9
+   }
+  },
+  "L4|maker|hyst|invvol": {
+   "risk_scale": 1.052,
+   "risk_matched": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 440.7,
+     "cagr_pct": 58.3,
+     "sharpe": 1.55,
+     "max_dd_pct": -28.4,
+     "calmar": 2.05,
+     "without_best5_pct": 198.4,
+     "gross": 0.582,
+     "by_year": {
+      "2022": 83.1,
+      "2023": 111.7,
+      "2024": 52.8,
+      "2025": -8.7
+     },
+     "turnover_per_year": 59.2
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 34.7,
+     "cagr_pct": 36.8,
+     "sharpe": 1.38,
+     "max_dd_pct": -15.3,
+     "calmar": 2.41,
+     "without_best5_pct": 0.1,
+     "gross": 0.594,
+     "by_year": {
+      "2025": -1.7,
+      "2026": 37.1
+     },
+     "turnover_per_year": 56.0
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 12.2,
+     "cagr_pct": 57.7,
+     "sharpe": 2.11,
+     "max_dd_pct": -5.3,
+     "calmar": 10.92,
+     "without_best5_pct": -7.9,
+     "gross": 0.61,
+     "by_year": {
+      "2026": 12.2
+     },
+     "turnover_per_year": 70.5
+    }
+   },
+   "at_20pct_vol": {
+    "scale": 0.634,
+    "selection_cagr_pct": 33.6,
+    "test_total_pct": 20.5,
+    "test_max_dd_pct": -9.5
+   }
+  },
+  "P3|maker|hold3|ew": {
+   "risk_scale": 0.912,
+   "risk_matched": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 260.4,
+     "cagr_pct": 41.8,
+     "sharpe": 1.21,
+     "max_dd_pct": -33.8,
+     "calmar": 1.23,
+     "without_best5_pct": 107.0,
+     "gross": 0.588,
+     "by_year": {
+      "2022": 100.4,
+      "2023": 73.5,
+      "2024": -0.5,
+      "2025": 4.1
+     },
+     "turnover_per_year": 49.2
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 46.9,
+     "cagr_pct": 49.8,
+     "sharpe": 1.33,
+     "max_dd_pct": -19.8,
+     "calmar": 2.52,
+     "without_best5_pct": 0.5,
+     "gross": 0.587,
+     "by_year": {
+      "2025": 9.1,
+      "2026": 34.6
+     },
+     "turnover_per_year": 46.3
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 4.3,
+     "cagr_pct": 18.3,
+     "sharpe": 0.94,
+     "max_dd_pct": -6.2,
+     "calmar": 2.94,
+     "without_best5_pct": -10.6,
+     "gross": 0.568,
+     "by_year": {
+      "2026": 4.3
+     },
+     "turnover_per_year": 42.3
+    }
+   },
+   "at_20pct_vol": {
+    "scale": 0.55,
+    "selection_cagr_pct": 25.0,
+    "test_total_pct": 27.8,
+    "test_max_dd_pct": -12.3
+   }
+  },
+  "P3|maker|hold3|invvol": {
+   "risk_scale": 0.962,
+   "risk_matched": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 236.8,
+     "cagr_pct": 39.2,
+     "sharpe": 1.16,
+     "max_dd_pct": -32.9,
+     "calmar": 1.19,
+     "without_best5_pct": 89.3,
+     "gross": 0.624,
+     "by_year": {
+      "2022": 90.2,
+      "2023": 54.5,
+      "2024": 9.8,
+      "2025": 4.4
+     },
+     "turnover_per_year": 50.1
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 47.4,
+     "cagr_pct": 50.4,
+     "sharpe": 1.31,
+     "max_dd_pct": -20.5,
+     "calmar": 2.45,
+     "without_best5_pct": -0.3,
+     "gross": 0.623,
+     "by_year": {
+      "2025": 9.1,
+      "2026": 35.1
+     },
+     "turnover_per_year": 47.7
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 5.1,
+     "cagr_pct": 21.7,
+     "sharpe": 0.99,
+     "max_dd_pct": -6.5,
+     "calmar": 3.33,
+     "without_best5_pct": -12.4,
+     "gross": 0.619,
+     "by_year": {
+      "2026": 5.1
+     },
+     "turnover_per_year": 46.6
+    }
+   },
+   "at_20pct_vol": {
+    "scale": 0.58,
+    "selection_cagr_pct": 23.6,
+    "test_total_pct": 28.2,
+    "test_max_dd_pct": -12.8
+   }
+  },
+  "L4|maker|hold3|invvol": {
+   "risk_scale": 1.026,
+   "risk_matched": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 392.9,
+     "cagr_pct": 54.4,
+     "sharpe": 1.47,
+     "max_dd_pct": -27.1,
+     "calmar": 2.0,
+     "without_best5_pct": 172.2,
+     "gross": 0.648,
+     "by_year": {
+      "2022": 97.3,
+      "2023": 90.3,
+      "2024": 36.1,
+      "2025": -3.5
+     },
+     "turnover_per_year": 51.9
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 28.1,
+     "cagr_pct": 29.7,
+     "sharpe": 1.14,
+     "max_dd_pct": -17.2,
+     "calmar": 1.72,
+     "without_best5_pct": -4.2,
+     "gross": 0.657,
+     "by_year": {
+      "2025": -3.7,
+      "2026": 33.0
+     },
+     "turnover_per_year": 50.9
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 14.2,
+     "cagr_pct": 69.3,
+     "sharpe": 2.43,
+     "max_dd_pct": -5.7,
+     "calmar": 12.26,
+     "without_best5_pct": -6.0,
+     "gross": 0.686,
+     "by_year": {
+      "2026": 14.2
+     },
+     "turnover_per_year": 58.9
+    }
+   },
+   "at_20pct_vol": {
+    "scale": 0.618,
+    "selection_cagr_pct": 31.6,
+    "test_total_pct": 16.9,
+    "test_max_dd_pct": -10.7
+   }
+  }
+ },
+ "l4_membership_monthly": {
+  "2022-12-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own"
+  },
+  "2023-01-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own"
+  },
+  "2023-02-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ATOM": "own",
+   "ETC": "own",
+   "DOGE": "btc",
+   "LINK": "own"
+  },
+  "2023-03-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "TRX": "own",
+   "ATOM": "own",
+   "ETC": "btc",
+   "DOGE": "btc",
+   "LINK": "own"
+  },
+  "2023-04-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ATOM": "own",
+   "ETC": "btc",
+   "XRP": "own",
+   "DOGE": "btc",
+   "LINK": "own"
+  },
+  "2023-05-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "NEAR": "own",
+   "ATOM": "own",
+   "ETC": "own",
+   "XRP": "own",
+   "LINK": "own"
+  },
+  "2023-06-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ATOM": "own",
+   "ETC": "own",
+   "DOGE": "own",
+   "LINK": "own"
+  },
+  "2023-07-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "LTC": "own",
+   "DOT": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ATOM": "own",
+   "ETC": "own",
+   "XRP": "btc",
+   "DOGE": "own",
+   "ADA": "btc",
+   "LINK": "own",
+   "OP": "own"
+  },
+  "2023-08-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "LTC": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ATOM": "own",
+   "ETC": "own",
+   "XRP": "own",
+   "DOGE": "own",
+   "LINK": "own",
+   "OP": "own"
+  },
+  "2023-09-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "LTC": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ATOM": "own",
+   "ETC": "own",
+   "XRP": "own",
+   "DOGE": "own",
+   "LINK": "own",
+   "OP": "own"
+  },
+  "2023-10-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "LTC": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ATOM": "own",
+   "ETC": "own",
+   "XRP": "own",
+   "DOGE": "own",
+   "LINK": "own",
+   "OP": "own"
+  },
+  "2023-11-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "LTC": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ATOM": "own",
+   "ETC": "own",
+   "XRP": "own",
+   "DOGE": "own",
+   "LINK": "own",
+   "OP": "own",
+   "APT": "btc"
+  },
+  "2023-12-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "LTC": "own",
+   "DOT": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ATOM": "own",
+   "ETC": "own",
+   "XRP": "own",
+   "DOGE": "own",
+   "ADA": "btc",
+   "LINK": "own",
+   "OP": "btc",
+   "APT": "btc"
+  },
+  "2024-01-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "DOT": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ATOM": "own",
+   "ETC": "own",
+   "XRP": "btc",
+   "DOGE": "own",
+   "ADA": "btc",
+   "LINK": "own",
+   "OP": "own",
+   "APT": "btc"
+  },
+  "2024-02-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "DOT": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ATOM": "own",
+   "ETC": "own",
+   "XRP": "btc",
+   "DOGE": "own",
+   "ADA": "btc",
+   "LINK": "own",
+   "OP": "btc",
+   "APT": "btc"
+  },
+  "2024-03-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "DOT": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ATOM": "own",
+   "ETC": "own",
+   "XRP": "btc",
+   "DOGE": "own",
+   "ADA": "btc",
+   "LINK": "own",
+   "OP": "btc",
+   "APT": "btc"
+  },
+  "2024-04-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "DOT": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ATOM": "own",
+   "ETC": "own",
+   "XRP": "btc",
+   "DOGE": "own",
+   "ADA": "own",
+   "LINK": "own",
+   "ARB": "btc",
+   "OP": "own",
+   "APT": "btc"
+  },
+  "2024-05-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "DOT": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ATOM": "own",
+   "ETC": "own",
+   "XRP": "btc",
+   "DOGE": "own",
+   "ADA": "btc",
+   "LINK": "own",
+   "OP": "own",
+   "APT": "btc"
+  },
+  "2024-06-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ATOM": "own",
+   "XRP": "btc",
+   "DOGE": "own",
+   "ADA": "btc",
+   "LINK": "own",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "OP": "own",
+   "APT": "btc"
+  },
+  "2024-07-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ETC": "btc",
+   "DOGE": "own",
+   "ADA": "btc",
+   "LINK": "own",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "OP": "own"
+  },
+  "2024-08-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ETC": "btc",
+   "XRP": "btc",
+   "DOGE": "own",
+   "ADA": "btc",
+   "LINK": "own",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "OP": "own"
+  },
+  "2024-09-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ETC": "btc",
+   "XRP": "btc",
+   "DOGE": "own",
+   "ADA": "btc",
+   "LINK": "own",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "OP": "own"
+  },
+  "2024-10-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ETC": "btc",
+   "XRP": "btc",
+   "DOGE": "own",
+   "ADA": "btc",
+   "LINK": "own",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "OP": "own"
+  },
+  "2024-11-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ETC": "btc",
+   "DOGE": "own",
+   "ADA": "btc",
+   "LINK": "own",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "OP": "own",
+   "APT": "btc"
+  },
+  "2024-12-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "NEAR": "own",
+   "BCH": "own",
+   "ETC": "btc",
+   "BNB": "own",
+   "DOGE": "own",
+   "ADA": "btc",
+   "LINK": "own",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "OP": "own",
+   "APT": "btc"
+  },
+  "2025-01-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "NEAR": "own",
+   "BCH": "own",
+   "ETC": "btc",
+   "XRP": "btc",
+   "BNB": "own",
+   "DOGE": "own",
+   "ADA": "btc",
+   "LINK": "own",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "OP": "own"
+  },
+  "2025-02-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ETC": "btc",
+   "XRP": "btc",
+   "BNB": "own",
+   "DOGE": "own",
+   "ADA": "btc",
+   "LINK": "btc",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "OP": "own"
+  },
+  "2025-03-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ETC": "btc",
+   "XRP": "own",
+   "BNB": "own",
+   "DOGE": "own",
+   "ADA": "btc",
+   "LINK": "btc",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "OP": "btc"
+  },
+  "2025-04-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "NEAR": "own",
+   "BCH": "own",
+   "ETC": "btc",
+   "XRP": "own",
+   "BNB": "own",
+   "DOGE": "own",
+   "ADA": "btc",
+   "LINK": "btc",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "OP": "btc"
+  },
+  "2025-05-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "BCH": "own",
+   "XRP": "own",
+   "BNB": "own",
+   "DOGE": "own",
+   "ADA": "btc",
+   "LINK": "own",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "OP": "btc"
+  },
+  "2025-06-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "BCH": "own",
+   "XRP": "own",
+   "BNB": "own",
+   "DOGE": "own",
+   "ADA": "own",
+   "LINK": "btc",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "OP": "btc"
+  },
+  "2025-07-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "BCH": "own",
+   "XRP": "own",
+   "BNB": "own",
+   "DOGE": "own",
+   "ADA": "own",
+   "LINK": "btc",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "OP": "btc"
+  },
+  "2025-08-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "BCH": "own",
+   "XRP": "own",
+   "BNB": "own",
+   "DOGE": "own",
+   "ADA": "btc",
+   "LINK": "btc",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "OP": "btc",
+   "APT": "own"
+  },
+  "2025-09-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "BCH": "own",
+   "XRP": "own",
+   "BNB": "own",
+   "DOGE": "own",
+   "ADA": "own",
+   "LINK": "btc",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "ARB": "btc",
+   "OP": "btc"
+  },
+  "2025-10-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "BCH": "own",
+   "XRP": "btc",
+   "BNB": "own",
+   "DOGE": "own",
+   "ADA": "own",
+   "LINK": "btc",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "ARB": "btc",
+   "OP": "btc",
+   "APT": "own"
+  },
+  "2025-11-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "BCH": "own",
+   "XRP": "own",
+   "BNB": "own",
+   "DOGE": "own",
+   "ADA": "own",
+   "LINK": "btc",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "ARB": "btc",
+   "OP": "btc"
+  },
+  "2025-12-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "BCH": "own",
+   "XRP": "own",
+   "BNB": "own",
+   "DOGE": "own",
+   "ADA": "own",
+   "LINK": "btc",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "ARB": "btc",
+   "OP": "btc"
+  },
+  "2026-01-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "BCH": "own",
+   "ETC": "own",
+   "XRP": "btc",
+   "BNB": "own",
+   "DOGE": "own",
+   "ADA": "own",
+   "LINK": "btc",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "ARB": "btc",
+   "OP": "btc"
+  },
+  "2026-02-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "BCH": "own",
+   "ETC": "own",
+   "XRP": "own",
+   "BNB": "own",
+   "DOGE": "btc",
+   "ADA": "own",
+   "LINK": "btc",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "ARB": "btc",
+   "OP": "btc"
+  },
+  "2026-03-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "BCH": "own",
+   "ETC": "own",
+   "XRP": "btc",
+   "BNB": "own",
+   "DOGE": "btc",
+   "ADA": "own",
+   "LINK": "btc",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "ARB": "own",
+   "OP": "btc"
+  },
+  "2026-04-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "BCH": "own",
+   "ETC": "own",
+   "XRP": "btc",
+   "DOGE": "btc",
+   "ADA": "btc",
+   "LINK": "btc",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "ARB": "own",
+   "OP": "own",
+   "APT": "own"
+  },
+  "2026-05-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "BCH": "own",
+   "ETC": "own",
+   "XRP": "btc",
+   "DOGE": "btc",
+   "ADA": "btc",
+   "LINK": "btc",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "ARB": "own",
+   "OP": "own",
+   "APT": "own"
+  },
+  "2026-06-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "BCH": "own",
+   "ETC": "own",
+   "XRP": "btc",
+   "DOGE": "btc",
+   "ADA": "btc",
+   "LINK": "btc",
+   "SUI": "own",
+   "1000PEPE": "own",
+   "ARB": "own",
+   "OP": "own",
+   "APT": "own"
+  },
+  "2026-07-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "btc",
+   "LTC": "own",
+   "DOT": "btc",
+   "NEAR": "own",
+   "BCH": "own",
+   "ETC": "own",
+   "XRP": "btc",
+   "DOGE": "btc",
+   "ADA": "btc",
+   "SUI": "btc",
+   "1000PEPE": "own",
+   "ARB": "own",
+   "OP": "own",
+   "APT": "own"
+  },
+  "2026-08-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "own",
+   "LTC": "own",
+   "DOT": "btc",
+   "NEAR": "own",
+   "BCH": "own",
+   "ETC": "own",
+   "XRP": "btc",
+   "DOGE": "btc",
+   "ADA": "btc",
+   "SUI": "btc",
+   "1000PEPE": "btc",
+   "ARB": "own",
+   "OP": "own",
+   "APT": "own"
+  },
+  "2026-09-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "own",
+   "LTC": "own",
+   "DOT": "btc",
+   "NEAR": "own",
+   "BCH": "own",
+   "ETC": "own",
+   "XRP": "btc",
+   "BNB": "own",
+   "DOGE": "btc",
+   "ADA": "btc",
+   "SUI": "btc",
+   "1000PEPE": "btc",
+   "ARB": "btc",
+   "OP": "own",
+   "APT": "own"
+  },
+  "2026-10-01": {
+   "BTC": "own",
+   "ETH": "own",
+   "SOL": "own",
+   "AVAX": "own",
+   "LTC": "own",
+   "DOT": "btc",
+   "NEAR": "own",
+   "BCH": "own",
+   "TRX": "own",
+   "ETC": "own",
+   "XRP": "btc",
+   "DOGE": "btc",
+   "ADA": "btc",
+   "SUI": "btc",
+   "1000PEPE": "btc",
+   "ARB": "btc",
+   "OP": "own",
+   "APT": "own"
+  }
+ },
+ "works_vs_P3_base": {
+  "P3|taker|none|ew": false,
+  "P3|taker|none|invvol": false,
+  "L4|taker|none|invvol": false,
+  "P3|taker|hyst|ew": false,
+  "P3|taker|hyst|invvol": false,
+  "L4|taker|hyst|invvol": false,
+  "P3|taker|hold3|ew": false,
+  "P3|taker|hold3|invvol": false,
+  "L4|taker|hold3|invvol": false,
+  "P3|maker|none|ew": true,
+  "P3|maker|none|invvol": false,
+  "L4|maker|none|invvol": false,
+  "P3|maker|hyst|ew": false,
+  "P3|maker|hyst|invvol": false,
+  "L4|maker|hyst|invvol": false,
+  "P3|maker|hold3|ew": false,
+  "P3|maker|hold3|invvol": false,
+  "L4|maker|hold3|invvol": false
+ }
+}
