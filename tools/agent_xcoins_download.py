@@ -149,14 +149,20 @@ def sha(path: Path):
 
 
 def main():
+    global SYMBOLS, LAST_DAY, START
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="data/snapshots/xcoins_20261013")
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--symbols", default=",".join(SYMBOLS), help="comma list of USD-M symbols (default: the 2026-10-13 five)")
     ap.add_argument("--last-day", default=str(LAST_DAY.date()), help="last full UTC day to include")
+    ap.add_argument("--windows", help="JSON file {symbol: [first_day, last_day]}; overrides --symbols/--last-day per symbol")
     a = ap.parse_args()
-    global SYMBOLS, LAST_DAY
     SYMBOLS, LAST_DAY = tuple(a.symbols.split(",")), pd.Timestamp(a.last_day)
+    windows = {}
+    if a.windows:
+        windows = {k: (pd.Timestamp(v[0]), pd.Timestamp(v[1])) for k, v in json.loads(Path(a.windows).read_text(encoding="utf-8")).items()}
+        SYMBOLS = tuple(windows)
+    default_window = (START, LAST_DAY)
     out = (ROOT / a.out).resolve()
     raw = out / "raw"
     manifest = dict(schema_version="xcoins_snapshot_v1", created_utc=pd.Timestamp.now("UTC").isoformat(), start=str(START.date()),
@@ -164,6 +170,10 @@ def main():
                                                                  metrics=f"{VISION}/daily/metrics/SYM",
                                                                  funding="https://fapi.binance.com/fapi/v1/fundingRate"), files={}, gaps={})
     for sym in SYMBOLS:
+        START, LAST_DAY = windows.get(sym, default_window)
+        if all((out / f"{sym}_{kind}.parquet").exists() for kind in ("klines_1h", "metrics_5m", "funding")):
+            print(sym, "already present, skipped", flush=True)
+            continue
         t0 = time.time()
         jobs = kline_jobs(sym, raw) + metric_jobs(sym, raw)
         with ThreadPoolExecutor(a.workers) as ex:
@@ -181,7 +191,10 @@ def main():
         k = k.drop_duplicates("timestamp").sort_values("timestamp").reset_index(drop=True)
         k = k[(k["timestamp"] >= START) & (k["timestamp"] < LAST_DAY + pd.Timedelta(days=1))]
         k["source"] = "vision"
-        k = rest_fill(sym, k, raw)
+        try:
+            k = rest_fill(sym, k, raw)
+        except Exception as e:  # noqa: BLE001 - delisted symbols: REST gap fill unavailable
+            print(sym, "rest_fill skipped:", repr(e)[:120], flush=True)
         # metrics
         mparts = []
         for _, p in metric_jobs(sym, raw):
@@ -193,7 +206,11 @@ def main():
         m["create_time"] = pd.to_datetime(m["create_time"])
         m = m.drop_duplicates("create_time").sort_values("create_time").reset_index(drop=True)
         # funding
-        fr = pd.DataFrame(funding(sym, raw))
+        try:
+            fr = pd.DataFrame(funding(sym, raw))
+        except Exception as e:  # noqa: BLE001
+            print(sym, "funding unavailable:", repr(e)[:120], flush=True)
+            fr = pd.DataFrame(dict(fundingTime=pd.Series(dtype="int64"), fundingRate=pd.Series(dtype=float)))
         fr = pd.DataFrame(dict(timestamp=pd.to_datetime(fr["fundingTime"].astype("int64"), unit="ms"), symbol=sym,
                                funding_rate=pd.to_numeric(fr["fundingRate"])))
         fr = fr.drop_duplicates("timestamp").sort_values("timestamp").reset_index(drop=True)
@@ -204,7 +221,7 @@ def main():
         mgap = five.difference(mts)
         long_gaps = mts.to_series().diff()
         long_gaps = long_gaps[long_gaps > pd.Timedelta(hours=2)]
-        manifest["gaps"][sym] = dict(missing_archives=missing, kline_rest_filled_hours=int((k["source"] != "vision").sum()),
+        manifest["gaps"][sym] = dict(window=[str(START.date()), str(LAST_DAY.date())], missing_archives=missing, kline_rest_filled_hours=int((k["source"] != "vision").sum()),
                                      kline_missing_hours=int(len(kgap)),
                                      kline_missing_hours_sample=[str(x) for x in kgap[:20]],
                                      metrics_missing_5m_slots=int(len(mgap)),
