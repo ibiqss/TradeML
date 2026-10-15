@@ -60,6 +60,12 @@ zararlı yıl, yol boyunca −15…−25% düşüş.
 | Portföy kill-switch | Forward planı: doğal ölçekte −30% | %20 oynaklıkta **−20%'de dur ve incele**, **−25%'te kapat** (tarihsel en kötünün 1.6 katı) |
 | Günlük kayıp alarmı | ES %99 ≈ −2.3…−2.6% (%20 oynaklıkta) | Bir günde −5%'ten fazla kayıp → sistem/veri hatası şüphesi, manuel kontrol (strateji kuralı değil) |
 
+Ek test (RESULTS_trade_risk.md): işlem giriş fiyatından %3/%5/%8/%12 sert stoplar en kötü tek işlemi −5.7%'den −2.7…−4.2%'ye indiriyor ama getiriyi
+%10–55 düşürüyor ve en büyük düşüşü artırıyor (−25 → −27…−33). Kullanıcının portföy merdiveni (−10% yarı, −12% çeyrek, −15% düz) doğal ölçekte
+en büyük düşüşü −33%'e çıkarıyor, son 11 ay +52% → +3%. İkisi de kabul edilmedi.
+**Kayıp sınırı = hedef oynaklık seçimi:** en büyük düşüş ≈ −25% × (hedef oynaklık / %34). "−20%'ye hiç yaklaşmasın" için %12–15 hedef
+(tarihsel en kötü ≈ −9…−11%), kill-switch −15%.
+
 Neden sinyal stopu yok: strateji kalabalığa karşı pozisyon alıyor; çöküşten önce çoğu zaman bir sıkışma ya da yatay dönem oluyor. Stop tam
 kazancın geleceği günden önce pozisyonu kapatıyor. Risk, stopla değil **pozisyon büyüklüğüyle** yönetilir.
 
