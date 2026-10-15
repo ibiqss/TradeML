@@ -45,3 +45,11 @@ ayarlanmadan, parametresiz eklenir. Her altcoin için:
 - BTCSIG_BTCREG: altcoine BTC'nin CROWD_MA200 ağırlığının aynısı (taraf ve SMA rejimi BTC'den).
 Kabul kuralı aynı (seçim Sharpe ≥ 0.7, getiri > 0, 20 bps stres > 0) ama ayrı raporlanır: "BTC sinyaliyle kabul". Karşılaştırma: aynı coinde
 BASE ve BTC'nin kendisinde BASE. Bu ek denemeler de seçim yanlılığı sayısına eklenir.
+
+## Ek 2 (2026-10-15, 4 coinin BTC-sinyal ara sonucundan sonra, portföy sonuçlarından önce)
+Portföy testi BTC sinyali için de yapılır:
+- PB: P3 (BASE) + "BTC sinyaliyle kabul" alan altcoinler (BTCSIG_BTCREG ile; ikisinden yalnız bu, çünkü parametresiz ve BTC kuralının aynısı),
+  eşit ağırlık 1/N, seçim döneminde P3-BASE oynaklığına risk eşitli.
+- Asıl soru: PB, risk eşitlendikten sonra P3'ten iyi mi? Ölçüt: seçim Calmar'ı P3-BASE'ten ≥ %10 yüksek. Ayrıca raporlanır: BTC-sinyalli
+  altcoin bacağının (yalnız kabul alan altcoinler, eşit ağırlık) P3 ile günlük korelasyonu ve P3'e göre regresyonundan kalan alfa (yıllık, t).
+  Korelasyon > 0.8 ve kalan alfa t < 2 ise "aynı bahsin büyütülmüşü" diye raporlanır, yeni kaynak sayılmaz.
