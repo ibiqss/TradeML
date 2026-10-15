@@ -1,0 +1,372 @@
+{
+ "schema_version": "crowd_risk_report_v1",
+ "status": "DESCRIPTIVE_PREVIOUSLY_INSPECTED_HISTORY",
+ "window": [
+  "2022-03-01",
+  "2026-10-14"
+ ],
+ "configs": {
+  "OFFICIAL_taker_base": {
+   "natural_scale": {
+    "cagr_pct": 52.6,
+    "ann_vol_pct": 33.7,
+    "sharpe": 1.42,
+    "max_dd_pct": -25.3,
+    "worst_day_pct": -7.19,
+    "best_day_pct": 24.1,
+    "worst_week_pct": -10.8,
+    "worst_month_pct": -9.9,
+    "best_month_pct": 33.9,
+    "var95_day_pct": 2.3,
+    "var99_day_pct": 3.89,
+    "es95_day_pct": 3.39,
+    "es99_day_pct": 5.16,
+    "positive_months_share": 0.61,
+    "longest_losing_month_streak": 3,
+    "share_of_days_under_water": 0.935,
+    "top_drawdowns": [
+     {
+      "peak": "2024-08-08",
+      "trough": "2025-04-07",
+      "recovered": "2025-07-16",
+      "depth_pct": -25.3,
+      "days_to_trough": 241,
+      "days_total": 341
+     },
+     {
+      "peak": "2022-09-21",
+      "trough": "2022-11-07",
+      "recovered": "2022-11-09",
+      "depth_pct": -18.0,
+      "days_to_trough": 46,
+      "days_total": 48
+     },
+     {
+      "peak": "2026-02-05",
+      "trough": "2026-04-06",
+      "recovered": "2026-06-03",
+      "depth_pct": -17.8,
+      "days_to_trough": 59,
+      "days_total": 117
+     },
+     {
+      "peak": "2025-07-20",
+      "trough": "2025-10-29",
+      "recovered": "2025-11-21",
+      "depth_pct": -16.7,
+      "days_to_trough": 100,
+      "days_total": 123
+     },
+     {
+      "peak": "2025-11-21",
+      "trough": "2026-01-21",
+      "recovered": "2026-02-04",
+      "depth_pct": -16.3,
+      "days_to_trough": 60,
+      "days_total": 74
+     }
+    ],
+    "mean_gross_exposure": 0.513,
+    "max_gross_exposure": 1.0,
+    "share_days_flat": 0.048,
+    "net_exposure_mean": 0.019,
+    "net_long_days_share": 0.493,
+    "net_short_days_share": 0.418,
+    "by_year": {
+     "2022": 63.2,
+     "2023": 119.9,
+     "2024": 31.7,
+     "2025": 9.8,
+     "2026": 36.0
+    }
+   },
+   "vol20_scale_factor": 0.594,
+   "vol20": {
+    "cagr_pct": 30.2,
+    "ann_vol_pct": 20.0,
+    "sharpe": 1.42,
+    "max_dd_pct": -15.4,
+    "worst_day_pct": -4.27,
+    "best_day_pct": 14.32,
+    "worst_week_pct": -6.5,
+    "worst_month_pct": -5.9,
+    "best_month_pct": 19.2,
+    "var95_day_pct": 1.37,
+    "var99_day_pct": 2.31,
+    "es95_day_pct": 2.02,
+    "es99_day_pct": 3.07,
+    "positive_months_share": 0.61,
+    "longest_losing_month_streak": 3,
+    "share_of_days_under_water": 0.935,
+    "top_drawdowns": [
+     {
+      "peak": "2024-08-08",
+      "trough": "2025-04-07",
+      "recovered": "2025-07-16",
+      "depth_pct": -15.4,
+      "days_to_trough": 241,
+      "days_total": 341
+     },
+     {
+      "peak": "2022-09-21",
+      "trough": "2022-11-07",
+      "recovered": "2022-11-09",
+      "depth_pct": -11.0,
+      "days_to_trough": 46,
+      "days_total": 48
+     },
+     {
+      "peak": "2026-02-05",
+      "trough": "2026-04-06",
+      "recovered": "2026-06-03",
+      "depth_pct": -10.9,
+      "days_to_trough": 59,
+      "days_total": 117
+     },
+     {
+      "peak": "2025-07-20",
+      "trough": "2025-10-29",
+      "recovered": "2025-11-21",
+      "depth_pct": -10.2,
+      "days_to_trough": 100,
+      "days_total": 123
+     },
+     {
+      "peak": "2025-11-21",
+      "trough": "2026-01-21",
+      "recovered": "2026-02-04",
+      "depth_pct": -9.9,
+      "days_to_trough": 60,
+      "days_total": 74
+     }
+    ],
+    "mean_gross_exposure": 0.305,
+    "max_gross_exposure": 0.594,
+    "share_days_flat": 0.048,
+    "net_exposure_mean": 0.011,
+    "net_long_days_share": 0.493,
+    "net_short_days_share": 0.418,
+    "by_year": {
+     "2022": 36.3,
+     "2023": 61.5,
+     "2024": 19.0,
+     "2025": 6.8,
+     "2026": 21.3
+    }
+   },
+   "bootstrap_12m_vol20": {
+    "as_is": {
+     "median_return_pct": 31.6,
+     "p05_return_pct": -2.1,
+     "p95_return_pct": 85.8,
+     "prob_loss": 0.065,
+     "median_max_dd_pct": -11.0,
+     "p95_worst_dd_pct": -18.6,
+     "prob_dd_worse_than_30": 0.001
+    },
+    "mean_halved": {
+     "median_return_pct": 13.6,
+     "p05_return_pct": -15.4,
+     "p95_return_pct": 59.8,
+     "prob_loss": 0.252,
+     "median_max_dd_pct": -14.6,
+     "p95_worst_dd_pct": -25.3,
+     "prob_dd_worse_than_30": 0.013
+    }
+   },
+   "drawdown_overlays_vol20_diagnostic": {
+    "halve_below_15": {
+     "cagr_pct": 30.0,
+     "sharpe": 1.41,
+     "max_dd_pct": -15.4
+    },
+    "halve_below_10_flat_below_25": {
+     "cagr_pct": 28.2,
+     "sharpe": 1.37,
+     "max_dd_pct": -16.3
+    }
+   }
+  },
+  "CANDIDATE_maker_svol": {
+   "natural_scale": {
+    "cagr_pct": 77.2,
+    "ann_vol_pct": 40.7,
+    "sharpe": 1.6,
+    "max_dd_pct": -24.5,
+    "worst_day_pct": -10.11,
+    "best_day_pct": 36.17,
+    "worst_week_pct": -10.7,
+    "worst_month_pct": -13.7,
+    "best_month_pct": 44.4,
+    "var95_day_pct": 2.41,
+    "var99_day_pct": 4.73,
+    "es95_day_pct": 3.94,
+    "es99_day_pct": 6.53,
+    "positive_months_share": 0.59,
+    "longest_losing_month_streak": 2,
+    "share_of_days_under_water": 0.938,
+    "top_drawdowns": [
+     {
+      "peak": "2024-08-08",
+      "trough": "2025-04-07",
+      "recovered": "2025-05-13",
+      "depth_pct": -24.5,
+      "days_to_trough": 241,
+      "days_total": 277
+     },
+     {
+      "peak": "2026-02-05",
+      "trough": "2026-04-06",
+      "recovered": "2026-06-04",
+      "depth_pct": -20.9,
+      "days_to_trough": 59,
+      "days_total": 118
+     },
+     {
+      "peak": "2025-08-13",
+      "trough": "2025-10-13",
+      "recovered": "2025-11-21",
+      "depth_pct": -20.2,
+      "days_to_trough": 60,
+      "days_total": 99
+     },
+     {
+      "peak": "2025-11-21",
+      "trough": "2026-01-28",
+      "recovered": "2026-02-01",
+      "depth_pct": -18.0,
+      "days_to_trough": 67,
+      "days_total": 71
+     },
+     {
+      "peak": "2022-09-21",
+      "trough": "2022-11-07",
+      "recovered": "2022-11-09",
+      "depth_pct": -16.5,
+      "days_to_trough": 46,
+      "days_total": 48
+     }
+    ],
+    "mean_gross_exposure": 0.527,
+    "max_gross_exposure": 1.5,
+    "share_days_flat": 0.048,
+    "net_exposure_mean": 0.062,
+    "net_long_days_share": 0.509,
+    "net_short_days_share": 0.411,
+    "by_year": {
+     "2022": 100.4,
+     "2023": 200.9,
+     "2024": 33.6,
+     "2025": 5.6,
+     "2026": 65.9
+    }
+   },
+   "vol20_scale_factor": 0.491,
+   "vol20": {
+    "cagr_pct": 35.0,
+    "ann_vol_pct": 20.0,
+    "sharpe": 1.6,
+    "max_dd_pct": -12.3,
+    "worst_day_pct": -4.96,
+    "best_day_pct": 17.75,
+    "worst_week_pct": -5.3,
+    "worst_month_pct": -6.8,
+    "best_month_pct": 20.2,
+    "var95_day_pct": 1.18,
+    "var99_day_pct": 2.32,
+    "es95_day_pct": 1.93,
+    "es99_day_pct": 3.2,
+    "positive_months_share": 0.62,
+    "longest_losing_month_streak": 2,
+    "share_of_days_under_water": 0.935,
+    "top_drawdowns": [
+     {
+      "peak": "2024-08-08",
+      "trough": "2025-04-07",
+      "recovered": "2025-05-10",
+      "depth_pct": -12.3,
+      "days_to_trough": 241,
+      "days_total": 274
+     },
+     {
+      "peak": "2026-02-05",
+      "trough": "2026-04-06",
+      "recovered": "2026-06-04",
+      "depth_pct": -10.6,
+      "days_to_trough": 59,
+      "days_total": 118
+     },
+     {
+      "peak": "2025-08-13",
+      "trough": "2025-10-13",
+      "recovered": "2025-11-21",
+      "depth_pct": -10.3,
+      "days_to_trough": 60,
+      "days_total": 99
+     },
+     {
+      "peak": "2025-11-21",
+      "trough": "2026-01-28",
+      "recovered": "2026-02-01",
+      "depth_pct": -9.1,
+      "days_to_trough": 67,
+      "days_total": 71
+     },
+     {
+      "peak": "2022-09-21",
+      "trough": "2022-11-07",
+      "recovered": "2022-11-09",
+      "depth_pct": -8.3,
+      "days_to_trough": 46,
+      "days_total": 48
+     }
+    ],
+    "mean_gross_exposure": 0.259,
+    "max_gross_exposure": 0.736,
+    "share_days_flat": 0.048,
+    "net_exposure_mean": 0.031,
+    "net_long_days_share": 0.51,
+    "net_short_days_share": 0.411,
+    "by_year": {
+     "2022": 44.5,
+     "2023": 75.0,
+     "2024": 16.6,
+     "2025": 4.1,
+     "2026": 30.6
+    }
+   },
+   "bootstrap_12m_vol20": {
+    "as_is": {
+     "median_return_pct": 35.0,
+     "p05_return_pct": -0.2,
+     "p95_return_pct": 91.2,
+     "prob_loss": 0.051,
+     "median_max_dd_pct": -9.7,
+     "p95_worst_dd_pct": -17.1,
+     "prob_dd_worse_than_30": 0.0
+    },
+    "mean_halved": {
+     "median_return_pct": 15.8,
+     "p05_return_pct": -13.7,
+     "p95_return_pct": 65.1,
+     "prob_loss": 0.227,
+     "median_max_dd_pct": -13.6,
+     "p95_worst_dd_pct": -23.7,
+     "prob_dd_worse_than_30": 0.007
+    }
+   },
+   "drawdown_overlays_vol20_diagnostic": {
+    "halve_below_15": {
+     "cagr_pct": 35.0,
+     "sharpe": 1.6,
+     "max_dd_pct": -12.3
+    },
+    "halve_below_10_flat_below_25": {
+     "cagr_pct": 34.1,
+     "sharpe": 1.57,
+     "max_dd_pct": -12.6
+    }
+   }
+  }
+ }
+}
