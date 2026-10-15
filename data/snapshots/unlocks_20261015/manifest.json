@@ -1,0 +1,38 @@
+{
+ "schema_version": "unlocks_snapshot_v1",
+ "fetched_at": "2026-10-15T19:28:51.175309+00:00",
+ "source": "https://defillama-datasets.llama.fi/emissions/<slug> (public dataset copy; api.llama.fi emissions endpoints are paid)",
+ "note": "documented vesting schedules, current vintage (not point-in-time)",
+ "files": {
+  "LINK_chainlink.json": {
+   "url": "https://defillama-datasets.llama.fi/emissions/chainlink",
+   "bytes": 617875,
+   "sha256": "680ef41581a428cfbe97ce5e9d1889a6b837959fe7cab858288118f224232db5"
+  },
+  "AVAX_avalanche.json": {
+   "url": "https://defillama-datasets.llama.fi/emissions/avalanche",
+   "bytes": 3640318,
+   "sha256": "23a0137e5730742a04cebcdc1d9ad38963be37ac137dfdafd2e534861f89700b"
+  },
+  "SUI_sui-foundation.json": {
+   "url": "https://defillama-datasets.llama.fi/emissions/sui-foundation",
+   "bytes": 1709465,
+   "sha256": "f8387103e34fc68d466a34f9856c4099b0467bbed628e0c870690fffcaec75ab"
+  },
+  "ARB_arbitrum-foundation.json": {
+   "url": "https://defillama-datasets.llama.fi/emissions/arbitrum-foundation",
+   "bytes": 821664,
+   "sha256": "cdc83f51fe35f4d28f7b4e90c5182aa22fab460af15bf95613fc07268c5149d3"
+  },
+  "APT_aptos.json": {
+   "url": "https://defillama-datasets.llama.fi/emissions/aptos",
+   "bytes": 1889211,
+   "sha256": "5d7054868d65957fcdbdf9ba100c1ce9b28432d6e9e02d617f9a6f9477c876d4"
+  },
+  "OP_optimism-foundation.json": {
+   "url": "https://defillama-datasets.llama.fi/emissions/optimism-foundation",
+   "bytes": 1834087,
+   "sha256": "b71e2816a0ba4c8f95b4e44934f811b864d0bd9196aa62ad7a119881d0e89c1b"
+  }
+ }
+}
