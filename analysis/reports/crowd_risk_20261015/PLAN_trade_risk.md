@@ -15,3 +15,11 @@ Araç `tools/crowd_trade_risk.py`. Motor crowd_timestop 5m yolu (BTC/ETH/SOL, e�
 ## Karar
 Sert stop "kabul" = en kötü işlem kaybını en az yarıya indirirken, tüm dönem Sharpe'ı stopsuzdan en fazla 0.1 düşük VE en büyük düşüşü stopsuzdan
 kötü değil. Kabul eden en geniş stop canlı planına "işlem bazında sert stop" olarak girer; hiçbiri kabul etmezse felaket stopu (4σ) kalır.
+
+## Ek (kullanıcı önerisi, sonuçlardan önce): portföy düşüş merdiveni
+Stratejinin kendi (gölge, stopsuz) özsermaye eğrisinin zirveden düşüşü D'ye göre ertesi gün boyutu:
+- LADDER_USER: D ≤ −10% → %50; D ≤ −12% → %25; D ≤ −15% → %0 (düz). D −10%'un üstüne çıkınca tam boyut.
+- LADDER_SOFT (karşılaştırma): D ≤ −10% → %50, D ≤ −20% → %25, hiç tam düz değil.
+Doğal ölçekte ve %20 oynaklıkta ayrı (eşikler gerçek hesabın düşüşüne göre değil, gölge eğriye göre; %20 oynaklıkta eşikler aynı yüzde).
+Ölçülen: yıllık getiri, Sharpe, gerçekleşen en büyük düşüş, merdivende geçen gün oranı, toparlanma sırasında kaçırılan getiri. Kabul: en büyük düşüşü
+en az %25 azaltırken yıllık getiriyi en fazla %20 azaltmak.
