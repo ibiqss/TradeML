@@ -1,0 +1,458 @@
+{
+ "schema_version": "alt_coin_specific_v1",
+ "plan_commit": "209dc06c",
+ "status": "SEEN_HISTORY_TEST_OF_ADVANCE_CHOICE",
+ "persistence": {
+  "per_coin": {
+   "AVAX": {
+    "selection_sharpe": {
+     "OWN": 0.53,
+     "BTC": 1.28,
+     "A1": 1.47,
+     "A2": 1.0,
+     "A3": 0.74,
+     "A4": 0.23,
+     "OWN_BR": 0.8
+    },
+    "test_sharpe": {
+     "OWN": -0.22,
+     "BTC": 0.63,
+     "A1": 1.38,
+     "A2": 1.6,
+     "A3": -1.12,
+     "A4": 0.42,
+     "OWN_BR": 0.23
+    },
+    "spearman": 0.64,
+    "best_in_selection": "A1",
+    "its_test_sharpe": 1.38,
+    "test_median": 0.42,
+    "above_median": true
+   },
+   "LTC": {
+    "selection_sharpe": {
+     "OWN": -0.86,
+     "BTC": 0.11,
+     "A1": 0.16,
+     "A2": 0.82,
+     "A3": -0.22,
+     "A4": -0.35,
+     "OWN_BR": -0.58
+    },
+    "test_sharpe": {
+     "OWN": 0.73,
+     "BTC": 0.38,
+     "A1": 1.09,
+     "A2": -0.94,
+     "A3": 0.81,
+     "A4": 1.99,
+     "OWN_BR": 1.1
+    },
+    "spearman": -0.46,
+    "best_in_selection": "A2",
+    "its_test_sharpe": -0.94,
+    "test_median": 0.81,
+    "above_median": false
+   },
+   "DOT": {
+    "selection_sharpe": {
+     "OWN": 0.67,
+     "BTC": 0.71,
+     "A1": 0.99,
+     "A2": 0.86,
+     "A3": 0.92,
+     "A4": 0.01,
+     "OWN_BR": 0.88
+    },
+    "test_sharpe": {
+     "OWN": 0.74,
+     "BTC": 0.37,
+     "A1": 1.38,
+     "A2": 0.57,
+     "A3": -0.99,
+     "A4": -0.86,
+     "OWN_BR": 0.85
+    },
+    "spearman": 0.36,
+    "best_in_selection": "A1",
+    "its_test_sharpe": 1.38,
+    "test_median": 0.57,
+    "above_median": true
+   },
+   "NEAR": {
+    "selection_sharpe": {
+     "OWN": 1.28,
+     "BTC": 1.16,
+     "A1": 1.34,
+     "A2": 0.29,
+     "A3": 0.61,
+     "A4": 0.63,
+     "OWN_BR": 1.33
+    },
+    "test_sharpe": {
+     "OWN": -1.07,
+     "BTC": 0.74,
+     "A1": 1.4,
+     "A2": -0.54,
+     "A3": -1.18,
+     "A4": -0.07,
+     "OWN_BR": -0.61
+    },
+    "spearman": 0.36,
+    "best_in_selection": "A1",
+    "its_test_sharpe": 1.4,
+    "test_median": -0.54,
+    "above_median": true
+   },
+   "BCH": {
+    "selection_sharpe": {
+     "OWN": 0.95,
+     "BTC": 0.82,
+     "A1": 0.69,
+     "A2": -0.41,
+     "A3": 0.49,
+     "A4": 0.99,
+     "OWN_BR": 0.72
+    },
+    "test_sharpe": {
+     "OWN": 0.84,
+     "BTC": 0.42,
+     "A1": 0.91,
+     "A2": 0.94,
+     "A3": 0.77,
+     "A4": 1.14,
+     "OWN_BR": 1.2
+    },
+    "spearman": 0.07,
+    "best_in_selection": "A4",
+    "its_test_sharpe": 1.14,
+    "test_median": 0.91,
+    "above_median": true
+   },
+   "TRX": {
+    "selection_sharpe": {
+     "OWN": 0.3,
+     "BTC": -0.15,
+     "A1": 0.0,
+     "A2": 0.48,
+     "A3": 0.27,
+     "A4": 0.49,
+     "OWN_BR": 0.22
+    },
+    "test_sharpe": {
+     "OWN": -0.27,
+     "BTC": 1.64,
+     "A1": 1.91,
+     "A2": 0.89,
+     "A3": 1.67,
+     "A4": 0.06,
+     "OWN_BR": 0.73
+    },
+    "spearman": -0.61,
+    "best_in_selection": "A4",
+    "its_test_sharpe": 0.06,
+    "test_median": 0.89,
+    "above_median": false
+   },
+   "ATOM": {
+    "selection_sharpe": {
+     "OWN": 0.67,
+     "BTC": 0.5,
+     "A1": 0.57,
+     "A2": 0.22,
+     "A3": 0.35,
+     "A4": 0.99,
+     "OWN_BR": 0.6
+    },
+    "test_sharpe": {
+     "OWN": -1.29,
+     "BTC": 1.51,
+     "A1": 2.24,
+     "A2": -0.37,
+     "A3": 1.67,
+     "A4": -0.8,
+     "OWN_BR": -0.44
+    },
+    "spearman": -0.64,
+    "best_in_selection": "A4",
+    "its_test_sharpe": -0.8,
+    "test_median": -0.37,
+    "above_median": false
+   },
+   "ETC": {
+    "selection_sharpe": {
+     "OWN": 0.59,
+     "BTC": 0.86,
+     "A1": 0.83,
+     "A2": 0.76,
+     "A3": 0.94,
+     "A4": 0.86,
+     "OWN_BR": 0.65
+    },
+    "test_sharpe": {
+     "OWN": 1.34,
+     "BTC": 0.49,
+     "A1": 1.17,
+     "A2": 1.44,
+     "A3": 0.97,
+     "A4": 0.3,
+     "OWN_BR": 1.53
+    },
+    "spearman": -0.75,
+    "best_in_selection": "A3",
+    "its_test_sharpe": 0.97,
+    "test_median": 1.17,
+    "above_median": false
+   },
+   "XRP": {
+    "selection_sharpe": {
+     "OWN": 0.12,
+     "BTC": 0.69,
+     "A1": 0.65,
+     "A2": 0.96,
+     "A3": 1.06,
+     "A4": -0.12,
+     "OWN_BR": 0.03
+    },
+    "test_sharpe": {
+     "OWN": 0.5,
+     "BTC": 0.7,
+     "A1": 1.32,
+     "A2": 0.97,
+     "A3": -0.11,
+     "A4": 0.19,
+     "OWN_BR": 1.25
+    },
+    "spearman": -0.14,
+    "best_in_selection": "A3",
+    "its_test_sharpe": -0.11,
+    "test_median": 0.7,
+    "above_median": false
+   },
+   "BNB": {
+    "selection_sharpe": {
+     "OWN": 0.23,
+     "BTC": 0.73,
+     "A1": 0.67,
+     "A2": 0.44,
+     "A3": 0.37,
+     "A4": 0.31,
+     "OWN_BR": 0.1
+    },
+    "test_sharpe": {
+     "OWN": 0.08,
+     "BTC": 1.0,
+     "A1": 1.5,
+     "A2": -0.63,
+     "A3": 1.04,
+     "A4": -0.25,
+     "OWN_BR": 0.66
+    },
+    "spearman": 0.36,
+    "best_in_selection": "BTC",
+    "its_test_sharpe": 1.0,
+    "test_median": 0.66,
+    "above_median": true
+   },
+   "DOGE": {
+    "selection_sharpe": {
+     "OWN": 0.91,
+     "BTC": 1.21,
+     "A1": 1.34,
+     "A2": 0.68,
+     "A3": 1.04,
+     "A4": 0.89,
+     "OWN_BR": 0.96
+    },
+    "test_sharpe": {
+     "OWN": 0.72,
+     "BTC": 0.35,
+     "A1": 0.96,
+     "A2": 0.61,
+     "A3": 1.67,
+     "A4": -0.5,
+     "OWN_BR": 0.9
+    },
+    "spearman": 0.5,
+    "best_in_selection": "A1",
+    "its_test_sharpe": 0.96,
+    "test_median": 0.72,
+    "above_median": true
+   },
+   "ADA": {
+    "selection_sharpe": {
+     "OWN": 0.69,
+     "BTC": 0.97,
+     "A1": 1.16,
+     "A2": 0.67,
+     "A3": 1.35,
+     "A4": 0.75,
+     "OWN_BR": 0.66
+    },
+    "test_sharpe": {
+     "OWN": 0.94,
+     "BTC": 0.31,
+     "A1": 1.22,
+     "A2": 2.07,
+     "A3": 1.17,
+     "A4": 1.52,
+     "OWN_BR": 1.27
+    },
+    "spearman": -0.46,
+    "best_in_selection": "A3",
+    "its_test_sharpe": 1.17,
+    "test_median": 1.22,
+    "above_median": false
+   },
+   "LINK": {
+    "selection_sharpe": {
+     "OWN": 0.05,
+     "BTC": 1.01,
+     "A1": 1.06,
+     "A2": 0.12,
+     "A3": 0.43,
+     "A4": -0.24,
+     "OWN_BR": 0.11
+    },
+    "test_sharpe": {
+     "OWN": 1.37,
+     "BTC": 0.42,
+     "A1": 1.23,
+     "A2": 1.05,
+     "A3": 1.47,
+     "A4": 0.99,
+     "OWN_BR": 1.74
+    },
+    "spearman": -0.11,
+    "best_in_selection": "A1",
+    "its_test_sharpe": 1.23,
+    "test_median": 1.23,
+    "above_median": false
+   }
+  },
+  "mean_spearman": -0.069,
+  "coins_rho_positive": 6,
+  "p_perm": 0.7215,
+  "best_rule_above_test_median": "6/13"
+ },
+ "walk_forward": {
+  "window": [
+   "2023-09-01",
+   "2026-10-14"
+  ],
+  "picks": {
+   "2023-09-01": {
+    "AVAX": "BTC",
+    "LTC": "A2",
+    "DOT": "A2",
+    "NEAR": "OWN_BR",
+    "BCH": "A4",
+    "TRX": "A2",
+    "ATOM": "A4",
+    "ETC": "A2",
+    "XRP": "A2",
+    "BNB": "A2",
+    "DOGE": "A1",
+    "ADA": "A2",
+    "LINK": "BTC"
+   },
+   "2024-03-01": {
+    "AVAX": "A1",
+    "DOT": "A1",
+    "NEAR": "A1",
+    "BCH": "A4",
+    "TRX": "A4",
+    "ATOM": "BTC",
+    "ETC": "BTC",
+    "XRP": "A2",
+    "BNB": "A2",
+    "DOGE": "BTC",
+    "ADA": "BTC",
+    "LINK": "BTC"
+   },
+   "2024-09-01": {
+    "AVAX": "BTC",
+    "LTC": "BTC",
+    "DOT": "A1",
+    "NEAR": "BTC",
+    "BCH": "OWN",
+    "TRX": "A4",
+    "ATOM": "BTC",
+    "ETC": "BTC",
+    "XRP": "BTC",
+    "BNB": "BTC",
+    "DOGE": "BTC",
+    "ADA": "BTC",
+    "LINK": "BTC"
+   },
+   "2025-03-01": {
+    "AVAX": "A1",
+    "LTC": "A2",
+    "DOT": "OWN_BR",
+    "NEAR": "BTC",
+    "BCH": "A4",
+    "ATOM": "A1",
+    "ETC": "BTC",
+    "XRP": "BTC",
+    "BNB": "A4",
+    "DOGE": "BTC",
+    "ADA": "A3",
+    "LINK": "BTC"
+   },
+   "2025-09-01": {
+    "LTC": "A2",
+    "NEAR": "OWN",
+    "BCH": "A4",
+    "ATOM": "A4",
+    "XRP": "A3",
+    "DOGE": "OWN",
+    "ADA": "A3"
+   },
+   "2026-03-01": {
+    "AVAX": "A2",
+    "TRX": "A1",
+    "XRP": "OWN",
+    "DOGE": "OWN",
+    "ADA": "A3"
+   },
+   "2026-09-01": {
+    "AVAX": "A2",
+    "LTC": "A4",
+    "DOT": "OWN_BR",
+    "BCH": "OWN_BR",
+    "TRX": "A1",
+    "ATOM": "A1",
+    "ETC": "A3",
+    "XRP": "OWN_BR",
+    "BNB": "A1",
+    "DOGE": "A3",
+    "ADA": "A3",
+    "LINK": "OWN_BR"
+   }
+  },
+  "WF_PICK": {
+   "sharpe": 0.91,
+   "total_pct_at_wf_vol": 84.2,
+   "max_dd_pct": -38.0,
+   "last11m_pct": 13.1
+  },
+  "A3_uniform": {
+   "sharpe": 1.03,
+   "total_pct_at_wf_vol": 101.7,
+   "max_dd_pct": -23.5,
+   "last11m_pct": 30.2
+  },
+  "AVG7_uniform": {
+   "sharpe": 1.27,
+   "total_pct_at_wf_vol": 143.0,
+   "max_dd_pct": -30.8,
+   "last11m_pct": 40.0
+  },
+  "RANDOM": {
+   "sharpe_median": 1.13,
+   "sharpe_p90": 1.46
+  },
+  "wf_pick_percentile_vs_random": 0.204
+ },
+ "valuable": false
+}

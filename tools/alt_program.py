@@ -36,9 +36,8 @@ def side_of(z, thr):
     return s
 
 
-def main():
-    sys.stdout.reconfigure(encoding="utf-8")
-    out = Path(sys.argv[1])
+def build():
+    """Frames and daily target weights per rule (A1..A6) plus OWN, BTC and OWN_BR for the 13 alts."""
     grid = pd.date_range(cc.START + HOUR, cc.END, freq="h", tz="UTC")
     frames = {s: ca.ctx_frame(s, grid) for s in REF + ALTS}
     days = grid[grid.hour == 0]
@@ -103,7 +102,18 @@ def main():
         W["A5"][s] = a1
         ch = choice[s].to_numpy()
         W["A6"][s] = breadth(s, np.where(ch == "own", own_base, np.where(ch == "btc", btc_w.to_numpy(), 0.0)))
+        W.setdefault("OWN", {})[s] = own_base
+        W.setdefault("BTC", {})[s] = btc_w.to_numpy()
+        W.setdefault("OWN_BR", {})[s] = breadth(s, own_base)
+    return dict(grid=grid, days=days, frames=frames, W=W, base=base, log6=log6)
 
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    out = Path(sys.argv[1])
+    b = build()
+    grid, days, frames, W, base, log6 = b["grid"], b["days"], b["frames"], b["W"], b["base"], b["log6"]
     vol60 = pd.DataFrame({s: frames[s]["close"].reindex(days).pct_change(fill_method=None).rolling(60, min_periods=30).std() for s in ALTS})
     inv = (1 / vol60)
     inv_coef = inv.div(inv.sum(axis=1), axis=0).fillna(0.0)
