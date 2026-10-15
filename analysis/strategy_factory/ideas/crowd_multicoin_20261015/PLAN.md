@@ -37,3 +37,11 @@ farklıysa ve Calmar'ı en az %10 yüksekse sunucuda ayrı paper kaydı olarak e
 Ayrıca önceden kararlaştırılan paper izleme varyantları (P3 üzerinde CONV, Q0_CONV, INVVOL, XF_INVVOL) eklenir — bunlar betimleyicidir.
 Raporlanan: coin bazında seçim/test/son 3 ay, yıl kırılımı, en iyi 5 gün hariç getiri, 20 bps stres; portföylerde aynısı + coinler arası
 ortalama korelasyon.
+
+## Ek (2026-10-15, ara sonuçlardan sonra, kullanıcı fikri): altcoinde BTC sinyalini izlemek
+Ara sonuçta (AVAX/LTC/DOT) yalnız BASE ve varyantların coin bazında seçim sonuçları görüldü; aşağıdaki iki kural o sonuçlara göre
+ayarlanmadan, parametresiz eklenir. Her altcoin için:
+- BTCSIG: taraf BTC'nin z24'ünden (aynı ±0.5 eşiği), boyut altcoinin kendi 200g SMA rejimine göre (aynıysa tam, tersse yarım).
+- BTCSIG_BTCREG: altcoine BTC'nin CROWD_MA200 ağırlığının aynısı (taraf ve SMA rejimi BTC'den).
+Kabul kuralı aynı (seçim Sharpe ≥ 0.7, getiri > 0, 20 bps stres > 0) ama ayrı raporlanır: "BTC sinyaliyle kabul". Karşılaştırma: aynı coinde
+BASE ve BTC'nin kendisinde BASE. Bu ek denemeler de seçim yanlılığı sayısına eklenir.
