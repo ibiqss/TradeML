@@ -65,3 +65,14 @@ Coin özellikleri (yalnız seçim dönemi verisinden, getiriden bağımsız):
 Test: her özellik ile coin bazında seçim Sharpe'ı (BASE ve BTCSIG_BTCREG ayrı) arasında Spearman, BTC/ETH/SOL dahil tüm coinler (A+B+REF, 17;
 C geldiğinde ayrıca 23); permütasyon p (10 000). 5 özellik × 2 kural = 10 test → Holm düzeltmesi. N küçük: yalnız |rho| büyük ve Holm p ≤ 0.10
 ise "ilişki var" denir; aksi halde betimleyici.
+
+## Ek 4 (2026-10-15, tam sonuçlardan önce; 7 coinlik ara sonuç görüldü)
+Altcoinlerde (A+B, 14 coin) üç ek kural/portföy; hepsi P3-BASE'e risk eşitli, karar ölçütü aynı (seçim Calmar ≥ P3-BASE × 1.10), ayrıca
+altcoin bacağının P3 ile korelasyonu ve P3'e göre kalan alfa (Ek 2 ile aynı yöntem).
+1. DUAL (iki onay): s_btc = BTC z24 tarafı, s_own = altcoinin kendi z24 tarafı (±0.5). s_btc = 0 → 0; s_own = s_btc → tam; s_own = 0 → yarım;
+   s_own = −s_btc → 0. Boyut ayrıca altcoinin 200g SMA'sına göre (aynı yön ×1, ters ×0.5). Portföy PD: P3 + 14 altcoin DUAL, filtre yok.
+2. HIBETA: altcoinin BTC'ye betası (seçim dönemi günlük getirileri, OLS) ≥ 14 altcoinin medyan betası olan yarısı; kural BTCSIG_BTCREG × INVVOL
+   (altcoinin kendi oynaklık çarpanı). Portföy PH: P3 + bu altcoinler, filtre yok (seçim yalnız betaya göre, strateji sonucuna bakılmadan).
+3. TRAIT (kısmen veriden esinlenmiş: ölçütler 7 coinlik ara sonuçta fark edildi): seçim dönemi crowd_move ≥ 14 altcoinin medyanı VE
+   oi_to_volume ≤ medyan olan altcoinler, kendi sinyaliyle BASE. Portföy PT: P3 + bunlar. Sonuç ayrı etiketlenir; kanıt sayılmaz, yalnız
+   forward'da izlenecek bir coin seçme kuralı adayı olur.
