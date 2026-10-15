@@ -1,0 +1,324 @@
+{
+ "schema_version": "crowd_context_v1",
+ "status": "DESCRIPTIVE_PREVIOUSLY_INSPECTED_HISTORY",
+ "decisions": 3530,
+ "mean_net_bps": 6.7,
+ "contexts": {
+  "funding_z": {
+   "n": 3530,
+   "low_bps": 7.6,
+   "mid_bps": 5.5,
+   "high_bps": 6.9,
+   "hi_minus_lo_bps": -0.7,
+   "ci90_bps": [
+    -8.4,
+    7.3
+   ],
+   "p": 0.8864,
+   "half1": 2.4,
+   "half2": -3.9,
+   "by_coin": {
+    "BTC": 1.8,
+    "ETH": 5.5,
+    "SOL": -10.8
+   },
+   "q_bh": 0.8864,
+   "useful": false
+  },
+  "toptrader_z": {
+   "n": 2817,
+   "low_bps": 6.6,
+   "mid_bps": 5.2,
+   "high_bps": 5.2,
+   "hi_minus_lo_bps": -1.3,
+   "ci90_bps": [
+    -10.7,
+    7.5
+   ],
+   "p": 0.8098,
+   "half1": 2.9,
+   "half2": -4.4,
+   "by_coin": {
+    "BTC": -8.2,
+    "ETH": 2.5,
+    "SOL": 1.0
+   },
+   "q_bh": 0.8677,
+   "useful": false
+  },
+  "taker_buy_24h": {
+   "n": 3530,
+   "low_bps": 5.7,
+   "mid_bps": 11.7,
+   "high_bps": 2.6,
+   "hi_minus_lo_bps": -3.1,
+   "ci90_bps": [
+    -10.6,
+    3.6
+   ],
+   "p": 0.4715,
+   "half1": 3.4,
+   "half2": -9.7,
+   "by_coin": {
+    "BTC": -0.1,
+    "ETH": -0.7,
+    "SOL": -8.8
+   },
+   "q_bh": 0.7858,
+   "useful": false
+  },
+  "taker_ls_24h": {
+   "n": 3358,
+   "low_bps": 6.6,
+   "mid_bps": 8.3,
+   "high_bps": 4.6,
+   "hi_minus_lo_bps": -2.0,
+   "ci90_bps": [
+    -9.7,
+    6.2
+   ],
+   "p": 0.6822,
+   "half1": -7.3,
+   "half2": 2.4,
+   "by_coin": {
+    "BTC": -6.6,
+    "ETH": -0.6,
+    "SOL": 4.5
+   },
+   "q_bh": 0.8677,
+   "useful": false
+  },
+  "premium_z": {
+   "n": 3530,
+   "low_bps": 7.6,
+   "mid_bps": 6.2,
+   "high_bps": 6.2,
+   "hi_minus_lo_bps": -1.4,
+   "ci90_bps": [
+    -10.0,
+    6.9
+   ],
+   "p": 0.7706,
+   "half1": 3.4,
+   "half2": -5.7,
+   "by_coin": {
+    "BTC": 5.2,
+    "ETH": 0.7,
+    "SOL": -11.4
+   },
+   "q_bh": 0.8677,
+   "useful": false
+  },
+  "basis_z": {
+   "n": 3530,
+   "low_bps": 7.9,
+   "mid_bps": 6.9,
+   "high_bps": 5.2,
+   "hi_minus_lo_bps": -2.7,
+   "ci90_bps": [
+    -10.5,
+    5.0
+   ],
+   "p": 0.571,
+   "half1": -1.9,
+   "half2": -3.2,
+   "by_coin": {
+    "BTC": 2.1,
+    "ETH": 1.0,
+    "SOL": -13.1
+   },
+   "q_bh": 0.8565,
+   "useful": false
+  },
+  "cb_premium_z": {
+   "n": 3530,
+   "low_bps": 6.7,
+   "mid_bps": 5.5,
+   "high_bps": 7.8,
+   "hi_minus_lo_bps": 1.0,
+   "ci90_bps": [
+    -5.7,
+    8.0
+   ],
+   "p": 0.8039,
+   "half1": 5.1,
+   "half2": -5.1,
+   "by_coin": {
+    "BTC": 0.7,
+    "ETH": 1.9,
+    "SOL": -1.3
+   },
+   "q_bh": 0.8677,
+   "useful": false
+  },
+  "ret_72h": {
+   "n": 3530,
+   "low_bps": 10.9,
+   "mid_bps": 2.3,
+   "high_bps": 6.8,
+   "hi_minus_lo_bps": -4.0,
+   "ci90_bps": [
+    -10.8,
+    2.8
+   ],
+   "p": 0.3277,
+   "half1": -7.2,
+   "half2": -0.6,
+   "by_coin": {
+    "BTC": -7.4,
+    "ETH": -4.0,
+    "SOL": -1.0
+   },
+   "q_bh": 0.6867,
+   "useful": false
+  },
+  "tsmom": {
+   "n": 3530,
+   "low_bps": 9.2,
+   "mid_bps": NaN,
+   "high_bps": 5.0,
+   "hi_minus_lo_bps": -4.2,
+   "ci90_bps": [
+    -10.8,
+    1.9
+   ],
+   "p": 0.2836,
+   "half1": -5.8,
+   "half2": -2.4,
+   "by_coin": {
+    "BTC": 0.9,
+    "ETH": -1.7,
+    "SOL": -13.5
+   },
+   "q_bh": 0.6867,
+   "useful": false
+  },
+  "oi_24h_z": {
+   "n": 3526,
+   "low_bps": 4.8,
+   "mid_bps": 6.3,
+   "high_bps": 8.8,
+   "hi_minus_lo_bps": 3.9,
+   "ci90_bps": [
+    -2.7,
+    11.5
+   ],
+   "p": 0.3663,
+   "half1": 2.1,
+   "half2": 5.4,
+   "by_coin": {
+    "BTC": -4.0,
+    "ETH": 6.8,
+    "SOL": 9.5
+   },
+   "q_bh": 0.6867,
+   "useful": false
+  },
+  "oi_72h_z": {
+   "n": 3526,
+   "low_bps": 3.9,
+   "mid_bps": 5.9,
+   "high_bps": 10.1,
+   "hi_minus_lo_bps": 6.2,
+   "ci90_bps": [
+    -0.4,
+    13.0
+   ],
+   "p": 0.1323,
+   "half1": 9.4,
+   "half2": 2.8,
+   "by_coin": {
+    "BTC": 1.3,
+    "ETH": -0.0,
+    "SOL": 18.2
+   },
+   "q_bh": 0.6867,
+   "useful": false
+  },
+  "dvol_pct90": {
+   "n": 3530,
+   "low_bps": 8.6,
+   "mid_bps": 8.0,
+   "high_bps": 3.4,
+   "hi_minus_lo_bps": -5.2,
+   "ci90_bps": [
+    -14.1,
+    4.0
+   ],
+   "p": 0.3461,
+   "half1": 4.1,
+   "half2": -14.3,
+   "by_coin": {
+    "BTC": -5.3,
+    "ETH": -7.6,
+    "SOL": -2.9
+   },
+   "q_bh": 0.6867,
+   "useful": false
+  },
+  "rv7_rv90": {
+   "n": 3530,
+   "low_bps": 5.3,
+   "mid_bps": 4.8,
+   "high_bps": 9.9,
+   "hi_minus_lo_bps": 4.7,
+   "ci90_bps": [
+    -2.9,
+    13.2
+   ],
+   "p": 0.3458,
+   "half1": 6.2,
+   "half2": 3.7,
+   "by_coin": {
+    "BTC": 3.8,
+    "ETH": 0.2,
+    "SOL": 10.5
+   },
+   "q_bh": 0.6867,
+   "useful": false
+  },
+  "volume_z": {
+   "n": 3530,
+   "low_bps": 4.3,
+   "mid_bps": 3.1,
+   "high_bps": 12.5,
+   "hi_minus_lo_bps": 8.2,
+   "ci90_bps": [
+    -0.2,
+    16.2
+   ],
+   "p": 0.092,
+   "half1": 11.8,
+   "half2": 4.5,
+   "by_coin": {
+    "BTC": 9.9,
+    "ETH": 6.2,
+    "SOL": 8.8
+   },
+   "q_bh": 0.6867,
+   "useful": false
+  },
+  "abs_z24": {
+   "n": 3530,
+   "low_bps": 2.7,
+   "mid_bps": 8.1,
+   "high_bps": 9.1,
+   "hi_minus_lo_bps": 6.4,
+   "ci90_bps": [
+    -0.6,
+    13.4
+   ],
+   "p": 0.1438,
+   "half1": 9.7,
+   "half2": 3.3,
+   "by_coin": {
+    "BTC": 6.2,
+    "ETH": 8.5,
+    "SOL": 4.5
+   },
+   "q_bh": 0.6867,
+   "useful": false
+  }
+ },
+ "useful": []
+}
