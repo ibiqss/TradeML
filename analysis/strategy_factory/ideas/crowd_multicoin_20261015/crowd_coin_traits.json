@@ -1,0 +1,224 @@
+{
+ "schema_version": "crowd_coin_traits_v1",
+ "plan": "crowd_multicoin_20261015 addendum 3",
+ "source": "analysis/strategy_factory/ideas/crowd_multicoin_20261015/crowd_multicoin.json",
+ "partial": true,
+ "coins": {
+  "BTC": {
+   "log_volume": 23.3179,
+   "log_oi": 21.9663,
+   "oi_to_volume": 0.3181,
+   "crowd_long_tilt": 1.3627,
+   "crowd_move": 0.2291,
+   "sharpe_BASE": 1.0,
+   "sharpe_BTCSIG_BTCREG": 1.0
+  },
+  "ETH": {
+   "log_volume": 22.714,
+   "log_oi": 21.4045,
+   "oi_to_volume": 0.3123,
+   "crowd_long_tilt": 1.894,
+   "crowd_move": 0.1978,
+   "sharpe_BASE": 0.85,
+   "sharpe_BTCSIG_BTCREG": 0.85
+  },
+  "SOL": {
+   "log_volume": 21.314,
+   "log_oi": 19.9081,
+   "oi_to_volume": 0.2398,
+   "crowd_long_tilt": 2.3522,
+   "crowd_move": 0.2213,
+   "sharpe_BASE": 1.11,
+   "sharpe_BTCSIG_BTCREG": 1.11
+  },
+  "AVAX": {
+   "log_volume": 19.4064,
+   "log_oi": 18.1529,
+   "oi_to_volume": 0.2989,
+   "crowd_long_tilt": 2.7502,
+   "crowd_move": 0.1685,
+   "sharpe_BASE": 0.53,
+   "sharpe_BTCSIG_BTCREG": 1.28
+  },
+  "LTC": {
+   "log_volume": 19.2341,
+   "log_oi": 18.2965,
+   "oi_to_volume": 0.3817,
+   "crowd_long_tilt": 2.2965,
+   "crowd_move": 0.189,
+   "sharpe_BASE": -0.86,
+   "sharpe_BTCSIG_BTCREG": 0.11
+  },
+  "DOT": {
+   "log_volume": 18.8783,
+   "log_oi": 17.9937,
+   "oi_to_volume": 0.4515,
+   "crowd_long_tilt": 3.6844,
+   "crowd_move": 0.1716,
+   "sharpe_BASE": 0.67,
+   "sharpe_BTCSIG_BTCREG": 0.71
+  },
+  "NEAR": {
+   "log_volume": 18.8921,
+   "log_oi": 17.656,
+   "oi_to_volume": 0.3112,
+   "crowd_long_tilt": 2.5483,
+   "crowd_move": 0.2244,
+   "sharpe_BASE": 1.28,
+   "sharpe_BTCSIG_BTCREG": 1.16
+  },
+  "BCH": {
+   "log_volume": 18.6917,
+   "log_oi": 18.3287,
+   "oi_to_volume": 0.6043,
+   "crowd_long_tilt": 1.6795,
+   "crowd_move": 0.2213,
+   "sharpe_BASE": 0.95,
+   "sharpe_BTCSIG_BTCREG": 0.82
+  },
+  "TRX": {
+   "log_volume": 18.0961,
+   "log_oi": 17.4735,
+   "oi_to_volume": 0.5735,
+   "crowd_long_tilt": 1.3781,
+   "crowd_move": 0.1569,
+   "sharpe_BASE": 0.3,
+   "sharpe_BTCSIG_BTCREG": -0.15
+  },
+  "ATOM": {
+   "log_volume": 18.2642,
+   "log_oi": 17.3431,
+   "oi_to_volume": 0.4155,
+   "crowd_long_tilt": 2.6005,
+   "crowd_move": 0.2019,
+   "sharpe_BASE": 0.67,
+   "sharpe_BTCSIG_BTCREG": 0.5
+  },
+  "ETC": {
+   "log_volume": 18.7211,
+   "log_oi": 17.5749,
+   "oi_to_volume": 0.3105,
+   "crowd_long_tilt": 2.0164,
+   "crowd_move": 0.2009,
+   "sharpe_BASE": 0.59,
+   "sharpe_BTCSIG_BTCREG": 0.86
+  },
+  "XRP": {
+   "log_volume": 20.3106,
+   "log_oi": 18.9976,
+   "oi_to_volume": 0.3044,
+   "crowd_long_tilt": 2.8659,
+   "crowd_move": 0.1787,
+   "sharpe_BASE": 0.12,
+   "sharpe_BTCSIG_BTCREG": 0.69
+  },
+  "BNB": {
+   "log_volume": 19.8548,
+   "log_oi": 19.1208,
+   "oi_to_volume": 0.5198,
+   "crowd_long_tilt": 2.0004,
+   "crowd_move": 0.1738,
+   "sharpe_BASE": 0.23,
+   "sharpe_BTCSIG_BTCREG": 0.73
+  },
+  "DOGE": {
+   "log_volume": 20.1751,
+   "log_oi": 18.87,
+   "oi_to_volume": 0.2958,
+   "crowd_long_tilt": 3.1699,
+   "crowd_move": 0.2168,
+   "sharpe_BASE": 0.91,
+   "sharpe_BTCSIG_BTCREG": 1.21
+  },
+  "ADA": {
+   "log_volume": 19.5706,
+   "log_oi": 18.1837,
+   "oi_to_volume": 0.2889,
+   "crowd_long_tilt": 2.8614,
+   "crowd_move": 0.169,
+   "sharpe_BASE": 0.69,
+   "sharpe_BTCSIG_BTCREG": 0.97
+  },
+  "LINK": {
+   "log_volume": 19.3205,
+   "log_oi": 18.0101,
+   "oi_to_volume": 0.2834,
+   "crowd_long_tilt": 2.3545,
+   "crowd_move": 0.2072,
+   "sharpe_BASE": 0.05,
+   "sharpe_BTCSIG_BTCREG": 1.01
+  }
+ },
+ "tests": {
+  "log_volume|BASE": {
+   "n": 16,
+   "rho": 0.219,
+   "p_perm": 0.4081,
+   "p_holm": 1.0,
+   "relationship": false
+  },
+  "log_oi|BASE": {
+   "n": 16,
+   "rho": 0.241,
+   "p_perm": 0.3682,
+   "p_holm": 1.0,
+   "relationship": false
+  },
+  "oi_to_volume|BASE": {
+   "n": 16,
+   "rho": -0.096,
+   "p_perm": 0.7223,
+   "p_holm": 1.0,
+   "relationship": false
+  },
+  "crowd_long_tilt|BASE": {
+   "n": 16,
+   "rho": -0.084,
+   "p_perm": 0.7574,
+   "p_holm": 1.0,
+   "relationship": false
+  },
+  "crowd_move|BASE": {
+   "n": 16,
+   "rho": 0.627,
+   "p_perm": 0.0108,
+   "p_holm": 0.0972,
+   "relationship": true
+  },
+  "log_volume|BTCSIG_BTCREG": {
+   "n": 16,
+   "rho": 0.432,
+   "p_perm": 0.0929,
+   "p_holm": 0.7432,
+   "relationship": false
+  },
+  "log_oi|BTCSIG_BTCREG": {
+   "n": 16,
+   "rho": 0.229,
+   "p_perm": 0.3925,
+   "p_holm": 1.0,
+   "relationship": false
+  },
+  "oi_to_volume|BTCSIG_BTCREG": {
+   "n": 16,
+   "rho": -0.688,
+   "p_perm": 0.0046,
+   "p_holm": 0.046,
+   "relationship": true
+  },
+  "crowd_long_tilt|BTCSIG_BTCREG": {
+   "n": 16,
+   "rho": 0.224,
+   "p_perm": 0.4019,
+   "p_holm": 1.0,
+   "relationship": false
+  },
+  "crowd_move|BTCSIG_BTCREG": {
+   "n": 16,
+   "rho": 0.397,
+   "p_perm": 0.1317,
+   "p_holm": 0.9219,
+   "relationship": false
+  }
+ }
+}
