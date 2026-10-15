@@ -53,3 +53,15 @@ Portföy testi BTC sinyali için de yapılır:
 - Asıl soru: PB, risk eşitlendikten sonra P3'ten iyi mi? Ölçüt: seçim Calmar'ı P3-BASE'ten ≥ %10 yüksek. Ayrıca raporlanır: BTC-sinyalli
   altcoin bacağının (yalnız kabul alan altcoinler, eşit ağırlık) P3 ile günlük korelasyonu ve P3'e göre regresyonundan kalan alfa (yıllık, t).
   Korelasyon > 0.8 ve kalan alfa t < 2 ise "aynı bahsin büyütülmüşü" diye raporlanır, yeni kaynak sayılmaz.
+
+## Ek 3 (2026-10-15, kullanıcı hipotezi, tam sonuçlardan önce): kenar hangi coin özelliğiyle ilişkili?
+Hipotez: küçük yatırımcı ağırlığı yüksek / hacme göre kaldıraçlı pozisyon fazla olan coinlerde kalabalık sinyali daha iyi çalışır.
+Coin özellikleri (yalnız seçim dönemi verisinden, getiriden bağımsız):
+- log_volume: günlük quote hacminin medyanı (log)
+- log_oi: açık pozisyon değerinin medyanı (log)
+- oi_to_volume: OI değeri / günlük hacim medyanı (pozisyon tutma / işlem oranı)
+- crowd_long_tilt: global hesap L/S oranının medyanı (yapısal long eğilimi)
+- crowd_move: log(L/S oranı) 24 saatlik değişiminin std'si (kalabalığın ne kadar hareketli olduğu)
+Test: her özellik ile coin bazında seçim Sharpe'ı (BASE ve BTCSIG_BTCREG ayrı) arasında Spearman, BTC/ETH/SOL dahil tüm coinler (A+B+REF, 17;
+C geldiğinde ayrıca 23); permütasyon p (10 000). 5 özellik × 2 kural = 10 test → Holm düzeltmesi. N küçük: yalnız |rho| büyük ve Holm p ≤ 0.10
+ise "ilişki var" denir; aksi halde betimleyici.
