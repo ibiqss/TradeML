@@ -1,0 +1,39 @@
+# CROWD_MA200 ve varyantları 14 ek coinde — ön kayıt (2026-10-15, sonuçlar hesaplanmadan)
+
+Amaç: Tek bulduğumuz kenarı (kalabalığa karşı + 200g SMA) en geniş uygun evrende kullanmak. Kural değişmez; yalnız coin evreni ve
+crowd_variants_20261015'teki varyantlar. Görülmüş dönemler → keşif düzeyi. Araç `tools/crowd_multicoin.py`.
+Daha önce (agent_xcoins_20261013) XRP/BNB/DOGE/ADA/LINK'te BASE "genellenmiyor" çıktı; bu çalışma onu tekrar etmez, genişletir ve varyant ekler.
+
+## Evren ve veri
+- A (yeni, 2020–21'den beri Binance USD-M): AVAX, LTC, DOT, NEAR, BCH, TRX, ATOM, ETC, FIL.
+- B (önceki beş): XRP, BNB, DOGE, ADA, LINK.
+- Referans: BTC, ETH, SOL (refresh_20261014).
+- Veri: data/snapshots/xcoins14_20261015 (Binance Vision 1h mum, 5m metrics, fapi funding; 2022-01-01 → 2026-10-14),
+  data/snapshots/crowd_xex_bybit14_20261015 (Bybit hesap oranı 1h). Zaman kuralları combo_context_study ile aynı (mum açılış+1s, metrics
+  create_time+5dk, 2 saat bayatlık, funding saat tavanı).
+- C (SUI, 1000PEPE, ARB, OP, APT, WIF) bu planın dışında; ayrı keşif.
+
+## Kurallar
+crowd_variants_20261015 tanımlarıyla aynen: BASE, CONV, Q0, INVVOL, Q0_CONV, XF, XF_INVVOL (XF'ler Bybit verisi yoksa N/A).
+Motor: günlük 00:00 UTC karar, 24 saat tutma, 10 bps/taraf ağırlık değişiminde, gerçek funding.
+
+## Dönemler
+Seçim 2022-03-01 → 2025-11-01; test 2025-11-01 → 2026-10-14 (betimleyici); son 3 ay 2026-07-14 →. Bir coinin kalabalık z'si 2022-06-01'den
+sonra başlıyorsa seçim dönemi kısalır ve bu işaretlenir.
+
+## Coin kabulü (yalnız seçim dönemi, BASE ile)
+Coin tek başına tam boyut: seçim Sharpe ≥ 0.7 VE seçim toplam getirisi > 0 → KABUL. Ayrıca 20 bps/taraf stres maliyetinde seçim getirisi > 0
+şartı (küçük coinlerde maliyet riski). Varyantlar coin kabulünü değiştirmez (tek kural BASE).
+
+## Portföyler (her biri eşit ağırlık 1/N, her varyant için)
+- P3: BTC, ETH, SOL (bugünkü).
+- PK: P3 + kabul edilen coinler.
+- PALL: P3 + 14 coinin hepsi (kabul filtresi yok; seçim yanlılığının büyüklüğünü görmek için).
+Her portföy, seçim döneminde P3-BASE ile aynı günlük oynaklığa ölçeklenir (risk eşitli).
+
+## Karar
+Portföy-varyant çiftleri arasından seçim döneminde risk eşitli Calmar'ı en yüksek olan seçilir (eşitlikte Sharpe). Seçilen P3-BASE'ten
+farklıysa ve Calmar'ı en az %10 yüksekse sunucuda ayrı paper kaydı olarak eklenir; P3-BASE resmî forward olarak değişmeden kalır.
+Ayrıca önceden kararlaştırılan paper izleme varyantları (P3 üzerinde CONV, Q0_CONV, INVVOL, XF_INVVOL) eklenir — bunlar betimleyicidir.
+Raporlanan: coin bazında seçim/test/son 3 ay, yıl kırılımı, en iyi 5 gün hariç getiri, 20 bps stres; portföylerde aynısı + coinler arası
+ortalama korelasyon.

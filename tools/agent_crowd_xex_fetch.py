@@ -135,7 +135,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--sources", default="gate,bitget,htx")
+    ap.add_argument("--coins", default=",".join(COINS), help="comma list of base coins (default BTC,ETH,SOL)")
     args = ap.parse_args()
+    coins = tuple(args.coins.split(","))
     out = (ROOT / args.out).resolve()
     if out.exists() and any(out.iterdir()):
         raise SystemExit(f"{out} is not empty; snapshots are immutable")
@@ -150,7 +152,7 @@ def main():
     manifest = dict(schema_version="crowd_xex_snapshot_v1", fetched_at=dt.datetime.now(dt.timezone.utc).isoformat(), floor=str(FLOOR),
                     known_time_convention="row stamped T with period P is used only from T + P", files={}, failures={})
     for name, fn in jobs:
-        for coin in COINS:
+        for coin in coins:
             rel = f"{name}/{coin}USDT_account_ratio.parquet"
             print("fetch", rel, flush=True)
             try:

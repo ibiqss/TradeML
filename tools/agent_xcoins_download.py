@@ -152,7 +152,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="data/snapshots/xcoins_20261013")
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--symbols", default=",".join(SYMBOLS), help="comma list of USD-M symbols (default: the 2026-10-13 five)")
+    ap.add_argument("--last-day", default=str(LAST_DAY.date()), help="last full UTC day to include")
     a = ap.parse_args()
+    global SYMBOLS, LAST_DAY
+    SYMBOLS, LAST_DAY = tuple(a.symbols.split(",")), pd.Timestamp(a.last_day)
     out = (ROOT / a.out).resolve()
     raw = out / "raw"
     manifest = dict(schema_version="xcoins_snapshot_v1", created_utc=pd.Timestamp.now("UTC").isoformat(), start=str(START.date()),
