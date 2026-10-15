@@ -1,0 +1,333 @@
+{
+ "schema_version": "liq_rebound_v1",
+ "plan_commit": "bb5344d4",
+ "status": "DESCRIPTIVE_PREVIOUSLY_INSPECTED_HISTORY",
+ "sides": {
+  "LONG_after_long_liq": {
+   "events": 307,
+   "events_by_coin": {
+    "BTC": 112,
+    "ETH": 93,
+    "SOL": 102
+   },
+   "cells": {
+    "E0|4h": {
+     "events": 307,
+     "trades": 307,
+     "mean_net_bps": -19.2,
+     "median_net_bps": -6.8,
+     "hit": 0.476,
+     "day_cluster_t": -0.12,
+     "null_mean_bps": -14.3,
+     "p_null": 0.72,
+     "by_coin": {
+      "BTC": -25.5,
+      "ETH": -39.1,
+      "SOL": 5.8
+     },
+     "p_holm": 1.0,
+     "promising": false
+    },
+    "E0|24h": {
+     "events": 307,
+     "trades": 307,
+     "mean_net_bps": 8.2,
+     "median_net_bps": 18.1,
+     "hit": 0.531,
+     "day_cluster_t": 1.54,
+     "null_mean_bps": 15.2,
+     "p_null": 0.633,
+     "by_coin": {
+      "BTC": 11.1,
+      "ETH": -39.9,
+      "SOL": 48.8
+     },
+     "p_holm": 1.0,
+     "promising": false
+    },
+    "E0|72h": {
+     "events": 307,
+     "trades": 307,
+     "mean_net_bps": 58.5,
+     "median_net_bps": 7.9,
+     "hit": 0.515,
+     "day_cluster_t": 1.88,
+     "null_mean_bps": 89.2,
+     "p_null": 0.8155,
+     "by_coin": {
+      "BTC": -6.5,
+      "ETH": -34.9,
+      "SOL": 215.1
+     },
+     "p_holm": 1.0,
+     "promising": false
+    },
+    "E1|4h": {
+     "events": 307,
+     "trades": 307,
+     "mean_net_bps": -21.4,
+     "median_net_bps": -16.0,
+     "hit": 0.43,
+     "day_cluster_t": -0.6,
+     "null_mean_bps": -13.9,
+     "p_null": 0.8265,
+     "by_coin": {
+      "BTC": -21.4,
+      "ETH": -37.4,
+      "SOL": -6.8
+     },
+     "p_holm": 1.0,
+     "promising": false
+    },
+    "E1|24h": {
+     "events": 307,
+     "trades": 307,
+     "mean_net_bps": 9.9,
+     "median_net_bps": 14.6,
+     "hit": 0.521,
+     "day_cluster_t": 1.39,
+     "null_mean_bps": 15.4,
+     "p_null": 0.603,
+     "by_coin": {
+      "BTC": 12.0,
+      "ETH": -22.7,
+      "SOL": 37.4
+     },
+     "p_holm": 1.0,
+     "promising": false
+    },
+    "E1|72h": {
+     "events": 307,
+     "trades": 307,
+     "mean_net_bps": 69.3,
+     "median_net_bps": 27.5,
+     "hit": 0.528,
+     "day_cluster_t": 1.94,
+     "null_mean_bps": 87.4,
+     "p_null": 0.7035,
+     "by_coin": {
+      "BTC": 12.0,
+      "ETH": -13.4,
+      "SOL": 207.7
+     },
+     "p_holm": 1.0,
+     "promising": false
+    },
+    "E2|4h": {
+     "events": 307,
+     "trades": 233,
+     "mean_net_bps": 3.7,
+     "median_net_bps": 19.3,
+     "hit": 0.571,
+     "day_cluster_t": 1.55,
+     "null_mean_bps": -4.9,
+     "p_null": 0.2365,
+     "by_coin": {
+      "BTC": -13.9,
+      "ETH": -33.6,
+      "SOL": 45.6
+     },
+     "p_holm": 1.0,
+     "promising": false
+    },
+    "E2|24h": {
+     "events": 307,
+     "trades": 233,
+     "mean_net_bps": 34.8,
+     "median_net_bps": 39.3,
+     "hit": 0.567,
+     "day_cluster_t": 2.02,
+     "null_mean_bps": 30.2,
+     "p_null": 0.4305,
+     "by_coin": {
+      "BTC": 0.7,
+      "ETH": -25.0,
+      "SOL": 107.0
+     },
+     "p_holm": 1.0,
+     "promising": false
+    },
+    "E2|72h": {
+     "events": 307,
+     "trades": 233,
+     "mean_net_bps": 111.0,
+     "median_net_bps": 39.8,
+     "hit": 0.545,
+     "day_cluster_t": 2.38,
+     "null_mean_bps": 106.1,
+     "p_null": 0.456,
+     "by_coin": {
+      "BTC": 27.2,
+      "ETH": -34.3,
+      "SOL": 287.1
+     },
+     "p_holm": 1.0,
+     "promising": false
+    }
+   }
+  },
+  "SHORT_after_short_liq": {
+   "events": 253,
+   "events_by_coin": {
+    "BTC": 92,
+    "ETH": 80,
+    "SOL": 81
+   },
+   "cells": {
+    "E0|4h": {
+     "events": 253,
+     "trades": 253,
+     "mean_net_bps": -22.5,
+     "median_net_bps": -12.9,
+     "hit": 0.423,
+     "day_cluster_t": -1.46,
+     "null_mean_bps": -25.7,
+     "p_null": 0.356,
+     "by_coin": {
+      "BTC": -19.7,
+      "ETH": -30.7,
+      "SOL": -17.6
+     },
+     "p_holm": 1.0,
+     "promising": false
+    },
+    "E0|24h": {
+     "events": 253,
+     "trades": 253,
+     "mean_net_bps": -57.3,
+     "median_net_bps": -14.2,
+     "hit": 0.478,
+     "day_cluster_t": -1.26,
+     "null_mean_bps": -53.9,
+     "p_null": 0.56,
+     "by_coin": {
+      "BTC": -4.2,
+      "ETH": -74.2,
+      "SOL": -100.9
+     },
+     "p_holm": 1.0,
+     "promising": false
+    },
+    "E0|72h": {
+     "events": 253,
+     "trades": 253,
+     "mean_net_bps": -161.8,
+     "median_net_bps": -48.7,
+     "hit": 0.455,
+     "day_cluster_t": -3.03,
+     "null_mean_bps": -118.8,
+     "p_null": 0.864,
+     "by_coin": {
+      "BTC": -79.8,
+      "ETH": -78.5,
+      "SOL": -337.2
+     },
+     "p_holm": 1.0,
+     "promising": false
+    },
+    "E1|4h": {
+     "events": 253,
+     "trades": 253,
+     "mean_net_bps": -25.0,
+     "median_net_bps": -15.2,
+     "hit": 0.427,
+     "day_cluster_t": -1.95,
+     "null_mean_bps": -25.6,
+     "p_null": 0.457,
+     "by_coin": {
+      "BTC": -16.1,
+      "ETH": -39.9,
+      "SOL": -20.4
+     },
+     "p_holm": 1.0,
+     "promising": false
+    },
+    "E1|24h": {
+     "events": 253,
+     "trades": 253,
+     "mean_net_bps": -49.6,
+     "median_net_bps": -24.7,
+     "hit": 0.451,
+     "day_cluster_t": -1.22,
+     "null_mean_bps": -53.8,
+     "p_null": 0.431,
+     "by_coin": {
+      "BTC": 11.4,
+      "ETH": -92.7,
+      "SOL": -76.3
+     },
+     "p_holm": 1.0,
+     "promising": false
+    },
+    "E1|72h": {
+     "events": 253,
+     "trades": 253,
+     "mean_net_bps": -169.1,
+     "median_net_bps": -83.7,
+     "hit": 0.439,
+     "day_cluster_t": -3.2,
+     "null_mean_bps": -119.6,
+     "p_null": 0.9,
+     "by_coin": {
+      "BTC": -70.7,
+      "ETH": -94.0,
+      "SOL": -355.2
+     },
+     "p_holm": 1.0,
+     "promising": false
+    },
+    "E2|4h": {
+     "events": 253,
+     "trades": 196,
+     "mean_net_bps": -24.9,
+     "median_net_bps": -3.2,
+     "hit": 0.48,
+     "day_cluster_t": -1.29,
+     "null_mean_bps": -19.7,
+     "p_null": 0.658,
+     "by_coin": {
+      "BTC": -27.1,
+      "ETH": -14.1,
+      "SOL": -33.0
+     },
+     "p_holm": 1.0,
+     "promising": false
+    },
+    "E2|24h": {
+     "events": 253,
+     "trades": 196,
+     "mean_net_bps": -62.4,
+     "median_net_bps": 11.1,
+     "hit": 0.546,
+     "day_cluster_t": -1.85,
+     "null_mean_bps": -55.3,
+     "p_null": 0.587,
+     "by_coin": {
+      "BTC": -3.5,
+      "ETH": -73.8,
+      "SOL": -107.1
+     },
+     "p_holm": 1.0,
+     "promising": false
+    },
+    "E2|72h": {
+     "events": 253,
+     "trades": 196,
+     "mean_net_bps": -171.5,
+     "median_net_bps": -64.8,
+     "hit": 0.459,
+     "day_cluster_t": -2.94,
+     "null_mean_bps": -140.5,
+     "p_null": 0.717,
+     "by_coin": {
+      "BTC": -50.6,
+      "ETH": -82.9,
+      "SOL": -368.6
+     },
+     "p_holm": 1.0,
+     "promising": false
+    }
+   }
+  }
+ }
+}
