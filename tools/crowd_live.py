@@ -34,7 +34,8 @@ from pathlib import Path
 SYMBOLS = ("BTC", "ETH", "SOL")
 H = 3_600_000
 DAY = 24 * H
-BASES = dict(live="https://fapi.binance.com", testnet="https://testnet.binancefuture.com", dry="https://fapi.binance.com")
+BASES = dict(live="https://fapi.binance.com", demo="https://demo-fapi.binance.com", testnet="https://testnet.binancefuture.com",
+             dry="https://fapi.binance.com")
 MAX_LIMIT, MAX_MARKET = 4, 2
 STOP_SIGMA, SIGMA_DAYS = 4.0, 60
 LEVERAGE = 2  # exchange setting only; exposure is set by the target weights (sum |w| <= 1 x SCALE)
@@ -323,7 +324,7 @@ class Executor:
         coins, lines = {}, []
         for s in SYMBOLS:
             d = dec[s]
-            P = float(d["close_at_decision_time"]) if self.cfg["mode"] != "testnet" else self.ex.mark(s)  # testnet prices differ from mainnet
+            P = float(d["close_at_decision_time"]) if self.cfg["mode"] not in ("testnet", "demo") else self.ex.mark(s)  # demo prices differ
             w = d["CROWD_MA200"] / 3 * mult * self.cfg["scale"]
             notional = w * eq
             q = round_step(notional / P, f[s]["step"]) if notional else 0.0
@@ -424,13 +425,25 @@ class Executor:
             self.event(kind="STOP_AT_PLACEMENT", symbol=s, trigger=trig, mark=mk)
             self.say(f"{s}: fiyat felaket stopunun otesinde, pozisyon kapatildi")
             return
-        c["stop_cid"] = f"cs{iso(self.st['day'])[5:10].replace('-', '')}{s}"
-        self.ex.place_stop(s, "SELL" if pos > 0 else "BUY", trig, c["stop_cid"])
-        self.event(kind="STOP", symbol=s, trigger=trig, sigma=c["sigma"], cid=c["stop_cid"])
+        cid = f"cs{iso(self.st['day'])[5:10].replace('-', '')}{s}{c.get('n_stop', 0) + 1}"
+        c["n_stop"] = c.get("n_stop", 0) + 1
+        try:
+            self.ex.place_stop(s, "SELL" if pos > 0 else "BUY", trig, cid)
+        except ApiError as e:  # position stays open without a stop: alert, retried on every later run
+            c["stop_error"] = str(e)
+            self.event(kind="STOP_REJECTED", symbol=s, trigger=trig, error=str(e))
+            self.say(f"{s}: UYARI felaket stopu konamadi ({e}); her saat yeniden denenecek")
+            return
+        c["stop_cid"], c["stop_error"] = cid, None
+        self.event(kind="STOP", symbol=s, trigger=trig, sigma=c["sigma"], cid=cid)
 
     def reconcile(self, s, c):
         pos = self.ex.position(s)
         f = self.filters[s]
+        if c.get("stop_error") and pos and not c["stopped"] and c.get("n_stop", 0) < 30:
+            self.place_stop(s, c)
+            if c.get("stop_error"):
+                return
         if c["stop_cid"] and not c["stopped"] and pos == 0 and c["held"] != 0:
             if not any(x["clientAlgoId"] == c["stop_cid"] for x in self.ex.stops(s)):
                 c["stopped"] = True
@@ -494,11 +507,11 @@ class Executor:
         return status
 
 
-def config(code_dir):
+def config(code_dir, preflight=False):
     mode = os.environ.get("CROWD_LIVE_MODE", "dry")
     if mode not in BASES:
         raise SystemExit(f"unknown CROWD_LIVE_MODE {mode}")
-    if mode == "live":
+    if mode == "live" and not preflight:  # preflight places no orders
         allowed = code_dir / "live_allowed.json"
         if os.environ.get("CROWD_LIVE_CONFIRM") != "I_ACCEPT_REAL_ORDERS" or not allowed.exists() or \
                 not json.loads(allowed.read_text(encoding="utf-8")).get("allow_live_orders"):
@@ -517,6 +530,7 @@ def main():
     ap.add_argument("--paper-state", required=True)
     ap.add_argument("--now-ms", type=int)
     ap.add_argument("--no-telegram", action="store_true")
+    ap.add_argument("--preflight", action="store_true", help="signed read-only checks (time, one-way mode, equity, positions, open stops); no orders")
     a = ap.parse_args()
     state = Path(a.state)
     state.mkdir(parents=True, exist_ok=True)
@@ -526,7 +540,7 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except ImportError:
         pass
-    cfg = config(Path(__file__).resolve().parent)
+    cfg = config(Path(__file__).resolve().parent, a.preflight)
     cfg["telegram"] = not a.no_telegram
     if cfg["mode"] == "dry":
         ex = DryBinance(cfg["base"], state / "dry_account.json", cfg["dry_equity"])
@@ -535,6 +549,12 @@ def main():
         if not key or not secret:
             raise SystemExit("BINANCE_API_KEY / BINANCE_API_SECRET missing")
         ex = Binance(cfg["base"], key, secret)
+    if a.preflight:
+        ex.sync_time()
+        out = dict(mode=cfg["mode"], base=cfg["base"], one_way=ex.one_way(), equity=ex.equity(), filters=ex.filters(),
+                   positions={s: ex.position(s) for s in SYMBOLS}, open_stops={s: len(ex.stops(s)) for s in SYMBOLS})
+        print(json.dumps(out, indent=1))
+        return
     st = Executor(ex, state, Path(a.paper_state), cfg, a.now_ms or int(time.time() * 1000)).run()
     print(json.dumps(dict(now=st["now"], mode=st["mode"], leg=st["leg"], equity=st["equity"], killed=st["killed"], day=st["day"],
                           coins={s: dict(target=c["target"], phase=c["phase"], why=c["why"]) for s, c in st["coins"].items()},

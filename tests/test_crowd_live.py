@@ -228,3 +228,28 @@ def test_equity_cap_limits_size(tmp_path):
     s = run(ex, tmp_path, D + 3 * 60_000, dict(CFG, equity_cap=300.0))
     assert s["coins"]["BTC"]["target"] == pytest.approx(0.001)  # 100 $ -> one lot
     assert s["coins"]["ETH"]["target"] == pytest.approx(-0.025)
+
+
+def test_rejected_stop_alerts_and_is_retried(tmp_path):
+    paper(tmp_path)
+    ex = Fake()
+    ok = ex.place_stop
+
+    def boom(*a, **k):
+        raise cl.ApiError(400, -4120, "STOP_ORDER_SWITCH_ALGO")
+    ex.place_stop = boom
+    run(ex, tmp_path, D + 3 * 60_000)
+    s = run(ex, tmp_path, D + 62 * 60_000)
+    assert not ex.algo and s["coins"]["SOL"]["stop_error"]
+    assert any(e["kind"] == "STOP_REJECTED" for e in s["events"])
+    ex.place_stop = ok
+    s = run(ex, tmp_path, D + 3 * H)
+    assert {v["s"] for v in ex.algo.values()} == {"ETH", "SOL"} and not s["coins"]["SOL"]["stop_error"]
+
+
+def test_preflight_bypasses_live_lock_only(tmp_path, monkeypatch):
+    monkeypatch.setenv("CROWD_LIVE_MODE", "live")
+    monkeypatch.delenv("CROWD_LIVE_CONFIRM", raising=False)
+    assert cl.config(tmp_path, preflight=True)["mode"] == "live"
+    with pytest.raises(SystemExit):
+        cl.config(tmp_path)
