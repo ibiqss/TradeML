@@ -84,6 +84,33 @@ def main():
     for src in ("flow", "w10"):
         for N in (24, 72):
             tests[f"C3D_{src}_N{N}"] = (lambda s, src=src, N=N: (feats[(s, "spot", N)][src], feats[(s, "perp", N)]["flow"]), lambda z: c3(z[0], z[1]))
+    # confirmed whale rules K1-K4 (plan addendum, fixed before the data finished downloading)
+    ctx = {}
+    for s in ca.REF:
+        fr = lab.fr[s]
+        ctx[s] = dict(pz=oe.z90(np.log(fr["close"]).diff(24).reindex(days)), crowd=fr["global_ls_z"].rolling(24, min_periods=12).mean().reindex(days),
+                      reg=pd.Series(cv.regime(fr), index=grid).reindex(days))
+
+    def k1(z):
+        w, pz = z
+        return np.sign(w).where((w.abs() > 1) & (pz.abs() < 0.5), 0.0).fillna(0.0)
+
+    def k2(z):
+        w, cr = z
+        return pd.Series(np.where((w > 1) & (cr < -0.5), 1.0, np.where((w < -1) & (cr > 0.5), -1.0, 0.0)), index=w.index)
+
+    def k3(z):
+        w, rg = z
+        return np.sign(w).where((w.abs() > 1) & (np.sign(w) == rg), 0.0).fillna(0.0)
+
+    def k4(z):
+        w, pc, pz = z
+        return c3(w, pc).where(pz.abs() < 0.5, 0.0).fillna(0.0)
+
+    tests["K1_ABSORB"] = (lambda s: (feats[(s, "spot", 24)]["w10"], ctx[s]["pz"]), k1)
+    tests["K2_SMART_VS_RETAIL"] = (lambda s: (feats[(s, "spot", 24)]["w10"], ctx[s]["crowd"]), k2)
+    tests["K3_TREND"] = (lambda s: (feats[(s, "spot", 24)]["w10"], ctx[s]["reg"]), k3)
+    tests["K4_C3D_ABSORB"] = (lambda s: (feats[(s, "spot", 24)]["w10"], feats[(s, "perp", 24)]["flow"], ctx[s]["pz"]), k4)
     rng = np.random.default_rng(20261016)
     res = dict(schema_version="spot_whales_c3_v1", status="DESCRIPTIVE_PREVIOUSLY_INSPECTED_HISTORY", coverage=cover, M=s20.periods(M), rows={}, layer={})
     pvals = {}
@@ -95,7 +122,8 @@ def main():
             null = []
             for _ in range(500):
                 k = int(rng.integers(90, len(days) - 90))
-                zs = {s: tuple(pd.Series(np.roll(v.to_numpy(), k), index=days) for v in Z[s]) for s in ca.REF}
+                # shift only the spot-flow feature; confirmations stay aligned with prices (tests the spot flow's added information)
+                zs = {s: (pd.Series(np.roll(Z[s][0].to_numpy(), k), index=days),) + tuple(Z[s][1:]) for s in ca.REF}
                 xn = book({s: rule(zs[s]) for s in ca.REF}, H)
                 null.append(oe.sh(xn[xn.index < s20.SEL1]))
             p = float(np.mean(np.array(null) >= oe.sh(sel)))
