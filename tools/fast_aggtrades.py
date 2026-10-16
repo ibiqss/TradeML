@@ -44,9 +44,13 @@ def read_fast(body):
     n = line.count(",") + 1
     cols = COLS[:n] if n <= len(COLS) else COLS + [f"extra_{i}" for i in range(n - len(COLS))]
     ro = pacsv.ReadOptions(column_names=cols, skip_rows=1 if header else 0, block_size=1 << 30)  # one block: inference sees every row
-    fixed = {c: TYPES[c] for c in cols if c in TYPES and c not in ("price", "quantity")}
+    use = ["price", "quantity", "transact_time", "is_buyer_maker"]  # the only columns aggregate_aggtrades reads (saves ~half the RAM)
+    fixed = {c: TYPES[c] for c in use if c not in ("price", "quantity")}
     # price/quantity inferred like pandas (all-integer text -> int64), so the aggregated dtypes match the original reader
-    return pacsv.read_csv(io.BytesIO(data), read_options=ro, convert_options=pacsv.ConvertOptions(column_types=fixed)).to_pandas()
+    co = pacsv.ConvertOptions(column_types=fixed, include_columns=use)
+    t = pacsv.read_csv(io.BytesIO(data), read_options=ro, convert_options=co)
+    del data
+    return t.to_pandas(self_destruct=True)
 
 
 def one(symbol, market, day, ctx):
