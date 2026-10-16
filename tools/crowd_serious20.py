@@ -23,8 +23,7 @@ import crowd_economics as ce  # noqa: E402
 from crowd_sizing import pct  # noqa: E402
 
 ALTS = ("XRP", "SUI", "BNB", "ADA", "ZEC", "ENA", "LINK", "AVAX", "LTC", "WLD", "AAVE", "BCH", "TAO", "NEAR", "FIL", "UNI", "DOT", "ONDO", "ARB", "TIA")
-cm.XSNAP = ROOT / "data/snapshots/xcoinsS_20261016"
-cm.XSNAP_OLD = ROOT / "data/snapshots/xcoinsS_20261016"
+XS = ROOT / "data/snapshots/xcoinsS_20261016"
 SEL0, SEL1, END = sr.START, pd.Timestamp("2025-11-01", tz="UTC"), sr.END
 L3 = END - pd.Timedelta(days=92)
 DD0, DD1 = pd.Timestamp("2024-08-01", tz="UTC"), pd.Timestamp("2025-05-01", tz="UTC")
@@ -59,7 +58,8 @@ def alt_book(f, w, cost):
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     out = Path(sys.argv[1])
-    lab = sr.Lab()
+    lab = sr.Lab()  # loads BTC/ETH/SOL (+ the old 13 alts it needs internally) before the alt snapshot is redirected
+    cm.XSNAP = cm.XSNAP_OLD = XS
     grid = lab.grid
     M = lab.p3(1, 0, 0, 0)
     res = dict(schema_version="crowd_serious20_v1", status="DESCRIPTIVE_PREVIOUSLY_INSPECTED_HISTORY", M=periods(M), coins={}, baskets={}, blends={}, breadth={})
