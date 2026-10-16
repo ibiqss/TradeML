@@ -7,7 +7,10 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $key = 'C:\Users\ibiş\Desktop\SSH\tradebot-shadow-20260907'
 $target = 'ubuntu@129.159.25.138'
 $sshArgs = @('-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=15', '-i', $key)
-$files = @((Join-Path $repoRoot 'tools\crowd_paper.py'), (Join-Path $repoRoot 'tools\crowd_paper_legs.py'), (Join-Path $repoRoot 'deploy\crowd_paper_legs_seed.json'), (Join-Path $repoRoot 'deploy\systemd\tradebot-crowd-paper.service'), (Join-Path $repoRoot 'deploy\systemd\tradebot-crowd-paper.timer'))
+$extSeed = Join-Path $env:TEMP 'crowd_paper_ext_seed.json'
+& (Join-Path $repoRoot '.venv\Scripts\python.exe') -W ignore (Join-Path $repoRoot 'tools\crowd_paper_ext_seed.py') $extSeed --start 2026-10-14
+if ($LASTEXITCODE -ne 0) { throw 'ext seed failed' }
+$files = @($extSeed, (Join-Path $repoRoot 'tools\crowd_paper_ext.py'), (Join-Path $repoRoot 'tools\crowd_paper.py'), (Join-Path $repoRoot 'tools\crowd_paper_legs.py'), (Join-Path $repoRoot 'deploy\crowd_paper_legs_seed.json'), (Join-Path $repoRoot 'deploy\systemd\tradebot-crowd-paper.service'), (Join-Path $repoRoot 'deploy\systemd\tradebot-crowd-paper.timer'))
 if ($Seed) { $files += (Resolve-Path $Seed).Path }
 & scp.exe @sshArgs -P 48222 @files "${target}:/tmp/"
 if ($LASTEXITCODE -ne 0) { throw 'Upload failed.' }
@@ -19,6 +22,9 @@ sudo -n install -o root -g root -m 644 /tmp/crowd_paper.py /opt/tradebot/crowd-p
 sudo -n install -d -o tradebot -g tradebot -m 750 /var/lib/tradebot/crowd_paper
 sudo -n install -o root -g root -m 644 /tmp/crowd_paper_legs.py /opt/tradebot/crowd-paper/crowd_paper_legs.py
 sudo -n install -d -o tradebot -g tradebot -m 750 /var/lib/tradebot/crowd_paper/legs
+sudo -n install -o root -g root -m 644 /tmp/crowd_paper_ext.py /opt/tradebot/crowd-paper/crowd_paper_ext.py
+sudo -n install -d -o tradebot -g tradebot -m 750 /var/lib/tradebot/crowd_paper/ext
+sudo -n test -e /var/lib/tradebot/crowd_paper/ext/seed.json || sudo -n install -o tradebot -g tradebot -m 640 /tmp/crowd_paper_ext_seed.json /var/lib/tradebot/crowd_paper/ext/seed.json
 sudo -n test -e /var/lib/tradebot/crowd_paper/legs/seed.json || sudo -n install -o tradebot -g tradebot -m 640 /tmp/crowd_paper_legs_seed.json /var/lib/tradebot/crowd_paper/legs/seed.json
 if [ -n '$seedName' ]; then
   sudo -n install -o tradebot -g tradebot -m 640 /tmp/$seedName /var/lib/tradebot/crowd_paper/seed.json
@@ -26,12 +32,13 @@ if [ -n '$seedName' ]; then
   rm -f /tmp/$seedName
 fi
 sudo -n install -o root -g root -m 644 /tmp/tradebot-crowd-paper.service /tmp/tradebot-crowd-paper.timer /etc/systemd/system/
-rm -f /tmp/crowd_paper.py /tmp/crowd_paper_legs.py /tmp/crowd_paper_legs_seed.json /tmp/tradebot-crowd-paper.service /tmp/tradebot-crowd-paper.timer
+rm -f /tmp/crowd_paper.py /tmp/crowd_paper_ext.py /tmp/crowd_paper_ext_seed.json /tmp/crowd_paper_legs.py /tmp/crowd_paper_legs_seed.json /tmp/tradebot-crowd-paper.service /tmp/tradebot-crowd-paper.timer
 sudo -n systemctl daemon-reload
 sudo -n systemctl enable --now tradebot-crowd-paper.timer
-sudo -n sha256sum /opt/tradebot/crowd-paper/crowd_paper.py /opt/tradebot/crowd-paper/crowd_paper_legs.py
+sudo -n sha256sum /opt/tradebot/crowd-paper/crowd_paper.py /opt/tradebot/crowd-paper/crowd_paper_legs.py /opt/tradebot/crowd-paper/crowd_paper_ext.py
 sudo -n systemctl start tradebot-crowd-paper.service || true
-sudo -n -u tradebot cat /var/lib/tradebot/crowd_paper/legs/legs.json | head -c 600
+sudo -n -u tradebot cat /var/lib/tradebot/crowd_paper/legs/legs.json | head -c 300
+sudo -n -u tradebot python3 -c "import json; d=json.load(open('/var/lib/tradebot/crowd_paper/ext/ext.json')); print(d['now'], d['summary'], d['errors'], d['latest_inputs'])"
 systemctl list-timers --no-pager | grep crowd-paper
 "@
 & ssh.exe @sshArgs -p 48222 $target $remote.Replace("`r", "")
