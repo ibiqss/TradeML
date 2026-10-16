@@ -1,0 +1,230 @@
+"""Safety and behaviour tests for tools/crowd_live.py against an in-memory exchange (no network)."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import crowd_live as cl  # noqa: E402
+
+H, DAY = cl.H, cl.DAY
+D = 1792022400000  # 2026-10-15T00:00:00Z
+PRICES = dict(BTC=82000.0, ETH=4000.0, SOL=200.0)
+FILTERS = dict(BTC=dict(step=0.001, min_qty=0.001, mkt_step=0.001, tick=0.1, min_notional=50.0),
+               ETH=dict(step=0.001, min_qty=0.001, mkt_step=0.001, tick=0.01, min_notional=20.0),
+               SOL=dict(step=0.01, min_qty=0.01, mkt_step=0.01, tick=0.01, min_notional=5.0))
+
+
+class Fake(cl.Binance):
+    def __init__(self, equity=100.0):
+        super().__init__("http://fake")
+        self.eq, self.pos, self.orders, self.algo, self.log = equity, {}, {}, {}, []
+        self.fill_limits = False
+
+    def sync_time(self):
+        pass
+
+    def filters(self):
+        return FILTERS
+
+    def book(self, s):
+        return PRICES[s] - 0.5, PRICES[s] + 0.5
+
+    def mark(self, s):
+        return PRICES[s]
+
+    def equity(self):
+        return self.eq
+
+    def position(self, s):
+        return self.pos.get(s, 0.0)
+
+    def one_way(self):
+        return True
+
+    def setup(self, s):
+        pass
+
+    def _fill(self, s, side, qty):
+        self.pos[s] = round(self.pos.get(s, 0.0) + (qty if side == "BUY" else -qty), 8)
+
+    def order(self, s, side, qty, kind, cid, price=None, reduce_only=False):
+        assert cid not in self.orders, "client order id reused"
+        self.log.append(dict(s=s, side=side, qty=qty, kind=kind, reduce_only=reduce_only, price=price))
+        status = "NEW"
+        if kind == "MARKET" or self.fill_limits:
+            self._fill(s, side, qty)
+            status = "FILLED"
+        self.orders[cid] = dict(s=s, side=side, qty=qty, status=status)
+        return dict(status=status)
+
+    def get_order(self, s, cid):
+        return self.orders.get(cid)
+
+    def cancel(self, s, cid):
+        if cid in self.orders and self.orders[cid]["status"] == "NEW":
+            self.orders[cid]["status"] = "CANCELED"
+
+    def cancel_all(self, s):
+        for o in self.orders.values():
+            if o["s"] == s and o["status"] == "NEW":
+                o["status"] = "CANCELED"
+        self.algo = {k: v for k, v in self.algo.items() if v["s"] != s}
+
+    def stops(self, s):
+        return [dict(clientAlgoId=k, **v) for k, v in self.algo.items() if v["s"] == s]
+
+    def place_stop(self, s, side, trigger, cid):
+        self.algo[cid] = dict(s=s, side=side, trigger=trigger)
+
+    def cancel_stop(self, s, cid):
+        self.algo.pop(cid, None)
+
+
+def paper(tmp, day=D, w=dict(BTC=1.0, ETH=-1.0, SOL=0.5)):
+    p = tmp / "paper"
+    p.mkdir(exist_ok=True)
+    with (p / "decisions.jsonl").open("a", encoding="utf-8") as fh:
+        for s in cl.SYMBOLS:
+            fh.write(json.dumps(dict(symbol=s, time=cl.iso(day), CROWD_MA200=w[s], close_at_decision_time=PRICES[s])) + "\n")
+    for s in cl.SYMBOLS:  # alternating +-2% daily closes -> sigma ~ 2%
+        k = {str(day - H - i * DAY): PRICES[s] * (1.02 if i % 2 else 1.0) for i in range(61)}
+        (p / f"store_{s}.json").write_text(json.dumps(dict(kline=k)), encoding="utf-8")
+    return p
+
+
+CFG = dict(mode="dry", leg="A", scale=1.0, kill_dd=0.35, equity_cap=0.0, telegram=False)
+
+
+def run(ex, tmp, now, cfg=CFG):
+    st = tmp / "live"
+    st.mkdir(exist_ok=True)
+    return cl.Executor(ex, st, tmp / "paper", cfg, now).run()
+
+
+def test_plan_rounds_to_lot_and_drops_below_min_notional(tmp_path):
+    paper(tmp_path)
+    ex = Fake()
+    s = run(ex, tmp_path, D + 3 * 60_000)
+    c = s["coins"]
+    assert c["BTC"]["target"] == 0.0 and c["BTC"]["why"] == "BELOW_ONE_LOT"  # 33 $ < one 0.001 BTC lot (82 $)
+    assert c["ETH"]["target"] == pytest.approx(-0.008)  # -33.3 $ / 4000
+    assert c["SOL"]["target"] == pytest.approx(0.08)  # 16.7 $ / 200
+    kinds = {(o["s"], o["kind"]) for o in ex.log}
+    assert kinds == {("ETH", "LIMIT"), ("SOL", "LIMIT")}
+    eth = next(o for o in ex.log if o["s"] == "ETH")
+    assert eth["side"] == "SELL" and eth["price"] >= PRICES["ETH"] and not eth["reduce_only"]
+
+
+def test_unfilled_limit_falls_back_to_market_after_60_min_and_places_stop(tmp_path):
+    paper(tmp_path)
+    ex = Fake()
+    run(ex, tmp_path, D + 3 * 60_000)
+    run(ex, tmp_path, D + 30 * 60_000)  # still resting, no new order
+    assert sum(o["kind"] == "LIMIT" for o in ex.log) == 2
+    s = run(ex, tmp_path, D + 62 * 60_000)
+    assert ex.pos["ETH"] == pytest.approx(-0.008) and ex.pos["SOL"] == pytest.approx(0.08)
+    assert sum(o["kind"] == "MARKET" for o in ex.log) == 2
+    stops = {v["s"]: v for v in ex.algo.values()}
+    sg = s["coins"]["SOL"]["sigma"]
+    assert stops["SOL"]["side"] == "SELL" and stops["SOL"]["trigger"] == pytest.approx(200 * (1 - 4 * sg), abs=0.01)
+    assert stops["ETH"]["side"] == "BUY" and stops["ETH"]["trigger"] > 4000
+    run(ex, tmp_path, D + 2 * H)  # reconcile only
+    assert len(ex.log) == 4
+
+
+def test_filled_limit_settles_without_market_order(tmp_path):
+    paper(tmp_path)
+    ex = Fake()
+    ex.fill_limits = True
+    run(ex, tmp_path, D + 3 * 60_000)
+    run(ex, tmp_path, D + 8 * 60_000)
+    run(ex, tmp_path, D + 62 * 60_000)
+    assert [o["kind"] for o in ex.log] == ["LIMIT", "LIMIT"]
+    assert len(ex.algo) == 2
+
+
+def test_sign_flip_closes_reduce_only_first(tmp_path):
+    paper(tmp_path)
+    ex = Fake()
+    ex.pos["ETH"] = 0.01  # long from yesterday, today's target short
+    ex.fill_limits = True
+    run(ex, tmp_path, D + 3 * 60_000)
+    first = next(o for o in ex.log if o["s"] == "ETH")
+    assert first["side"] == "SELL" and first["reduce_only"] and first["qty"] == pytest.approx(0.01)
+    run(ex, tmp_path, D + 8 * 60_000)
+    second = [o for o in ex.log if o["s"] == "ETH"][1]
+    assert second["side"] == "SELL" and not second["reduce_only"] and ex.pos["ETH"] == pytest.approx(-0.008)
+
+
+def test_kill_switch_flattens_and_blocks_new_days(tmp_path):
+    paper(tmp_path)
+    ex = Fake()
+    run(ex, tmp_path, D + 3 * 60_000)
+    run(ex, tmp_path, D + 62 * 60_000)
+    ex.eq = 64.0  # -36 % from the 100 $ peak
+    s = run(ex, tmp_path, D + 5 * H)
+    assert s["killed"] and all(v == 0 for v in ex.pos.values()) and not ex.algo
+    paper(tmp_path, D + DAY)
+    n = len(ex.log)
+    run(ex, tmp_path, D + DAY + 3 * 60_000)
+    assert len(ex.log) == n
+
+
+def test_kill_file_flattens(tmp_path):
+    paper(tmp_path)
+    ex = Fake()
+    run(ex, tmp_path, D + 3 * 60_000)
+    run(ex, tmp_path, D + 62 * 60_000)
+    (tmp_path / "live" / "KILL").write_text("x")
+    s = run(ex, tmp_path, D + 3 * H)
+    assert s["killed"] and all(v == 0 for v in ex.pos.values())
+
+
+def test_missing_decision_flattens_after_two_hours(tmp_path):
+    paper(tmp_path)
+    ex = Fake()
+    run(ex, tmp_path, D + 3 * 60_000)
+    run(ex, tmp_path, D + 62 * 60_000)
+    n = len(ex.log)
+    run(ex, tmp_path, D + DAY + 30 * 60_000)  # no decision for D+1 yet: wait
+    assert len(ex.log) == n and ex.pos["SOL"] != 0
+    run(ex, tmp_path, D + DAY + 2 * H + 60_000)
+    assert all(v == 0 for v in ex.pos.values())
+
+
+def test_triggered_stop_is_not_reentered(tmp_path):
+    paper(tmp_path)
+    ex = Fake()
+    run(ex, tmp_path, D + 3 * 60_000)
+    run(ex, tmp_path, D + 62 * 60_000)
+    cid = next(k for k, v in ex.algo.items() if v["s"] == "SOL")
+    ex.algo.pop(cid)
+    ex.pos["SOL"] = 0.0  # exchange stop fired
+    n = len(ex.log)
+    s = run(ex, tmp_path, D + 4 * H)
+    assert s["coins"]["SOL"]["stopped"] and len(ex.log) == n
+
+
+def test_live_mode_is_locked(tmp_path, monkeypatch):
+    monkeypatch.setenv("CROWD_LIVE_MODE", "live")
+    monkeypatch.delenv("CROWD_LIVE_CONFIRM", raising=False)
+    with pytest.raises(SystemExit):
+        cl.config(tmp_path)
+    monkeypatch.setenv("CROWD_LIVE_CONFIRM", "I_ACCEPT_REAL_ORDERS")
+    (tmp_path / "live_allowed.json").write_text(json.dumps(dict(allow_live_orders=False)))
+    with pytest.raises(SystemExit):
+        cl.config(tmp_path)
+    (tmp_path / "live_allowed.json").write_text(json.dumps(dict(allow_live_orders=True)))
+    assert cl.config(tmp_path)["mode"] == "live"
+
+
+def test_equity_cap_limits_size(tmp_path):
+    paper(tmp_path)
+    ex = Fake(equity=15000.0)  # testnet-sized balance
+    s = run(ex, tmp_path, D + 3 * 60_000, dict(CFG, equity_cap=300.0))
+    assert s["coins"]["BTC"]["target"] == pytest.approx(0.001)  # 100 $ -> one lot
+    assert s["coins"]["ETH"]["target"] == pytest.approx(-0.025)

@@ -1,0 +1,12 @@
+[Unit]
+Description=Run the CROWD live executor every 5 min in the 00 UTC hour (orders) and hourly otherwise (fallback at 01:02, reconcile, kill-switch)
+
+[Timer]
+OnCalendar=*-*-* 00:03/5:00 UTC
+OnCalendar=*-*-* *:02:00 UTC
+RandomizedDelaySec=0
+AccuracySec=30s
+Persistent=true
+
+[Install]
+WantedBy=timers.target
