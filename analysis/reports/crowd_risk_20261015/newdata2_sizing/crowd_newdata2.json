@@ -1,0 +1,209 @@
+{
+ "schema_version": "crowd_newdata2_v1",
+ "status": "DESCRIPTIVE_PREVIOUSLY_INSPECTED_HISTORY",
+ "M": {
+  "all": 1.56,
+  "sel": 1.56,
+  "m11": 1.55
+ },
+ "variants": {
+  "CFTC_LEV|raw": {
+   "direction": "high->smaller",
+   "coverage": 1.0,
+   "accepted": false,
+   "all": 1.56,
+   "sel": 1.57,
+   "m11": 1.58,
+   "other_direction": {
+    "all": 1.34,
+    "sel": 1.32,
+    "m11": 1.43
+   }
+  },
+  "CFTC_LEV|aligned": {
+   "direction": "high->smaller",
+   "coverage": 0.7,
+   "accepted": false,
+   "all": 1.69,
+   "sel": 1.82,
+   "m11": 1.09,
+   "other_direction": {
+    "all": 1.25,
+    "sel": 1.07,
+    "m11": 1.84
+   }
+  },
+  "CFTC_AM|raw": {
+   "direction": "high->bigger",
+   "coverage": 1.0,
+   "accepted": false,
+   "all": 1.56,
+   "sel": 1.53,
+   "m11": 1.71,
+   "other_direction": {
+    "all": 1.36,
+    "sel": 1.38,
+    "m11": 1.32
+   }
+  },
+  "CFTC_AM|aligned": {
+   "direction": "high->bigger",
+   "coverage": 0.7,
+   "accepted": false,
+   "all": 1.55,
+   "sel": 1.59,
+   "m11": 1.37,
+   "other_direction": {
+    "all": 1.34,
+    "sel": 1.27,
+    "m11": 1.57
+   }
+  },
+  "HL_FUND|raw": {
+   "direction": "high->bigger",
+   "coverage": 0.71,
+   "accepted": false,
+   "all": 1.55,
+   "sel": 1.59,
+   "m11": 1.41,
+   "other_direction": {
+    "all": 1.42,
+    "sel": 1.41,
+    "m11": 1.44
+   }
+  },
+  "HL_FUND|aligned": {
+   "direction": "high->smaller",
+   "coverage": 0.48,
+   "accepted": false,
+   "all": 1.55,
+   "sel": 1.54,
+   "m11": 1.59,
+   "other_direction": {
+    "all": 1.41,
+    "sel": 1.46,
+    "m11": 1.23
+   }
+  },
+  "HL_SPREAD|raw": {
+   "direction": "high->bigger",
+   "coverage": 0.71,
+   "accepted": false,
+   "all": 1.53,
+   "sel": 1.59,
+   "m11": 1.33,
+   "other_direction": {
+    "all": 1.42,
+    "sel": 1.39,
+    "m11": 1.49
+   }
+  },
+  "HL_SPREAD|aligned": {
+   "direction": "high->smaller",
+   "coverage": 0.48,
+   "accepted": false,
+   "all": 1.58,
+   "sel": 1.58,
+   "m11": 1.61,
+   "other_direction": {
+    "all": 1.36,
+    "sel": 1.42,
+    "m11": 1.16
+   }
+  },
+  "OC_FEES|raw": {
+   "direction": "high->bigger",
+   "coverage": 1.0,
+   "accepted": true,
+   "all": 1.76,
+   "sel": 1.79,
+   "m11": 1.66,
+   "other_direction": {
+    "all": 1.02,
+    "sel": 1.02,
+    "m11": 1.03
+   }
+  },
+  "OC_TX|raw": {
+   "direction": "high->smaller",
+   "coverage": 1.0,
+   "accepted": false,
+   "all": 1.41,
+   "sel": 1.52,
+   "m11": 1.11,
+   "other_direction": {
+    "all": 1.38,
+    "sel": 1.29,
+    "m11": 1.84
+   }
+  },
+  "OC_ADDR|raw": {
+   "direction": "high->bigger",
+   "coverage": 1.0,
+   "accepted": false,
+   "all": 1.52,
+   "sel": 1.54,
+   "m11": 1.47,
+   "other_direction": {
+    "all": 1.25,
+    "sel": 1.24,
+    "m11": 1.28
+   }
+  },
+  "CM_OI|raw": {
+   "direction": "high->smaller",
+   "coverage": 0.91,
+   "accepted": false,
+   "all": 1.45,
+   "sel": 1.45,
+   "m11": 1.43,
+   "other_direction": {
+    "all": 1.43,
+    "sel": 1.44,
+    "m11": 1.4
+   }
+  },
+  "CM_OI|aligned": {
+   "direction": "high->bigger",
+   "coverage": 0.64,
+   "accepted": false,
+   "all": 1.62,
+   "sel": 1.64,
+   "m11": 1.57,
+   "other_direction": {
+    "all": 1.26,
+    "sel": 1.26,
+    "m11": 1.28
+   }
+  },
+  "CM_TAKER|raw": {
+   "direction": "high->smaller",
+   "coverage": 0.92,
+   "accepted": false,
+   "all": 1.73,
+   "sel": 1.79,
+   "m11": 1.52,
+   "other_direction": {
+    "all": 1.12,
+    "sel": 1.06,
+    "m11": 1.36
+   }
+  },
+  "CM_TAKER|aligned": {
+   "direction": "high->smaller",
+   "coverage": 0.65,
+   "accepted": false,
+   "all": 1.64,
+   "sel": 1.71,
+   "m11": 1.34,
+   "other_direction": {
+    "all": 1.25,
+    "sel": 1.18,
+    "m11": 1.52
+   }
+  }
+ },
+ "accepted": [
+  "OC_FEES|raw"
+ ]
+}
