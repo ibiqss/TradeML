@@ -1,0 +1,390 @@
+{
+ "schema_version": "crowd_lot_audit_v1",
+ "status": "ENGINEERING_SIMULATION",
+ "rows": {
+  "IDEAL|lev1": {
+   "sharpe": 1.56,
+   "sharpe_sel": 1.56,
+   "sharpe_11m": 1.55,
+   "ann_ret_pct": 52.4,
+   "vol_pct": 33.7,
+   "max_dd_pct": -22.8
+  },
+  "EXEC|E100|lev1": {
+   "sharpe": 1.57,
+   "sharpe_sel": 1.5,
+   "sharpe_11m": 1.81,
+   "ann_ret_pct": 38.9,
+   "vol_pct": 24.8,
+   "max_dd_pct": -20.4,
+   "tracking_corr_vs_ideal": 0.922,
+   "coins": {
+    "BTC": {
+     "skipped_share": 1.0,
+     "mean_size_ratio": NaN
+    },
+    "ETH": {
+     "skipped_share": 0.6,
+     "mean_size_ratio": 0.96
+    },
+    "SOL": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 0.99
+    }
+   }
+  },
+  "B_BTC_FLAT|E100|lev1": {
+   "sharpe": 1.57,
+   "sharpe_sel": 1.5,
+   "sharpe_11m": 1.81,
+   "ann_ret_pct": 38.9,
+   "vol_pct": 24.8,
+   "max_dd_pct": -20.4,
+   "tracking_corr_vs_ideal": 0.922,
+   "coins": {
+    "BTC": {
+     "skipped_share": 1.0,
+     "mean_size_ratio": NaN
+    },
+    "ETH": {
+     "skipped_share": 0.6,
+     "mean_size_ratio": 0.96
+    },
+    "SOL": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 0.99
+    }
+   }
+  },
+  "EXEC|E300|lev1": {
+   "sharpe": 1.5,
+   "sharpe_sel": 1.5,
+   "sharpe_11m": 1.53,
+   "ann_ret_pct": 50.4,
+   "vol_pct": 33.5,
+   "max_dd_pct": -22.3,
+   "tracking_corr_vs_ideal": 0.995,
+   "coins": {
+    "BTC": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.21
+    },
+    "ETH": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.02
+    },
+    "SOL": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.0
+    }
+   }
+  },
+  "B_BTC_FLAT|E300|lev1": {
+   "sharpe": 1.58,
+   "sharpe_sel": 1.59,
+   "sharpe_11m": 1.58,
+   "ann_ret_pct": 49.9,
+   "vol_pct": 31.5,
+   "max_dd_pct": -23.4,
+   "tracking_corr_vs_ideal": 0.992,
+   "coins": {
+    "BTC": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 0.82
+    },
+    "ETH": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.02
+    },
+    "SOL": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.0
+    }
+   }
+  },
+  "EXEC|E500|lev1": {
+   "sharpe": 1.56,
+   "sharpe_sel": 1.56,
+   "sharpe_11m": 1.55,
+   "ann_ret_pct": 52.3,
+   "vol_pct": 33.6,
+   "max_dd_pct": -22.8,
+   "tracking_corr_vs_ideal": 1.0,
+   "coins": {
+    "BTC": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 0.98
+    },
+    "ETH": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.01
+    },
+    "SOL": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.0
+    }
+   }
+  },
+  "B_BTC_FLAT|E500|lev1": {
+   "sharpe": 1.59,
+   "sharpe_sel": 1.6,
+   "sharpe_11m": 1.57,
+   "ann_ret_pct": 52.0,
+   "vol_pct": 32.6,
+   "max_dd_pct": -23.6,
+   "tracking_corr_vs_ideal": 0.992,
+   "coins": {
+    "BTC": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 0.98
+    },
+    "ETH": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.01
+    },
+    "SOL": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.0
+    }
+   }
+  },
+  "EXEC|E1000|lev1": {
+   "sharpe": 1.56,
+   "sharpe_sel": 1.56,
+   "sharpe_11m": 1.55,
+   "ann_ret_pct": 52.2,
+   "vol_pct": 33.5,
+   "max_dd_pct": -22.8,
+   "tracking_corr_vs_ideal": 1.0,
+   "coins": {
+    "BTC": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 0.98
+    },
+    "ETH": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.0
+    },
+    "SOL": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.0
+    }
+   }
+  },
+  "B_BTC_FLAT|E1000|lev1": {
+   "sharpe": 1.59,
+   "sharpe_sel": 1.6,
+   "sharpe_11m": 1.57,
+   "ann_ret_pct": 51.9,
+   "vol_pct": 32.6,
+   "max_dd_pct": -23.6,
+   "tracking_corr_vs_ideal": 0.991,
+   "coins": {
+    "BTC": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 0.98
+    },
+    "ETH": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.0
+    },
+    "SOL": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.0
+    }
+   }
+  },
+  "IDEAL|lev2": {
+   "sharpe": 1.56,
+   "sharpe_sel": 1.56,
+   "sharpe_11m": 1.55,
+   "ann_ret_pct": 104.8,
+   "vol_pct": 67.3,
+   "max_dd_pct": -43.0
+  },
+  "EXEC|E100|lev2": {
+   "sharpe": 1.6,
+   "sharpe_sel": 1.62,
+   "sharpe_11m": 1.56,
+   "ann_ret_pct": 110.2,
+   "vol_pct": 68.7,
+   "max_dd_pct": -44.3,
+   "tracking_corr_vs_ideal": 0.989,
+   "coins": {
+    "BTC": {
+     "skipped_share": 0.471,
+     "mean_size_ratio": 1.23
+    },
+    "ETH": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 0.98
+    },
+    "SOL": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.01
+    }
+   }
+  },
+  "B_BTC_FLAT|E100|lev2": {
+   "sharpe": 1.6,
+   "sharpe_sel": 1.62,
+   "sharpe_11m": 1.56,
+   "ann_ret_pct": 110.2,
+   "vol_pct": 68.7,
+   "max_dd_pct": -44.3,
+   "tracking_corr_vs_ideal": 0.989,
+   "coins": {
+    "BTC": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.23
+    },
+    "ETH": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 0.98
+    },
+    "SOL": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.01
+    }
+   }
+  },
+  "EXEC|E300|lev2": {
+   "sharpe": 1.56,
+   "sharpe_sel": 1.55,
+   "sharpe_11m": 1.57,
+   "ann_ret_pct": 100.3,
+   "vol_pct": 64.4,
+   "max_dd_pct": -41.9,
+   "tracking_corr_vs_ideal": 0.999,
+   "coins": {
+    "BTC": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 0.82
+    },
+    "ETH": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.0
+    },
+    "SOL": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.0
+    }
+   }
+  },
+  "B_BTC_FLAT|E300|lev2": {
+   "sharpe": 1.59,
+   "sharpe_sel": 1.59,
+   "sharpe_11m": 1.58,
+   "ann_ret_pct": 99.8,
+   "vol_pct": 62.8,
+   "max_dd_pct": -42.1,
+   "tracking_corr_vs_ideal": 0.991,
+   "coins": {
+    "BTC": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 0.82
+    },
+    "ETH": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.0
+    },
+    "SOL": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.0
+    }
+   }
+  },
+  "EXEC|E500|lev2": {
+   "sharpe": 1.56,
+   "sharpe_sel": 1.56,
+   "sharpe_11m": 1.55,
+   "ann_ret_pct": 104.4,
+   "vol_pct": 67.1,
+   "max_dd_pct": -42.9,
+   "tracking_corr_vs_ideal": 1.0,
+   "coins": {
+    "BTC": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 0.98
+    },
+    "ETH": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.0
+    },
+    "SOL": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.0
+    }
+   }
+  },
+  "B_BTC_FLAT|E500|lev2": {
+   "sharpe": 1.59,
+   "sharpe_sel": 1.6,
+   "sharpe_11m": 1.57,
+   "ann_ret_pct": 103.8,
+   "vol_pct": 65.1,
+   "max_dd_pct": -42.9,
+   "tracking_corr_vs_ideal": 0.991,
+   "coins": {
+    "BTC": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 0.98
+    },
+    "ETH": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.0
+    },
+    "SOL": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.0
+    }
+   }
+  },
+  "EXEC|E1000|lev2": {
+   "sharpe": 1.56,
+   "sharpe_sel": 1.56,
+   "sharpe_11m": 1.55,
+   "ann_ret_pct": 104.4,
+   "vol_pct": 67.1,
+   "max_dd_pct": -42.9,
+   "tracking_corr_vs_ideal": 1.0,
+   "coins": {
+    "BTC": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 0.98
+    },
+    "ETH": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.0
+    },
+    "SOL": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.0
+    }
+   }
+  },
+  "B_BTC_FLAT|E1000|lev2": {
+   "sharpe": 1.6,
+   "sharpe_sel": 1.6,
+   "sharpe_11m": 1.57,
+   "ann_ret_pct": 103.9,
+   "vol_pct": 65.1,
+   "max_dd_pct": -42.8,
+   "tracking_corr_vs_ideal": 0.991,
+   "coins": {
+    "BTC": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 0.98
+    },
+    "ETH": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.0
+    },
+    "SOL": {
+     "skipped_share": 0.0,
+     "mean_size_ratio": 1.0
+    }
+   }
+  }
+ }
+}
