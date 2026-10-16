@@ -1,0 +1,601 @@
+{
+ "schema_version": "crowd_consistent_v1",
+ "status": "DESCRIPTIVE_PREVIOUSLY_INSPECTED_HISTORY",
+ "signals": {
+  "OWN": {
+   "years": {
+    "2024": {
+     "eligible": [
+      "XRP",
+      "BNB",
+      "ADA",
+      "ZEC",
+      "LINK",
+      "AVAX",
+      "LTC",
+      "AAVE",
+      "BCH",
+      "NEAR",
+      "FIL",
+      "UNI",
+      "DOT"
+     ],
+     "consistent": [
+      "BNB",
+      "ADA",
+      "ZEC",
+      "LINK",
+      "AVAX",
+      "AAVE",
+      "BCH",
+      "NEAR",
+      "DOT"
+     ],
+     "best": [
+      "NEAR",
+      "AVAX",
+      "ADA",
+      "BCH",
+      "DOT",
+      "ZEC",
+      "LINK",
+      "BNB",
+      "AAVE"
+     ],
+     "rank_corr_past_vs_next": 0.25,
+     "past_yearly": {
+      "BNB": {
+       "2022": 0.64,
+       "2023": 0.48
+      },
+      "ADA": {
+       "2022": 1.11,
+       "2023": 1.36
+      },
+      "ZEC": {
+       "2022": 1.01,
+       "2023": 0.37
+      },
+      "LINK": {
+       "2022": 0.39,
+       "2023": 0.8
+      },
+      "AVAX": {
+       "2022": 1.62,
+       "2023": 2.1
+      },
+      "AAVE": {
+       "2022": 0.28,
+       "2023": 0.9
+      },
+      "BCH": {
+       "2022": 0.17,
+       "2023": 1.31
+      },
+      "NEAR": {
+       "2022": 1.36,
+       "2023": 2.37
+      },
+      "DOT": {
+       "2022": 0.57,
+       "2023": 1.03
+      }
+     },
+     "next_sharpe": {
+      "XRP": 1.02,
+      "BNB": -0.31,
+      "ADA": 1.37,
+      "ZEC": 0.72,
+      "LINK": -0.68,
+      "AVAX": -0.68,
+      "LTC": -1.47,
+      "AAVE": -0.18,
+      "BCH": 1.53,
+      "NEAR": 0.55,
+      "FIL": 0.42,
+      "UNI": -0.28,
+      "DOT": 0.54
+     },
+     "CONSISTENT": {
+      "sharpe": 0.73,
+      "total_pct": 18.0
+     },
+     "BEST": {
+      "sharpe": 0.73,
+      "total_pct": 18.0
+     },
+     "ALL": {
+      "sharpe": 0.56,
+      "total_pct": 11.7
+     },
+     "random_p_year": 0.285
+    },
+    "2025": {
+     "eligible": [
+      "XRP",
+      "BNB",
+      "ADA",
+      "ZEC",
+      "LINK",
+      "AVAX",
+      "LTC",
+      "AAVE",
+      "BCH",
+      "NEAR",
+      "FIL",
+      "UNI",
+      "DOT"
+     ],
+     "consistent": [
+      "ADA",
+      "ZEC",
+      "BCH",
+      "NEAR",
+      "DOT"
+     ],
+     "best": [
+      "NEAR",
+      "ADA",
+      "BCH",
+      "AVAX",
+      "ZEC"
+     ],
+     "rank_corr_past_vs_next": -0.05,
+     "past_yearly": {
+      "ADA": {
+       "2022": 1.11,
+       "2023": 1.36,
+       "2024": 1.37
+      },
+      "ZEC": {
+       "2022": 1.01,
+       "2023": 0.37,
+       "2024": 0.72
+      },
+      "BCH": {
+       "2022": 0.17,
+       "2023": 1.31,
+       "2024": 1.53
+      },
+      "NEAR": {
+       "2022": 1.36,
+       "2023": 2.37,
+       "2024": 0.55
+      },
+      "DOT": {
+       "2022": 0.57,
+       "2023": 1.03,
+       "2024": 0.54
+      }
+     },
+     "next_sharpe": {
+      "XRP": 0.37,
+      "BNB": -0.13,
+      "ADA": -1.19,
+      "ZEC": 2.44,
+      "LINK": -0.5,
+      "AVAX": -1.15,
+      "LTC": -1.19,
+      "AAVE": 0.59,
+      "BCH": 0.25,
+      "NEAR": 0.75,
+      "FIL": 1.42,
+      "UNI": 0.48,
+      "DOT": 0.09
+     },
+     "CONSISTENT": {
+      "sharpe": 1.53,
+      "total_pct": 64.8
+     },
+     "BEST": {
+      "sharpe": 1.17,
+      "total_pct": 44.7
+     },
+     "ALL": {
+      "sharpe": 0.87,
+      "total_pct": 21.8
+     },
+     "random_p_year": 0.2295
+    },
+    "2026": {
+     "eligible": [
+      "XRP",
+      "SUI",
+      "BNB",
+      "ADA",
+      "ZEC",
+      "LINK",
+      "AVAX",
+      "LTC",
+      "WLD",
+      "AAVE",
+      "BCH",
+      "NEAR",
+      "FIL",
+      "UNI",
+      "DOT",
+      "ONDO",
+      "ARB",
+      "TIA"
+     ],
+     "consistent": [
+      "ZEC",
+      "BCH",
+      "NEAR",
+      "DOT"
+     ],
+     "best": [
+      "ZEC",
+      "NEAR",
+      "BCH",
+      "SUI"
+     ],
+     "rank_corr_past_vs_next": -0.01,
+     "past_yearly": {
+      "ZEC": {
+       "2022": 1.01,
+       "2023": 0.37,
+       "2024": 0.72,
+       "2025": 2.44
+      },
+      "BCH": {
+       "2022": 0.17,
+       "2023": 1.31,
+       "2024": 1.53,
+       "2025": 0.25
+      },
+      "NEAR": {
+       "2022": 1.36,
+       "2023": 2.37,
+       "2024": 0.55,
+       "2025": 0.75
+      },
+      "DOT": {
+       "2022": 0.57,
+       "2023": 1.03,
+       "2024": 0.54,
+       "2025": 0.09
+      }
+     },
+     "next_sharpe": {
+      "XRP": 0.62,
+      "SUI": -0.44,
+      "BNB": 0.22,
+      "ADA": 1.78,
+      "ZEC": 0.46,
+      "LINK": 2.03,
+      "AVAX": -0.35,
+      "LTC": 0.71,
+      "WLD": -1.93,
+      "AAVE": 0.64,
+      "BCH": 1.08,
+      "NEAR": -1.53,
+      "FIL": -0.12,
+      "UNI": -0.06,
+      "DOT": 1.35,
+      "ONDO": 0.37,
+      "ARB": 0.08,
+      "TIA": 0.35
+     },
+     "CONSISTENT": {
+      "sharpe": 0.5,
+      "total_pct": 8.7
+     },
+     "BEST": {
+      "sharpe": -0.22,
+      "total_pct": -9.0
+     },
+     "ALL": {
+      "sharpe": 0.47,
+      "total_pct": 5.6
+     },
+     "random_p_year": 0.487
+    }
+   },
+   "combined_sharpe": {
+    "CONSISTENT": 1.0,
+    "BEST": 0.65,
+    "ALL": 0.66
+   },
+   "random_p_combined": 0.175,
+   "years_consistent_ge_all": 3,
+   "works": false
+  },
+  "BTCSIG_BTCREG": {
+   "years": {
+    "2024": {
+     "eligible": [
+      "XRP",
+      "BNB",
+      "ADA",
+      "ZEC",
+      "LINK",
+      "AVAX",
+      "LTC",
+      "AAVE",
+      "BCH",
+      "NEAR",
+      "FIL",
+      "UNI",
+      "DOT"
+     ],
+     "consistent": [
+      "BNB",
+      "ADA",
+      "LINK",
+      "AVAX",
+      "AAVE",
+      "NEAR",
+      "FIL",
+      "UNI",
+      "DOT"
+     ],
+     "best": [
+      "AVAX",
+      "ADA",
+      "LINK",
+      "FIL",
+      "NEAR",
+      "AAVE",
+      "DOT",
+      "UNI",
+      "BCH"
+     ],
+     "rank_corr_past_vs_next": -0.07,
+     "past_yearly": {
+      "BNB": {
+       "2022": 0.62,
+       "2023": 1.25
+      },
+      "ADA": {
+       "2022": 1.23,
+       "2023": 2.76
+      },
+      "LINK": {
+       "2022": 0.86,
+       "2023": 2.97
+      },
+      "AVAX": {
+       "2022": 1.39,
+       "2023": 3.77
+      },
+      "AAVE": {
+       "2022": 1.48,
+       "2023": 2.26
+      },
+      "NEAR": {
+       "2022": 0.97,
+       "2023": 2.92
+      },
+      "FIL": {
+       "2022": 1.68,
+       "2023": 2.08
+      },
+      "UNI": {
+       "2022": 1.04,
+       "2023": 2.25
+      },
+      "DOT": {
+       "2022": 0.81,
+       "2023": 2.74
+      }
+     },
+     "next_sharpe": {
+      "XRP": 2.2,
+      "BNB": 0.98,
+      "ADA": 1.22,
+      "ZEC": -0.45,
+      "LINK": 0.61,
+      "AVAX": 0.42,
+      "LTC": 0.65,
+      "AAVE": -0.65,
+      "BCH": 1.2,
+      "NEAR": 0.84,
+      "FIL": 0.62,
+      "UNI": 0.28,
+      "DOT": 0.23
+     },
+     "CONSISTENT": {
+      "sharpe": 0.62,
+      "total_pct": 19.1
+     },
+     "BEST": {
+      "sharpe": 0.66,
+      "total_pct": 21.9
+     },
+     "ALL": {
+      "sharpe": 0.79,
+      "total_pct": 27.1
+     },
+     "random_p_year": 0.821
+    },
+    "2025": {
+     "eligible": [
+      "XRP",
+      "BNB",
+      "ADA",
+      "ZEC",
+      "LINK",
+      "AVAX",
+      "LTC",
+      "AAVE",
+      "BCH",
+      "NEAR",
+      "FIL",
+      "UNI",
+      "DOT"
+     ],
+     "consistent": [
+      "BNB",
+      "ADA",
+      "LINK",
+      "AVAX",
+      "NEAR",
+      "FIL",
+      "UNI",
+      "DOT"
+     ],
+     "best": [
+      "AVAX",
+      "ADA",
+      "NEAR",
+      "LINK",
+      "FIL",
+      "XRP",
+      "DOT",
+      "UNI"
+     ],
+     "rank_corr_past_vs_next": -0.36,
+     "past_yearly": {
+      "BNB": {
+       "2022": 0.62,
+       "2023": 1.25,
+       "2024": 0.98
+      },
+      "ADA": {
+       "2022": 1.23,
+       "2023": 2.76,
+       "2024": 1.22
+      },
+      "LINK": {
+       "2022": 0.86,
+       "2023": 2.97,
+       "2024": 0.61
+      },
+      "AVAX": {
+       "2022": 1.39,
+       "2023": 3.77,
+       "2024": 0.42
+      },
+      "NEAR": {
+       "2022": 0.97,
+       "2023": 2.92,
+       "2024": 0.84
+      },
+      "FIL": {
+       "2022": 1.68,
+       "2023": 2.08,
+       "2024": 0.62
+      },
+      "UNI": {
+       "2022": 1.04,
+       "2023": 2.25,
+       "2024": 0.28
+      },
+      "DOT": {
+       "2022": 0.81,
+       "2023": 2.74,
+       "2024": 0.23
+      }
+     },
+     "next_sharpe": {
+      "XRP": -1.2,
+      "BNB": 0.24,
+      "ADA": -0.63,
+      "ZEC": -0.29,
+      "LINK": -0.4,
+      "AVAX": -0.59,
+      "LTC": -0.94,
+      "AAVE": 0.84,
+      "BCH": -0.49,
+      "NEAR": -0.33,
+      "FIL": -1.01,
+      "UNI": -0.34,
+      "DOT": -0.49
+     },
+     "CONSISTENT": {
+      "sharpe": -0.59,
+      "total_pct": -39.8
+     },
+     "BEST": {
+      "sharpe": -0.71,
+      "total_pct": -45.5
+     },
+     "ALL": {
+      "sharpe": -0.57,
+      "total_pct": -34.7
+     },
+     "random_p_year": 0.597
+    },
+    "2026": {
+     "eligible": [
+      "XRP",
+      "SUI",
+      "BNB",
+      "ADA",
+      "ZEC",
+      "LINK",
+      "AVAX",
+      "LTC",
+      "WLD",
+      "AAVE",
+      "BCH",
+      "NEAR",
+      "FIL",
+      "UNI",
+      "DOT",
+      "ONDO",
+      "ARB",
+      "TIA"
+     ],
+     "consistent": [
+      "BNB"
+     ],
+     "best": [
+      "AVAX"
+     ],
+     "rank_corr_past_vs_next": -0.32,
+     "past_yearly": {
+      "BNB": {
+       "2022": 0.62,
+       "2023": 1.25,
+       "2024": 0.98,
+       "2025": 0.24
+      }
+     },
+     "next_sharpe": {
+      "XRP": 0.82,
+      "SUI": 1.25,
+      "BNB": 1.03,
+      "ADA": -0.15,
+      "ZEC": 1.22,
+      "LINK": 0.33,
+      "AVAX": 0.63,
+      "LTC": 0.64,
+      "WLD": -0.33,
+      "AAVE": 0.48,
+      "BCH": 0.99,
+      "NEAR": 1.23,
+      "FIL": 0.92,
+      "UNI": 0.74,
+      "DOT": 0.34,
+      "ONDO": 0.47,
+      "ARB": 1.23,
+      "TIA": 0.64
+     },
+     "CONSISTENT": {
+      "sharpe": 1.03,
+      "total_pct": 28.3
+     },
+     "BEST": {
+      "sharpe": 0.63,
+      "total_pct": 17.1
+     },
+     "ALL": {
+      "sharpe": 0.86,
+      "total_pct": 27.8
+     },
+     "random_p_year": 0.2415
+    }
+   },
+   "combined_sharpe": {
+    "CONSISTENT": 0.18,
+    "BEST": 0.11,
+    "ALL": 0.29
+   },
+   "random_p_combined": 0.69,
+   "years_consistent_ge_all": 1,
+   "works": false
+  }
+ }
+}
