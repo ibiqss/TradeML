@@ -17,3 +17,9 @@ Plan: `PLAN_exit_hours_indicators.md` (commit 3f005bba). JSON: `exit_ind/crowd_e
 Okuma: 24 saatlik tutma açık ara en iyisi. Erken çıkmak hem getiriyi (kazancın büyük kısmı kararın 8.–24. saatleri arasında) hem de ek çıkış
 maliyetini kötüleştiriyor; 48 saat de zayıf (sinyal ikinci gün sönüyor). İndikatörler seçimde M civarında, son 11 ayda M'nin altında ve DD daha
 derin — fiyat aşırı uzaması kalabalık sinyaline bilgi katmıyor. REJECTED (9 / 9).
+
+## Ek: tutma süresi hassasiyeti 21–33 saat (betimleyici, seçim değil; `exit_ind/crowd_hold_grid*.json`)
+Net (maker maliyet): 24 s seçim 1.56 / 11 ay 1.55; komşular 0.94–1.33 / 0.29–1.18 — sivri tepe. Brüt (sıfır maliyet): seçimde 21–33 s arası düz
+bir plato 1.40–1.65 (24 s 1.62); son 11 ayda 21–25 s 1.45–1.65, 26 s ve üstü 0.59–1.01. Yorum: net sivrilik zamanlama etkisi değil, maliyet:
+24 saatte çıkış ertesi kararla çakışıyor ve yön değişmiyorsa işlem yapılmıyor; 23 / 25 saatte her gün kapat-aç maliyeti ödeniyor. Edge 25 saatten
+sonra son dönemde zayıflıyor. 24 saat hem platonun ortasında hem de maliyet açısından en verimli nokta.
