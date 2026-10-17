@@ -1,0 +1,249 @@
+{
+ "schema_version": "hard_filters_v1",
+ "status": "DESCRIPTIVE_PREVIOUSLY_INSPECTED_HISTORY",
+ "M": {
+  "selection": {
+   "days": 1341,
+   "total_pct": 449.1,
+   "sharpe": 1.56,
+   "max_dd_pct": -22.8,
+   "calmar": 2.59
+  },
+  "test": {
+   "days": 347,
+   "total_pct": 59.1,
+   "sharpe": 1.55,
+   "max_dd_pct": -17.0,
+   "calmar": 3.7
+  },
+  "last3m": {
+   "days": 92,
+   "total_pct": 5.7,
+   "sharpe": 1.08,
+   "max_dd_pct": -6.9,
+   "calmar": 3.55
+  }
+ },
+ "M_halves": [
+  2.14,
+  0.8
+ ],
+ "filters": {
+  "ALIGN_LIQ13": {
+   "selection": {
+    "days": 1341,
+    "total_pct": 320.1,
+    "sharpe": 1.34,
+    "max_dd_pct": -36.8,
+    "calmar": 1.3
+   },
+   "test": {
+    "days": 347,
+    "total_pct": 13.6,
+    "sharpe": 0.63,
+    "max_dd_pct": -20.8,
+    "calmar": 0.69
+   },
+   "last3m": {
+    "days": 92,
+    "total_pct": 3.0,
+    "sharpe": 0.78,
+    "max_dd_pct": -5.9,
+    "calmar": 2.1
+   },
+   "halves": [
+    2.18,
+    0.04
+   ],
+   "skipped_share": 0.5,
+   "accepted": false,
+   "yearly": {
+    "2022": 1.65,
+    "2023": 2.87,
+    "2024": 0.28,
+    "2025": 0.47,
+    "2026": -0.23
+   }
+  },
+  "ALIGN_LIQ4": {
+   "selection": {
+    "days": 1341,
+    "total_pct": 242.8,
+    "sharpe": 1.17,
+    "max_dd_pct": -26.7,
+    "calmar": 1.49
+   },
+   "test": {
+    "days": 347,
+    "total_pct": 33.7,
+    "sharpe": 1.01,
+    "max_dd_pct": -18.3,
+    "calmar": 1.95
+   },
+   "last3m": {
+    "days": 92,
+    "total_pct": -5.2,
+    "sharpe": -1.08,
+    "max_dd_pct": -8.2,
+    "calmar": -2.33
+   },
+   "halves": [
+    2.17,
+    -0.38
+   ],
+   "skipped_share": 0.45,
+   "accepted": false,
+   "yearly": {
+    "2022": 2.11,
+    "2023": 2.47,
+    "2024": -0.47,
+    "2025": 0.33,
+    "2026": 0.8
+   }
+  },
+  "VETO_LIQ13": {
+   "selection": {
+    "days": 1341,
+    "total_pct": 303.7,
+    "sharpe": 1.31,
+    "max_dd_pct": -26.9,
+    "calmar": 1.72
+   },
+   "test": {
+    "days": 347,
+    "total_pct": 2.9,
+    "sharpe": 0.25,
+    "max_dd_pct": -24.9,
+    "calmar": 0.12
+   },
+   "last3m": {
+    "days": 92,
+    "total_pct": -9.3,
+    "sharpe": -2.44,
+    "max_dd_pct": -11.2,
+    "calmar": -2.87
+   },
+   "halves": [
+    2.1,
+    0.17
+   ],
+   "skipped_share": 0.23,
+   "accepted": false,
+   "yearly": {
+    "2022": 1.54,
+    "2023": 2.88,
+    "2024": 0.42,
+    "2025": 0.19,
+    "2026": -0.12
+   }
+  },
+  "VETO_LIQ4": {
+   "selection": {
+    "days": 1341,
+    "total_pct": 399.6,
+    "sharpe": 1.48,
+    "max_dd_pct": -24.3,
+    "calmar": 2.26
+   },
+   "test": {
+    "days": 347,
+    "total_pct": 40.9,
+    "sharpe": 1.21,
+    "max_dd_pct": -21.2,
+    "calmar": 2.04
+   },
+   "last3m": {
+    "days": 92,
+    "total_pct": -8.6,
+    "sharpe": -1.85,
+    "max_dd_pct": -11.9,
+    "calmar": -2.53
+   },
+   "halves": [
+    2.22,
+    0.47
+   ],
+   "skipped_share": 0.16,
+   "accepted": false,
+   "yearly": {
+    "2022": 1.71,
+    "2023": 2.97,
+    "2024": 0.97,
+    "2025": 0.51,
+    "2026": 0.79
+   }
+  },
+  "ALIGN_KP": {
+   "selection": {
+    "days": 1341,
+    "total_pct": 297.1,
+    "sharpe": 1.29,
+    "max_dd_pct": -26.7,
+    "calmar": 1.71
+   },
+   "test": {
+    "days": 347,
+    "total_pct": 30.0,
+    "sharpe": 1.05,
+    "max_dd_pct": -14.6,
+    "calmar": 2.17
+   },
+   "last3m": {
+    "days": 92,
+    "total_pct": 2.5,
+    "sharpe": 0.69,
+    "max_dd_pct": -4.5,
+    "calmar": 2.34
+   },
+   "halves": [
+    1.33,
+    1.27
+   ],
+   "skipped_share": 0.35,
+   "accepted": false,
+   "yearly": {
+    "2022": 1.06,
+    "2023": 1.68,
+    "2024": 1.68,
+    "2025": 0.84,
+    "2026": 0.97
+   }
+  },
+  "VETO_KP": {
+   "selection": {
+    "days": 1341,
+    "total_pct": 319.4,
+    "sharpe": 1.34,
+    "max_dd_pct": -21.8,
+    "calmar": 2.19
+   },
+   "test": {
+    "days": 347,
+    "total_pct": 31.5,
+    "sharpe": 1.05,
+    "max_dd_pct": -19.0,
+    "calmar": 1.75
+   },
+   "last3m": {
+    "days": 92,
+    "total_pct": 0.6,
+    "sharpe": 0.23,
+    "max_dd_pct": -7.0,
+    "calmar": 0.37
+   },
+   "halves": [
+    1.51,
+    1.15
+   ],
+   "skipped_share": 0.09,
+   "accepted": false,
+   "yearly": {
+    "2022": 1.29,
+    "2023": 1.86,
+    "2024": 1.62,
+    "2025": 0.75,
+    "2026": 0.92
+   }
+  }
+ }
+}
