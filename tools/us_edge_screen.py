@@ -63,9 +63,11 @@ def main():
                 x -= w.clip(upper=0).abs() * 0.01 / 252
         return x.where(RET["SPY"].notna())
 
-    def stats(x, a, b):
+    bench_cc = (P["SPY"]["close"].shift(-1) / P["SPY"]["close"] - 1 - irx.shift(-1).fillna(0.0))  # close(t) -> close(t+1)
+
+    def stats(x, a, b, bmk=None):
         x = x[(x.index >= a) & (x.index < b)].dropna()
-        y = bench.reindex(x.index)
+        y = (bench if bmk is None else bmk).reindex(x.index)
         d = pd.concat([x, y], axis=1).dropna()
         if len(d) < 250 or d.iloc[:, 0].std() == 0:
             return dict(days=len(d))
@@ -162,13 +164,15 @@ def main():
     fams = sorted({k[0] for k in X})
     for fam in fams:
         cells = {k[1]: X[k] for k in X if k[0] == fam}
-        sel = {c: stats(x, SEL0, SEL1) for c, x in cells.items()}
+        # overnight returns live inside the close(t)->close(t+1) window: benchmark must be aligned to it (bug fix 2026-10-17, see RESULTS)
+        bmk = bench_cc if fam == "OVERNIGHT" else None
+        sel = {c: stats(x, SEL0, SEL1, bmk) for c, x in cells.items()}
         pick = max(sel, key=lambda c: sel[c].get("alpha_t", -99))
         pos_share = float(np.mean([v.get("alpha_ann_pct", -1) > 0 for v in sel.values()]))
         passed_sel = bool(sel[pick].get("alpha_t", -99) >= 2.0 and pos_share >= 2 / 3)
-        test = stats(cells[pick], SEL1, TEST1)
+        test = stats(cells[pick], SEL1, TEST1, bmk)
         res["families"][fam] = dict(selection=sel, pick=pick, grid_positive_share=round(pos_share, 2), passed_selection=passed_sel, test_pick=test,
-                                    test_all_cells_shown_after=({c: stats(x, SEL1, TEST1) for c, x in cells.items()}))
+                                    test_all_cells_shown_after=({c: stats(x, SEL1, TEST1, bmk) for c, x in cells.items()}))
         print(f"{fam:12s} pick {pick:8s} sel: alpha {sel[pick].get('alpha_ann_pct')}% t {sel[pick].get('alpha_t')} sh {sel[pick].get('sharpe')} beta {sel[pick].get('beta')} "
               f"(grid+ {pos_share:.2f}) pass {passed_sel} | TEST: alpha {test.get('alpha_ann_pct')}% t {test.get('alpha_t')} sh {test.get('sharpe')} dd {test.get('max_dd_pct')} "
               f"(SPY sh {test.get('spy_sharpe')})", flush=True)
