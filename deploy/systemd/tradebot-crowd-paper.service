@@ -1,5 +1,5 @@
 [Unit]
-Description=TradeBOTU CROWD_MA200 paper recorder + A/B legs + C/D/E legs (public Binance data, no keys, no orders)
+Description=TradeBOTU CROWD_MA200 paper recorder + A/B legs + C/D/E legs + K2C4 and CROWD+K2C4 portfolio (public Binance data, no keys, no orders)
 After=network-online.target
 Wants=network-online.target
 
@@ -11,6 +11,7 @@ EnvironmentFile=/etc/tradebot/shadow.env
 ExecStart=/usr/bin/python3 /opt/tradebot/crowd-paper/crowd_paper.py --state /var/lib/tradebot/crowd_paper
 ExecStart=/usr/bin/python3 /opt/tradebot/crowd-paper/crowd_paper_legs.py --state /var/lib/tradebot/crowd_paper
 ExecStart=/usr/bin/python3 /opt/tradebot/crowd-paper/crowd_paper_ext.py --state /var/lib/tradebot/crowd_paper
+ExecStart=/opt/tradebot/venv/bin/python /opt/tradebot/crowd-paper/k2c4_paper.py --state /var/lib/tradebot/crowd_paper
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectHome=true
