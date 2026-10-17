@@ -23,3 +23,14 @@ Net (maker maliyet): 24 s seçim 1.56 / 11 ay 1.55; komşular 0.94–1.33 / 0.29
 bir plato 1.40–1.65 (24 s 1.62); son 11 ayda 21–25 s 1.45–1.65, 26 s ve üstü 0.59–1.01. Yorum: net sivrilik zamanlama etkisi değil, maliyet:
 24 saatte çıkış ertesi kararla çakışıyor ve yön değişmiyorsa işlem yapılmıyor; 23 / 25 saatte her gün kapat-aç maliyeti ödeniyor. Edge 25 saatten
 sonra son dönemde zayıflıyor. 24 saat hem platonun ortasında hem de maliyet açısından en verimli nokta.
+
+## Ek 2: kısa tutmalar net ve brüt (`exit_ind/crowd_hold_grid*_short.json`)
+| tutma | net seçim / son 11 ay | brüt seçim / son 11 ay |
+|---|---|---|
+| 8 s | 0.56 / −3.01 | 1.37 / −1.87 |
+| 12 s | 0.76 / −1.08 | 1.36 / −0.31 |
+| 16 s | 0.70 / 0.34 | 1.16 / 0.80 |
+| 20 s | 0.99 / 1.05 | 1.46 / 1.45 |
+| 24 s | 1.56 / 1.55 | 1.62 / 1.60 |
+Düzeltme: yukarıdaki "kazancın büyük kısmı 8.–24. saatlerde" yorumu seçim dönemi için yanlıştı — orada brüt kazancın çoğu ilk 8 saatte de var,
+kısa tutmayı öldüren maliyet. Son 11 ayda ise ilk saatler brüt olarak bile negatif, kazanç günün ikinci yarısında geliyor. İki dönemde de 24 saat en iyisi.
