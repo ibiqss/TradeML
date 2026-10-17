@@ -23,6 +23,7 @@ import options_edge as oe  # noqa: E402
 from crowd_sizing import pct  # noqa: E402
 
 SNAP = ROOT / "data/snapshots/newdata3_20261017"
+HOLM_M = 10  # planned standalone tests (Holm over all of them even when Bitfinex is run separately)
 
 
 def asof(path, col, days, stale=pd.Timedelta(days=10)):
@@ -48,9 +49,13 @@ def main():
     dnl = {L: nl - nl.shift(7 * L) for L in (4, 13)}
     fx = asof("fred/DEXKOUS.parquet", "value", days, pd.Timedelta(days=14))
     F = {}
+    has_bf = all((SNAP / f"bitfinex/{s}_{k}_1h.parquet").exists() for s in ca.REF for k in ("long", "short"))
     for s in ca.REF:
-        lo, sh_ = asof(f"bitfinex/{s}_long_1h.parquet", "value", days, pd.Timedelta(hours=2)), asof(f"bitfinex/{s}_short_1h.parquet", "value", days, pd.Timedelta(hours=2))
-        share = lo / (lo + sh_)
+        if has_bf:
+            lo, sh_ = asof(f"bitfinex/{s}_long_1h.parquet", "value", days, pd.Timedelta(hours=2)), asof(f"bitfinex/{s}_short_1h.parquet", "value", days, pd.Timedelta(hours=2))
+            share = lo / (lo + sh_)
+        else:
+            share = pd.Series(np.nan, index=days)
         krw = asof(f"upbit/KRW-{s}_1h.parquet", "close_krw", days, pd.Timedelta(hours=2))
         kp = krw / (fx * lab.fr[s]["close"].reindex(days)) - 1
         F[s] = dict(bf_share_z=oe.z90(share), bf_d7_z=oe.z90(share - share.shift(7)), kp_z=oe.z90(kp),
@@ -75,6 +80,8 @@ def main():
                           lambda z: pd.Series(np.where((z[0] > 1) & (z[1] < -0.5), 1.0, np.where((z[0] < -1) & (z[1] > 0.5), -1.0, 0.0)), index=days)),
         "KP_CONTRA": (lambda s: (F[s]["kp_z"],), lambda z: thr(z[0], -1)),
     }
+    if not has_bf:  # Bitfinex not downloaded yet: run the other rules now, Bitfinex later (Holm still over all 10 planned tests)
+        RULES = {k: v for k, v in RULES.items() if not k.startswith("BF_")}
     rng = np.random.default_rng(20261017)
     res = dict(schema_version="newdata3_edge_v1", status="DESCRIPTIVE_PREVIOUSLY_INSPECTED_HISTORY", M=Mp, M_halves=[round(v, 2) for v in mh], rows={}, layers={})
     pvals = {}
@@ -102,7 +109,7 @@ def main():
     keys = sorted(pvals, key=pvals.get)
     run = 0.0
     for i, k in enumerate(keys):
-        run = max(run, min(1.0, (len(keys) - i) * pvals[k]))
+        run = max(run, min(1.0, (HOLM_M - i) * pvals[k]))
         r = res["rows"][k]
         r["holm_p"] = round(run, 3)
         r["accepted"] = bool(r["selection"].get("sharpe", -9) >= 0.7 and r["half1"] > 0 and r["half2"] > 0 and r["test"].get("sharpe", -9) > 0
@@ -128,6 +135,8 @@ def main():
               "BF_ALIGN": lambda s: sr.m2(pct(F[s]["bf_d7_z"] * np.sign(lab.w[s]).replace(0, np.nan)), sr.CENTER["thr"], sr.CENTER["mults"]),
               "KP_ALIGN": lambda s: sr.m2(pct(-F[s]["kp_z"] * np.sign(lab.w[s]).replace(0, np.nan)), sr.CENTER["thr"], sr.CENTER["mults"])}
     for name, fn in LAYERS.items():
+        if name == "BF_ALIGN" and not has_bf:
+            continue
         x = layered(fn)
         p = s20.periods(x)
         sel = x[x.index < s20.SEL1]
@@ -137,7 +146,7 @@ def main():
         print(f"layer {name:12s} sel {p['selection']['sharpe']} (h {res['layers'][name]['halves']}) 11m {p['test']['sharpe']} dd {p['selection']['max_dd_pct']} "
               f"| accepted {ok} | {res['layers'][name]['yearly']} (M halves {res['M_halves']})", flush=True)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "newdata3_edge.json").write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
+    (out / ("newdata3_edge.json" if has_bf else "newdata3_edge_fred_upbit.json")).write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
 
 
 if __name__ == "__main__":
