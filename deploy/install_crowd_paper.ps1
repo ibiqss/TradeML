@@ -10,7 +10,7 @@ $sshArgs = @('-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'Co
 $extSeed = Join-Path $env:TEMP 'crowd_paper_ext_seed.json'
 & (Join-Path $repoRoot '.venv\Scripts\python.exe') -W ignore (Join-Path $repoRoot 'tools\crowd_paper_ext_seed.py') $extSeed --start 2026-10-14
 if ($LASTEXITCODE -ne 0) { throw 'ext seed failed' }
-$k2Seed = Join-Path $env:TEMP 'k2c4_seed'
+$k2Seed = Join-Path (Get-Item $env:TEMP).FullName 'k2c4_seed'  # long path: Remove-Item fails on the 8.3 short name
 if (Test-Path $k2Seed) { Remove-Item -Recurse -Force $k2Seed }
 & (Join-Path $repoRoot '.venv\Scripts\python.exe') -W ignore (Join-Path $repoRoot 'tools\k2c4_paper_seed.py') $k2Seed --from 2026-03-01 --to 2026-10-15
 if ($LASTEXITCODE -ne 0) { throw 'k2c4 seed failed' }
