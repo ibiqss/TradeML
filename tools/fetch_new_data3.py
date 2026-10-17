@@ -57,7 +57,7 @@ def bitfinex(sym, side, end_ms):
         if nt <= t:
             break
         t = nt
-        time.sleep(0.8)
+        time.sleep(1.2)  # Bitfinex stats rate limit (parallel requests got HTTP 429)
     f = pd.DataFrame(rows, columns=["ms", "value"]).drop_duplicates("ms").sort_values("ms")
     f["hour"] = -(-f["ms"] // H) * H  # the hour boundary this minute serves (as-of at the boundary)
     f = f.groupby("hour").last().reset_index()
@@ -121,13 +121,18 @@ def main():
         except Exception as e:
             return rel, "failed", repr(e)[:300]
 
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(1) as pool:  # sequential: Bitfinex rate-limits parallel stats requests
         for rel, status, info in pool.map(run, jobs.items()):
             if status == "ok":
                 man["files"][rel] = info
             elif status == "failed":
                 man["failed"][rel] = info
             print(rel, status, info if status != "ok" else (info["rows"], info["first"][:10], info["last"][:10]), flush=True)
+    old = out / "manifest.json"
+    if old.exists():  # keep entries of files fetched by an earlier run
+        prev = json.loads(old.read_text(encoding="utf-8"))
+        man["files"] = {**prev.get("files", {}), **man["files"]}
+        man["failed"] = {k: v for k, v in man["failed"].items() if k not in man["files"]}
     (out / "manifest.json").write_text(json.dumps(man, indent=1), encoding="utf-8")
 
 
