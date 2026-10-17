@@ -1,0 +1,210 @@
+{
+ "schema_version": "c3d_posthoc_v1",
+ "status": "POST_HOC",
+ "per_coin": {
+  "BTC": {
+   "signal_days": 17,
+   "longs": 8,
+   "shorts": 9,
+   "by_year": {
+    "2022": 4,
+    "2023": 3,
+    "2024": 2,
+    "2025": 5,
+    "2026": 3
+   },
+   "mean_event_net_bps": 51.2,
+   "hit": 0.53,
+   "selection": {
+    "days": 1341,
+    "total_pct": 4.4,
+    "sharpe": 0.29,
+    "max_dd_pct": -3.5,
+    "calmar": 0.34
+   },
+   "test": {
+    "days": 347,
+    "total_pct": 1.4,
+    "sharpe": 1.22,
+    "max_dd_pct": -0.3,
+    "calmar": 5.99
+   },
+   "last3m": {
+    "days": 92,
+    "total_pct": -0.2,
+    "sharpe": -1.77,
+    "max_dd_pct": -0.2,
+    "calmar": -3.55
+   }
+  },
+  "ETH": {
+   "signal_days": 8,
+   "longs": 6,
+   "shorts": 2,
+   "by_year": {
+    "2022": 1,
+    "2023": 2,
+    "2024": 2,
+    "2025": 1,
+    "2026": 2
+   },
+   "mean_event_net_bps": 90.1,
+   "hit": 0.62,
+   "selection": {
+    "days": 1341,
+    "total_pct": 3.4,
+    "sharpe": 0.27,
+    "max_dd_pct": -3.3,
+    "calmar": 0.27
+   },
+   "test": {
+    "days": 347,
+    "total_pct": 1.8,
+    "sharpe": 0.7,
+    "max_dd_pct": -1.0,
+    "calmar": 2.01
+   },
+   "last3m": {
+    "days": 92
+   }
+  },
+  "SOL": {
+   "signal_days": 12,
+   "longs": 5,
+   "shorts": 7,
+   "by_year": {
+    "2022": 4,
+    "2023": 1,
+    "2024": 1,
+    "2025": 1,
+    "2026": 5
+   },
+   "mean_event_net_bps": 151.0,
+   "hit": 0.67,
+   "selection": {
+    "days": 1341,
+    "total_pct": 17.6,
+    "sharpe": 0.58,
+    "max_dd_pct": -9.1,
+    "calmar": 0.5
+   },
+   "test": {
+    "days": 347,
+    "total_pct": 6.9,
+    "sharpe": 1.28,
+    "max_dd_pct": -1.4,
+    "calmar": 5.27
+   },
+   "last3m": {
+    "days": 92,
+    "total_pct": 2.0,
+    "sharpe": 1.87,
+    "max_dd_pct": -0.1,
+    "calmar": 64.78
+   }
+  }
+ },
+ "plateau": {
+  "spot0.75|perp0.75": {
+   "sel": 0.28,
+   "h1": 0.11,
+   "h2": 0.5,
+   "m11": 0.33,
+   "active": 0.023
+  },
+  "spot0.75|perp1.0": {
+   "sel": 0.85,
+   "h1": 0.43,
+   "h2": 1.77,
+   "m11": 1.1,
+   "active": 0.013
+  },
+  "spot0.75|perp1.25": {
+   "sel": 0.24,
+   "h1": -0.17,
+   "h2": 1.14,
+   "m11": 1.85,
+   "active": 0.007
+  },
+  "spot1.0|perp0.75": {
+   "sel": 0.02,
+   "h1": -0.06,
+   "h2": 0.08,
+   "m11": 0.92,
+   "active": 0.014
+  },
+  "spot1.0|perp1.0": {
+   "sel": 0.71,
+   "h1": 0.55,
+   "h2": 0.95,
+   "m11": 1.66,
+   "active": 0.007
+  },
+  "spot1.0|perp1.25": {
+   "sel": 0.6,
+   "h1": 0.32,
+   "h2": 1.01,
+   "m11": 1.69,
+   "active": 0.004
+  },
+  "spot1.25|perp0.75": {
+   "sel": 0.24,
+   "h1": 0.06,
+   "h2": 0.41,
+   "m11": 0.97,
+   "active": 0.01
+  },
+  "spot1.25|perp1.0": {
+   "sel": 0.76,
+   "h1": 0.66,
+   "h2": 0.93,
+   "m11": 1.24,
+   "active": 0.005
+  },
+  "spot1.25|perp1.25": {
+   "sel": 0.53,
+   "h1": 0.22,
+   "h2": 0.98,
+   "m11": 1.2,
+   "active": 0.003
+  }
+ },
+ "klines_version": {
+  "selection": {
+   "days": 1341,
+   "total_pct": 8.7,
+   "sharpe": 0.71,
+   "max_dd_pct": -3.0,
+   "calmar": 0.76
+  },
+  "test": {
+   "days": 347,
+   "total_pct": 3.4,
+   "sharpe": 1.66,
+   "max_dd_pct": -0.5,
+   "calmar": 7.79
+  },
+  "last3m": {
+   "days": 92,
+   "total_pct": 0.6,
+   "sharpe": 1.72,
+   "max_dd_pct": -0.1,
+   "calmar": 26.24
+  },
+  "day_agreement": 1.0,
+  "z_corr_klines_vs_aggtrades": {
+   "BTC": 1.0,
+   "ETH": 1.0,
+   "SOL": 1.0
+  }
+ },
+ "events": {
+  "n": 37,
+  "mean_net_bps": 92.0,
+  "median_net_bps": 75.0,
+  "hit": 0.59,
+  "top5_share_of_total": 0.86,
+  "total_without_best5_pct": 1.6,
+  "total_pct_simple": 11.3
+ }
+}
