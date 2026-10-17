@@ -3,7 +3,7 @@ FRED KRW/USD) into an immutable snapshot. Public, no keys; responses parsed as d
 
 FRED (CSV, from 2021-06): WALCL (Fed balance sheet, weekly Wed, H.4.1 Thu 16:30 ET -> known D+2), WTREGEN (TGA, same release, D+2),
 RRPONTSYD (overnight reverse repo, daily, ~13:15 ET -> D+1), DEXKOUS (KRW per USD, H.10 published weekly -> known D+7, conservative).
-Bitfinex: stats1 pos.size:1m:t{BTC,ETH,SOL}USD:{long,short}/hist, thinned to the last minute at or before each hour boundary.
+Bitfinex: stats1 pos.size:1h:t{BTC,ETH,SOL}USD:{long,short}/hist (hourly points, as-of at each hour boundary).
 Upbit: KRW-BTC / KRW-ETH / KRW-SOL 60-minute candles (close = trade_price), keyed by candle open time UTC.
 Output data/snapshots/newdata3_<date>/ with parquet + manifest.json (urls, rows, ranges, sha256, known-time).
 Usage: python tools/fetch_new_data3.py [--out DIR]
@@ -46,14 +46,14 @@ def get(url, retries=8):
 
 
 def bitfinex(sym, side, end_ms):
-    key = f"pos.size:1m:t{sym}USD:{side}"
+    key = f"pos.size:1h:t{sym}USD:{side}"  # hourly points (the 1m key needs ~250 requests per series and hits HTTP 429)
     rows, t = [], int(START.timestamp() * 1000)
     while t < end_ms:
         x = json.loads(get(f"https://api-pub.bitfinex.com/v2/stats1/{key}/hist?limit=10000&start={t}&end={end_ms}&sort=1"))
         if not x:
             break
         rows += x
-        nt = int(x[-1][0]) + 60_000
+        nt = int(x[-1][0]) + H
         if nt <= t:
             break
         t = nt
