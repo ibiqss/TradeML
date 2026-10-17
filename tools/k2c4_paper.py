@@ -95,8 +95,8 @@ def daily_mtm(trades, data):
         if t["status"] != "PENDING":
             pnl[-1] -= core.COST / 2
         parts.append(pd.Series(F * pnl, index=a["_index"][e:k + 1]))
-    if not parts:
-        return pd.Series(dtype=float)
+    if not parts:  # keep a DatetimeIndex so period filters work (pandas 3 refuses RangeIndex >= Timestamp)
+        return pd.Series(dtype=float, index=pd.DatetimeIndex([], tz="UTC"))
     s = pd.concat(parts).groupby(level=0).sum()
     return s.groupby(s.index.floor("D")).sum()
 
