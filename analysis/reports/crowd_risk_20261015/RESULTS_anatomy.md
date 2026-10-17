@@ -30,3 +30,10 @@ olaydan sonra ~0; ortalama pozitif ve çarpık (birkaç büyük kazanç).
 - Yalnız LONG (kalabalık short'u söndür): seçim +%260 / Sharpe 1.50, son 11 ay +%3.6 / 0.31; yıllık 2022 −0.19, 2023 3.16, 2024 1.62, 2025 0.65, 2026 0.51.
 - Yalnız SHORT (kalabalık long'u söndür): seçim +%47 / 0.53, son 11 ay +%53 / 1.55; yıllık 2022 1.84, 2023 −0.07, 2024 −0.15, 2025 0.21, 2026 1.37.
 İki bacak rejime göre birbirini tamamlıyor: boğa yıllarında long bacağı, ayı yıllarında short bacağı kazandırıyor.
+
+## Ek: oluşum aşamasında giriş (`anatomy/crowd_formation.json`, `tools/crowd_formation.py`)
+Olay = z24 kalabalık yönünde ±k0'ı geçti (0.5'e ulaşacağı bilinmeden). k0 = 0.25: 698 olay, %70'i 24 saatte 0.5'e ulaşıyor; olaydan önceki 24 saatte fiyat
+zaten karşıt yönde +313 bps gitmiş. Karşıt yönde ortalama yol 24 s +3 / 48 s +25 bps; 0.5'e ulaşanlar +66 / +105, ulaşmayanlar −148 / −166 (eşzamanlı:
+kalabalık biriktikçe fiyat ilk yönde devam ediyor). İşlem (oluşum anında gir, 24 s tut, maker): karşıt erken seçim 0.05 / 11 ay −0.47; kalabalıkla seçim
+−0.39 / −0.11. k0 = 0.0: karşıt erken 0.56 / −0.88; kalabalıkla −0.97 / 0.38. Oluşum anında girmek hiçbir yönde çalışmıyor; edge, aşırılık yerleştikten
+sonra 00:00 kararlarında.
