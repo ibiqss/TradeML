@@ -117,7 +117,10 @@ def main():
     def one(path):
         p = out / path
         if p.exists():
-            return path, "exists", 0
+            if path in manifest["files"]:
+                return path, "exists", 0
+            body = p.read_bytes()  # downloaded by an interrupted run: record it now
+            return path, hashlib.sha256(body).hexdigest(), len(body)
         body = cl.download(path)
         if body is None:
             return path, "missing", 0

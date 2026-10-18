@@ -21,3 +21,10 @@ Kabul: risk eşitli F1'e göre KURMA'da ve TEST'te Sharpe ≥ F1 + 0.05.
 
 ## LQ3 K2C4 kötü günleri (betimleyici)
 K2C4'ün günlük MTM'sinin en kötü %5 günü ile aynı gün / önceki gün kendi tarafındaki (short için LS, long için LL) tasfiye z'si; önceden uyarı verip vermediği.
+
+## Ek (2026-10-18, LQ1 sonucu "2 işlem" görüldükten sonra, LQ1b getirileri görülmeden)
+LQ1 eşiği (log1p USD'nin z'si ≥ 3) fiilen ulaşılamaz çıktı (BTC en yüksek 2.96; log dönüşümü kuyruğu bastırıyor) → 16 ayda 2 işlem, "yetersiz örnek".
+Yalnız olay SAYILARINA bakılarak (getirilere bakılmadan) yüzdelik tanım seçildi:
+- LQ1b: saatlik LL > önceki 720 saatin (en az 240) %99 yüzdeliği ve saat getirisi ≤ −1.5σ → LONG; ayna (LS > %99 ve getiri ≥ +1.5σ) → SHORT.
+  Olay sayısı (çakışma öncesi) BTC 167 / ETH 154 / SOL 174. Giriş, tutma (24 s ana, 4 s rapor), maliyet ve kabul kuralları LQ1 ile aynı.
+LQ2 ve LQ3 değişmez (sonuçları görüldü: LQ2 reddedildi, LQ3 uyarı yok).
