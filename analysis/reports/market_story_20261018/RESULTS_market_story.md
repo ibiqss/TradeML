@@ -45,3 +45,17 @@ Plan: `PLAN_market_story_1h.md` (commit bdf98d48). Ham: `raw/market_story_1h_sel
 Okuma: 1 saatte de long hikâyelerinin kazancı rastgele long girişiyle aynı (beta). Rastgeleyi geçen tek iki iz yine dönüş/sıkışma hikâyeleri
 (L2 kapitülasyon +144 bps, L3 short sıkışması +56 bps; 4 saatte de L3 +175 bps) ama Holm'u geçmiyorlar ve son 11 ayda üçü de negatif.
 Tutarlı tek desen: "sıkışan taraf" hikâyeleri seçimde rastgeleyi yeniyor, forward'da tutmuyor. REJECTED.
+
+# Günlük pencere, haftalık tutma — sonuç (2026-10-18)
+Plan: `PLAN_market_story_1d.md` (commit 79a64d70). Ham: `raw/market_story_1d_selection.json`, `raw/market_story_1d_full.json`. **Kabul: 0 / 8.**
+
+| hikâye | seçim n / bps | rastgele girişe göre fazla (bps) / p | son 11 ay n / bps |
+|---|---|---|---|
+| L1 sağlıklı devam | 95 / −40 | −254 / 1.00 | 13 / −22 |
+| L3 short sıkışması | 19 / −415 | yetersiz örnek | 9 / +9 |
+| L4 spot'tan gerçek para | 24 / +23 | yetersiz örnek | 4 / +542 |
+| S4 sağlıklı düşüş | 51 / +210 | −73 / 0.72 | 15 / +262 |
+| L2, S1, S2, S3 | 0–2 | hiç / neredeyse hiç oluşmadı | 0 |
+
+Okuma: günlük ölçekte aynı anlam koşulları çok nadir birlikte oluşuyor (4.7 yıl, 3 coin: 0–95 olay); oluşanlar aynı aydaki rastgele girişi yenemiyor.
+Hikâyeler 1 saat, 4 saat ve 1 günde de zamanlama avantajı vermiyor (toplam 0 / 32). Haftalık ölçekte çalışan tek mekanizmalar hâlâ CROWD ve K2C4.
