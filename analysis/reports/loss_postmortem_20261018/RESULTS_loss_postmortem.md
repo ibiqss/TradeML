@@ -66,3 +66,21 @@ Ek 2 (betimleyici, yalnız seçim dönemi): trend karşıtı 143 işlemin 38'ind
 küçük). "X gün içinde dönmezse çık" kuralının vazgeçeceği getiri (o günden sonraki net): 2. gün +%29.5, 3. gün +%26.3, 5. gün +%14.0, 7. gün +%1.7 —
 hepsi pozitif, yani kural kayıptan çok kazanç kesiyor. Dönmeyenler zaten kalabalık sönünce kendiliğinden hızlı çıkıyor ve kaybı ilk günde yaşıyor.
 Seçimde başarısız olduğu için son 11 ay açılmadı; kural önerilmiyor.
+
+## Daha sert eşikler ve K2C4 eşzamanlılık sınırı (plan `PLAN_f1_aggr_k2c4_cap.md`, commit 62551d85; araç `tools/f1_aggr_k2c4_cap.py`, ham `raw/f1_aggr_k2c4_cap.json`)
+| CROWD varyantı | seçim (yarılar) | son 11 ay (toplam, DD) | son 3 ay | BASE'e göre kabul |
+|---|---|---|---|---|
+| BASE 0.5 | 1.56 (2.15 / 0.81) | 1.55 (+%59.3, −17.0) | +%5.7 | — |
+| F1 0.75 | **1.85 (2.58 / 0.87)** | **1.64** (+%64.5, −21.9) | +%9.1 | EVET (önceki test) |
+| T100 eşik 1.0 | 1.49 (2.42 / 0.38) | 1.43 | +%3.4 | hayır |
+| T125 eşik 1.25 | 1.35 (1.90 / 0.59) | 1.97 (+%92.8, −12.0) | −%2.8 | hayır |
+| F1B 0.75 + güçlüde ×1.5 | 1.82 (2.67 / 0.74) | 1.62 | +%7.8 | hayır |
+| K2C4 varyantı | işlem | seçim (yarılar), DD | son 11 ay | kabul |
+| K2C4 | 110 | 1.46 (1.77 / 1.07), −12.0 | 1.84 | — |
+| KC1 aynı yönde en çok 1 | 84 | 1.21 (1.36 / 1.09), −19.0 | 1.51 | hayır |
+| KC2 en çok 2 | 108 | 1.54 (1.89 / 1.09), −12.4 | 1.74 | hayır |
+| KS boyut 1/(1+açık) | 110 | 1.46 (1.70 / 1.19), −14.0 | 1.83 | hayır |
+Portföy (eşit risk, BASE'in seçim riskinde): BASE + K2C4 2.05 / 2.03; **F1 + K2C4 2.21 / 2.09** (DD −20.8 / −15.0); F1 + KC2 2.25 / 2.04; F1B + K2C4 2.24 / 2.06.
+Okuma: eşiği 0.75'in üstüne çekmek iyi günleri de atıyor (z 0.75–1.5 en kârlı bölge); T125'in son 11 ayı tek dönem gürültüsü (seçim 1.35). K2C4'te aynı
+yönlü eşzamanlı short'lar en kötü günleri yaratıyor ama aynı kümelenme çöküşlerde en iyi günleri de yaratıyor; sınır ikisini birden kesiyor, risk eşitli
+DD'yi azaltmıyor. Sonuç: F1 (0.75) tek kabul; K2C4 olduğu gibi kalır.
