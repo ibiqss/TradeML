@@ -1,0 +1,387 @@
+{
+ "schema_version": "risk_scaling_v1",
+ "status": "DESCRIPTIVE",
+ "portfolios": {
+  "CROWD+K2C4": {
+   "current_annual_vol_pct": 13.6,
+   "kelly_vol_pct": 204.8,
+   "scales": {
+    "vol10": {
+     "scale_vs_current": 0.74,
+     "all": {
+      "cagr_pct": 21.8,
+      "max_dd_pct": -7.2,
+      "worst_day_pct": -5.1,
+      "worst_month_pct": -2.6,
+      "losing_months": 0.32,
+      "longest_underwater_days": 206,
+      "sharpe": 2.05
+     },
+     "selection": {
+      "cagr_pct": 22.1,
+      "max_dd_pct": -7.2,
+      "worst_day_pct": -5.1,
+      "worst_month_pct": -2.6,
+      "losing_months": 0.36,
+      "longest_underwater_days": 206,
+      "sharpe": 2.05
+     },
+     "last11m": {
+      "cagr_pct": 20.6,
+      "max_dd_pct": -5.5,
+      "worst_day_pct": -1.5,
+      "worst_month_pct": -1.2,
+      "losing_months": 0.17,
+      "longest_underwater_days": 109,
+      "sharpe": 2.03
+     }
+    },
+    "vol15": {
+     "scale_vs_current": 1.1,
+     "all": {
+      "cagr_pct": 34.0,
+      "max_dd_pct": -10.7,
+      "worst_day_pct": -7.6,
+      "worst_month_pct": -3.9,
+      "losing_months": 0.32,
+      "longest_underwater_days": 206,
+      "sharpe": 2.05
+     },
+     "selection": {
+      "cagr_pct": 34.5,
+      "max_dd_pct": -10.7,
+      "worst_day_pct": -7.6,
+      "worst_month_pct": -3.9,
+      "losing_months": 0.36,
+      "longest_underwater_days": 206,
+      "sharpe": 2.05
+     },
+     "last11m": {
+      "cagr_pct": 32.0,
+      "max_dd_pct": -8.1,
+      "worst_day_pct": -2.2,
+      "worst_month_pct": -1.9,
+      "losing_months": 0.17,
+      "longest_underwater_days": 109,
+      "sharpe": 2.03
+     }
+    },
+    "vol20": {
+     "scale_vs_current": 1.47,
+     "all": {
+      "cagr_pct": 47.0,
+      "max_dd_pct": -14.2,
+      "worst_day_pct": -10.2,
+      "worst_month_pct": -5.2,
+      "losing_months": 0.32,
+      "longest_underwater_days": 206,
+      "sharpe": 2.05
+     },
+     "selection": {
+      "cagr_pct": 47.7,
+      "max_dd_pct": -14.2,
+      "worst_day_pct": -10.2,
+      "worst_month_pct": -5.2,
+      "losing_months": 0.36,
+      "longest_underwater_days": 206,
+      "sharpe": 2.05
+     },
+     "last11m": {
+      "cagr_pct": 44.2,
+      "max_dd_pct": -10.7,
+      "worst_day_pct": -3.0,
+      "worst_month_pct": -2.5,
+      "losing_months": 0.17,
+      "longest_underwater_days": 109,
+      "sharpe": 2.03
+     }
+    },
+    "vol30": {
+     "scale_vs_current": 2.21,
+     "all": {
+      "cagr_pct": 75.7,
+      "max_dd_pct": -20.9,
+      "worst_day_pct": -15.3,
+      "worst_month_pct": -7.7,
+      "losing_months": 0.32,
+      "longest_underwater_days": 206,
+      "sharpe": 2.05
+     },
+     "selection": {
+      "cagr_pct": 77.0,
+      "max_dd_pct": -20.9,
+      "worst_day_pct": -15.3,
+      "worst_month_pct": -7.7,
+      "losing_months": 0.36,
+      "longest_underwater_days": 206,
+      "sharpe": 2.05
+     },
+     "last11m": {
+      "cagr_pct": 70.9,
+      "max_dd_pct": -15.8,
+      "worst_day_pct": -4.5,
+      "worst_month_pct": -3.7,
+      "losing_months": 0.17,
+      "longest_underwater_days": 109,
+      "sharpe": 2.03
+     }
+    },
+    "vol40": {
+     "scale_vs_current": 2.95,
+     "all": {
+      "cagr_pct": 108.2,
+      "max_dd_pct": -27.4,
+      "worst_day_pct": -20.4,
+      "worst_month_pct": -10.2,
+      "losing_months": 0.32,
+      "longest_underwater_days": 206,
+      "sharpe": 2.05
+     },
+     "selection": {
+      "cagr_pct": 110.2,
+      "max_dd_pct": -27.4,
+      "worst_day_pct": -20.4,
+      "worst_month_pct": -10.2,
+      "losing_months": 0.36,
+      "longest_underwater_days": 206,
+      "sharpe": 2.05
+     },
+     "last11m": {
+      "cagr_pct": 100.8,
+      "max_dd_pct": -20.6,
+      "worst_day_pct": -6.0,
+      "worst_month_pct": -4.9,
+      "losing_months": 0.17,
+      "longest_underwater_days": 109,
+      "sharpe": 2.03
+     }
+    },
+    "vol60": {
+     "scale_vs_current": 4.42,
+     "all": {
+      "cagr_pct": 184.8,
+      "max_dd_pct": -39.8,
+      "worst_day_pct": -30.5,
+      "worst_month_pct": -15.1,
+      "losing_months": 0.32,
+      "longest_underwater_days": 206,
+      "sharpe": 2.05
+     },
+     "selection": {
+      "cagr_pct": 188.6,
+      "max_dd_pct": -39.8,
+      "worst_day_pct": -30.5,
+      "worst_month_pct": -15.1,
+      "losing_months": 0.36,
+      "longest_underwater_days": 206,
+      "sharpe": 2.05
+     },
+     "last11m": {
+      "cagr_pct": 170.4,
+      "max_dd_pct": -29.7,
+      "worst_day_pct": -8.9,
+      "worst_month_pct": -7.3,
+      "losing_months": 0.17,
+      "longest_underwater_days": 109,
+      "sharpe": 2.03
+     }
+    }
+   },
+   "weights": {
+    "CROWD": 0.277,
+    "K2C4": 0.723
+   }
+  },
+  "CROWD+K2C4+TREND": {
+   "current_annual_vol_pct": 9.3,
+   "kelly_vol_pct": 218.5,
+   "scales": {
+    "vol10": {
+     "scale_vs_current": 1.07,
+     "all": {
+      "cagr_pct": 22.6,
+      "max_dd_pct": -6.3,
+      "worst_day_pct": -3.8,
+      "worst_month_pct": -2.3,
+      "losing_months": 0.38,
+      "longest_underwater_days": 189,
+      "sharpe": 2.11
+     },
+     "selection": {
+      "cagr_pct": 23.8,
+      "max_dd_pct": -6.3,
+      "worst_day_pct": -3.8,
+      "worst_month_pct": -2.3,
+      "losing_months": 0.39,
+      "longest_underwater_days": 189,
+      "sharpe": 2.19
+     },
+     "last11m": {
+      "cagr_pct": 18.1,
+      "max_dd_pct": -5.2,
+      "worst_day_pct": -1.8,
+      "worst_month_pct": -1.8,
+      "losing_months": 0.33,
+      "longest_underwater_days": 169,
+      "sharpe": 1.81
+     }
+    },
+    "vol15": {
+     "scale_vs_current": 1.61,
+     "all": {
+      "cagr_pct": 35.3,
+      "max_dd_pct": -9.3,
+      "worst_day_pct": -5.7,
+      "worst_month_pct": -3.4,
+      "losing_months": 0.38,
+      "longest_underwater_days": 189,
+      "sharpe": 2.11
+     },
+     "selection": {
+      "cagr_pct": 37.2,
+      "max_dd_pct": -9.3,
+      "worst_day_pct": -5.7,
+      "worst_month_pct": -3.4,
+      "losing_months": 0.39,
+      "longest_underwater_days": 189,
+      "sharpe": 2.19
+     },
+     "last11m": {
+      "cagr_pct": 28.0,
+      "max_dd_pct": -7.8,
+      "worst_day_pct": -2.7,
+      "worst_month_pct": -2.7,
+      "losing_months": 0.33,
+      "longest_underwater_days": 169,
+      "sharpe": 1.81
+     }
+    },
+    "vol20": {
+     "scale_vs_current": 2.14,
+     "all": {
+      "cagr_pct": 48.9,
+      "max_dd_pct": -12.2,
+      "worst_day_pct": -7.6,
+      "worst_month_pct": -4.5,
+      "losing_months": 0.38,
+      "longest_underwater_days": 189,
+      "sharpe": 2.11
+     },
+     "selection": {
+      "cagr_pct": 51.8,
+      "max_dd_pct": -12.2,
+      "worst_day_pct": -7.6,
+      "worst_month_pct": -4.5,
+      "losing_months": 0.39,
+      "longest_underwater_days": 189,
+      "sharpe": 2.19
+     },
+     "last11m": {
+      "cagr_pct": 38.3,
+      "max_dd_pct": -10.3,
+      "worst_day_pct": -3.6,
+      "worst_month_pct": -3.5,
+      "losing_months": 0.33,
+      "longest_underwater_days": 186,
+      "sharpe": 1.81
+     }
+    },
+    "vol30": {
+     "scale_vs_current": 3.21,
+     "all": {
+      "cagr_pct": 79.1,
+      "max_dd_pct": -17.8,
+      "worst_day_pct": -11.3,
+      "worst_month_pct": -6.7,
+      "losing_months": 0.38,
+      "longest_underwater_days": 189,
+      "sharpe": 2.11
+     },
+     "selection": {
+      "cagr_pct": 84.3,
+      "max_dd_pct": -17.8,
+      "worst_day_pct": -11.3,
+      "worst_month_pct": -6.7,
+      "losing_months": 0.39,
+      "longest_underwater_days": 189,
+      "sharpe": 2.19
+     },
+     "last11m": {
+      "cagr_pct": 60.6,
+      "max_dd_pct": -15.2,
+      "worst_day_pct": -5.4,
+      "worst_month_pct": -5.3,
+      "losing_months": 0.33,
+      "longest_underwater_days": 187,
+      "sharpe": 1.81
+     }
+    },
+    "vol40": {
+     "scale_vs_current": 4.28,
+     "all": {
+      "cagr_pct": 113.5,
+      "max_dd_pct": -23.1,
+      "worst_day_pct": -15.1,
+      "worst_month_pct": -8.9,
+      "losing_months": 0.38,
+      "longest_underwater_days": 191,
+      "sharpe": 2.11
+     },
+     "selection": {
+      "cagr_pct": 121.6,
+      "max_dd_pct": -23.1,
+      "worst_day_pct": -15.1,
+      "worst_month_pct": -8.9,
+      "losing_months": 0.39,
+      "longest_underwater_days": 189,
+      "sharpe": 2.19
+     },
+     "last11m": {
+      "cagr_pct": 84.8,
+      "max_dd_pct": -19.9,
+      "worst_day_pct": -7.2,
+      "worst_month_pct": -7.0,
+      "losing_months": 0.33,
+      "longest_underwater_days": 191,
+      "sharpe": 1.81
+     }
+    },
+    "vol60": {
+     "scale_vs_current": 6.42,
+     "all": {
+      "cagr_pct": 195.2,
+      "max_dd_pct": -33.4,
+      "worst_day_pct": -22.7,
+      "worst_month_pct": -13.1,
+      "losing_months": 0.39,
+      "longest_underwater_days": 192,
+      "sharpe": 2.11
+     },
+     "selection": {
+      "cagr_pct": 211.9,
+      "max_dd_pct": -33.4,
+      "worst_day_pct": -22.7,
+      "worst_month_pct": -13.1,
+      "losing_months": 0.41,
+      "longest_underwater_days": 189,
+      "sharpe": 2.19
+     },
+     "last11m": {
+      "cagr_pct": 138.7,
+      "max_dd_pct": -28.8,
+      "worst_day_pct": -10.8,
+      "worst_month_pct": -10.3,
+      "losing_months": 0.33,
+      "longest_underwater_days": 192,
+      "sharpe": 1.81
+     }
+    }
+   },
+   "weights": {
+    "CROWD": 0.141,
+    "K2C4": 0.37,
+    "TREND": 0.489
+   }
+  }
+ }
+}

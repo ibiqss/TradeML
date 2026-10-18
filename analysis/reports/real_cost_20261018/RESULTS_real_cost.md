@@ -32,3 +32,18 @@ Okuma: USDC pariteleri ekonomik olarak USDT ile aynı (getiri korelasyonu ~1, fu
 Hacim ~8–10 kat düşük ama ±%0.2 derinlik (SOL 1.3 M $) ~300 $ emir için fazlasıyla yeterli. Kazanç yalnız ücrette: maker %0 (kampanya) → CROWD
 seçim Sharpe ~+0.04. Operasyonel not: USDC pariteleri USDC teminat ya da Multi-Asset modu ister; kampanyanın bitiş tarihi bilinmiyor.
 Canlı yürütücüyü USDC'ye geçirmek kullanıcının kararıdır (kod değişikliği + sembol + teminat).
+
+## Risk seviyesi ölçeklemesi (açıklayıcı, `tools/risk_scaling.py`, ham `raw/risk_scaling.json`; gerçek ücret profili USDT + BNB)
+Eşit riskli portföyün doğal yıllık oynaklığı: CROWD + K2C4 %13.6, üçlü %9.3. Hedef oynaklığa ölçekli, günlük yeniden dengeli, 2022-03 → 2026-10:
+
+| hedef yıllık oynaklık | CROWD + K2C4: yıllık getiri / maks. DD / en kötü gün / en kötü ay | son 11 ay | üçlü: yıllık getiri / maks. DD / en kötü gün |
+|---|---|---|---|
+| %10 | %21.8 / −7.2 / −5.1 / −2.6 | %20.6 | %22.6 / −6.3 / −3.8 |
+| %15 | %34.0 / −10.7 / −7.6 / −3.9 | %32.0 | %35.3 / −9.3 / −5.7 |
+| %20 | %47.0 / −14.2 / −10.2 / −5.2 | %44.2 | %48.9 / −12.2 / −7.6 |
+| %30 | %75.7 / −20.9 / −15.3 / −7.7 | %70.9 | %79.1 / −17.8 / −11.3 |
+| %40 | %108.2 / −27.4 / −20.4 / −10.2 | %100.8 | %113.5 / −23.1 / −15.1 |
+| %60 | %184.8 / −39.8 / −30.5 / −15.1 | %170.4 | %195.2 / −33.4 / −22.7 |
+En uzun sualtı süresi her seviyede ~190–206 gün; kayıplı ay oranı %32–38. Kelly'nin önerdiği oynaklık ~%200+ (normal dağılım ve bilinen Sharpe varsayar;
+anlamsız derecede agresif). Kuyruk: en kötü gün 2022-11-10 (FTX sonrası sıçrama; K2C4 short'ları −%9.4) = −9.8σ; −4σ ötesi 4.6 yılda 1 gün (normal
+dağılımda ~0.05 beklenir). Uyarı: geçmiş Sharpe (~2) forward'da düşük çıkarsa aynı ölçekte DD orantısız büyür; risk seçimi kötümser Sharpe ile yapılmalı.
