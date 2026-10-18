@@ -2,6 +2,7 @@
 (trend, location in the 30-day range, funding heat, retail crowd side). Descriptive only: no forward returns are read here.
 
 Open interest is measured in contracts (coins), not USD value.
+Window length w hours (default 4; w = 1 for the hourly translator).
 Labels (4h window ending at the decision hour; z = 90-day rolling z, |z| > 0.5 counts as a move):
   NEW_LONGS      price up,   OI up,   perp aggressors buying       -> fresh longs pushing price
   PASSIVE_LONGS  price up,   OI up,   aggressors not buying        -> resting bids absorbing sellers, price still rises
@@ -37,15 +38,30 @@ TR = dict(NEW_LONGS="yeni long'lar itiyor", PASSIVE_LONGS="pasif alıcılar topl
           BUY_ABSORBED="alıcılar vuruyor ama emiliyor", SELL_ABSORBED="satıcılar vuruyor ama emiliyor", QUIET="sakin")
 
 
-def translate(s, lab):
-    F = mf.features(s, lab)
+def window_features(s, lab, w):
+    """money_flow.features' price / aggressor / volume measures over a w-hour window (w = 4 reproduces them exactly)."""
+    grid = lab.grid
+    k, tb = mf.kl(ca.REFSNAP / f"historical/{s}USDT_1h.parquet", grid)
+    sp, stb = mf.kl(ca.REFSNAP / f"spot_historical/{s}USDT_1h.parquet", grid)
+    qv, sqv = k["quote_volume"].astype(float), sp["quote_volume"].astype(float)
+    qw, sqw = qv.rolling(w, min_periods=w).sum(), sqv.rolling(w, min_periods=w).sum()
+    hour = pd.Series(grid.hour, index=grid)
+    base = qw.groupby(hour).transform(lambda x: x.shift(1).rolling(30, min_periods=20).median())
+    c = lab.fr[s]["close"]
+    r = np.log(c / c.shift(w))
+    return pd.DataFrame(dict(close=c, VR=qw / base, TB=tb.rolling(w, min_periods=w).sum() / qw - 0.5,
+                             STB=stb.rolling(w, min_periods=w).sum() / sqw - 0.5, R4Z=cc.z(r)), index=grid)
+
+
+def translate(s, lab, w=4):
+    F = window_features(s, lab, w)
     f = lab.fr[s]
     c = F["close"]
     # open interest in CONTRACTS (coins): the USD value moves mechanically with price; zero prints are missing data
     m = pd.read_parquet(ca.REFSNAP / f"futures_context/{s}USDT_metrics_5m.parquet", columns=["create_time", "sum_open_interest"])
     m.index = cc._utc(m["create_time"]) + pd.Timedelta(minutes=5)
     oi = cc.known(m.sort_index()["sum_open_interest"].astype(float).replace(0.0, np.nan).dropna(), lab.grid)
-    F["OIZ"] = cc.z(np.log(oi / oi.shift(4)).replace([np.inf, -np.inf], np.nan))
+    F["OIZ"] = cc.z(np.log(oi / oi.shift(w)).replace([np.inf, -np.inf], np.nan))
     tbz, stbz = cc.z(F["TB"]), cc.z(F["STB"])
     up, dn = F["R4Z"] > 0.5, F["R4Z"] < -0.5
     oiu, oid = F["OIZ"] > 0.5, F["OIZ"] < -0.5
@@ -64,7 +80,7 @@ def translate(s, lab):
         loc=np.select([pos > 0.8, pos < 0.2], ["TOP", "BOTTOM"], "MID"),
         funding=np.select([f["funding_z"] > 1, f["funding_z"] < -1], ["HOT", "COLD"], ""),
         crowd=np.select([f["z24"] > 0.5, f["z24"] < -0.5], ["RETAIL_LONG", "RETAIL_SHORT"], "")), index=lab.grid)
-    d = d[(d.index.hour % 4 == 0) & d["r4z"].notna() & d["oiz"].notna() & d["tbz"].notna()]
+    d = d[(d.index.hour % w == 0) & d["r4z"].notna() & d["oiz"].notna() & d["tbz"].notna()]
     return d
 
 
