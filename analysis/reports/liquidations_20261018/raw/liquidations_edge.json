@@ -1,0 +1,197 @@
+{
+ "schema_version": "liquidations_edge_v1",
+ "plan": "analysis/reports/liquidations_20261018/PLAN_liquidations.md",
+ "coverage": {
+  "BTC": {
+   "hours": 11282,
+   "missing_hours": 71,
+   "ll_musd": 6191.0,
+   "ls_musd": 5518.4
+  },
+  "ETH": {
+   "hours": 11296,
+   "missing_hours": 57,
+   "ll_musd": 6325.9,
+   "ls_musd": 5492.4
+  },
+  "SOL": {
+   "hours": 11132,
+   "missing_hours": 221,
+   "ll_musd": 1554.1,
+   "ls_musd": 1128.3
+  }
+ },
+ "LQ1": {
+  "H24": {
+   "KURMA": {
+    "n": 2,
+    "long": 0,
+    "short": 2,
+    "bps": 461.9,
+    "t": NaN,
+    "null_bps": -20.3,
+    "p": 0.017,
+    "win": 1.0
+   },
+   "TEST": {
+    "n": 0
+   },
+   "BOTH": {
+    "n": 2,
+    "long": 0,
+    "short": 2,
+    "bps": 461.9,
+    "t": NaN,
+    "null_bps": -14.6,
+    "p": 0.023,
+    "win": 1.0
+   },
+   "accepted": false
+  },
+  "H4": {
+   "KURMA": {
+    "n": 2,
+    "long": 0,
+    "short": 2,
+    "bps": 274.3,
+    "t": NaN,
+    "null_bps": -6.2,
+    "p": 0.0,
+    "win": 1.0
+   },
+   "TEST": {
+    "n": 0
+   },
+   "BOTH": {
+    "n": 2,
+    "long": 0,
+    "short": 2,
+    "bps": 274.3,
+    "t": NaN,
+    "null_bps": -7.4,
+    "p": 0.007,
+    "win": 1.0
+   },
+   "accepted": false
+  }
+ },
+ "LQ1b": {
+  "H24": {
+   "KURMA": {
+    "n": 152,
+    "long": 88,
+    "short": 64,
+    "bps": -19.6,
+    "t": -0.0,
+    "null_bps": -9.1,
+    "p": 0.66,
+    "win": 0.47
+   },
+   "TEST": {
+    "n": 173,
+    "long": 93,
+    "short": 80,
+    "bps": -29.9,
+    "t": -0.74,
+    "null_bps": -14.9,
+    "p": 0.79,
+    "win": 0.45
+   },
+   "BOTH": {
+    "n": 325,
+    "long": 181,
+    "short": 144,
+    "bps": -25.1,
+    "t": -0.47,
+    "null_bps": -14.1,
+    "p": 0.767,
+    "win": 0.46
+   },
+   "accepted": false
+  },
+  "H4": {
+   "KURMA": {
+    "n": 186,
+    "long": 106,
+    "short": 80,
+    "bps": -28.0,
+    "t": -0.79,
+    "null_bps": -11.0,
+    "p": 0.967,
+    "win": 0.46
+   },
+   "TEST": {
+    "n": 237,
+    "long": 126,
+    "short": 111,
+    "bps": 5.7,
+    "t": 1.55,
+    "null_bps": -12.5,
+    "p": 0.003,
+    "win": 0.54
+   },
+   "BOTH": {
+    "n": 423,
+    "long": 232,
+    "short": 191,
+    "bps": -9.1,
+    "t": 0.16,
+    "null_bps": -11.8,
+    "p": 0.317,
+    "win": 0.51
+   },
+   "accepted": false
+  }
+ },
+ "LQ2": {
+  "F1": {
+   "KURMA": 1.0,
+   "TEST": 2.0,
+   "KURMA_pct": 23.2,
+   "TEST_pct": 29.6
+  },
+  "F1_LIQ": {
+   "KURMA": 1.29,
+   "TEST": 1.89,
+   "KURMA_pct": 29.9,
+   "TEST_pct": 30.1
+  },
+  "accepted": false
+ },
+ "LQ3": {
+  "n_trades": 31,
+  "n_position_days": 98,
+  "worst5pct_days": 5,
+  "worst_days_median_z": 1.64,
+  "other_days_median_z": 1.43,
+  "worst_days_share_z_ge3": 0.0,
+  "other_days_share_z_ge3": 0.0,
+  "worst": [
+   {
+    "day": "2026-06-11",
+    "pnl_pct": -1.54,
+    "z": 1.64
+   },
+   {
+    "day": "2025-11-23",
+    "pnl_pct": -1.17,
+    "z": 1.25
+   },
+   {
+    "day": "2025-11-09",
+    "pnl_pct": -1.05,
+    "z": 1.64
+   },
+   {
+    "day": "2025-11-22",
+    "pnl_pct": -1.03,
+    "z": 2.07
+   },
+   {
+    "day": "2025-11-24",
+    "pnl_pct": -0.95,
+    "z": 1.5
+   }
+  ]
+ }
+}

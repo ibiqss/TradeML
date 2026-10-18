@@ -80,7 +80,8 @@ def tclust(r, t):
     return float(d.mean() / d.std() * math.sqrt(len(d))) if len(d) > 2 and d.std() > 0 else float("nan")
 
 
-def lq1(L, rng):
+def lq1(L, rng, mode="z"):
+    """mode 'z': log1p USD z >= 3 (LQ1); 'pct': USD > 99th percentile of the previous 720 hours (LQ1b, plan amendment)."""
     res = {}
     for Hh in (24, 4):
         trades, pools = [], {}
@@ -89,8 +90,12 @@ def lq1(L, rng):
             lq = L[s].reindex(k.index)
             r = k["close"] / k["open"] - 1
             sig = r.shift(1).rolling(720, min_periods=240).std()
-            zl, zs = zlog(lq["LL"]), zlog(lq["LS"])
-            side = pd.Series(np.where((zl >= 3) & (r <= -1.5 * sig), 1.0, np.where((zs >= 3) & (r >= 1.5 * sig), -1.0, 0.0)), index=k.index)
+            if mode == "z":
+                hl, hs = zlog(lq["LL"]) >= 3, zlog(lq["LS"]) >= 3
+            else:
+                hl = lq["LL"] > lq["LL"].shift(1).rolling(720, min_periods=240).quantile(0.99)
+                hs = lq["LS"] > lq["LS"].shift(1).rolling(720, min_periods=240).quantile(0.99)
+            side = pd.Series(np.where(hl & (r <= -1.5 * sig), 1.0, np.where(hs & (r >= 1.5 * sig), -1.0, 0.0)), index=k.index)
             o = k["open"].to_numpy()
             fc = np.concatenate([[0.0], np.cumsum(fund.to_numpy())])
             idx = k.index
@@ -213,6 +218,8 @@ def main():
     rng = np.random.default_rng(20261018)
     res = dict(schema_version="liquidations_edge_v1", plan="analysis/reports/liquidations_20261018/PLAN_liquidations.md", coverage=cov, LQ1=lq1(L, rng))
     print("LQ1", json.dumps(res["LQ1"], default=str), flush=True)
+    res["LQ1b"] = lq1(L, np.random.default_rng(20261019), mode="pct")
+    print("LQ1b", json.dumps(res["LQ1b"], default=str), flush=True)
     lab = sr.Lab()
     res["LQ2"] = lq2(L, lab)
     print("LQ2", res["LQ2"], flush=True)
