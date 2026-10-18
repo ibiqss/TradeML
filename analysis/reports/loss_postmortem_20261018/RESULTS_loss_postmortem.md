@@ -41,3 +41,17 @@ En kötü 8 işlemin 7'si short, 6'sı C4; 2022 ağırlıklı. Eşzamanlı pozis
 2. CROWD'un büyük düşüşleri güçlü boğa koşularında (2024 Mart, 2024 Ağustos–Kasım): karşıt short'lar yükselişe karşı kalıyor.
 3. K2C4'ün büyük düşüşleri aynı yönde birden fazla coin'de eşzamanlı short (tek bir makro bahis) ve sert sıçramalar.
 Yeni ve denenmemiş tek düzeltme adayı: K2C4'te aynı yönlü eşzamanlı pozisyonları sınırlamak / küçültmek (ön kayıt gerekir; olay sayısı az).
+
+## Filtre testi (plan `PLAN_crowd_filters.md`, commit 3cd37b90; araç `tools/crowd_filters.py`, ham `raw/crowd_filters.json`)
+Risk eşitli, gerçek ücret. Seçim dönemi filtre seçiminde kullanıldı (örneklem içi); son 11 ay bu filtreler için ilk kez açıldı.
+
+| varyant | işlem | seçim Sharpe (yarılar) | son 11 ay Sharpe (toplam, DD) | son 3 ay | + K2C4 seçim / 11 ay | kabul |
+|---|---|---|---|---|---|---|
+| BASE (eşik 0.5) | 616 | 1.56 (2.15 / 0.81) | 1.55 (+%59.3, −17.0) | +%5.7 | 2.05 / 2.03 | — |
+| **F1 eşik 0.75** | 579 | **1.85 (2.58 / 0.87)** | **1.64 (+%64.5, −21.9)** | +%9.1 | **2.21 / 2.09** | **EVET** |
+| F2 trend karşıtı yok | 548 | 1.45 (2.04 / 0.65) | 1.63 (+%67.1, −17.4) | +%6.3 | 1.79 / 2.07 | hayır |
+| F3 ikisi | 521 | 1.58 (2.23 / 0.67) | 1.77 (+%75.1, −20.6) | +%10.8 | 1.86 / 2.18 | hayır |
+Yıllık Sharpe F1: 2022 2.22, 2023 3.12, 2024 1.48, 2025 0.72, 2026 1.35 (BASE 1.63, 2.86, 1.25, 0.61, 1.47).
+Okuma: zayıf aşırılıkları (z 0.5–0.75) atmak kuralı geçti; ama seçimdeki +0.29 örneklem içi, gerçek kanıt son 11 aydaki +0.09 ve iki yarının ikisinde de
+iyileşme. Son 11 ay DD'si daha derin (−21.9 vs −17.0) ve 2026 yılı BASE'in biraz altında. Daha önceki CONV (boyut ∝ |z|) ile aynı yönde bulgu.
+Trend filtresi (F2) seçimde zarar veriyor. Karar: F1 forward/paper adayı (BASE ile paralel izlenmeli); canlı kural değişikliği kullanıcının kararı.
