@@ -55,3 +55,8 @@ Yıllık Sharpe F1: 2022 2.22, 2023 3.12, 2024 1.48, 2025 0.72, 2026 1.35 (BASE 
 Okuma: zayıf aşırılıkları (z 0.5–0.75) atmak kuralı geçti; ama seçimdeki +0.29 örneklem içi, gerçek kanıt son 11 aydaki +0.09 ve iki yarının ikisinde de
 iyileşme. Son 11 ay DD'si daha derin (−21.9 vs −17.0) ve 2026 yılı BASE'in biraz altında. Daha önceki CONV (boyut ∝ |z|) ile aynı yönde bulgu.
 Trend filtresi (F2) seçimde zarar veriyor. Karar: F1 forward/paper adayı (BASE ile paralel izlenmeli); canlı kural değişikliği kullanıcının kararı.
+
+Ek (betimleyici, `raw/crowd_trades.csv`): trend (TSMOM) karşıtı 170 CROWD işlemi toplam +%37.6. Girişten sonraki 14 günde trend bizim yöne dönenler
+(95): isabet %49, ortalama +66 bps, toplam +%62.9 (en büyükleri dip dönüşleri: SOL 2022-12-30 +%17.3, BTC/ETH 2025-04 gümrük dibi, 2022 Haziran–Temmuz
+dipleri). Dönmeyenler (75): isabet %21, −34 bps, toplam −%25.3. Dönüşü önceden bilmek mümkün olmadığı için F2 filtresi dönüş noktalarının büyük
+kazançlarını da atıyor → seçimde zarar. Trend karşıtı CROWD long'ları fiilen yeni boğa trendine erken giriş.
