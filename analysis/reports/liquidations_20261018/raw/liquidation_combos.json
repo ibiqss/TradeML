@@ -1,0 +1,122 @@
+{
+ "schema_version": "liquidation_combos_v1",
+ "plan": "analysis/reports/liquidations_20261018/PLAN_liquidation_combos.md",
+ "events": {
+  "BTC": {
+   "long_flush": 88,
+   "short_flush": 78
+  },
+  "ETH": {
+   "long_flush": 84,
+   "short_flush": 69
+  },
+  "SOL": {
+   "long_flush": 95,
+   "short_flush": 78
+  }
+ },
+ "rules": {
+  "C1": {
+   "KURMA": {
+    "n": 66,
+    "long": 21,
+    "short": 45,
+    "bps": 55.4,
+    "t": 1.37,
+    "null_bps": 15.4,
+    "p": 0.153,
+    "win": 0.64
+   },
+   "TEST": {
+    "n": 91,
+    "long": 48,
+    "short": 43,
+    "bps": 36.5,
+    "t": 0.03,
+    "null_bps": 11.9,
+    "p": 0.22,
+    "win": 0.55
+   },
+   "BOTH": {
+    "n": 157,
+    "long": 69,
+    "short": 88,
+    "bps": 44.4,
+    "t": 1.08,
+    "null_bps": 13.3,
+    "p": 0.07,
+    "win": 0.59
+   },
+   "holm_p": 0.21,
+   "accepted": false
+  },
+  "C2": {
+   "KURMA": {
+    "n": 52,
+    "long": 20,
+    "short": 32,
+    "bps": 5.1,
+    "t": 0.35,
+    "null_bps": 21.3,
+    "p": 0.66,
+    "win": 0.54
+   },
+   "TEST": {
+    "n": 65,
+    "long": 46,
+    "short": 19,
+    "bps": 6.8,
+    "t": 0.17,
+    "null_bps": 7.3,
+    "p": 0.49,
+    "win": 0.49
+   },
+   "BOTH": {
+    "n": 117,
+    "long": 66,
+    "short": 51,
+    "bps": 6.0,
+    "t": 0.38,
+    "null_bps": 15.6,
+    "p": 0.677,
+    "win": 0.51
+   },
+   "holm_p": 0.677,
+   "accepted": false
+  },
+  "C3": {
+   "KURMA": {
+    "n": 93,
+    "long": 41,
+    "short": 52,
+    "bps": 25.6,
+    "t": 0.23,
+    "null_bps": -11.2,
+    "p": 0.143,
+    "win": 0.56
+   },
+   "TEST": {
+    "n": 100,
+    "long": 34,
+    "short": 66,
+    "bps": 2.6,
+    "t": 0.25,
+    "null_bps": -15.8,
+    "p": 0.287,
+    "win": 0.5
+   },
+   "BOTH": {
+    "n": 193,
+    "long": 75,
+    "short": 118,
+    "bps": 13.7,
+    "t": 0.33,
+    "null_bps": -14.3,
+    "p": 0.09,
+    "win": 0.53
+   },
+   "holm_p": 0.21,
+   "accepted": false
+  }
+ }
+}
