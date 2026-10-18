@@ -32,6 +32,8 @@ F = 0.25
 W_CROWD, W_K2C4 = 0.68, 1.77
 # three-sleeve portfolio (RESULTS_crowd_trend_long.md): effective multipliers of CROWD-A, K2C4 (F = 0.25) and TREND_LONG at the CROWD risk level
 W3 = dict(CROWD=0.503, K2C4=1.314, TREND=1.737)
+# CROWD-F1 (threshold 0.75, legs leg F) + K2C4 at equal risk, scaled to the CROWD risk level (same method; BASE check gives 0.677 / 1.769)
+W_F1 = dict(CROWD=0.728, K2C4=1.745)
 TREND_COST = 0.0006  # per unit of position change (maker-fallback level; research used the maker fill model)
 
 
@@ -176,6 +178,8 @@ def main():
     a_daily = pd.Series({pd.Timestamp(r["time"]).floor("D"): r["A"] for r in legs.get("days", []) if r["status"] == "DONE"}, dtype=float)
     days = sorted(set(a_daily.index))
     port = pd.Series({d: W_CROWD * a_daily.get(d, 0.0) + W_K2C4 * float(k_daily.get(d, 0.0)) for d in days}, dtype=float)
+    f_daily = pd.Series({pd.Timestamp(r["time"]).floor("D"): r["F"] for r in legs.get("days", []) if r["status"] == "DONE" and "F" in r}, dtype=float)
+    port_f1 = pd.Series({d: W_F1["CROWD"] * f_daily.get(d, 0.0) + W_F1["K2C4"] * float(k_daily.get(d, 0.0)) for d in sorted(f_daily.index)}, dtype=float)
     t_daily = trend_long_daily(data, pd.Timestamp("2026-10-14", tz="UTC"))
     port3 = pd.Series({d: W3["CROWD"] * a_daily.get(d, 0.0) + W3["K2C4"] * float(k_daily.get(d, 0.0)) + W3["TREND"] * float(t_daily.get(d, 0.0))
                        for d in days if d in t_daily.index}, dtype=float)
@@ -186,7 +190,7 @@ def main():
         eq = (1 + x).cumprod()
         return dict(days=int(len(x)), total_pct=round(float((eq.iloc[-1] - 1) * 100), 2), max_dd_pct=round(float((eq / eq.cummax() - 1).min() * 100), 2))
     summary = dict(K2C4=summ(k_daily[k_daily.index >= k_start.floor("D")]), A=summ(a_daily), PORTFOLIO=summ(port),
-                   TREND_LONG=summ(t_daily), PORTFOLIO3=summ(port3))
+                   TREND_LONG=summ(t_daily), PORTFOLIO3=summ(port3), F1=summ(f_daily), PORTFOLIO_F1=summ(port_f1))
     tr_out = [dict(playbook=t["playbook"], symbol=t["symbol"], side=t["side"], entry_time=cp.iso(int(t["entry_time"].timestamp() * 1000)), status=t["status"],
                    entry=t["entry"], stop=t["stop"], exit=t["exit"], net_pct=round(t["net"] * 100, 3)) for t in trades]
     notified = set(json.loads((out / "notified.json").read_text(encoding="utf-8"))) if (out / "notified.json").exists() else set()
@@ -210,6 +214,9 @@ def main():
             if len(port3) and port3.index[-1] == days[-1]:
                 msgs.append(f"Uclu portfoy (0.50 CROWD + 1.31 K2C4 + 1.74 TREND_LONG): gun {port3.iloc[-1] * 100:+.2f}% | toplam {summary['PORTFOLIO3']['total_pct']:+.2f}% "
                             f"| DD {summary['PORTFOLIO3']['max_dd_pct']:.2f}% | TREND_LONG toplam {summary['TREND_LONG']['total_pct']:+.2f}%")
+            if len(port_f1) and port_f1.index[-1] == days[-1]:
+                msgs.append(f"F1 portfoy (0.73 x CROWD-F1 + 1.75 x K2C4): gun {port_f1.iloc[-1] * 100:+.2f}% | toplam {summary['PORTFOLIO_F1']['total_pct']:+.2f}% "
+                            f"| DD {summary['PORTFOLIO_F1']['max_dd_pct']:.2f}% | F1 toplam {summary['F1']['total_pct']:+.2f}%")
             notified.add(dk)
     tg = None
     if msgs and not a.no_telegram and not a.no_fetch:

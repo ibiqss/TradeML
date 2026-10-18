@@ -1,4 +1,5 @@
-"""CROWD paper legs next to the official recorder: A = same decisions with limit (maker) entry, B = A + dynamic vol targeting (DVT60).
+"""CROWD paper legs next to the official recorder: A = same decisions with limit (maker) entry, B = A + dynamic vol targeting (DVT60),
+F = A with threshold 0.75 (F1, analysis/reports/loss_postmortem_20261018: no position when |z24| < 0.75; added 2026-10-18).
 
 Reads the official recorder's state read-only (decisions.jsonl, store_*.json) and writes STATE/legs/. Public Binance data only, no keys, no orders.
 Rules (research: tools/crowd_stack_robust.py, crowd_economics.coin_book 'maker'):
@@ -7,6 +8,7 @@ Rules (research: tools/crowd_stack_robust.py, crowd_economics.coin_book 'maker')
      close of the bar opened t+55 min (the 60-min close).
   B: weight = A weight x clip(SIGMA_REF / std(last 60 A daily nets, min 30), 0.25, 2); 1 while fewer than 30 nets. SIGMA_REF and the
      A daily nets before the lockbox come from the seed (tools/crowd_paper_legs_seed.py). Size changes pay the same maker model.
+  F: weight = A weight if |z24| >= 0.75 else 0 (z24 as logged in decisions.jsonl); same maker model.
 Usage: python3 crowd_paper_legs.py --state DIR [--seed LEGS_SEED.json] [--no-fetch] [--no-telegram] [--now-ms MS]
 """
 from __future__ import annotations
@@ -23,6 +25,7 @@ import crowd_paper as cp
 H = cp.H
 THROUGH, MAKER, FALLBACK = 1e-4, 0.0002, 0.0006
 L, LMIN, CAP = 60, 30, (0.25, 2.0)
+F1_THRESHOLD = 0.75
 
 
 def ms_of(s):
@@ -92,8 +95,8 @@ def main():
         by_day.setdefault(d["time"], {})[d["symbol"]] = d
     data = {s: series(state, s) for s in cp.SYMBOLS}
     hist = [float(v) for _, v in sorted(seed["a_daily_before_start"].items())]
-    prev = {(s, k): 0.0 for s in cp.SYMBOLS for k in "AB"}
-    ledger = {"A": [], "B": []}
+    prev = {(s, k): 0.0 for s in cp.SYMBOLS for k in "ABF"}
+    ledger = {"A": [], "B": [], "F": []}
     days_out, err = [], None
     for day in sorted(by_day):
         if len(by_day[day]) < len(cp.SYMBOLS):
@@ -101,12 +104,13 @@ def main():
         t = ms_of(day)
         h = hist[-L:]
         m = 1.0 if len(h) < LMIN else min(CAP[1], max(CAP[0], seed["sigma_ref"] / std(h)))
-        row = dict(time=day, dvt_mult=round(m, 4), A=0.0, B=0.0, status="DONE")
+        row = dict(time=day, dvt_mult=round(m, 4), A=0.0, B=0.0, F=0.0, status="DONE")
         for s in cp.SYMBOLS:
             close, fund = data[s]
             P = close.get(t)
             w = {"A": by_day[day][s]["CROWD_MA200"] / 3}
             w["B"] = w["A"] * m
+            w["F"] = w["A"] if abs(by_day[day][s]["z24"]) >= F1_THRESHOLD else 0.0
             try:
                 win = window(fills, s, t, now_ms, not a.no_fetch)
             except Exception as e:  # network: retry next run
@@ -115,7 +119,7 @@ def main():
             done = P is not None and close.get(k) is not None and win is not None
             if not done:
                 row["status"] = "PENDING"
-            for leg in "AB":
+            for leg in "ABF":
                 net = None
                 if done:
                     move = close[k] / P - 1
@@ -131,7 +135,7 @@ def main():
         hist.append(row["A"])
         days_out.append(row)
     summary = {}
-    for leg in "AB":
+    for leg in "ABF":
         eq = peak = 1.0
         dd = 0.0
         for r in days_out:
@@ -154,6 +158,7 @@ def main():
             lines.append(f"v1 resmi (taker): toplam {cp.fmt_pct(off['total_pct'])} | DD {off['max_dd_pct']:.2f}%")
         lines.append(f"A limit emir: gun {cp.fmt_pct(r['A'] * 100)} | toplam {cp.fmt_pct(summary['A']['total_pct'])} | DD {summary['A']['max_dd_pct']:.2f}%")
         lines.append(f"B A+DVT (x{r['dvt_mult']:.2f}): gun {cp.fmt_pct(r['B'] * 100)} | toplam {cp.fmt_pct(summary['B']['total_pct'])} | DD {summary['B']['max_dd_pct']:.2f}%")
+        lines.append(f"F1 esik 0.75: gun {cp.fmt_pct(r['F'] * 100)} | toplam {cp.fmt_pct(summary['F']['total_pct'])} | DD {summary['F']['max_dd_pct']:.2f}%")
         lines.append("Paper kayit: emir yok, anahtar yok.")
         tg = None if a.no_telegram else cp.telegram("\n".join(lines))
         if tg:
