@@ -1,0 +1,17 @@
+# Gerçek Binance ücretleriyle yeniden ölçüm (2026-10-18)
+
+Kaynak: binance.com/en/fee/futureFee (2026-10-18 okundu). Normal kullanıcı USDT pariteleri maker %0.020 / taker %0.050; BNB ile %0.018 / %0.045;
+USDC pariteleri kampanya maker %0.000 / taker %0.040 (BNB ile %0.036). Kayma: emir defterinde ±%0.2 içinde BTC ~38 M $, ETH ~20 M $, SOL ~4.3 M $
+(her taraf, `orderbook_context`); ~300 $ emirde maliyet ≈ ücret + yarım spread (SOL ~0.5 bps, BTC/ETH ~0).
+Araç `tools/real_cost_reeval.py`; ham `raw/real_cost_reeval.json`. Araştırma modüllerindeki varsayılanlar değiştirilmedi (eski sonuçlar yeniden üretilebilir).
+
+| profil | CROWD seçim / 11 ay | K2C4 seçim / 11 ay | TREND_LONG | CROWD + K2C4 seçim / 11 ay | üçlü seçim / 11 ay / 3 ay |
+|---|---|---|---|---|---|
+| eski (maker 2, yedek 6, K2C4 20 bps gidiş-dönüş) | 1.56 / 1.55 | 1.42 / 1.75 | 1.32 / 0.60 | 2.01 / 1.99 | 2.16 / 1.78 / +%16.2 |
+| gerçek USDT (2 / 5.5 / 11) | 1.56 / 1.55 | 1.46 / 1.83 | 1.32 / 0.60 | 2.04 / 2.03 | 2.18 / 1.80 / +%16.3 |
+| gerçek USDT + BNB (1.8 / 5.0 / 10) | 1.56 / 1.55 | 1.46 / 1.84 | 1.32 / 0.60 | 2.05 / 2.03 | 2.19 / 1.81 / +%16.3 |
+| USDC kampanya + BNB (0 / 4.1 / 8.2; yalnız maliyet etkisi) | 1.60 / 1.59 | 1.47 / 1.85 | 1.34 / 0.63 | 2.08 / 2.07 | 2.22 / 1.85 / +%16.8 |
+
+Okuma: taker maliyetini ~2 kat fazla varsayıyorduk ama bizim stratejilerimiz az işlem yaptığı için etkisi küçük (üçlü seçim +0.03, K2C4 +0.04).
+CROWD zaten gerçeğe yakın limit emir modeliyle ölçülüyordu. USDC sıfır maker ücreti CROWD'a +0.04 Sharpe ekler (USDC fiyat / funding farkı ayrıca ölçülmeli).
+Yüksek frekanslı kurallarda (1h MA vb.) fark büyük: SOL MA7/MA25 4.5 yılda eski maliyetle +%16, gerçek taker'la ~+%180 (kural grafikten seçildi; kanıt değil).
