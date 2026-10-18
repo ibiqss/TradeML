@@ -24,3 +24,24 @@ Ham: `raw/market_story_selection.json` (önce yalnız seçim açıldı), `raw/ma
   K2'nin OI ve funding z eşikleri, 72 saatlik getiri z'si ve yapısal stopu olmadan çalışmıyor.
 - Anlam koşulları çoğaldıkça olaylar seyrekleşiyor: L2 6, S3 4, S2 hiç (4.7 yılda, 3 coin).
 REJECTED: bu tanımlarla anlam bağlamlı hikâyeler zamanlama avantajı vermiyor. Tercüman katmanı açıklayıcı araç olarak kalıyor.
+
+# 1 saatlik ölçek — sonuç (2026-10-18)
+Plan: `PLAN_market_story_1h.md` (commit bdf98d48). Ham: `raw/market_story_1h_selection.json`, `raw/market_story_1h_full.json`.
+1h-A = aynı süre (48 / 24 pencere, tutma 72 s); 1h-B = aynı adım sayısı (12 / 6 saat, tutma 24 s). **Kabul: 0 / 16.**
+
+| varyant / hikâye | seçim n / bps | rastgele girişe göre fazla (bps) / p | son 11 ay n / bps / t | son 3 ay n / bps |
+|---|---|---|---|---|
+| A L1 sağlıklı devam | 429 / +80 | −26 / 0.83 | 84 / +49 / 0.38 | 42 / +134 |
+| A L2 kapitülasyon dibi | 59 / +29 | **+144 / 0.033** | 28 / −231 / −1.62 | 0 |
+| A L3 short sıkışması | 373 / +76 | **+56 / 0.050** | 85 / −119 / −1.75 | 21 / +47 |
+| A L4 spot'tan gerçek para | 380 / +47 | +22 / 0.24 | 132 / −65 / −1.46 | 40 / −37 |
+| A S4 sağlıklı düşüş | 340 / −9 | −61 / 0.95 | 106 / +27 | 6 / −11 |
+| B L1 | 513 / +42 | +9 / 0.29 | 86 / −15 | 46 / +38 |
+| B L3 | 211 / +23 | +48 / 0.08 | 49 / −31 | 16 / +86 |
+| B L4 | 304 / +2 | +7 / 0.37 | 99 / +18 | 33 / +82 |
+| B S1 / S4 | 186 / −26 ; 335 / +17 | −29 ; +4 | 52 / −3 ; 94 / +12 | |
+| S1/S2/S3 (A), L2/S2/S3 (B) | 4–24 işlem | yetersiz örnek | | |
+
+Okuma: 1 saatte de long hikâyelerinin kazancı rastgele long girişiyle aynı (beta). Rastgeleyi geçen tek iki iz yine dönüş/sıkışma hikâyeleri
+(L2 kapitülasyon +144 bps, L3 short sıkışması +56 bps; 4 saatte de L3 +175 bps) ama Holm'u geçmiyorlar ve son 11 ayda üçü de negatif.
+Tutarlı tek desen: "sıkışan taraf" hikâyeleri seçimde rastgeleyi yeniyor, forward'da tutmuyor. REJECTED.
