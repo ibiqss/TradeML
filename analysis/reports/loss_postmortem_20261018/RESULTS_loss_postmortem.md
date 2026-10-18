@@ -60,3 +60,9 @@ Ek (betimleyici, `raw/crowd_trades.csv`): trend (TSMOM) karşıtı 170 CROWD iş
 (95): isabet %49, ortalama +66 bps, toplam +%62.9 (en büyükleri dip dönüşleri: SOL 2022-12-30 +%17.3, BTC/ETH 2025-04 gümrük dibi, 2022 Haziran–Temmuz
 dipleri). Dönmeyenler (75): isabet %21, −34 bps, toplam −%25.3. Dönüşü önceden bilmek mümkün olmadığı için F2 filtresi dönüş noktalarının büyük
 kazançlarını da atıyor → seçimde zarar. Trend karşıtı CROWD long'ları fiilen yeni boğa trendine erken giriş.
+
+Ek 2 (betimleyici, yalnız seçim dönemi): trend karşıtı 143 işlemin 38'inde trend işlem sürerken bizim yöne döndü (toplam +%91.7; dönüş günü
+1–7. günlerde 30, 10–25. günlerde 8), 105'inde dönmedi (toplam −%46.6, ortalama süre 3.6 gün; ortalama kayıp daha 1. günün sonunda −23 bps, sonrası
+küçük). "X gün içinde dönmezse çık" kuralının vazgeçeceği getiri (o günden sonraki net): 2. gün +%29.5, 3. gün +%26.3, 5. gün +%14.0, 7. gün +%1.7 —
+hepsi pozitif, yani kural kayıptan çok kazanç kesiyor. Dönmeyenler zaten kalabalık sönünce kendiliğinden hızlı çıkıyor ve kaybı ilk günde yaşıyor.
+Seçimde başarısız olduğu için son 11 ay açılmadı; kural önerilmiyor.
