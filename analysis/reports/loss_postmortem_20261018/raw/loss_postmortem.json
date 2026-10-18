@@ -1,0 +1,758 @@
+{
+ "schema_version": "loss_postmortem_v1",
+ "status": "DESCRIPTIVE",
+ "crowd_summary": {
+  "trades": 611,
+  "win_rate": 0.391,
+  "avg_win_bps": 236.2,
+  "avg_loss_bps": -85.4,
+  "total_pnl_pct": 246.9,
+  "total_loss_pct": -317.7
+ },
+ "crowd_loss_types": {
+  "CHOP_COSTS": {
+   "n": 300,
+   "loss_pct": -195.7,
+   "share_of_losses": 0.62,
+   "avg_days": 3.8,
+   "avg_move_sigma": -0.44
+  },
+  "CROWD_RIGHT_TREND": {
+   "n": 23,
+   "loss_pct": -41.9,
+   "share_of_losses": 0.13,
+   "avg_days": 3.5,
+   "avg_move_sigma": -1.5
+  },
+  "SHOCK": {
+   "n": 12,
+   "loss_pct": -25.3,
+   "share_of_losses": 0.08,
+   "avg_days": 6.8,
+   "avg_move_sigma": -1.45
+  },
+  "TREND_AGAINST": {
+   "n": 37,
+   "loss_pct": -54.8,
+   "share_of_losses": 0.17,
+   "avg_days": 1.2,
+   "avg_move_sigma": -1.69
+  }
+ },
+ "crowd_winners_vs_losers_median": {
+  "days": {
+   "win": 6.0,
+   "loss": 2.0
+  },
+  "move_in_sigma": {
+   "win": 0.558,
+   "loss": -0.544
+  },
+  "mae": {
+   "win": -0.01,
+   "loss": -0.039
+  },
+  "z_entry": {
+   "win": 0.773,
+   "loss": 0.736
+  },
+  "prior72h_in_our_dir": {
+   "win": 0.03,
+   "loss": 0.034
+  },
+  "trend_agrees": {
+   "win": 1.0,
+   "loss": 0.0
+  },
+  "vol_regime": {
+   "win": 0.885,
+   "loss": 0.87
+  },
+  "funding_z": {
+   "win": 0.337,
+   "loss": 0.182
+  },
+  "oi72_z": {
+   "win": 0.105,
+   "loss": 0.101
+  }
+ },
+ "crowd_crowd_grew_share": {
+  "win": 0.62,
+  "loss": 0.51
+ },
+ "crowd_by": {
+  "side": {
+   "-1": {
+    "n": 319,
+    "win": 0.39,
+    "pnl_pct": 92.8,
+    "loss_pct": -172.1,
+    "avg_bps": 29.1
+   },
+   "1": {
+    "n": 292,
+    "win": 0.39,
+    "pnl_pct": 154.0,
+    "loss_pct": -145.6,
+    "avg_bps": 52.8
+   }
+  },
+  "with_ma200": {
+   "False": {
+    "n": 313,
+    "win": 0.35,
+    "pnl_pct": 56.8,
+    "loss_pct": -128.2,
+    "avg_bps": 18.2
+   },
+   "True": {
+    "n": 261,
+    "win": 0.43,
+    "pnl_pct": 169.7,
+    "loss_pct": -164.9,
+    "avg_bps": 65.0
+   }
+  },
+  "coin": {
+   "BTC": {
+    "n": 192,
+    "win": 0.38,
+    "pnl_pct": 60.8,
+    "loss_pct": -69.9,
+    "avg_bps": 31.7
+   },
+   "ETH": {
+    "n": 213,
+    "win": 0.38,
+    "pnl_pct": 62.6,
+    "loss_pct": -107.9,
+    "avg_bps": 29.4
+   },
+   "SOL": {
+    "n": 206,
+    "win": 0.42,
+    "pnl_pct": 123.5,
+    "loss_pct": -139.8,
+    "avg_bps": 59.9
+   }
+  },
+  "year": {
+   "2022": {
+    "n": 123,
+    "win": 0.37,
+    "pnl_pct": 82.8,
+    "loss_pct": -79.3,
+    "avg_bps": 67.3
+   },
+   "2023": {
+    "n": 120,
+    "win": 0.47,
+    "pnl_pct": 73.5,
+    "loss_pct": -57.0,
+    "avg_bps": 61.3
+   },
+   "2024": {
+    "n": 138,
+    "win": 0.35,
+    "pnl_pct": 31.7,
+    "loss_pct": -77.7,
+    "avg_bps": 23.0
+   },
+   "2025": {
+    "n": 129,
+    "win": 0.36,
+    "pnl_pct": 20.4,
+    "loss_pct": -65.5,
+    "avg_bps": 15.8
+   },
+   "2026": {
+    "n": 101,
+    "win": 0.41,
+    "pnl_pct": 38.4,
+    "loss_pct": -38.3,
+    "avg_bps": 38.0
+   }
+  },
+  "trend_agrees": {
+   "-1.0": {
+    "n": 170,
+    "win": 0.37,
+    "pnl_pct": 37.6,
+    "loss_pct": -87.7,
+    "avg_bps": 22.1
+   },
+   "0.0": {
+    "n": 133,
+    "win": 0.39,
+    "pnl_pct": 42.0,
+    "loss_pct": -56.1,
+    "avg_bps": 31.5
+   },
+   "1.0": {
+    "n": 308,
+    "win": 0.4,
+    "pnl_pct": 167.3,
+    "loss_pct": -173.9,
+    "avg_bps": 54.3
+   }
+  },
+  "vol_regime": {
+   "calm<0.7": {
+    "n": 135,
+    "win": 0.43,
+    "pnl_pct": 65.7,
+    "loss_pct": -58.8,
+    "avg_bps": 48.6
+   },
+   "0.7-1": {
+    "n": 284,
+    "win": 0.38,
+    "pnl_pct": 112.6,
+    "loss_pct": -144.5,
+    "avg_bps": 39.6
+   },
+   "1-1.4": {
+    "n": 136,
+    "win": 0.4,
+    "pnl_pct": 48.7,
+    "loss_pct": -74.9,
+    "avg_bps": 35.8
+   },
+   "hot>1.4": {
+    "n": 56,
+    "win": 0.34,
+    "pnl_pct": 19.9,
+    "loss_pct": -39.5,
+    "avg_bps": 35.6
+   }
+  },
+  "z_entry": {
+   "0.5-0.75": {
+    "n": 305,
+    "win": 0.37,
+    "pnl_pct": 54.1,
+    "loss_pct": -163.2,
+    "avg_bps": 17.7
+   },
+   "0.75-1": {
+    "n": 171,
+    "win": 0.44,
+    "pnl_pct": 107.8,
+    "loss_pct": -78.8,
+    "avg_bps": 63.1
+   },
+   "1-1.5": {
+    "n": 113,
+    "win": 0.4,
+    "pnl_pct": 86.0,
+    "loss_pct": -62.0,
+    "avg_bps": 76.1
+   },
+   ">1.5": {
+    "n": 22,
+    "win": 0.32,
+    "pnl_pct": -1.1,
+    "loss_pct": -13.7,
+    "avg_bps": -4.9
+   }
+  },
+  "days": {
+   "1": {
+    "n": 151,
+    "win": 0.27,
+    "pnl_pct": -59.4,
+    "loss_pct": -80.2,
+    "avg_bps": -39.4
+   },
+   "2-3": {
+    "n": 173,
+    "win": 0.23,
+    "pnl_pct": -44.7,
+    "loss_pct": -123.1,
+    "avg_bps": -25.8
+   },
+   "4-7": {
+    "n": 144,
+    "win": 0.38,
+    "pnl_pct": 22.4,
+    "loss_pct": -76.2,
+    "avg_bps": 15.6
+   },
+   "8-14": {
+    "n": 86,
+    "win": 0.62,
+    "pnl_pct": 90.0,
+    "loss_pct": -28.3,
+    "avg_bps": 104.6
+   },
+   ">14": {
+    "n": 57,
+    "win": 0.89,
+    "pnl_pct": 238.6,
+    "loss_pct": -10.1,
+    "avg_bps": 418.5
+   }
+  }
+ },
+ "crowd_worst_trades": [
+  {
+   "coin": "ETH",
+   "side": -1,
+   "start": "2022-11-10",
+   "days": 2,
+   "pnl_pct": -5.33,
+   "move_pct": -17.0,
+   "move_sigma": -2.27,
+   "type": "SHOCK",
+   "with_ma200": true,
+   "crowd_grew": false
+  },
+  {
+   "coin": "SOL",
+   "side": -1,
+   "start": "2023-03-16",
+   "days": 3,
+   "pnl_pct": -3.91,
+   "move_pct": -10.3,
+   "move_sigma": -1.19,
+   "type": "TREND_AGAINST",
+   "with_ma200": true,
+   "crowd_grew": false
+  },
+  {
+   "coin": "SOL",
+   "side": 1,
+   "start": "2022-11-06",
+   "days": 2,
+   "pnl_pct": -3.71,
+   "move_pct": -19.8,
+   "move_sigma": -3.62,
+   "type": "TREND_AGAINST",
+   "with_ma200": false,
+   "crowd_grew": false
+  },
+  {
+   "coin": "SOL",
+   "side": 1,
+   "start": "2023-11-16",
+   "days": 2,
+   "pnl_pct": -3.47,
+   "move_pct": -10.7,
+   "move_sigma": -1.11,
+   "type": "TREND_AGAINST",
+   "with_ma200": true,
+   "crowd_grew": false
+  },
+  {
+   "coin": "SOL",
+   "side": 1,
+   "start": "2022-05-27",
+   "days": 16,
+   "pnl_pct": -3.32,
+   "move_pct": -21.9,
+   "move_sigma": -0.65,
+   "type": "CHOP_COSTS",
+   "with_ma200": null,
+   "crowd_grew": true
+  },
+  {
+   "coin": "SOL",
+   "side": 1,
+   "start": "2024-08-25",
+   "days": 4,
+   "pnl_pct": -3.32,
+   "move_pct": -10.4,
+   "move_sigma": -1.05,
+   "type": "CROWD_RIGHT_TREND",
+   "with_ma200": true,
+   "crowd_grew": true
+  },
+  {
+   "coin": "SOL",
+   "side": -1,
+   "start": "2023-12-05",
+   "days": 5,
+   "pnl_pct": -3.11,
+   "move_pct": -17.3,
+   "move_sigma": -1.06,
+   "type": "CROWD_RIGHT_TREND",
+   "with_ma200": false,
+   "crowd_grew": true
+  },
+  {
+   "coin": "ETH",
+   "side": -1,
+   "start": "2024-11-15",
+   "days": 13,
+   "pnl_pct": -3.04,
+   "move_pct": -19.4,
+   "move_sigma": -1.44,
+   "type": "CROWD_RIGHT_TREND",
+   "with_ma200": false,
+   "crowd_grew": true
+  },
+  {
+   "coin": "SOL",
+   "side": -1,
+   "start": "2023-03-23",
+   "days": 20,
+   "pnl_pct": -3.04,
+   "move_pct": -7.5,
+   "move_sigma": -0.37,
+   "type": "CHOP_COSTS",
+   "with_ma200": true,
+   "crowd_grew": false
+  },
+  {
+   "coin": "ETH",
+   "side": -1,
+   "start": "2024-11-02",
+   "days": 5,
+   "pnl_pct": -2.91,
+   "move_pct": -8.4,
+   "move_sigma": -1.55,
+   "type": "SHOCK",
+   "with_ma200": true,
+   "crowd_grew": true
+  },
+  {
+   "coin": "SOL",
+   "side": -1,
+   "start": "2024-09-07",
+   "days": 4,
+   "pnl_pct": -2.86,
+   "move_pct": -8.5,
+   "move_sigma": -0.99,
+   "type": "CHOP_COSTS",
+   "with_ma200": true,
+   "crowd_grew": true
+  },
+  {
+   "coin": "SOL",
+   "side": -1,
+   "start": "2024-09-16",
+   "days": 4,
+   "pnl_pct": -2.77,
+   "move_pct": -8.8,
+   "move_sigma": -1.3,
+   "type": "CROWD_RIGHT_TREND",
+   "with_ma200": true,
+   "crowd_grew": true
+  }
+ ],
+ "k2c4_summary": {
+  "trades": 110,
+  "win_rate": 0.473,
+  "avg_win_pct": 9.12,
+  "avg_loss_pct": -2.49,
+  "by_exit": {
+   "STOP": {
+    "n": 52,
+    "avg_pct": -2.7
+   },
+   "TIME": {
+    "n": 58,
+    "avg_pct": 8.11
+   }
+  },
+  "by_playbook": {
+   "C4": {
+    "n": 72,
+    "win": 0.49,
+    "avg_pct": 1.79
+   },
+   "K2": {
+    "n": 38,
+    "win": 0.45,
+    "avg_pct": 5.29
+   }
+  },
+  "by_side": {
+   "-1": {
+    "n": 87,
+    "avg_pct": 3.23
+   },
+   "1": {
+    "n": 23,
+    "avg_pct": 2.13
+   }
+  },
+  "stop_dist_median_pct": 2.6,
+  "gap_beyond_stop_pct": {
+   "median": 0.0,
+   "worst": 0.0
+  }
+ },
+ "k2c4_winners_vs_losers_median": {
+  "ret_72h_z": {
+   "win": 0.62,
+   "loss": 1.05
+  },
+  "oi_72h_z": {
+   "win": 0.76,
+   "loss": 0.55
+  },
+  "funding_z": {
+   "win": 0.4,
+   "loss": 0.41
+  },
+  "tsmom": {
+   "win": -0.5,
+   "loss": -0.5
+  },
+  "rv7_rv90": {
+   "win": 1.12,
+   "loss": 1.08
+  },
+  "global_ls_z": {
+   "win": -0.11,
+   "loss": -0.57
+  },
+  "stop_dist": {
+   "win": -0.03,
+   "loss": -0.02
+  }
+ },
+ "k2c4_worst": [
+  {
+   "symbol": "SOL",
+   "playbook": "C4",
+   "side": -1,
+   "entry": "2022-06-21 20:00:00+00:00",
+   "status": "STOP",
+   "net_pct": -7.49,
+   "stop_dist_pct": -7.4,
+   "gap_beyond_stop_pct": 0.0
+  },
+  {
+   "symbol": "SOL",
+   "playbook": "C4",
+   "side": -1,
+   "entry": "2022-11-24 11:00:00+00:00",
+   "status": "STOP",
+   "net_pct": -7.2,
+   "stop_dist_pct": -6.7,
+   "gap_beyond_stop_pct": 0.0
+  },
+  {
+   "symbol": "ETH",
+   "playbook": "C4",
+   "side": 1,
+   "entry": "2024-03-17 11:00:00+00:00",
+   "status": "STOP",
+   "net_pct": -5.35,
+   "stop_dist_pct": -5.1,
+   "gap_beyond_stop_pct": -0.0
+  },
+  {
+   "symbol": "SOL",
+   "playbook": "K2",
+   "side": -1,
+   "entry": "2025-03-01 06:00:00+00:00",
+   "status": "STOP",
+   "net_pct": -4.61,
+   "stop_dist_pct": -4.5,
+   "gap_beyond_stop_pct": 0.0
+  },
+  {
+   "symbol": "ETH",
+   "playbook": "C4",
+   "side": -1,
+   "entry": "2022-06-21 19:00:00+00:00",
+   "status": "STOP",
+   "net_pct": -4.57,
+   "stop_dist_pct": -4.4,
+   "gap_beyond_stop_pct": 0.0
+  },
+  {
+   "symbol": "ETH",
+   "playbook": "C4",
+   "side": 1,
+   "entry": "2024-03-15 14:00:00+00:00",
+   "status": "STOP",
+   "net_pct": -4.52,
+   "stop_dist_pct": -4.3,
+   "gap_beyond_stop_pct": -0.0
+  },
+  {
+   "symbol": "BTC",
+   "playbook": "K2",
+   "side": -1,
+   "entry": "2022-07-06 02:00:00+00:00",
+   "status": "STOP",
+   "net_pct": -4.49,
+   "stop_dist_pct": -4.4,
+   "gap_beyond_stop_pct": 0.0
+  },
+  {
+   "symbol": "ETH",
+   "playbook": "K2",
+   "side": -1,
+   "entry": "2025-04-21 17:00:00+00:00",
+   "status": "STOP",
+   "net_pct": -4.45,
+   "stop_dist_pct": -4.4,
+   "gap_beyond_stop_pct": 0.0
+  }
+ ],
+ "portfolio_dd_episodes_at_20pct_vol": [
+  {
+   "start": "2022-11-09",
+   "trough": "2022-12-21",
+   "recovered": "2023-03-04",
+   "depth_pct": -14.3,
+   "days_underwater": 114,
+   "crowd_part_pct": -3.1,
+   "k2c4_part_pct": -11.7,
+   "crowd_by_coin_pct": {
+    "BTC": -2.5,
+    "ETH": -3.2,
+    "SOL": 2.7
+   },
+   "btc_move_pct": -8.9
+  },
+  {
+   "start": "2025-11-21",
+   "trough": "2026-01-21",
+   "recovered": "2026-02-05",
+   "depth_pct": -10.9,
+   "days_underwater": 75,
+   "crowd_part_pct": -6.7,
+   "k2c4_part_pct": -4.6,
+   "crowd_by_coin_pct": {
+    "BTC": -2.2,
+    "ETH": -1.9,
+    "SOL": -2.5
+   },
+   "btc_move_pct": 2.1
+  },
+  {
+   "start": "2024-08-08",
+   "trough": "2024-11-06",
+   "recovered": "2025-03-03",
+   "depth_pct": -9.9,
+   "days_underwater": 206,
+   "crowd_part_pct": -10.3,
+   "k2c4_part_pct": 0.0,
+   "crowd_by_coin_pct": {
+    "BTC": -0.3,
+    "ETH": -3.9,
+    "SOL": -6.1
+   },
+   "btc_move_pct": 25.9
+  },
+  {
+   "start": "2022-06-22",
+   "trough": "2022-07-12",
+   "recovered": "2022-11-09",
+   "depth_pct": -9.4,
+   "days_underwater": 139,
+   "crowd_part_pct": -0.7,
+   "k2c4_part_pct": -9.0,
+   "crowd_by_coin_pct": {
+    "BTC": -0.5,
+    "ETH": 0.0,
+    "SOL": -0.2
+   },
+   "btc_move_pct": -3.7
+  },
+  {
+   "start": "2024-02-28",
+   "trough": "2024-04-10",
+   "recovered": "2024-05-21",
+   "depth_pct": -7.0,
+   "days_underwater": 82,
+   "crowd_part_pct": -3.4,
+   "k2c4_part_pct": -3.8,
+   "crowd_by_coin_pct": {
+    "BTC": -0.9,
+    "ETH": -0.6,
+    "SOL": -1.9
+   },
+   "btc_move_pct": 21.2
+  },
+  {
+   "start": "2025-03-03",
+   "trough": "2025-04-13",
+   "recovered": "2025-05-13",
+   "depth_pct": -6.8,
+   "days_underwater": 70,
+   "crowd_part_pct": -2.3,
+   "k2c4_part_pct": -4.6,
+   "crowd_by_coin_pct": {
+    "BTC": -1.4,
+    "ETH": -1.3,
+    "SOL": 0.3
+   },
+   "btc_move_pct": -9.5
+  }
+ ],
+ "k2c4_worst_days_concurrency": [
+  {
+   "day": "2022-11-10",
+   "k2c4_day_pct": -9.41,
+   "open_positions": 1,
+   "detail": [
+    "SOL K2 S TIME +24.6%"
+   ]
+  },
+  {
+   "day": "2022-06-23",
+   "k2c4_day_pct": -4.78,
+   "open_positions": 3,
+   "detail": [
+    "BTC C4 S TIME -0.2%",
+    "ETH C4 S STOP -4.6%",
+    "SOL C4 S STOP -7.5%"
+   ]
+  },
+  {
+   "day": "2025-04-11",
+   "k2c4_day_pct": -3.61,
+   "open_positions": 4,
+   "detail": [
+    "SOL C4 S STOP -2.8%",
+    "BTC K2 S STOP -2.3%",
+    "ETH C4 S TIME -1.2%",
+    "BTC C4 S STOP -1.2%"
+   ]
+  },
+  {
+   "day": "2022-06-24",
+   "k2c4_day_pct": -2.39,
+   "open_positions": 3,
+   "detail": [
+    "BTC C4 S TIME -0.2%",
+    "ETH C4 S STOP -4.6%",
+    "SOL C4 S STOP -7.5%"
+   ]
+  },
+  {
+   "day": "2025-04-12",
+   "k2c4_day_pct": -2.26,
+   "open_positions": 3,
+   "detail": [
+    "ETH C4 S TIME -1.2%",
+    "BTC C4 S STOP -1.2%",
+    "SOL C4 S STOP -2.6%"
+   ]
+  },
+  {
+   "day": "2022-05-30",
+   "k2c4_day_pct": -2.13,
+   "open_positions": 2,
+   "detail": [
+    "ETH K2 S TIME +5.4%",
+    "SOL K2 S STOP -3.1%"
+   ]
+  }
+ ],
+ "k2c4_open_positions_share": {
+  "0": 0.819,
+  "1": 0.126,
+  "2": 0.046,
+  "3": 0.008,
+  "4": 0.001
+ }
+}

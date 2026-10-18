@@ -1,0 +1,43 @@
+# Kayıp otopsisi: CROWD ve K2C4 nerede, neden kaybediyor (2026-10-18, betimleyici)
+
+Araç `tools/loss_postmortem.py`; ham `raw/loss_postmortem.json`, işlem listeleri `raw/crowd_trades.csv`, `raw/k2c4_trades.csv`. Gerçek ücret profili
+(USDT + BNB). Buradan çıkan her düzeltme post-hoc'tur; test için ayrıca ön kayıt gerekir.
+
+## CROWD (611 işlem; coin başı 1/3, özsermaye cinsinden)
+İsabet %39; ortalama kazanç +236 bps, ortalama kayıp −85 bps (pozitif çarpık: az ama büyük kazanç). Toplam kayıp −%318, toplam net +%247.
+
+Kayıp türleri (kayıpların payı):
+| tür | işlem | kayıp | pay | ortalama süre | tanım |
+|---|---|---|---|---|---|
+| testere / maliyet | 300 | −%196 | **%62** | 3.8 g | fiyat bize karşı < 1σ; sinyal açılıp kısa sürede sönüyor |
+| trend aleyhe | 60 | −%97 | %30 | 2.1 g | fiyat ≥ 1σ bize karşı (kalabalık bu kez haklı) |
+| şok | 12 | −%25 | %8 | 6.8 g | kaybın ≥ %60'ı tek günde, o gün ≥ 3σ |
+
+Süreye göre: 1 gün −39 bps (151 işlem), 2–3 gün −26 (173), 4–7 gün +16 (144), 8–14 gün +105 (86), > 14 gün +419 (57; isabet %89).
+→ Kâr uzun süren aşırılıklardan, kayıp kısa ömürlü sinyallerden geliyor (süre ancak sonradan bilinir).
+Aşırılık büyüklüğü (girişte z): 0.5–0.75 → 305 işlem, +18 bps ortalama, kayıpların yarısı; 0.75–1 → +63; 1–1.5 → +76; > 1.5 → −5 (22 işlem).
+200 günlük ortalamayla aynı yön (tam boyut) +65 bps, karşı yön (yarım boyut) +18 bps. Trend (TSMOM) aynı yönde +54, karşı −22 değil +22 bps.
+Girişten 24 saat sonra kalabalık büyümeye devam etmiş: kazananlarda %62, kaybedenlerde %51. Yıllara göre ortalama: 2022 67, 2023 61, 2024 23, 2025 16, 2026 38 bps.
+Daha önce test edilmiş düzeltmeler (eşik, pencere, histerezis, min tutma, inançla boyut, yön filtresi, ters oynaklık) önceden konan barı geçmemişti.
+
+## K2C4 (110 işlem)
+İsabet %47; ortalama kazanç +%9.1, kayıp −%2.5. Stop 52 işlem (ort. −%2.7), süre dolumu 58 (ort. +%8.1). Stopun ötesinde boşluk (gap) yok (model).
+En kötü 8 işlemin 7'si short, 6'sı C4; 2022 ağırlıklı. Eşzamanlı pozisyon günlerin %82'sinde 0, %13'ünde 1, %5.5'inde ≥ 2; ama en kötü günler
+çoğunlukla 3–4 aynı yönlü short'un birlikte stop olduğu günler: 2022-06-23/24 (BTC/ETH/SOL C4 short, −%4.8 / −%2.4), 2025-04-11/12 (4 short; −%3.6 / −%2.3).
+"En kötü gün" 2022-11-10 (−%9.4) bir kayıp değil: tek açık pozisyon SOL K2 short'u FTX sonrası sıçramada geri verdi, işlem +%24.6 ile kapandı.
+
+## Portföy düşüş dönemleri (CROWD + K2C4 eşit risk, %20 yıllık oynaklıkta)
+| dönem | derinlik | sualtı | CROWD / K2C4 payı | BTC | okuma |
+|---|---|---|---|---|---|
+| 2022-11-09 → 12-21 | −%14.3 | 114 g | −3.1 / −11.7 | −%8.9 | FTX haftası; K2C4 kazanan short'unun dalgalanması + sonraki short'lar |
+| 2025-11-21 → 2026-01-21 | −%10.9 | 75 g | −6.7 / −4.6 | +%2.1 | yatay, iki bacak birlikte |
+| 2024-08-08 → 11-06 | −%9.9 | 206 g | −10.3 / 0.0 | +%25.9 | boğa koşusu; CROWD (SOL −6.1, ETH −3.9) |
+| 2022-06-22 → 07-12 | −%9.4 | 139 g | −0.7 / −9.0 | −%3.7 | 3 eşzamanlı C4 short stop |
+| 2024-02-28 → 04-10 | −%7.0 | 82 g | −3.4 / −3.8 | +%21.2 | boğa koşusu |
+| 2025-03-03 → 04-13 | −%6.8 | 70 g | −2.3 / −4.6 | −%9.5 | Nisan 2025 gümrük çöküşü; 4 short stop |
+
+## Özet nedenler
+1. CROWD'un kayıplarının çoğu (%62) felaket değil, testere: zayıf aşırılıkta (z 0.5–0.75) açılıp 1–3 günde sönen sinyaller.
+2. CROWD'un büyük düşüşleri güçlü boğa koşularında (2024 Mart, 2024 Ağustos–Kasım): karşıt short'lar yükselişe karşı kalıyor.
+3. K2C4'ün büyük düşüşleri aynı yönde birden fazla coin'de eşzamanlı short (tek bir makro bahis) ve sert sıçramalar.
+Yeni ve denenmemiş tek düzeltme adayı: K2C4'te aynı yönlü eşzamanlı pozisyonları sınırlamak / küçültmek (ön kayıt gerekir; olay sayısı az).
