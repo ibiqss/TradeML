@@ -3,7 +3,8 @@
 Plan: analysis/reports/market_story_20261018/PLAN_market_story.md (commit fa60197b, written before results).
 By default ONLY the selection period (2022-03 -> 2025-10) is evaluated; --open-test opens the last 11 months once for all eight stories.
 1h plan: analysis/reports/market_story_20261018/PLAN_market_story_1h.md (commit bdf98d48): --w 1 runs variants A (same duration) and B (same step count), Holm over 16.
-Usage: python tools/market_story_test.py OUT_DIR [--open-test] [--w 1]
+1d plan: analysis/reports/market_story_20261018/PLAN_market_story_1d.md: --w 24 (daily windows, weekly hold).
+Usage: python tools/market_story_test.py OUT_DIR [--open-test] [--w 1|4|24]
 """
 from __future__ import annotations
 
@@ -25,7 +26,8 @@ import money_flow as mf  # noqa: E402
 SEL0, HALF, SEL1 = (pd.Timestamp(x, tz="UTC") for x in ("2022-03-01", "2024-01-01", "2025-11-01"))
 STORIES = dict(L1=(1, 72), L2=(1, 72), L3=(1, 72), L4=(1, 72), S1=(-1, 72), S2=(-1, 72), S3=(-1, 24), S4=(-1, 72))
 # variant -> (window hours, long lookback P windows, short lookback Q windows, hold override per story or None)
-VARIANTS = {"4h": (4, 12, 6, None), "1h-A": (1, 48, 24, None), "1h-B": (1, 12, 6, dict(L1=24, L2=24, L3=24, L4=24, S1=24, S2=24, S3=8, S4=24))}
+VARIANTS = {"4h": (4, 12, 6, None), "1h-A": (1, 48, 24, None), "1h-B": (1, 12, 6, dict(L1=24, L2=24, L3=24, L4=24, S1=24, S2=24, S3=8, S4=24)),
+            "1d": (24, 14, 7, dict(L1=168, L2=168, L3=168, L4=168, S1=168, S2=168, S3=72, S4=168))}
 
 
 def fires(D, fz, P=12, Q=6):
@@ -140,7 +142,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     lab = sr.Lab()
     rng = np.random.default_rng(20261018)
-    variants = ["4h"] if w == 4 else ["1h-A", "1h-B"]
+    variants = {4: ["4h"], 1: ["1h-A", "1h-B"], 24: ["1d"]}[w]
     res = dict(schema_version="market_story_v2", plans=["analysis/reports/market_story_20261018/PLAN_market_story.md",
                "analysis/reports/market_story_20261018/PLAN_market_story_1h.md"], test_opened=open_test, variants={})
     allp = {}
@@ -164,7 +166,7 @@ def main():
             extra = f" | test {r.get('test')} 3m {r.get('last3m')} accepted {r.get('accepted')}" if open_test else ""
             print(f"{v} {k} sel {r['selection']} h1 {r['half1'].get('bps')} h2 {r['half2'].get('bps')} null {r.get('null_mean_bps')} excess {r.get('excess_bps')} "
                   f"p {r['shift_p']} holm {r['holm_p']} ok {r['selection_ok']} | yearly {r.get('yearly')}{extra}", flush=True)
-    tagn = "4h" if w == 4 else "1h"
+    tagn = {4: "4h", 1: "1h", 24: "1d"}[w]
     (out / (f"market_story_{tagn}_full.json" if open_test else f"market_story_{tagn}_selection.json")).write_text(json.dumps(res, indent=1, default=str), encoding="utf-8")
 
 
