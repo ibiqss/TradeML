@@ -1,0 +1,459 @@
+{
+ "schema_version": "dealer_gamma_v1",
+ "plan": "analysis/reports/gamma_20261018/PLAN_dealer_gamma.md",
+ "G1": {
+  "GEX|BTC|all": {
+   "n": 1684,
+   "c": 0.018,
+   "t": 1.1
+  },
+  "GEX|BTC|selection": {
+   "n": 1337,
+   "c": 0.0239,
+   "t": 1.28
+  },
+  "GEX|BTC|test": {
+   "n": 347,
+   "c": -0.0027,
+   "t": -0.09
+  },
+  "GEX|ETH|all": {
+   "n": 1684,
+   "c": -0.0184,
+   "t": -1.43
+  },
+  "GEX|ETH|selection": {
+   "n": 1337,
+   "c": -0.012,
+   "t": -0.83
+  },
+  "GEX|ETH|test": {
+   "n": 347,
+   "c": -0.0577,
+   "t": -1.73
+  },
+  "GEX|pooled|all": {
+   "n": 3368,
+   "c": 0.0,
+   "t": 0.0
+  },
+  "GEX0|BTC|all": {
+   "n": 1684,
+   "c": 0.0088,
+   "t": 0.55
+  },
+  "GEX0|BTC|selection": {
+   "n": 1337,
+   "c": 0.0151,
+   "t": 0.86
+  },
+  "GEX0|BTC|test": {
+   "n": 347,
+   "c": -0.0227,
+   "t": -0.59
+  },
+  "GEX0|ETH|all": {
+   "n": 1684,
+   "c": -0.014,
+   "t": -0.95
+  },
+  "GEX0|ETH|selection": {
+   "n": 1337,
+   "c": -0.0145,
+   "t": -0.94
+  },
+  "GEX0|ETH|test": {
+   "n": 347,
+   "c": -0.0213,
+   "t": -0.54
+  },
+  "GEX0|pooled|all": {
+   "n": 3368,
+   "c": -0.0025,
+   "t": -0.22
+  }
+ },
+ "G1b": {
+  "GEX|BTC|all": {
+   "n": 1684,
+   "c": 0.0034,
+   "t": 0.95
+  },
+  "GEX|BTC|selection": {
+   "n": 1337,
+   "c": 0.0031,
+   "t": 0.76
+  },
+  "GEX|BTC|test": {
+   "n": 347,
+   "c": 0.0015,
+   "t": 0.19
+  },
+  "GEX|ETH|all": {
+   "n": 1684,
+   "c": -0.0032,
+   "t": -0.74
+  },
+  "GEX|ETH|selection": {
+   "n": 1337,
+   "c": -0.0024,
+   "t": -0.5
+  },
+  "GEX|ETH|test": {
+   "n": 347,
+   "c": -0.0046,
+   "t": -0.45
+  },
+  "GEX|pooled|all": {
+   "n": 3368,
+   "c": 0.0002,
+   "t": 0.08
+  },
+  "GEX0|BTC|all": {
+   "n": 1684,
+   "c": 0.0005,
+   "t": 0.1
+  },
+  "GEX0|BTC|selection": {
+   "n": 1337,
+   "c": 0.0012,
+   "t": 0.22
+  },
+  "GEX0|BTC|test": {
+   "n": 347,
+   "c": -0.0025,
+   "t": -0.34
+  },
+  "GEX0|ETH|all": {
+   "n": 1684,
+   "c": -0.0084,
+   "t": -1.84
+  },
+  "GEX0|ETH|selection": {
+   "n": 1337,
+   "c": -0.0041,
+   "t": -0.78
+  },
+  "GEX0|ETH|test": {
+   "n": 347,
+   "c": -0.022,
+   "t": -2.62
+  },
+  "GEX0|pooled|all": {
+   "n": 3368,
+   "c": -0.0038,
+   "t": -1.1
+  }
+ },
+ "trades": {
+  "G2": {
+   "selection": {
+    "days": 1341,
+    "total_pct": -53.2,
+    "sharpe": -0.66,
+    "max_dd_pct": -64.2,
+    "calmar": -0.29
+   },
+   "test": {
+    "days": 347,
+    "total_pct": -17.2,
+    "sharpe": -0.85,
+    "max_dd_pct": -34.0,
+    "calmar": -0.53
+   },
+   "last3m": {
+    "days": 92,
+    "total_pct": -12.0,
+    "sharpe": -3.29,
+    "max_dd_pct": -13.9,
+    "calmar": -2.85
+   },
+   "halves": [
+    -0.95,
+    -0.24
+   ],
+   "shift_p": 0.302,
+   "corr_crowd_sel": 0.21,
+   "active_share": 0.31,
+   "holm_p": 0.604,
+   "accepted": false
+  },
+  "G3": {
+   "selection": {
+    "days": 1341,
+    "total_pct": -74.1,
+    "sharpe": -1.17,
+    "max_dd_pct": -74.5,
+    "calmar": -0.41
+   },
+   "test": {
+    "days": 347,
+    "total_pct": -32.8,
+    "sharpe": -1.76,
+    "max_dd_pct": -38.1,
+    "calmar": -0.9
+   },
+   "last3m": {
+    "days": 92,
+    "total_pct": -22.2,
+    "sharpe": -3.0,
+    "max_dd_pct": -25.8,
+    "calmar": -2.44
+   },
+   "halves": [
+    -1.79,
+    -0.71
+   ],
+   "shift_p": 0.986,
+   "corr_crowd_sel": -0.08,
+   "active_share": 0.32,
+   "holm_p": 0.986,
+   "accepted": false
+  }
+ },
+ "G4": {
+  "TREND_LONG": {
+   "selection": {
+    "days": 1341,
+    "total_pct": 56.5,
+    "sharpe": 1.32,
+    "max_dd_pct": -9.1,
+    "calmar": 1.43
+   },
+   "test": {
+    "days": 347,
+    "total_pct": 4.9,
+    "sharpe": 0.6,
+    "max_dd_pct": -6.5,
+    "calmar": 0.79
+   },
+   "last3m": {
+    "days": 92,
+    "total_pct": 7.3,
+    "sharpe": 2.08,
+    "max_dd_pct": -3.0,
+    "calmar": 10.7
+   },
+   "halves": [
+    1.4,
+    1.22
+   ]
+  },
+  "TREND_LONG_GEX_GATE": {
+   "selection": {
+    "days": 1341,
+    "total_pct": 49.5,
+    "sharpe": 1.4,
+    "max_dd_pct": -8.3,
+    "calmar": 1.39
+   },
+   "test": {
+    "days": 347,
+    "total_pct": 0.1,
+    "sharpe": 0.05,
+    "max_dd_pct": -6.6,
+    "calmar": 0.02
+   },
+   "last3m": {
+    "days": 92,
+    "total_pct": 2.5,
+    "sharpe": 1.05,
+    "max_dd_pct": -2.6,
+    "calmar": 3.87
+   },
+   "halves": [
+    1.46,
+    1.37
+   ]
+  },
+  "accepted": false
+ },
+ "posthoc_in_long": {
+  "sleeves": {
+   "TREND_LONG": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 56.5,
+     "sharpe": 1.32,
+     "max_dd_pct": -9.1,
+     "calmar": 1.43
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 4.9,
+     "sharpe": 0.6,
+     "max_dd_pct": -6.5,
+     "calmar": 0.79
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 7.3,
+     "sharpe": 2.08,
+     "max_dd_pct": -3.0,
+     "calmar": 10.7
+    }
+   },
+   "IN_LONG": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 90.1,
+     "sharpe": 1.44,
+     "max_dd_pct": -7.2,
+     "calmar": 2.66
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 18.7,
+     "sharpe": 1.43,
+     "max_dd_pct": -7.2,
+     "calmar": 2.75
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 20.3,
+     "sharpe": 3.38,
+     "max_dd_pct": -3.6,
+     "calmar": 29.88
+    }
+   }
+  },
+  "corr_sel": {
+   "CROWD": {
+    "CROWD": 1.0,
+    "K2C4": 0.09,
+    "TREND_LONG": 0.37,
+    "IN_LONG": 0.24,
+    "TREND+IN": 0.36
+   },
+   "K2C4": {
+    "CROWD": 0.09,
+    "K2C4": 1.0,
+    "TREND_LONG": 0.02,
+    "IN_LONG": -0.05,
+    "TREND+IN": -0.02
+   },
+   "TREND_LONG": {
+    "CROWD": 0.37,
+    "K2C4": 0.02,
+    "TREND_LONG": 1.0,
+    "IN_LONG": 0.43,
+    "TREND+IN": 0.85
+   },
+   "IN_LONG": {
+    "CROWD": 0.24,
+    "K2C4": -0.05,
+    "TREND_LONG": 0.43,
+    "IN_LONG": 1.0,
+    "TREND+IN": 0.85
+   },
+   "TREND+IN": {
+    "CROWD": 0.36,
+    "K2C4": -0.02,
+    "TREND_LONG": 0.85,
+    "IN_LONG": 0.85,
+    "TREND+IN": 1.0
+   }
+  },
+  "trio_TREND_LONG": {
+   "selection": {
+    "days": 1341,
+    "total_pct": 1040.9,
+    "sharpe": 2.16,
+    "max_dd_pct": -19.6,
+    "calmar": 4.8
+   },
+   "test": {
+    "days": 347,
+    "total_pct": 62.3,
+    "sharpe": 1.78,
+    "max_dd_pct": -17.0,
+    "calmar": 3.92
+   },
+   "last3m": {
+    "days": 92,
+    "total_pct": 16.2,
+    "sharpe": 1.87,
+    "max_dd_pct": -7.8,
+    "calmar": 10.48
+   },
+   "halves": [
+    2.6,
+    1.6
+   ]
+  },
+  "trio_IN_LONG": {
+   "selection": {
+    "days": 1341,
+    "total_pct": 1330.8,
+    "sharpe": 2.34,
+    "max_dd_pct": -18.4,
+    "calmar": 5.78
+   },
+   "test": {
+    "days": 347,
+    "total_pct": 93.8,
+    "sharpe": 2.25,
+    "max_dd_pct": -14.1,
+    "calmar": 7.15
+   },
+   "last3m": {
+    "days": 92,
+    "total_pct": 33.0,
+    "sharpe": 2.95,
+    "max_dd_pct": -4.6,
+    "calmar": 45.96
+   },
+   "halves": [
+    2.48,
+    2.2
+   ]
+  },
+  "trio_TREND+IN": {
+   "selection": {
+    "days": 1341,
+    "total_pct": 1332.7,
+    "sharpe": 2.35,
+    "max_dd_pct": -18.8,
+    "calmar": 5.65
+   },
+   "test": {
+    "days": 347,
+    "total_pct": 80.4,
+    "sharpe": 2.04,
+    "max_dd_pct": -15.6,
+    "calmar": 5.5
+   },
+   "last3m": {
+    "days": 92,
+    "total_pct": 27.8,
+    "sharpe": 2.56,
+    "max_dd_pct": -6.3,
+    "calmar": 26.03
+   },
+   "halves": [
+    2.6,
+    2.06
+   ]
+  }
+ },
+ "gex_sign_share_dealer_long": {
+  "BTC": 0.17,
+  "ETH": 0.15
+ },
+ "gex_over_volume_median_pct": {
+  "BTC": 0.1231,
+  "ETH": 0.0633
+ },
+ "rv_ratio_by_tercile": {
+  "BTC": {
+   "low (dealer short)": -0.04,
+   "mid": -0.018,
+   "high (dealer long)": 0.055
+  },
+  "ETH": {
+   "low (dealer short)": 0.014,
+   "mid": -0.024,
+   "high (dealer long)": 0.009
+  }
+ }
+}
