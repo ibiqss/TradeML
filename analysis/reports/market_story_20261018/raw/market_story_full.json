@@ -1,0 +1,349 @@
+{
+ "schema_version": "market_story_v1",
+ "plan": "analysis/reports/market_story_20261018/PLAN_market_story.md",
+ "test_opened": true,
+ "stories": {
+  "L1": {
+   "selection": {
+    "n": 222,
+    "bps": 95.2,
+    "t": 1.97,
+    "win": 0.509
+   },
+   "half1": {
+    "n": 104,
+    "bps": 40.5,
+    "t": 0.54,
+    "win": 0.462
+   },
+   "half2": {
+    "n": 118,
+    "bps": 143.3,
+    "t": 2.35,
+    "win": 0.551
+   },
+   "yearly": {
+    "2022": -63.2,
+    "2023": 84.5,
+    "2024": 124.7,
+    "2025": 163.3
+   },
+   "coins": {
+    "BTC": 59.6,
+    "ETH": 181.6,
+    "SOL": 40.2
+   },
+   "null_mean_bps": 114.6,
+   "shift_p": 0.643,
+   "test": {
+    "n": 34,
+    "bps": 279.0,
+    "t": 2.45,
+    "win": 0.706
+   },
+   "last3m": {
+    "n": 18,
+    "bps": 374.7,
+    "t": 1.74,
+    "win": 0.667
+   },
+   "holm_p": 1.0,
+   "selection_ok": false,
+   "accepted": false
+  },
+  "L2": {
+   "selection": {
+    "n": 6,
+    "bps": -440.5,
+    "t": -1.72,
+    "win": 0.0
+   },
+   "half1": {
+    "n": 3,
+    "bps": -340.9,
+    "t": NaN,
+    "win": 0.0
+   },
+   "half2": {
+    "n": 3,
+    "bps": -540.2,
+    "t": -1.08,
+    "win": 0.0
+   },
+   "yearly": {
+    "2022": -764.9,
+    "2023": -128.9,
+    "2024": -540.2,
+    "2025": null
+   },
+   "coins": {
+    "BTC": -320.1,
+    "ETH": -798.2,
+    "SOL": -86.7
+   },
+   "shift_p": 1.0,
+   "test": {
+    "n": 1,
+    "bps": -664.9,
+    "t": NaN,
+    "win": 0.0
+   },
+   "last3m": {
+    "n": 0
+   },
+   "holm_p": 1.0,
+   "selection_ok": false,
+   "accepted": false
+  },
+  "L3": {
+   "selection": {
+    "n": 68,
+    "bps": 81.1,
+    "t": 0.71,
+    "win": 0.588
+   },
+   "half1": {
+    "n": 39,
+    "bps": -14.3,
+    "t": 0.04,
+    "win": 0.538
+   },
+   "half2": {
+    "n": 29,
+    "bps": 209.6,
+    "t": 0.91,
+    "win": 0.655
+   },
+   "yearly": {
+    "2022": -150.6,
+    "2023": 258.1,
+    "2024": 40.9,
+    "2025": 346.6
+   },
+   "coins": {
+    "BTC": 73.1,
+    "ETH": 140.2,
+    "SOL": 60.8
+   },
+   "null_mean_bps": -94.2,
+   "shift_p": 0.027,
+   "test": {
+    "n": 22,
+    "bps": -122.9,
+    "t": -0.98,
+    "win": 0.455
+   },
+   "last3m": {
+    "n": 6,
+    "bps": 250.1,
+    "t": 1.62,
+    "win": 0.833
+   },
+   "holm_p": 0.213,
+   "selection_ok": false,
+   "accepted": false
+  },
+  "L4": {
+   "selection": {
+    "n": 68,
+    "bps": 113.7,
+    "t": 1.23,
+    "win": 0.574
+   },
+   "half1": {
+    "n": 31,
+    "bps": 51.7,
+    "t": 0.3,
+    "win": 0.452
+   },
+   "half2": {
+    "n": 37,
+    "bps": 165.6,
+    "t": 1.64,
+    "win": 0.676
+   },
+   "yearly": {
+    "2022": -213.0,
+    "2023": 197.3,
+    "2024": 138.8,
+    "2025": 193.9
+   },
+   "coins": {
+    "BTC": 107.1,
+    "ETH": 42.7,
+    "SOL": 223.4
+   },
+   "null_mean_bps": 32.8,
+   "shift_p": 0.14,
+   "test": {
+    "n": 18,
+    "bps": 10.0,
+    "t": -0.08,
+    "win": 0.611
+   },
+   "last3m": {
+    "n": 8,
+    "bps": -46.5,
+    "t": -1.0,
+    "win": 0.5
+   },
+   "holm_p": 0.98,
+   "selection_ok": false,
+   "accepted": false
+  },
+  "S1": {
+   "selection": {
+    "n": 37,
+    "bps": -177.7,
+    "t": -1.81,
+    "win": 0.405
+   },
+   "half1": {
+    "n": 21,
+    "bps": -239.6,
+    "t": -1.68,
+    "win": 0.381
+   },
+   "half2": {
+    "n": 16,
+    "bps": -96.3,
+    "t": -0.74,
+    "win": 0.438
+   },
+   "yearly": {
+    "2022": -140.3,
+    "2023": -314.1,
+    "2024": -58.8,
+    "2025": -118.9
+   },
+   "coins": {
+    "BTC": 44.6,
+    "ETH": -389.9,
+    "SOL": -185.0
+   },
+   "null_mean_bps": 2.9,
+   "shift_p": 0.983,
+   "test": {
+    "n": 13,
+    "bps": 65.0,
+    "t": 0.24,
+    "win": 0.538
+   },
+   "last3m": {
+    "n": 1,
+    "bps": -164.6,
+    "t": NaN,
+    "win": 0.0
+   },
+   "holm_p": 1.0,
+   "selection_ok": false,
+   "accepted": false
+  },
+  "S2": {
+   "selection": {
+    "n": 0
+   },
+   "half1": {},
+   "half2": {},
+   "shift_p": 1.0,
+   "test": {
+    "n": 0
+   },
+   "last3m": {
+    "n": 0
+   },
+   "holm_p": 1.0,
+   "selection_ok": false,
+   "accepted": false
+  },
+  "S3": {
+   "selection": {
+    "n": 4,
+    "bps": -17.1,
+    "t": -0.07,
+    "win": 0.5
+   },
+   "half1": {
+    "n": 1,
+    "bps": 496.8,
+    "t": NaN,
+    "win": 1.0
+   },
+   "half2": {
+    "n": 3,
+    "bps": -188.4,
+    "t": -0.86,
+    "win": 0.333
+   },
+   "yearly": {
+    "2022": null,
+    "2023": 496.8,
+    "2024": 29.8,
+    "2025": -624.9
+   },
+   "coins": {
+    "BTC": null,
+    "ETH": 29.8,
+    "SOL": -64.0
+   },
+   "shift_p": 1.0,
+   "test": {
+    "n": 0
+   },
+   "last3m": {
+    "n": 0
+   },
+   "holm_p": 1.0,
+   "selection_ok": false,
+   "accepted": false
+  },
+  "S4": {
+   "selection": {
+    "n": 143,
+    "bps": -110.9,
+    "t": -1.92,
+    "win": 0.413
+   },
+   "half1": {
+    "n": 82,
+    "bps": -150.1,
+    "t": -2.04,
+    "win": 0.366
+   },
+   "half2": {
+    "n": 61,
+    "bps": -58.2,
+    "t": -0.69,
+    "win": 0.475
+   },
+   "yearly": {
+    "2022": -106.3,
+    "2023": -277.4,
+    "2024": 39.9,
+    "2025": -159.5
+   },
+   "coins": {
+    "BTC": 0.1,
+    "ETH": 31.4,
+    "SOL": -311.3
+   },
+   "null_mean_bps": 85.7,
+   "shift_p": 1.0,
+   "test": {
+    "n": 43,
+    "bps": -12.4,
+    "t": 0.22,
+    "win": 0.419
+   },
+   "last3m": {
+    "n": 2,
+    "bps": -48.2,
+    "t": NaN,
+    "win": 0.5
+   },
+   "holm_p": 1.0,
+   "selection_ok": false,
+   "accepted": false
+  }
+ }
+}
