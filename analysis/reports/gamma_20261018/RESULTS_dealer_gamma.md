@@ -39,3 +39,7 @@ Okuma: seçim döneminde IN_LONG, TREND_LONG'dan iyi değil; seçimdeki +0.18 MA
 üçlüyü +0.22…+0.48 iyileştiriyor ama bu dönem fikrin motivasyonu (görülmüş). TREND_LONG + IN_LONG karışımı üç 72 s bağlamında da her iki dönemde
 hafif iyileşme veriyor (seçim +0.06…+0.19, 11 ay +0.12…+0.27): en az seçilmiş bulgu bu. Bacak piyasada %6–9 kalıyor; eşit riskte işlem anında
 kaldıraç yüksek. Kanıt değil; en fazla paper/forward izleme adayı.
+
+**Düzeltme notu (2026-10-18, sonradan bulundu):** `tools/money_flow.py` OIZ'yi `sum_open_interest_value` (USD) ile hesaplıyor; USD değeri fiyatla mekanik
+olarak birlikte hareket eder, bu yüzden IN_LONG'un "OI artıyor" koşulu kısmen "fiyat artıyor" demek. IN_LONG sonuçları bu kirlilikle okunmalı.
+Yeni tercüman (`tools/market_story.py`) OI'yi kontrat (coin) adediyle ölçüyor. K2/C4 zaten coin adedi kullanıyor (etkilenmiyor).
