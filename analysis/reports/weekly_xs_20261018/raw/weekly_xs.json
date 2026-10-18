@@ -1,0 +1,122 @@
+{
+ "schema_version": "weekly_xs_v1",
+ "plan": "analysis/reports/weekly_xs_20261018/PLAN_weekly_xs.md",
+ "tests": {
+  "X1_funding_carry": {
+   "selection": {
+    "weeks": 191,
+    "sharpe": 0.24,
+    "total_pct": 10.2,
+    "max_dd_pct": -27.0,
+    "price_pct_yr": -0.3,
+    "funding_pct_yr": 7.3,
+    "cost_pct_yr": 2.6
+   },
+   "half1": {
+    "weeks": 95,
+    "sharpe": 0.01,
+    "total_pct": -2.2,
+    "max_dd_pct": -15.4,
+    "price_pct_yr": -4.5,
+    "funding_pct_yr": 7.1,
+    "cost_pct_yr": 2.4
+   },
+   "half2": {
+    "weeks": 96,
+    "sharpe": 0.42,
+    "total_pct": 12.6,
+    "max_dd_pct": -16.9,
+    "price_pct_yr": 3.8,
+    "funding_pct_yr": 7.5,
+    "cost_pct_yr": 2.8
+   },
+   "test": {
+    "weeks": 49,
+    "sharpe": 1.5,
+    "total_pct": 26.6,
+    "max_dd_pct": -6.8,
+    "price_pct_yr": 26.5,
+    "funding_pct_yr": 3.4,
+    "cost_pct_yr": 3.3
+   },
+   "last3m": {
+    "weeks": 12,
+    "sharpe": 0.17,
+    "total_pct": 0.4,
+    "max_dd_pct": -4.9,
+    "price_pct_yr": 5.7,
+    "funding_pct_yr": 1.6,
+    "cost_pct_yr": 3.5
+   },
+   "perm_p": 0.2,
+   "null_median_sharpe": -0.18,
+   "yearly": {
+    "2022": 0.1,
+    "2023": -0.08,
+    "2024": 0.51,
+    "2025": 0.34,
+    "2026": 1.67
+   },
+   "holm_p": 0.4,
+   "accepted": false
+  },
+  "X2_leverage_buildup": {
+   "selection": {
+    "weeks": 191,
+    "sharpe": -0.13,
+    "total_pct": -14.9,
+    "max_dd_pct": -34.1,
+    "price_pct_yr": 4.5,
+    "funding_pct_yr": -1.7,
+    "cost_pct_yr": 5.3
+   },
+   "half1": {
+    "weeks": 95,
+    "sharpe": -0.48,
+    "total_pct": -17.5,
+    "max_dd_pct": -25.3,
+    "price_pct_yr": -1.2,
+    "funding_pct_yr": -2.4,
+    "cost_pct_yr": 5.3
+   },
+   "half2": {
+    "weeks": 96,
+    "sharpe": 0.18,
+    "total_pct": 3.2,
+    "max_dd_pct": -34.1,
+    "price_pct_yr": 10.1,
+    "funding_pct_yr": -1.0,
+    "cost_pct_yr": 5.4
+   },
+   "test": {
+    "weeks": 49,
+    "sharpe": -0.09,
+    "total_pct": -5.3,
+    "max_dd_pct": -12.7,
+    "price_pct_yr": 3.5,
+    "funding_pct_yr": -0.5,
+    "cost_pct_yr": 5.5
+   },
+   "last3m": {
+    "weeks": 12,
+    "sharpe": 0.25,
+    "total_pct": 0.6,
+    "max_dd_pct": -12.7,
+    "price_pct_yr": 15.7,
+    "funding_pct_yr": 0.6,
+    "cost_pct_yr": 5.2
+   },
+   "perm_p": 0.386,
+   "null_median_sharpe": -0.28,
+   "yearly": {
+    "2022": 0.27,
+    "2023": -0.94,
+    "2024": 1.32,
+    "2025": -1.26,
+    "2026": 0.14
+   },
+   "holm_p": 0.4,
+   "accepted": false
+  }
+ }
+}
