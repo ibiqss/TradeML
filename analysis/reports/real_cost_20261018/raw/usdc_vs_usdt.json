@@ -1,0 +1,140 @@
+{
+ "schema_version": "usdc_vs_usdt_v1",
+ "coins": {
+  "BTC": {
+   "overlap": [
+    "2024-01-04 13:00:00+00:00",
+    "2026-10-14 18:00:00+00:00"
+   ],
+   "funding_annual_pct": {
+    "USDC": 6.92,
+    "USDT": 6.85,
+    "corr_8h": 0.85
+   },
+   "price_gap_bps": {
+    "median": -0.32,
+    "p05": -10.0,
+    "p95": 6.93,
+    "p99_abs": 14.3,
+    "last12m_median": -2.84
+   },
+   "daily_return_corr": 0.9999,
+   "daily_tracking_error_bps": 3.42,
+   "median_daily_quote_volume_musd": {
+    "USDC": 1661.6,
+    "USDT": 14286.2
+   },
+   "depth_median_musd_last30d": {
+    "USDC": {
+     "ask_0.2": 20.85,
+     "ask_1": 66.22,
+     "bid_0.2": 20.62,
+     "bid_1": 64.56
+    },
+    "USDT": {
+     "ask_0.2": 50.86,
+     "ask_1": 194.84,
+     "bid_0.2": 49.84,
+     "bid_1": 198.08
+    }
+   },
+   "crowd_base_book": {
+    "USDC_annual_pct": 11.66,
+    "USDT_annual_pct": 11.76,
+    "daily_corr": 0.9999,
+    "diff_annual_pct": -0.11,
+    "funding_part_diff_annual_pct": 0.09
+   }
+  },
+  "ETH": {
+   "overlap": [
+    "2024-01-04 13:00:00+00:00",
+    "2026-10-14 18:00:00+00:00"
+   ],
+   "funding_annual_pct": {
+    "USDC": 6.48,
+    "USDT": 6.87,
+    "corr_8h": 0.82
+   },
+   "price_gap_bps": {
+    "median": -0.26,
+    "p05": -9.7,
+    "p95": 7.16,
+    "p99_abs": 13.41,
+    "last12m_median": -2.83
+   },
+   "daily_return_corr": 1.0,
+   "daily_tracking_error_bps": 3.21,
+   "median_daily_quote_volume_musd": {
+    "USDC": 1156.6,
+    "USDT": 9524.0
+   },
+   "depth_median_musd_last30d": {
+    "USDC": {
+     "ask_0.2": 10.54,
+     "ask_1": 34.32,
+     "bid_0.2": 10.27,
+     "bid_1": 33.48
+    },
+    "USDT": {
+     "ask_0.2": 25.25,
+     "ask_1": 96.61,
+     "bid_0.2": 24.92,
+     "bid_1": 99.84
+    }
+   },
+   "crowd_base_book": {
+    "USDC_annual_pct": 16.59,
+    "USDT_annual_pct": 16.64,
+    "daily_corr": 0.9999,
+    "diff_annual_pct": -0.05,
+    "funding_part_diff_annual_pct": 0.08
+   }
+  },
+  "SOL": {
+   "overlap": [
+    "2024-01-04 13:00:00+00:00",
+    "2026-10-14 18:00:00+00:00"
+   ],
+   "funding_annual_pct": {
+    "USDC": 5.11,
+    "USDT": 4.64,
+    "corr_8h": 0.89
+   },
+   "price_gap_bps": {
+    "median": -0.17,
+    "p05": -9.87,
+    "p95": 7.53,
+    "p99_abs": 16.37,
+    "last12m_median": -2.99
+   },
+   "daily_return_corr": 1.0,
+   "daily_tracking_error_bps": 3.92,
+   "median_daily_quote_volume_musd": {
+    "USDC": 254.0,
+    "USDT": 2714.0
+   },
+   "depth_median_musd_last30d": {
+    "USDC": {
+     "ask_0.2": 1.41,
+     "ask_1": 6.3,
+     "bid_0.2": 1.31,
+     "bid_1": 6.26
+    },
+    "USDT": {
+     "ask_0.2": 4.73,
+     "ask_1": 20.37,
+     "bid_0.2": 4.71,
+     "bid_1": 21.17
+    }
+   },
+   "crowd_base_book": {
+    "USDC_annual_pct": 9.06,
+    "USDT_annual_pct": 8.79,
+    "daily_corr": 0.9999,
+    "diff_annual_pct": 0.27,
+    "funding_part_diff_annual_pct": 0.21
+   }
+  }
+ }
+}

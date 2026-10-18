@@ -15,3 +15,20 @@ Araç `tools/real_cost_reeval.py`; ham `raw/real_cost_reeval.json`. Araştırma 
 Okuma: taker maliyetini ~2 kat fazla varsayıyorduk ama bizim stratejilerimiz az işlem yaptığı için etkisi küçük (üçlü seçim +0.03, K2C4 +0.04).
 CROWD zaten gerçeğe yakın limit emir modeliyle ölçülüyordu. USDC sıfır maker ücreti CROWD'a +0.04 Sharpe ekler (USDC fiyat / funding farkı ayrıca ölçülmeli).
 Yüksek frekanslı kurallarda (1h MA vb.) fark büyük: SOL MA7/MA25 4.5 yılda eski maliyetle +%16, gerçek taker'la ~+%180 (kural grafikten seçildi; kanıt değil).
+
+## USDC pariteleri vs USDT pariteleri (2024-01-04 → 2026-10-14)
+Veri `data/snapshots/usdc_perps_20261018` (`tools/fetch_usdc_perps.py`), karşılaştırma `tools/usdc_vs_usdt.py`, ham `raw/usdc_vs_usdt.json`.
+
+| | BTC | ETH | SOL |
+|---|---|---|---|
+| funding yıllık % (USDC / USDT), 8 saatlik korelasyon | 6.92 / 6.85, 0.85 | 6.48 / 6.87, 0.82 | 5.11 / 4.64, 0.89 |
+| iki parite arası fiyat farkı bps: medyan, %5–%95, son 12 ay medyan | −0.3, −10…+7, −2.8 | −0.3, −10…+7, −2.8 | −0.2, −10…+8, −3.0 |
+| günlük getiri korelasyonu / günlük takip hatası | 0.9999 / 3.4 bps | 1.0000 / 3.2 bps | 1.0000 / 3.9 bps |
+| medyan günlük hacim M $ (USDC / USDT) | 1662 / 14286 | 1157 / 9524 | 254 / 2714 |
+| ±%0.2 derinlik M $ her taraf, son 30 gün (USDC / USDT) | 20.7 / 50.4 | 10.4 / 25.1 | 1.36 / 4.72 |
+| CROWD temel kitap yıllık % (USDC / USDT), fark | 11.66 / 11.76, −0.11 | 16.59 / 16.64, −0.05 | 9.06 / 8.79, +0.27 |
+
+Okuma: USDC pariteleri ekonomik olarak USDT ile aynı (getiri korelasyonu ~1, funding farkı yılda ±0.5 puan, CROWD kitabında fark ±0.3 puan/yıl).
+Hacim ~8–10 kat düşük ama ±%0.2 derinlik (SOL 1.3 M $) ~300 $ emir için fazlasıyla yeterli. Kazanç yalnız ücrette: maker %0 (kampanya) → CROWD
+seçim Sharpe ~+0.04. Operasyonel not: USDC pariteleri USDC teminat ya da Multi-Asset modu ister; kampanyanın bitiş tarihi bilinmiyor.
+Canlı yürütücüyü USDC'ye geçirmek kullanıcının kararıdır (kod değişikliği + sembol + teminat).
