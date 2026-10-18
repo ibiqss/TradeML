@@ -1,0 +1,289 @@
+{
+ "schema_version": "crowd_filter_scan_v1",
+ "status": "DESCRIPTIVE_SELECTION_ONLY",
+ "n_days": 2824,
+ "mean_bps": 6.97,
+ "short_run_share": 0.154,
+ "trend_against_share": 0.059,
+ "by": {
+  "z_abs": {
+   "(0.5, 0.75]": {
+    "days": 581,
+    "bps": -2.8,
+    "t": -0.72,
+    "short_run": 0.38,
+    "trend_against": 0.11
+   },
+   "(0.75, 1.0]": {
+    "days": 599,
+    "bps": 13.0,
+    "t": 2.59,
+    "short_run": 0.2,
+    "trend_against": 0.05
+   },
+   "(1.0, 1.5]": {
+    "days": 948,
+    "bps": 8.8,
+    "t": 2.84,
+    "short_run": 0.08,
+    "trend_against": 0.05
+   },
+   "(1.5, 99.0]": {
+    "days": 696,
+    "bps": 7.4,
+    "t": 2.04,
+    "short_run": 0.03,
+    "trend_against": 0.04
+   }
+  },
+  "z_slope": {
+   "(-99.0, -0.3]": {
+    "days": 424,
+    "bps": 1.0,
+    "t": 0.16,
+    "short_run": 0.07,
+    "trend_against": 0.04
+   },
+   "(-0.3, 0.0]": {
+    "days": 802,
+    "bps": 11.2,
+    "t": 3.43,
+    "short_run": 0.07,
+    "trend_against": 0.03
+   },
+   "(0.0, 0.3]": {
+    "days": 752,
+    "bps": 6.2,
+    "t": 1.72,
+    "short_run": 0.14,
+    "trend_against": 0.06
+   },
+   "(0.3, 99.0]": {
+    "days": 846,
+    "bps": 6.6,
+    "t": 1.96,
+    "short_run": 0.28,
+    "trend_against": 0.09
+   }
+  },
+  "age": {
+   "(0, 1]": {
+    "days": 488,
+    "bps": 8.7,
+    "t": 1.76,
+    "short_run": 0.52,
+    "trend_against": 0.13
+   },
+   "(1, 2]": {
+    "days": 369,
+    "bps": 8.8,
+    "t": 1.21,
+    "short_run": 0.36,
+    "trend_against": 0.1
+   },
+   "(2, 4]": {
+    "days": 510,
+    "bps": 12.9,
+    "t": 3.05,
+    "short_run": 0.09,
+    "trend_against": 0.06
+   },
+   "(4, 8]": {
+    "days": 601,
+    "bps": 0.7,
+    "t": 0.19,
+    "short_run": 0.0,
+    "trend_against": 0.03
+   },
+   "(8, 999]": {
+    "days": 856,
+    "bps": 6.0,
+    "t": 2.09,
+    "short_run": 0.0,
+    "trend_against": 0.02
+   }
+  },
+  "funding": {
+   "(-99, -1]": {
+    "days": 287,
+    "bps": 14.1,
+    "t": 2.17,
+    "short_run": 0.14,
+    "trend_against": 0.16
+   },
+   "(-1, 0]": {
+    "days": 774,
+    "bps": 4.5,
+    "t": 1.28,
+    "short_run": 0.18,
+    "trend_against": 0.07
+   },
+   "(0, 1]": {
+    "days": 1173,
+    "bps": 5.2,
+    "t": 1.99,
+    "short_run": 0.15,
+    "trend_against": 0.03
+   },
+   "(1, 99]": {
+    "days": 590,
+    "bps": 10.3,
+    "t": 2.04,
+    "short_run": 0.14,
+    "trend_against": 0.04
+   }
+  },
+  "oi72": {
+   "(-99, -1]": {
+    "days": 355,
+    "bps": -0.1,
+    "t": -0.01,
+    "short_run": 0.17,
+    "trend_against": 0.07
+   },
+   "(-1, 0]": {
+    "days": 1000,
+    "bps": 4.7,
+    "t": 1.73,
+    "short_run": 0.14,
+    "trend_against": 0.05
+   },
+   "(0, 1]": {
+    "days": 1021,
+    "bps": 9.9,
+    "t": 2.83,
+    "short_run": 0.16,
+    "trend_against": 0.05
+   },
+   "(1, 99]": {
+    "days": 438,
+    "bps": 11.1,
+    "t": 2.15,
+    "short_run": 0.16,
+    "trend_against": 0.09
+   }
+  },
+  "ret72": {
+   "(-99.0, -0.05]": {
+    "days": 136,
+    "bps": 6.1,
+    "t": 0.53,
+    "short_run": 0.12,
+    "trend_against": 0.15
+   },
+   "(-0.05, 0.0]": {
+    "days": 599,
+    "bps": 4.2,
+    "t": 1.28,
+    "short_run": 0.12,
+    "trend_against": 0.06
+   },
+   "(0.0, 0.05]": {
+    "days": 1217,
+    "bps": 4.0,
+    "t": 1.76,
+    "short_run": 0.16,
+    "trend_against": 0.05
+   },
+   "(0.05, 99.0]": {
+    "days": 872,
+    "bps": 13.1,
+    "t": 2.95,
+    "short_run": 0.18,
+    "trend_against": 0.05
+   }
+  },
+  "vol": {
+   "(0.0, 0.7]": {
+    "days": 613,
+    "bps": 8.6,
+    "t": 2.47,
+    "short_run": 0.16,
+    "trend_against": 0.05
+   },
+   "(0.7, 1.0]": {
+    "days": 1244,
+    "bps": 3.3,
+    "t": 1.38,
+    "short_run": 0.14,
+    "trend_against": 0.05
+   },
+   "(1.0, 1.4]": {
+    "days": 722,
+    "bps": 9.9,
+    "t": 2.71,
+    "short_run": 0.15,
+    "trend_against": 0.06
+   },
+   "(1.4, 99.0]": {
+    "days": 245,
+    "bps": 12.6,
+    "t": 1.06,
+    "short_run": 0.23,
+    "trend_against": 0.13
+   }
+  },
+  "with_ma200": {
+   "False": {
+    "days": 1438,
+    "bps": 1.4,
+    "t": 0.75,
+    "short_run": 0.14,
+    "trend_against": 0.06
+   },
+   "True": {
+    "days": 1179,
+    "bps": 12.8,
+    "t": 3.43,
+    "short_run": 0.17,
+    "trend_against": 0.05
+   }
+  },
+  "trend": {
+   "-1.0": {
+    "days": 507,
+    "bps": 3.3,
+    "t": 0.74,
+    "short_run": 0.26,
+    "trend_against": 0.15
+   },
+   "0.0": {
+    "days": 463,
+    "bps": 6.2,
+    "t": 1.78,
+    "short_run": 0.16,
+    "trend_against": 0.04
+   },
+   "1.0": {
+    "days": 1854,
+    "bps": 8.1,
+    "t": 3.28,
+    "short_run": 0.12,
+    "trend_against": 0.04
+   }
+  },
+  "coin": {
+   "BTC": {
+    "days": 943,
+    "bps": 5.2,
+    "t": 2.32,
+    "short_run": 0.13,
+    "trend_against": 0.03
+   },
+   "ETH": {
+    "days": 960,
+    "bps": 5.1,
+    "t": 1.89,
+    "short_run": 0.14,
+    "trend_against": 0.06
+   },
+   "SOL": {
+    "days": 921,
+    "bps": 10.7,
+    "t": 2.33,
+    "short_run": 0.2,
+    "trend_against": 0.08
+   }
+  }
+ }
+}
