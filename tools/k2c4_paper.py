@@ -30,6 +30,27 @@ K_START_MS = 1792281600000  # 2026-10-18T00:00:00Z
 HOLD = {"K2": 168, "C4": 72}
 F = 0.25
 W_CROWD, W_K2C4 = 0.68, 1.77
+# three-sleeve portfolio (RESULTS_crowd_trend_long.md): effective multipliers of CROWD-A, K2C4 (F = 0.25) and TREND_LONG at the CROWD risk level
+W3 = dict(CROWD=0.503, K2C4=1.314, TREND=1.737)
+TREND_COST = 0.0006  # per unit of position change (maker-fallback level; research used the maker fill model)
+
+
+def trend_long_daily(data, start):
+    """TREND_LONG: per coin weight = max(tsmom, 0) x min(2, 0.20 / 30-day vol of 00:00 closes), 1/3 of capital, decided at 00:00 and held 24h."""
+    parts = []
+    for s, arr in data.items():
+        idx = arr["_index"]
+        c = pd.Series(arr["close"], index=idx)
+        fund = pd.Series(arr["fund_hourly"], index=idx)
+        days = idx[idx.hour == 0]
+        cd = c.reindex(days)
+        vol = cd.pct_change().rolling(30, min_periods=20).std() * np.sqrt(365)
+        w = (pd.Series(arr["tsmom"], index=idx).reindex(days).clip(lower=0) * (0.20 / vol).clip(upper=2.0)).fillna(0.0) / 3
+        nxt = cd.shift(-1)
+        f24 = fund.rolling(24).sum().shift(-24).reindex(days)
+        net = w * (nxt / cd - 1) - w * f24 - (w - w.shift(1).fillna(0.0)).abs() * TREND_COST
+        parts.append(net[(net.index >= start) & nxt.notna()])
+    return pd.concat(parts, axis=1).fillna(0.0).sum(axis=1) if parts else pd.Series(dtype=float, index=pd.DatetimeIndex([], tz="UTC"))
 H = 3_600_000
 
 
@@ -155,13 +176,17 @@ def main():
     a_daily = pd.Series({pd.Timestamp(r["time"]).floor("D"): r["A"] for r in legs.get("days", []) if r["status"] == "DONE"}, dtype=float)
     days = sorted(set(a_daily.index))
     port = pd.Series({d: W_CROWD * a_daily.get(d, 0.0) + W_K2C4 * float(k_daily.get(d, 0.0)) for d in days}, dtype=float)
+    t_daily = trend_long_daily(data, pd.Timestamp("2026-10-14", tz="UTC"))
+    port3 = pd.Series({d: W3["CROWD"] * a_daily.get(d, 0.0) + W3["K2C4"] * float(k_daily.get(d, 0.0)) + W3["TREND"] * float(t_daily.get(d, 0.0))
+                       for d in days if d in t_daily.index}, dtype=float)
 
     def summ(x):
         if len(x) == 0:
             return dict(days=0, total_pct=0.0, max_dd_pct=0.0)
         eq = (1 + x).cumprod()
         return dict(days=int(len(x)), total_pct=round(float((eq.iloc[-1] - 1) * 100), 2), max_dd_pct=round(float((eq / eq.cummax() - 1).min() * 100), 2))
-    summary = dict(K2C4=summ(k_daily[k_daily.index >= k_start.floor("D")]), A=summ(a_daily), PORTFOLIO=summ(port))
+    summary = dict(K2C4=summ(k_daily[k_daily.index >= k_start.floor("D")]), A=summ(a_daily), PORTFOLIO=summ(port),
+                   TREND_LONG=summ(t_daily), PORTFOLIO3=summ(port3))
     tr_out = [dict(playbook=t["playbook"], symbol=t["symbol"], side=t["side"], entry_time=cp.iso(int(t["entry_time"].timestamp() * 1000)), status=t["status"],
                    entry=t["entry"], stop=t["stop"], exit=t["exit"], net_pct=round(t["net"] * 100, 3)) for t in trades]
     notified = set(json.loads((out / "notified.json").read_text(encoding="utf-8"))) if (out / "notified.json").exists() else set()
@@ -182,6 +207,9 @@ def main():
         if dk not in notified:
             msgs.append(f"Portfoy (0.68 x CROWD-A + 1.77 x K2C4) {days[-1].date()}: gun {port.iloc[-1] * 100:+.2f}% | toplam {summary['PORTFOLIO']['total_pct']:+.2f}% "
                         f"| DD {summary['PORTFOLIO']['max_dd_pct']:.2f}% | K2C4 toplam {summary['K2C4']['total_pct']:+.2f}%")
+            if len(port3) and port3.index[-1] == days[-1]:
+                msgs.append(f"Uclu portfoy (0.50 CROWD + 1.31 K2C4 + 1.74 TREND_LONG): gun {port3.iloc[-1] * 100:+.2f}% | toplam {summary['PORTFOLIO3']['total_pct']:+.2f}% "
+                            f"| DD {summary['PORTFOLIO3']['max_dd_pct']:.2f}% | TREND_LONG toplam {summary['TREND_LONG']['total_pct']:+.2f}%")
             notified.add(dk)
     tg = None
     if msgs and not a.no_telegram and not a.no_fetch:
