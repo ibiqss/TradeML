@@ -1,0 +1,92 @@
+{
+ "schema_version": "breakout15m_v1",
+ "plan": "analysis/reports/breakout15m_20261019/PLAN_breakout15m.md",
+ "rules": {
+  "B1": {
+   "selection": {
+    "n": 10488,
+    "bps": -5.3,
+    "t": -5.4,
+    "win": 0.382,
+    "sl": 0.604,
+    "time": 0.014,
+    "per_day": 7.82
+   },
+   "half1": {
+    "n": 5221,
+    "bps": -6.6,
+    "t": -4.4,
+    "win": 0.376,
+    "sl": 0.606,
+    "time": 0.017,
+    "per_day": 7.78
+   },
+   "half2": {
+    "n": 5267,
+    "bps": -4.0,
+    "t": -3.24,
+    "win": 0.387,
+    "sl": 0.602,
+    "time": 0.011,
+    "per_day": 7.86
+   },
+   "last11m": {
+    "n": 2255,
+    "bps": -10.9,
+    "t": -2.71,
+    "win": 0.362,
+    "sl": 0.62,
+    "time": 0.018,
+    "per_day": 6.5
+   },
+   "null_bps": -7.5,
+   "sample_bps": -12.0,
+   "p": 0.703,
+   "holm_p": 1.0,
+   "accepted": false
+  },
+  "B2": {
+   "selection": {
+    "n": 5178,
+    "bps": -9.0,
+    "t": -10.91,
+    "win": 0.37,
+    "sl": 0.615,
+    "time": 0.014,
+    "per_day": 3.86
+   },
+   "half1": {
+    "n": 2442,
+    "bps": -13.0,
+    "t": -8.51,
+    "win": 0.357,
+    "sl": 0.627,
+    "time": 0.016,
+    "per_day": 3.64
+   },
+   "half2": {
+    "n": 2736,
+    "bps": -5.5,
+    "t": -6.95,
+    "win": 0.382,
+    "sl": 0.605,
+    "time": 0.014,
+    "per_day": 4.08
+   },
+   "last11m": {
+    "n": 1207,
+    "bps": -5.9,
+    "t": -5.3,
+    "win": 0.374,
+    "sl": 0.601,
+    "time": 0.025,
+    "per_day": 3.48
+   },
+   "null_bps": -5.2,
+   "sample_bps": -7.8,
+   "p": 0.657,
+   "holm_p": 1.0,
+   "accepted": false
+  }
+ }
+}
