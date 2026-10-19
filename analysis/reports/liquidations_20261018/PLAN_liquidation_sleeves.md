@@ -21,3 +21,10 @@ Kullanıcı: "İlla C1 değil, likidasyon da eklenebilir." TREND_LONG coin ağı
 - T2: T1 + S2 birlikte (long tasfiyesi → × 0.5; short sıkışması → × 1.5; ikisi birden → × 1).
 - T3: önceki 72 saatte short tasfiye payı LS / (LL + LS) ≥ 0.6 → × 1.5, ≤ 0.4 → × 0.5, arası × 1.
 Kabul S2 ile aynı (risk eşitli TREND_LONG'a göre Sharpe ≥ + 0.05 KURMA ve TEST). Kabul edilenler için CROWD-F1 + K2C4 + trend portföyü ayrıca raporlanır.
+
+## Ek 2 (2026-10-19, CROWD'dan bağımsız likidasyon bacakları; sonuçlardan önce)
+Kullanıcı: "CROWD'la örtüşmeyen, farklı korelasyonlu olanlar lazım." C1'in CROWD-F1 korelasyonu 0.45 (görüldü). Adaylar (olay / giriş / tutma / maliyet aynı):
+- X1: C1 yalnız o gün o coin'de CROWD-F1 pozisyonu 0 iken (C1 sonuçlarında bu kısım +18.6 bps görüldü — kısmen görülmüş).
+- X2: C3 (short tasfiyesi + yükseliş + funding z ≤ 0 → LONG; ayna) — kalabalık oranı kullanmaz (C3 işlem sonuçları görüldü: KURMA +25.6 / TEST +2.6 bps).
+Ölçüler: CROWD-F1 ile günlük korelasyon (KURMA ve TEST), tek başına Sharpe, CROWD-F1 + K2C4 + TREND_LONG üçlüsüne eşit riskli eklenince Sharpe.
+Kabul (bağımsız bacak): |CROWD korelasyonu| ≤ 0.2 her iki dönemde, tek başına Sharpe > 0 her iki dönemde, üçlüye eklenince Sharpe ≥ + 0.05 her iki dönemde.
