@@ -16,3 +16,13 @@ Okuma:
   (+26.5 %/yıl) — seçimde görülmeyen bir etki, tek döneme dayanıyor.
 - X2: kaldıraç birikimi kesitte bilgi taşımıyor; maliyet (yılda 5 puan) üstüne kayıp.
 REJECTED. Not: X1'in funding primi, fiyat riskini nötrleyen bir yapıyla (spot-perp carry) toplanabilir; bu daha önce test edilmiş ve 2025–26'da ~0 bulunmuştu.
+
+# Günlük kesitsel "temizlenmiş long / şişkin short" sepeti — sonuç (2026-10-19)
+Plan: `PLAN_daily_xs_flush.md` (commit 5c8c7ed6). Araç `tools/daily_xs_flush.py`; ham `raw/daily_xs_flush.json`. 23 coin, günlük, 7 bps/taraf. **Kabul: 0 / 2.**
+| sepet | seçim Sharpe (yarılar) | son 11 ay Sharpe (toplam, DD) | yıllık 2022 / 23 / 24 / 25 / 26 | şans p (rastgele sepet medyanı) | CROWD / K2C4 / trend korelasyonu | üçlüye eklenince (2.32 / 1.86) |
+|---|---|---|---|---|---|---|
+| XS1 OI temizliği + fiyat düşüşü + kalabalık hafif | −0.38 (−0.31 / −0.44) | **−4.42** (−%55, −58) | 0.47 / −1.08 / 0.74 / −2.77 / −3.85 | 0.00 (−2.07) | −0.05 / −0.01 / 0.00 | 1.91 / −0.34 |
+| XS2 yalnız OI + kalabalık | 0.28 (0.04 / 0.49) | **−3.03** (−%38, −42) | 0.35 / −0.23 / 1.95 / −2.24 / −2.38 | 0.00 (−2.06) | 0.03 / 0.04 / −0.03 | 2.17 / 0.37 |
+Okuma: günlük yeniden dengelemenin maliyeti rastgele sepeti bile Sharpe −2'ye çekiyor; skor rastgeleden iyi (p 0.00) ama maliyeti karşılamıyor. Son 11 ayda
+iki sepet de çok sert kaybediyor: 2025–26'da kesitte temizlenen coin'ler düşmeye, şişkin olanlar yükselmeye devam etmiş (dönüş değil devam). Bu, likidasyon
+testlerindeki desenle aynı (Senaryo A ters çalıştı). REJECTED. Ters yön (momentum) sonuç görüldükten sonra akla geldiği için kanıt sayılmaz.
