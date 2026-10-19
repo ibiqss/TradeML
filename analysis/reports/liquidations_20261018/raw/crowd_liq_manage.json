@@ -1,0 +1,38 @@
+{
+ "schema_version": "crowd_liq_manage_v1",
+ "plan": "analysis/reports/liquidations_20261018/PLAN_crowd_liq_manage.md",
+ "base": {
+  "KURMA": 0.84,
+  "TEST": 2.0,
+  "KURMA_pct": 19.9,
+  "TEST_pct": 29.6
+ },
+ "event_days": {
+  "L-ADD": 105,
+  "L-EXIT": 5
+ },
+ "rules": {
+  "L-ADD": {
+   "KURMA": 0.93,
+   "TEST": 1.97,
+   "KURMA_pct": 21.9,
+   "TEST_pct": 31.2,
+   "delta_pct": {
+    "KURMA": 3.43,
+    "TEST": 3.55
+   },
+   "accepted": false
+  },
+  "L-EXIT": {
+   "KURMA": 0.85,
+   "TEST": 2.13,
+   "KURMA_pct": 20.6,
+   "TEST_pct": 31.6,
+   "delta_pct": {
+    "KURMA": 0.73,
+    "TEST": 2.03
+   },
+   "accepted": false
+  }
+ }
+}

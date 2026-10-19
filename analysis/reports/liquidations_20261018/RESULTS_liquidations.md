@@ -84,3 +84,12 @@ CROWD'la aynı yöne düştüğü anlardan geliyor; bağımsız bir likidasyon b
 Okuma: saatlik olay tespitiyle 1–2 saatlik dönüş de, kaskad öncesi fiyata dönüş hedefi de çalışmıyor (maliyet sonrası ~rastgele). Eleştirinin "gerçek dip" tanımı
 (Senaryo A) ise tersine çalışıyor: OI temizlenip kalabalık short'a döndükten sonra long açmak iki dönemde de belirgin zararlı (t −2.0). Kalabalık pes ettiğinde
 dip gelmiyor, düşüş sürüyor; C1 (kalabalığa karşı devam) ile tutarlı. Kalan boşluk: 5 dakikalık olay tespiti (saat içinde biten dönüşler) — test edilmedi.
+
+## CROWD pozisyonu içinde likidasyonla yönetim (plan `PLAN_crowd_liq_manage.md`, commit 6a826547; `tools/crowd_liq_manage.py`, ham `raw/crowd_liq_manage.json`). **Kabul: 0 / 2.**
+İlk koşu saat dilimi karşılaştırma hatasıyla düştü (sonuç üretmedi), düzeltilip yeniden koşuldu.
+| | olay günü | Sharpe KURMA / TEST | ek getiri KURMA / TEST |
+|---|---|---|---|
+| CROWD-F1 | — | 0.84 / 2.00 | — |
+| L-ADD inat → × 1.5 (risk eşitli) | 105 | 0.93 / 1.97 | +3.4 / +3.6 puan |
+| L-EXIT teslimiyet → kâr al | 5 | 0.85 / 2.13 | +0.7 / +2.0 puan |
+Okuma: ekleme ek getiri üretiyor ama risk eşitlenince Sharpe'a katkısı yok; kâr alma 16 ayda yalnız 5 kez tetiklendi (anlamlı ölçüm yok). Kayda değer fark yok.
