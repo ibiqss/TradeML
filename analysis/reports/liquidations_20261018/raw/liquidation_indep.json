@@ -1,0 +1,50 @@
+{
+ "schema_version": "liquidation_indep_v1",
+ "trades": {
+  "X1": 70,
+  "X2": 193
+ },
+ "base_trio": {
+  "KURMA": 1.73,
+  "TEST": 2.12
+ },
+ "sleeves": {
+  "X1": {
+   "trades": 70,
+   "standalone": {
+    "KURMA": 1.74,
+    "TEST": -1.38
+   },
+   "corr_crowd": {
+    "KURMA": 0.04,
+    "TEST": 0.07
+   },
+   "corr_trend": -0.02,
+   "corr_k2c4": 0.06,
+   "trio_plus": {
+    "KURMA": 2.31,
+    "TEST": 1.46
+   },
+   "accepted": false
+  },
+  "X2": {
+   "trades": 193,
+   "standalone": {
+    "KURMA": 0.7,
+    "TEST": 0.14
+   },
+   "corr_crowd": {
+    "KURMA": -0.09,
+    "TEST": 0.23
+   },
+   "corr_trend": -0.03,
+   "corr_k2c4": 0.04,
+   "trio_plus": {
+    "KURMA": 1.89,
+    "TEST": 1.9
+   },
+   "accepted": false
+  }
+ },
+ "corr_X1_X2": 0.41
+}

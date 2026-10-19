@@ -65,3 +65,11 @@ Uyarı: 16 aylık veri; TREND_LONG'un KURMA Sharpe'ı çok düşük (0.18) oldu�
 Üçlü portföy (CROWD-F1 + K2C4 + trend): temel 1.73 / 2.12 → S2'li 1.79 / 2.13 (+0.06 / +0.01, küçük).
 Okuma: trende likidasyonun tek işe yarayan kullanımı sıkışma anında büyütmek; long tasfiyesinde küçültmek ve 72 saatlik denge testte zarar veriyor.
 Portföy düzeyinde etki çok küçük.
+
+## CROWD'dan bağımsız likidasyon bacakları (plan eki 2, commit 258ac518; `tools/liquidation_indep.py`, ham `raw/liquidation_indep.json`). **Kabul: 0 / 2.**
+| bacak | işlem | tek başına Sharpe KURMA / TEST | CROWD korelasyonu K / T | üçlüye eklenince (temel 1.73 / 2.12) |
+|---|---|---|---|---|
+| X1 C1, CROWD boştayken | 70 | 1.74 / **−1.38** | 0.04 / 0.07 | 2.31 / **1.46** |
+| X2 C3 funding yakıtı | 193 | 0.70 / 0.14 | −0.09 / 0.23 | 1.89 / 1.90 |
+X1–X2 korelasyonu 0.41. Okuma: CROWD'la örtüşmeyen kısım gerçekten ilişkisiz ama TEST'te kaybediyor (X1 −1.38); X2 TEST'te ~0. Likidasyon sinyallerinin değeri
+CROWD'la aynı yöne düştüğü anlardan geliyor; bağımsız bir likidasyon bacağı bu veriyle bulunamadı.
