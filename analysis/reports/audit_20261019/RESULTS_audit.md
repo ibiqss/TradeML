@@ -38,3 +38,22 @@ Okuma: kullandığımız "+0.05 hem seçimde hem testte" portföy kuralı, CROWD
 üçte bir (%37) olasılıkla kabul ediyor — dış eleştirinin "Tip-II hata" iddiası doğru. Tek havuzlu portföy kuralı gücü ~1.5–2 kat artırıyor (%81 / %68) ve yanlış
 pozitifi %9'a çıkarıyor. Öneri: üç kademeli karar — KABUL (bugünkü kurallar), PAPER-İZLEME (tek havuz portföy kazancı ≥ +0.05 ve yarılar / test negatif değil;
 ucuz ileriye dönük kanıt), RED. Kıl payı elenen adaylar bu çekirdekle yeniden değerlendirilmeli.
+
+## F0 — sistem haritası (sunucu, salt okuma)
+Çalışan: liquidation-collector (sürekli, OnFailure uyarısı var), crowd-paper (saatlik; 4 betik sırayla: crowd_paper → legs → ext → k2c4_paper; zaman aşımı 600 s),
+crowd-live (saatlik, dry), xex-crowd-recorder (saatlik). Eski reference/shadow birimleri kapalı. Son 48 saatte hata kaydı yok, başarısız birim yok. Disk %60 (27 / 45 GB).
+Bulgular: (a) crowd-paper, crowd-live, xex-recorder için OnFailure uyarısı yok — çökme yalnız Telegram mesajının gelmemesinden anlaşılır; (b) paper servisinde
+bir betik hata verirse arkasındakiler o saat çalışmaz (K2C4 en sonda); (c) shadow-healthcheck zamanlayıcısı kapalı; (d) disk kullanımının kaynağı bilinmiyor.
+→ F3 / F7'de ele alınacak.
+
+## F1 — veri bütünlüğü (`tools/data_integrity_audit.py`, ham `raw/data_integrity.json`, test `tests/test_data_integrity.py`)
+| seri | bulgu | durum |
+|---|---|---|
+| perp 1h (BTC/ETH/SOL) | tekrar 0, boşluk 0, OHLC tutarlı | temiz |
+| perp 5m | 31 sıfır hacimli bar (borsa durması) | önemsiz |
+| spot 1h / Coinbase 1h | 1 / 3 boşluk (en uzun 6–7 s) | `known` 2 s bayatlık kuralıyla korunuyor |
+| OI 1h | 18–42 sıfır kayıt (borsa kesintisi) | **düzeltildi** (eksik sayılıyor) |
+| metrics 5m OI | 200–460 sıfır; ~10 saatlik donmuş değer dizileri | üretim bacakları kullanmıyor; bazı eski araştırma araçlarını etkiler |
+| metrics 5m L/S oranı | ~5 800 eksik kayıt (~20 gün), sıfır yok | CROWD o saatlerde sinyal üretmiyor (güvenli taraf) |
+| funding | SOL'da 75 takvim dışı ödeme (aralık değişikliği), 40 ödeme > %0.3 | saat bazlı toplama doğru işliyor |
+| %20+ saatlik hareketler | ETH 2020-03-12, SOL 2021-05-19 ve 2022-11-09/10 | gerçek olaylar (COVID, Mayıs 2021, FTX) |
