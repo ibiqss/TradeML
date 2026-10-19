@@ -84,3 +84,14 @@ Portföy (eşit risk, BASE'in seçim riskinde): BASE + K2C4 2.05 / 2.03; **F1 + 
 Okuma: eşiği 0.75'in üstüne çekmek iyi günleri de atıyor (z 0.75–1.5 en kârlı bölge); T125'in son 11 ayı tek dönem gürültüsü (seçim 1.35). K2C4'te aynı
 yönlü eşzamanlı short'lar en kötü günleri yaratıyor ama aynı kümelenme çöküşlerde en iyi günleri de yaratıyor; sınır ikisini birden kesiyor, risk eşitli
 DD'yi azaltmıyor. Sonuç: F1 (0.75) tek kabul; K2C4 olduğu gibi kalır.
+
+## CROWD-F1 risk katmanı (plan `PLAN_crowd_risk_layer.md`, commit 7134a025; araç `tools/crowd_risk_layer.py`, ham `raw/crowd_risk_layer.json`). **Kabul: 0 / 3.**
+| varyant (risk eşitli) | seçim Sharpe (yarılar) / DD | son 11 ay Sharpe (toplam) / DD | en kötü gün | + K2C4 seçim / 11 ay |
+|---|---|---|---|---|
+| F1 | 1.85 (2.58 / 0.87) / −22.1 | 1.64 (+%58.5) / −20.2 | −6.74 | 2.21 / 2.09 |
+| R1 üçü aynı yöndeyse × 0.6 | 1.74 (2.41 / 0.82) / −21.2 | 1.27 (+%36.6) / −21.4 | −8.68 | 2.11 / 1.86 |
+| **R2 günlük 2σ stop** | 1.84 (2.47 / 1.00) / **−19.6** | **1.69** (+%60.5) / **−18.5** | **−5.93** | 2.21 / 2.12 |
+| R3 günlük 2σ kâr al | 1.82 (2.46 / 1.04) / −22.2 | 1.39 (+%45.4) / −22.4 | −7.53 | 2.27 / 1.86 |
+Okuma: korelasyon tavanı ve kâr al zararlı. Oynaklık-ölçekli günlük stop (R2) Sharpe'ı korurken (−0.01 / +0.05) DD'yi iki dönemde de sığlaştırıyor (−2.5 / −1.7 puan)
+ve en kötü günü küçültüyor; ön kayıtlı Sharpe kuralı (+0.05 her iki dönem, yarılar) sağlanmadı (ilk yarı 2.58 → 2.47). Sabit % stoplar DD'yi artırmıştı; σ-ölçekli
+ve günlük sıfırlanan stop bu sorunu taşımıyor. Kaldıraçlı kullanımda DD sigortası olarak paper adayı.
