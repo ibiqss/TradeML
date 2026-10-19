@@ -40,6 +40,7 @@ def arrays(perp, spot, cb, usdt, oi, funding, grid):
     ft = pd.to_datetime(funding["timestamp"], utc=True).dt.ceil("h")
     fund = pd.Series(funding["funding_rate"].astype(float).to_numpy(), index=ft).groupby(level=0).sum().reindex(grid).fillna(0.0)
     o = pd.Series(oi["sum_open_interest"].astype(float).to_numpy(), index=pd.to_datetime(oi["timestamp"], utc=True)).dropna()
+    o = o[o > 0]  # zero prints are exchange outages; log(x / 0) = inf produced spurious K2/C4 setups (2026-10-19 audit)
     oik = known(o, grid)
     sp = known(_shifted(spot, ["close"])["close"], grid)
     cbk = known(_shifted(cb, ["close"])["close"], grid)

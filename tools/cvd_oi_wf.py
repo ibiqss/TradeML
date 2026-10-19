@@ -33,7 +33,8 @@ def extras(f, s):
     perp = cc.read(cc.SNAP / f"historical/{s}USDT_1h.parquet", ["volume", "delta_volume"], shift=cc.HOUR).reindex(grid)
     spot = cc.read(cc.SNAP / f"spot_historical/{s}USDT_1h.parquet", ["volume", "taker_buy_volume"], shift=cc.HOUR).reindex(grid)
     spot_delta = 2 * spot["taker_buy_volume"] - spot["volume"]
-    oi = cc.known(cc.read(cc.SNAP / f"futures_context/{s}USDT_open_interest_1h.parquet", ["sum_open_interest"])["sum_open_interest"], grid)
+    oi_raw = cc.read(cc.SNAP / f"futures_context/{s}USDT_open_interest_1h.parquet", ["sum_open_interest"])["sum_open_interest"]
+    oi = cc.known(oi_raw.where(oi_raw > 0).dropna(), grid)  # zero prints are exchange outages (2026-10-19 audit)
     c = f["close"]
     for n in (12, 24, 72):
         a[f"r{n}"] = np.log(c / c.shift(n)).to_numpy()

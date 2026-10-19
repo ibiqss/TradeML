@@ -104,7 +104,8 @@ def coin_frame(s, grid, btc=None):
     f["funding_24h"] = fund.rolling(24).sum()
     f["funding_7d"] = fund.rolling(168).sum()
     f["funding_z"] = z(f["funding_24h"])
-    oi = known(read(SNAP / f"futures_context/{s}USDT_open_interest_1h.parquet", ["sum_open_interest"])["sum_open_interest"], grid)
+    oi_raw = read(SNAP / f"futures_context/{s}USDT_open_interest_1h.parquet", ["sum_open_interest"])["sum_open_interest"]
+    oi = known(oi_raw.where(oi_raw > 0).dropna(), grid)  # zero prints are exchange outages, not data (2026-10-19 audit)
     for h, name in ((4, "4h"), (24, "24h"), (72, "72h")):
         f[f"oi_{name}"] = np.log(oi / oi.shift(h))
     f["oi_24h_z"], f["oi_72h_z"] = z(f["oi_24h"]), z(f["oi_72h"])
