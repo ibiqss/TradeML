@@ -73,3 +73,14 @@ Portföy düzeyinde etki çok küçük.
 | X2 C3 funding yakıtı | 193 | 0.70 / 0.14 | −0.09 / 0.23 | 1.89 / 1.90 |
 X1–X2 korelasyonu 0.41. Okuma: CROWD'la örtüşmeyen kısım gerçekten ilişkisiz ama TEST'te kaybediyor (X1 −1.38); X2 TEST'te ~0. Likidasyon sinyallerinin değeri
 CROWD'la aynı yöne düştüğü anlardan geliyor; bağımsız bir likidasyon bacağı bu veriyle bulunamadı.
+
+## Dış eleştiri 1 + 5: kısa tutmalı kaskad dönüşü ve Senaryo A (plan `PLAN_cascade_short.md`, commit f708ded7; `tools/cascade_short.py`, ham `raw/cascade_short.json`). **Kabul: 0 / 4.**
+| kural | KURMA n / bps / rastgele | TEST n / bps / rastgele | birleşik t / p |
+|---|---|---|---|
+| R1 1 saat tut | 208 / −11.8 / −10.7 | 284 / −8.7 / −11.2 | −0.95 / 0.31 |
+| R2 2 saat tut | 199 / −8.3 / −10.8 | 259 / −9.8 / −11.4 | −0.45 / 0.30 |
+| R3 kaskad öncesi fiyata dönüş hedefi, simetrik stop | 170 / −21.5 / −9.2 | 208 / +5.7 / −11.9 | 0.22 / 0.20 |
+| R3A R3 + Senaryo A (OI sert düştü + kalabalık döndü) | 38 / **−57.2** / −3.8 | 60 / **−32.4** / −2.0 | **−2.01** / 0.99 |
+Okuma: saatlik olay tespitiyle 1–2 saatlik dönüş de, kaskad öncesi fiyata dönüş hedefi de çalışmıyor (maliyet sonrası ~rastgele). Eleştirinin "gerçek dip" tanımı
+(Senaryo A) ise tersine çalışıyor: OI temizlenip kalabalık short'a döndükten sonra long açmak iki dönemde de belirgin zararlı (t −2.0). Kalabalık pes ettiğinde
+dip gelmiyor, düşüş sürüyor; C1 (kalabalığa karşı devam) ile tutarlı. Kalan boşluk: 5 dakikalık olay tespiti (saat içinde biten dönüşler) — test edilmedi.
