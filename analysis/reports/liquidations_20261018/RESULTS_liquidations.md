@@ -27,3 +27,15 @@ Olaylar (LQ1b tetikleyici, 16 ay): long tasfiye + düşüş BTC 88 / ETH 84 / SO
 Okuma: C1 iki dönemde de pozitif ve rastgeleyi ~+25–40 bps geçiyor — tek başına kaskad dönüşünün kaybetmesinin sebebi büyük ölçüde bu: tasfiyeden sonra
 perakende aynı tarafa yeniden yüklenirse hareket sürüyor (CROWD mantığıyla aynı yön: kalabalığa karşı). Ama istatistik zayıf (t 1.08, Holm 0.21) →
 kabul edilmedi. C2 (teslimiyet sonrası dönüş) çalışmıyor; C3 KURMA'da var, TEST'te ~0. C1'in CROWD ile örtüşmesi (aynı yön mantığı) ayrıca ölçülmedi.
+
+## C1 kombinasyonları ve CROWD örtüşmesi (plan eki commit 380b654e; `tools/liquidation_combos.py --c1`, ham `raw/liquidation_c1_combos.json`). **Kabul: 0 / 3.**
+| kural | KURMA n / bps / rastgele | TEST n / bps / rastgele | birleşik t / p / Holm |
+|---|---|---|---|
+| C1a |kalabalık z| ≥ 1 | 48 / **+52.1** / +21.0 | 64 / **+57.3** / +13.7 | 1.39 / 0.067 / 0.20 |
+| C1b açık pozisyon teyidi | 38 / +62.1 / +11.8 | 54 / +3.5 / +14.7 | 0.55 / 0.36 / 0.48 |
+| C1c trendle aynı yön | 53 / +15.3 / +23.8 | 68 / +71.6 / +27.3 | 0.81 / 0.24 / 0.48 |
+CROWD örtüşmesi: C1'in 157 işleminin %55'i o anki CROWD-F1 pozisyonuyla aynı yönde, %44'ünde CROWD boşta, %1'i ters; günlük getiri korelasyonu 0.27.
+CROWD ile aynı yönde olanlar +65.2 bps, CROWD boştayken +18.6 bps.
+Okuma: C1a iki dönemde de en tutarlı (rastgeleyi +31 / +44 bps geçiyor) ama istatistik yine eşik altında. C1'in kazancının çoğu CROWD'un zaten aynı yönde olduğu
+anlardan geliyor → büyük ölçüde CROWD'un saatlik yankısı; CROWD boştayken kalan bağımsız kısım zayıf (+18.6 bps). Bağımsız edge değil; en fazla CROWD
+pozisyonu varken tasfiye anında ekleme yapmak için bir zamanlama fikri (ayrı test gerekir).

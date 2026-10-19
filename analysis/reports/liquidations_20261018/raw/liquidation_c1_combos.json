@@ -1,0 +1,131 @@
+{
+ "schema_version": "liquidation_combos_v1",
+ "plan": "analysis/reports/liquidations_20261018/PLAN_liquidation_combos.md",
+ "events": {
+  "BTC": {
+   "long_flush": 88,
+   "short_flush": 78
+  },
+  "ETH": {
+   "long_flush": 84,
+   "short_flush": 69
+  },
+  "SOL": {
+   "long_flush": 95,
+   "short_flush": 78
+  }
+ },
+ "rules": {
+  "C1a": {
+   "KURMA": {
+    "n": 48,
+    "long": 15,
+    "short": 33,
+    "bps": 52.1,
+    "t": 1.14,
+    "null_bps": 21.0,
+    "p": 0.223,
+    "win": 0.62
+   },
+   "TEST": {
+    "n": 64,
+    "long": 35,
+    "short": 29,
+    "bps": 57.3,
+    "t": 0.81,
+    "null_bps": 13.7,
+    "p": 0.09,
+    "win": 0.56
+   },
+   "BOTH": {
+    "n": 112,
+    "long": 50,
+    "short": 62,
+    "bps": 55.1,
+    "t": 1.39,
+    "null_bps": 17.5,
+    "p": 0.067,
+    "win": 0.59
+   },
+   "holm_p": 0.201,
+   "accepted": false
+  },
+  "C1b": {
+   "KURMA": {
+    "n": 38,
+    "long": 15,
+    "short": 23,
+    "bps": 62.1,
+    "t": 1.04,
+    "null_bps": 11.8,
+    "p": 0.183,
+    "win": 0.63
+   },
+   "TEST": {
+    "n": 54,
+    "long": 36,
+    "short": 18,
+    "bps": 3.5,
+    "t": -0.14,
+    "null_bps": 14.7,
+    "p": 0.63,
+    "win": 0.52
+   },
+   "BOTH": {
+    "n": 92,
+    "long": 51,
+    "short": 41,
+    "bps": 27.7,
+    "t": 0.55,
+    "null_bps": 14.5,
+    "p": 0.357,
+    "win": 0.57
+   },
+   "holm_p": 0.48,
+   "accepted": false
+  },
+  "C1c": {
+   "KURMA": {
+    "n": 53,
+    "long": 18,
+    "short": 35,
+    "bps": 15.3,
+    "t": 0.32,
+    "null_bps": 23.8,
+    "p": 0.563,
+    "win": 0.58
+   },
+   "TEST": {
+    "n": 68,
+    "long": 41,
+    "short": 27,
+    "bps": 71.6,
+    "t": 0.84,
+    "null_bps": 27.3,
+    "p": 0.09,
+    "win": 0.62
+   },
+   "BOTH": {
+    "n": 121,
+    "long": 59,
+    "short": 62,
+    "bps": 46.9,
+    "t": 0.81,
+    "null_bps": 28.7,
+    "p": 0.24,
+    "win": 0.6
+   },
+   "holm_p": 0.48,
+   "accepted": false
+  }
+ },
+ "c1_vs_crowd": {
+  "trades": 157,
+  "same_dir_as_crowd": 0.55,
+  "opposite": 0.01,
+  "crowd_flat": 0.44,
+  "daily_corr": 0.27,
+  "bps_when_same": 65.2,
+  "bps_when_crowd_flat_or_opposite": 18.6
+ }
+}
