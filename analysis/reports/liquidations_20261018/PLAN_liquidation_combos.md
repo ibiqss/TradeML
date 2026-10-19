@@ -18,3 +18,11 @@ kapanışında; funding z = 24 saatlik funding toplamının z'si (K2C4 girdisi).
 
 Kabul (her biri): KURMA ve TEST'te ayrı ayrı ≥ 15 işlem, net ortalama > 0 ve aynı coin / aynı ay / aynı yön rastgele giriş ortalamasından yüksek;
 iki dönem birleşik şans testi p (300 tekrar) ile 3 test üzerinde Holm ≤ 0.10 ve birleşik gün kümeli t ≥ 2. Kısa geçmiş: kabul = yalnız paper adayı.
+
+## Ek: C1 kombinasyonları (2026-10-19, C1 sonucu görüldükten sonra, kombinasyon sonuçlarından önce)
+Kullanıcı: "C1'i başka şeylerle kombolayalım." C1 (KURMA 66 / TEST 91 işlem) üstüne yalnız mekanizması olan üç koşul; yönler C1 ile aynı, diğer her şey aynı:
+- C1a: |kalabalık z| ≥ 1.0 (perakende aşırı yüklü, daha çok yakıt).
+- C1b: olay saatinde açık pozisyon (kontrat adedi) log değişiminin 90 günlük z'si ≥ 0.5 (tasfiyeye rağmen yeni pozisyon açılıyor = yeniden yüklenme teyidi).
+- C1c: sign(TSMOM) = bizim yönümüz (devam işlemi trendle aynı yönde).
+Kabul C1 ile aynı (her dönemde ≥ 15 işlem, net > 0 ve > rastgele, birleşik t ≥ 2), Holm 3 test üzerinden. Uyarı: alt örnekler küçük; kabul = yalnız paper adayı.
+Ayrıca betimleyici: C1 işlemlerinin o anki CROWD (F1) pozisyonuyla aynı yönde olma oranı ve C1 günlük getirisinin CROWD ile korelasyonu.
