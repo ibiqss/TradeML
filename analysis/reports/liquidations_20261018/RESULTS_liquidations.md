@@ -39,3 +39,17 @@ CROWD ile aynı yönde olanlar +65.2 bps, CROWD boştayken +18.6 bps.
 Okuma: C1a iki dönemde de en tutarlı (rastgeleyi +31 / +44 bps geçiyor) ama istatistik yine eşik altında. C1'in kazancının çoğu CROWD'un zaten aynı yönde olduğu
 anlardan geliyor → büyük ölçüde CROWD'un saatlik yankısı; CROWD boştayken kalan bağımsız kısım zayıf (+18.6 bps). Bağımsız edge değil; en fazla CROWD
 pozisyonu varken tasfiye anında ekleme yapmak için bir zamanlama fikri (ayrı test gerekir).
+
+## Diğer bacaklara katkı (plan `PLAN_liquidation_sleeves.md`, commit d12b0673; araç `tools/liquidation_sleeves.py`, ham `raw/liquidation_sleeves.json`)
+Tek başına Sharpe (KURMA / TEST): CROWD-F1 0.84 / 2.00, TREND_LONG 0.18 / 1.17, K2C4 2.43 / 2.08, **C1 1.26 / 1.18**, C1a 0.95 / 1.36.
+KURMA korelasyonları: C1–CROWD-F1 0.45, C1–TREND_LONG −0.05, C1–K2C4 0.10.
+
+| karşılaştırma (Sharpe KURMA / TEST) | temel | C1 eklenince | C1a eklenince | kabul (C1 / C1a) |
+|---|---|---|---|---|
+| TREND_LONG | 0.18 / 1.17 | **1.04 / 1.37** | 0.82 / 1.44 | **EVET / EVET** |
+| K2C4 | 2.43 / 2.08 | 2.49 / 1.98 | 2.33 / 2.12 | hayır / hayır |
+| CROWD-F1 + K2C4 + TREND_LONG | 1.73 / 2.12 | 1.92 / 2.02 | 1.80 / 2.05 | hayır / hayır |
+| S2 TREND_LONG, son 24 s'te short sıkışması varsa × 1.5 | 0.18 / 1.17 | 0.30 / 1.24 | | **EVET** |
+Okuma: kullanıcı haklı çıktı — C1 trend bacağıyla ilişkisiz (−0.05) ve trend bacağını iki dönemde de belirgin iyileştiriyor; trendin içinde sıkışma anında
+büyütmek de küçük ama iki dönemde tutarlı iyileşme veriyor. Ama C1 CROWD ile örtüştüğü için (0.45) tam portföyde TEST'te katkı yok (2.12 → 2.02).
+Uyarı: 16 aylık veri; TREND_LONG'un KURMA Sharpe'ı çok düşük (0.18) olduğundan pozitif getirili ilişkisiz her bacak onu iyileştirir. Paper adayı.
