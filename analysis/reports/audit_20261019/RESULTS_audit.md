@@ -57,3 +57,13 @@ bir betik hata verirse arkasındakiler o saat çalışmaz (K2C4 en sonda); (c) s
 | metrics 5m L/S oranı | ~5 800 eksik kayıt (~20 gün), sıfır yok | CROWD o saatlerde sinyal üretmiyor (güvenli taraf) |
 | funding | SOL'da 75 takvim dışı ödeme (aralık değişikliği), 40 ödeme > %0.3 | saat bazlı toplama doğru işliyor |
 | %20+ saatlik hareketler | ETH 2020-03-12, SOL 2021-05-19 ve 2022-11-09/10 | gerçek olaylar (COVID, Mayıs 2021, FTX) |
+
+## F2 — araştırma motorları (`tests/test_engine_mechanics.py`, 4 test + F0'daki 6 nedensellik testi)
+- Limit emir dolum modeli (`maker_execution.windows`): 5m barlar açılış zamanıyla indeksli; dolum penceresi karar anından sonraki 60 dakika (00:00–00:55 açılışlı barlar),
+  "fiyat limiti 1 bp geçerse" kuralı. Geleceği görme yok. Karar fiyatı = 23:00–00:00 saatlik barın kapanışı (00:00'da bilinir).
+- K2C4 yürütme: süre çıkışı, stop dolumu (stop ya da boşluk varsa açılış), coin başına tek pozisyon, PENDING sentetik verilerle doğrulandı. Not: giriş karar barının
+  kapanış fiyatından (sonraki barın açılışı ≈ aynı fiyat; ihmal edilebilir iyimserlik).
+- research_core CROWD (eşik 0.5, OLD maliyet) eski motorla (Lab.p3) birebir aynı.
+- **Bulgu (küçük):** funding zaman damgası tam saatten 1–7 ms sonra (00:00:00.002); `funding_hourly` ve paper kodu yukarı yuvarlıyor → 00:00 ödemesi yeni
+  pozisyona yazılıyor. Borsa ödemeyi 00:00:00'da açık olan (eski) pozisyondan keser. Etki: CROWD-F1 4.6 yılda −0.8 puan (Sharpe 1.85 → 1.84), K2C4 / trend ~0.
+  Düzeltme F3'te araştırma + paper birlikte (parite korunarak).
