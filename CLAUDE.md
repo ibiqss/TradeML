@@ -36,6 +36,9 @@ araştırma çıktısı üzerine yazılmaz. `analysis/generated/` geçici scratc
 
 - `data/` — tarihsel OHLCV, futures context ve microstructure girdileri
 - `analysis/strategy_factory/` — fikir, blueprint, workbench ve adapter'lar
+- `tools/research_core.py` — CROWD/K2C4 araştırmalarının tek çekirdeği (dönemler, gerçek ücret profilleri, istatistik, rastgele giriş
+  karşılaştırması, CROWD-F1 / K2C4 / TREND_LONG bacakları, portföy katkısı). Yeni çalışmalar bunu kullanır; kopyalamaz.
+  Testleri `tests/test_research_core.py` ve `tests/test_money_path_causality.py`.
 - `analysis/optimized_backtest.py`, `analysis/scoring.py` — backtest contract
 - `analysis/backtest_data_audit.py`, `analysis/evidence_ledger.py` — kanıt/audit
 - `live_trading/` — runtime; research çıktısı bu alana dosya yazmaz
