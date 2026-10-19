@@ -47,3 +47,15 @@ Eşit riskli portföyün doğal yıllık oynaklığı: CROWD + K2C4 %13.6, üçl
 En uzun sualtı süresi her seviyede ~190–206 gün; kayıplı ay oranı %32–38. Kelly'nin önerdiği oynaklık ~%200+ (normal dağılım ve bilinen Sharpe varsayar;
 anlamsız derecede agresif). Kuyruk: en kötü gün 2022-11-10 (FTX sonrası sıçrama; K2C4 short'ları −%9.4) = −9.8σ; −4σ ötesi 4.6 yılda 1 gün (normal
 dağılımda ~0.05 beklenir). Uyarı: geçmiş Sharpe (~2) forward'da düşük çıkarsa aynı ölçekte DD orantısız büyür; risk seçimi kötümser Sharpe ile yapılmalı.
+
+## Portföy düzeyinde oynaklık hedefleme, %40 riskte (plan `PLAN_portfolio_dvt.md`, commit 7e949bbc; araç `tools/portfolio_dvt.py`, ham `raw/portfolio_dvt.json`)
+Düzeltme (sonuçtan önce fark edildi, ilk koşu atıldı): çarpan hedef %40'a göre hesaplandığı için %100'e yakın 2.0 tavanındaydı (fiilen statik); serinin kendi
+seçim oynaklığına göre düzeltildi (çarpan medyanı P1 1.21, P2 1.18; tavanda P1 %8, P2 %17 gün).
+| | seçim: yıllık / maks. DD / en kötü gün / Sharpe | son 11 ay: yıllık / maks. DD / en kötü gün / Sharpe | kabul |
+|---|---|---|---|
+| P0 statik | %134 / −21.9 / −15.1 / 2.32 | %88 / −18.0 / −7.3 / 1.86 | — |
+| P1 portföy DVT | %132 / **−23.8** / **−8.3** / 2.29 | %123 / **−14.9** / −7.2 / **2.19** | hayır |
+| P2 bacak + portföy DVT | %122 / −26.2 / −8.0 / 2.19 | %114 / −14.4 / −9.6 / 2.25 | hayır |
+Okuma: DVT en kötü günü yarıya indiriyor (seçimde −15.1 → −8.3; kaldıraçta likidasyon riski için önemli) ve son 11 ayda hem DD'yi hem Sharpe'ı iyileştiriyor,
+ama seçim döneminde maks. DD'yi derinleştiriyor (−21.9 → −23.8) → ön kayıtlı kural sağlanmadı. Düşüşler ani tek günlerden değil, haftalara yayılan dönemlerden
+geliyor; DVT ani şokları küçültüyor, yavaş düşüşleri değil.
