@@ -14,3 +14,10 @@ Kabul: eklenmiş portföy Sharpe ≥ temel + 0.05 hem KURMA hem TEST.
 TREND_LONG coin ağırlığı > 0 iken son 24 saatte o coin'de short tasfiye olayı (LQ1b short tarafı: saatlik short tasfiye > önceki 720 saatin %99'u ve ≥ +1.5σ saat
 getirisi) varsa o günün 00:00 kararında ağırlık × 1.5, yoksa × 1. Risk eşitli TREND_LONG ile karşılaştırma. Kabul: Sharpe ≥ TREND_LONG + 0.05 hem KURMA
 hem TEST. Kabul edilenler yalnız paper adayıdır (16 ay).
+
+## Ek (2026-10-19, S1/S2 sonuçları görüldükten sonra, T1–T3 sonuçlarından önce): likidasyon doğrudan trend bacağında
+Kullanıcı: "İlla C1 değil, likidasyon da eklenebilir." TREND_LONG coin ağırlığı > 0 iken, 00:00 kararında çarpan (olaylar LQ1b tanımı, olay barları d−24h … d−1h):
+- T1: son 24 s'te long tasfiye olayı (LL > %99 ve ≤ −1.5σ) → × 0.5 (trend kırılgan; LQ1b'de kaskad sonrası düşüş sürdü), yoksa × 1.
+- T2: T1 + S2 birlikte (long tasfiyesi → × 0.5; short sıkışması → × 1.5; ikisi birden → × 1).
+- T3: önceki 72 saatte short tasfiye payı LS / (LL + LS) ≥ 0.6 → × 1.5, ≤ 0.4 → × 0.5, arası × 1.
+Kabul S2 ile aynı (risk eşitli TREND_LONG'a göre Sharpe ≥ + 0.05 KURMA ve TEST). Kabul edilenler için CROWD-F1 + K2C4 + trend portföyü ayrıca raporlanır.
