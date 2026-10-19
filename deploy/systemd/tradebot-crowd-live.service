@@ -2,6 +2,7 @@
 Description=TradeBOTU CROWD live executor (mode from /etc/tradebot/crowd_live.env; default dry = no orders)
 After=network-online.target tradebot-crowd-paper.service
 Wants=network-online.target
+OnFailure=tradebot-unit-alert@%n.service
 
 [Service]
 Type=oneshot

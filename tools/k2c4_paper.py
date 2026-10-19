@@ -113,7 +113,10 @@ def daily_mtm(trades, data):
         e, k, side = t["j"], t["exit_j"], t["side"]
         c = a["close"]
         value = np.array([side * (c[i] / c[e] - 1) for i in range(e, k)] + [side * (t["exit"] / c[e] - 1)])
-        pnl = np.diff(value, prepend=0.0) - side * np.nan_to_num(a["fund_hourly"][e:k + 1]) * (np.arange(k - e + 1) > 0)
+        held = np.arange(k - e + 1) > 0  # settlements in (e, k]; a stop inside bar k exits before the one at k (as k2c4_core.execute)
+        if t["status"] == "STOP":
+            held[-1] = False
+        pnl = np.diff(value, prepend=0.0) - side * np.nan_to_num(a["fund_hourly"][e:k + 1]) * held
         pnl[0] -= core.COST / 2
         if t["status"] != "PENDING":
             pnl[-1] -= core.COST / 2
@@ -122,6 +125,21 @@ def daily_mtm(trades, data):
         return pd.Series(dtype=float, index=pd.DatetimeIndex([], tz="UTC"))
     s = pd.concat(parts).groupby(level=0).sum()
     return s.groupby(s.index.floor("D")).sum()
+
+
+def execution_items(logged, data):
+    """core.execute inputs from the decision log. A decision first seen after its bar (recorder down, inputs arrived late) is entered at the bar
+    it was discovered on (exec_time), not backdated to the signal bar (2026-10-19 audit F3); dropped when that is past the playbook hold."""
+    items = []
+    for d in logged:
+        arr = data[d["symbol"]]
+        t = pd.Timestamp(d.get("exec_time") or d["time"])
+        if t - pd.Timestamp(d["time"]) >= pd.Timedelta(hours=HOLD[d["playbook"]]):
+            continue
+        j = arr["_index"].get_indexer([t])[0]
+        if j >= 0:
+            items.append((dict(playbook=d["playbook"], symbol=d["symbol"], j=int(j), time=t, side=d["side"]), arr))
+    return items
 
 
 def main():
@@ -158,20 +176,14 @@ def main():
         for d in core.decisions(arr, grid, s):
             if d["time"] >= k_start and (d["playbook"], s, cp.iso(int(d["time"].timestamp() * 1000))) not in seen:
                 row = dict(playbook=d["playbook"], symbol=s, time=cp.iso(int(d["time"].timestamp() * 1000)), side=d["side"],
-                           close=float(arr["close"][d["j"]]), decided_at=cp.iso(now_ms))
+                           close=float(arr["close"][d["j"]]), decided_at=cp.iso(now_ms), exec_time=cp.iso(int(end.timestamp() * 1000)))
                 new_dec.append(row)
     if new_dec:
         with log.open("a", encoding="utf-8") as fh:
             for r in sorted(new_dec, key=lambda r: (r["time"], r["symbol"], r["playbook"])):
                 fh.write(json.dumps(r) + "\n")
     logged += new_dec
-    items = []
-    for d in logged:
-        arr = data[d["symbol"]]
-        t = pd.Timestamp(d["time"])
-        j = arr["_index"].get_indexer([t])[0]
-        if j >= 0:
-            items.append((dict(playbook=d["playbook"], symbol=d["symbol"], j=int(j), time=t, side=d["side"]), arr))
+    items = execution_items(logged, data)
     trades, skipped = core.execute(items, HOLD)
     k_daily = daily_mtm(trades, data)
     legs = json.loads((state / "legs" / "legs.json").read_text(encoding="utf-8")) if (state / "legs" / "legs.json").exists() else {"days": []}

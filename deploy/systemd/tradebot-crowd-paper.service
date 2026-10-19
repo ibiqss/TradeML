@@ -1,21 +1,20 @@
 [Unit]
-Description=TradeBOTU CROWD_MA200 paper recorder + A/B legs + C/D/E legs + K2C4 and CROWD+K2C4 portfolio (public Binance data, no keys, no orders)
+Description=TradeBOTU CROWD_MA200 paper recorder + A/B/F legs + C/D/E legs + K2C4 and portfolio rows (public Binance data, no keys, no orders)
 After=network-online.target
 Wants=network-online.target
+OnFailure=tradebot-unit-alert@%n.service
 
 [Service]
 Type=oneshot
 User=tradebot
 Group=tradebot
 EnvironmentFile=/etc/tradebot/shadow.env
-ExecStart=/usr/bin/python3 /opt/tradebot/crowd-paper/crowd_paper.py --state /var/lib/tradebot/crowd_paper
-ExecStart=/usr/bin/python3 /opt/tradebot/crowd-paper/crowd_paper_legs.py --state /var/lib/tradebot/crowd_paper
-ExecStart=/usr/bin/python3 /opt/tradebot/crowd-paper/crowd_paper_ext.py --state /var/lib/tradebot/crowd_paper
-ExecStart=/opt/tradebot/venv/bin/python /opt/tradebot/crowd-paper/k2c4_paper.py --state /var/lib/tradebot/crowd_paper
+# runs crowd_paper -> legs -> ext -> k2c4_paper; a failing step no longer blocks the later ones, the unit fails if any step failed
+ExecStart=/usr/bin/python3 /opt/tradebot/crowd-paper/crowd_paper_runner.py --state /var/lib/tradebot/crowd_paper --venv-python /opt/tradebot/venv/bin/python --timeout 240
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectHome=true
 ProtectSystem=strict
 ReadWritePaths=/var/lib/tradebot/crowd_paper
-TimeoutStartSec=600
+TimeoutStartSec=1020
 Nice=10

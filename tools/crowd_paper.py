@@ -39,6 +39,31 @@ def iso(ms):
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ms / 1000))
 
 
+def ms_iso(s):
+    return calendar.timegm(time.strptime(s, "%Y-%m-%dT%H:%M:%SZ")) * 1000
+
+
+LATE_MIN = 60  # a decision recorded later than this after its 00:00 bar could not have traded at that bar
+
+
+def entry_ms(d):
+    """(bar close the position is booked from, late?). On time: the decision hour. Late (recorder down, inputs arrived late): the first bar
+    close after the decision was recorded; the 00:00 price was not tradable then (2026-10-19 audit F3)."""
+    t = ms_iso(d["time"])
+    if (d.get("decision_delay_min") or 0) <= LATE_MIN:
+        return t, False
+    return -(-ms_iso(d["decided_at"]) // H) * H, True
+
+
+def span(d, nxt, now_ms):
+    """Booking span of a daily decision: (entry, end, final, late). The position runs until the next day's decision of the same coin enters
+    (its entry, later than t + 24h when that one was late); final once the next decision is logged or can no longer appear."""
+    t = ms_iso(d["time"])
+    e, late = entry_ms(d)
+    end = entry_ms(nxt)[0] if nxt is not None and ms_iso(nxt["time"]) == t + DAY else t + DAY
+    return min(e, end), end, nxt is not None or now_ms >= t + DAY + 2 * H, late
+
+
 def get(path):
     req = urllib.request.Request(API + path, headers={"User-Agent": "tradebotu-crowd-paper"})
     with urllib.request.urlopen(req, timeout=30) as r:
@@ -113,7 +138,7 @@ def frame(st, now_ms):
     rk = sorted(st["ratio"])
     fund = {}
     for ft, r in st["funding"].items():
-        c = -(-ft // H) * H  # ceil to the hour
+        c = (ft // H) * H  # floor: the 00:00:00.002 settlement belongs to the position held over the bar ending 00:00 (2026-10-19 audit)
         fund[c] = fund.get(c, 0.0) + r
     rows, j = [], -1
     for t in grid:
@@ -307,14 +332,16 @@ def main():
     ledger = {"CROWD_MA200": [], "CROWD_P1": []}
     prev = {(s, k): 0.0 for s in SYMBOLS for k in ledger}
     index = {s: {x["t"]: i for i, x in enumerate(frames[s])} for s in SYMBOLS}
-    for r in all_rows:
+    for i, r in enumerate(all_rows):
         rows, idx = frames[r["symbol"]], index[r["symbol"]]
-        t = calendar.timegm(time.strptime(r["time"], "%Y-%m-%dT%H:%M:%SZ")) * 1000
-        j = idx.get(t)
+        nxt = all_rows[i + 1] if i + 1 < len(all_rows) and all_rows[i + 1]["symbol"] == r["symbol"] else None
+        e, end, final, late = span(r, nxt, now_ms)
+        j = idx.get(e)
         if j is None or rows[j]["close"] is None:
             continue
-        done = j + 24 < len(rows) and rows[j + 24]["close"] is not None
-        k = min(j + 24, len(rows) - 1)
+        je = idx.get(end)
+        done = final and je is not None and rows[je]["close"] is not None
+        k = je if done else len(rows) - 1
         while rows[k]["close"] is None:
             k -= 1
         move = rows[k]["close"] / rows[j]["close"] - 1
@@ -323,7 +350,8 @@ def main():
             w = r[name] / 3
             net = w * move - w * fund - abs(w - prev[(r["symbol"], name)]) * COST
             prev[(r["symbol"], name)] = w
-            ledger[name].append(dict(symbol=r["symbol"], time=r["time"], weight=round(w, 4), status="DONE" if done else "PENDING", net_pct=round(net * 100, 4)))
+            ledger[name].append(dict(symbol=r["symbol"], time=r["time"], weight=round(w, 4), status="DONE" if done else "PENDING", net_pct=round(net * 100, 4),
+                                     **({"late_entry": iso(e)} if late else {})))
     summary = {}
     for name, items in ledger.items():
         daily = {}

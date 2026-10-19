@@ -67,3 +67,43 @@ bir betik hata verirse arkasındakiler o saat çalışmaz (K2C4 en sonda); (c) s
 - **Bulgu (küçük):** funding zaman damgası tam saatten 1–7 ms sonra (00:00:00.002); `funding_hourly` ve paper kodu yukarı yuvarlıyor → 00:00 ödemesi yeni
   pozisyona yazılıyor. Borsa ödemeyi 00:00:00'da açık olan (eski) pozisyondan keser. Etki: CROWD-F1 4.6 yılda −0.8 puan (Sharpe 1.85 → 1.84), K2C4 / trend ~0.
   Düzeltme F3'te araştırma + paper birlikte (parite korunarak).
+
+## F3 — paper çalışma ortamı (`tests/test_paper_runtime.py` 6 test, `tests/test_engine_mechanics.py` +2 test)
+**1. Funding hangi pozisyona yazılıyor (F2 bulgusu, düzeltildi).** PnL serileri artık ödemeyi aşağı yuvarlıyor: 00:00:00.002 ödemesi, 00:00'da biten barı tutan,
+yani ödeme anında açık olan pozisyona yazılıyor. Özellik serileri (funding z vb.) "bilindiği an" kuralını (yukarı yuvarlama) koruyor; nedensellik değişmedi.
+Değişen yerler: `combo_context_study.funding_hourly(accrual=True)`, `crowd_context_all`, `k2c4_features`, `crowd_paper.frame`, `crowd_paper_legs.series`
+(ext de bunu kullanıyor). K2C4'te stop bar içinde tetiklenirse o barın kapanışındaki ödeme artık sayılmıyor (`k2c4_core.execute`, iki `daily_mtm`).
+Etki (REAL_USDT_BNB): CROWD-F1 seçim Sharpe 1.85 → 1.84, test 1.64; K2C4 1.46 / 1.84 ve TREND_LONG 1.32 / 0.60 iki basamakta aynı.
+Paper ↔ araştırma paritesi birebir: 367 karar, 110 işlem, toplam net 3.189554.
+
+**2. Geç / geriye tarihli kararlar (düzeltildi).**
+- CROWD paper ve A/B/F, C/D/E bacakları: karar saatinden 60 dakikadan geç yazılan bir karar, kaydı izleyen ilk bar kapanışından açılmış sayılıyor.
+  Önceki pozisyon o ana kadar açık kalıyor; bacaklarda limit penceresi kaçtığı için o işlem taker (FALLBACK). Kayıtta `late_entry` alanı var.
+  Bir gün, ertesi günün kararı yazılınca (ya da artık yazılamayacağı 02:00'dan sonra) kesinleşiyor.
+- K2C4 paper: bir karar sinyal barından sonra fark edilirse (sunucu kapalı, girdi geç geldi) fark edildiği barda giriyor (`exec_time`). Tutma süresini
+  aşmışsa atlanıyor. Eski kayıtlarda `exec_time` yok; onlarda sinyal zamanı kullanılıyor.
+- **Sunucudaki etkisi.** Sunucu durumunun kopyasında (2026-10-19 16:30, `--no-fetch`) eski ve yeni kod çalıştırıldı. Tek geç karar ilk gün (2026-10-14): kaydedici 19:51'de
+  kurulmuş (1191.8 dk gecikme), eski kod 00:00 fiyatından açmış sayıyordu. Sonraki günlerin gecikmesi 1–6.5 dk.
+
+  | 5 gün | eski kod | yeni kod |
+  |---|---|---|
+  | resmî CROWD_MA200 (taker) | +0.83 % | −0.03 % |
+  | bacak A (limit emir) | +0.89 % | +0.02 % |
+  | bacak F1 | +0.13 % | +0.13 % (ilk gün düz) |
+  | CROWD + K2C4 portföyü | +0.61 % | +0.02 % |
+
+  Paper'ın ilk günlerdeki kârı, kurulum gününün geriye tarihli girişinden geliyordu; gerçekleşebilir ileriye dönük sonuç ≈ 0. 2.–5. günler yalnız funding
+  düzeltmesi kadar (≤ 0.003 puan) değişti.
+- Not: `k2c4_paper` 2026-10-18'de kuruldu. TREND_LONG ve üçlü portföy satırları 10-14'ten beri geriye dönük hesaplanıyor; 10-14…10-17 günleri ileriye
+  dönük kayıt değil, yeniden oynatma. K2C4 ileriye dönük kaydı 10-18'de başladı; henüz karar yok.
+
+**3. Çalıştırma ve uyarılar.**
+- `tools/crowd_paper_runner.py`: dört betik sırayla çalışıyor; biri hata verince diğerleri yine çalışıyor (her biri 240 s zaman aşımıyla). Adım sonuçları
+  `run_status.json`'a yazılıyor; herhangi bir adım başarısızsa birim başarısız sayılıyor.
+- `tradebot-unit-alert@.service` (Telegram, 3 saat bekleme süresi). `OnFailure` crowd-paper, crowd-live ve xex-recorder birimlerine bağlandı. xex birim
+  dosyaları sunucudan depoya alındı. Kurulum: `deploy/install_crowd_paper.ps1` (runner, birim, uyarı) ve `deploy/install_unit_alerts.ps1` (live, xex).
+
+**4. Bilerek değiştirilmeyenler.**
+- Paper maliyetleri: resmî v1 taker 10 bps/taraf, bacaklar limit 2 / taker 6 bps, K2C4 20 bps gidiş-dönüş. Gerçek ücretlerin (1.8 / 4.5 bps) üzerinde,
+  yani temkinli tarafta. Önceden kayda geçirilmiş tanımlar olduğu için aynen bırakıldı; araştırma `research_core` ile gerçek profili kullanıyor.
+- Dağıtım: kod yerelde hazır ve test edildi; sunucuya kullanıcı onayıyla tek seferde gidecek (OI ve funding düzeltmesi, geç karar kuralı, runner, uyarılar).

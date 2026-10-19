@@ -16,7 +16,7 @@ if (Test-Path $k2Seed) { Remove-Item -Recurse -Force $k2Seed }
 if ($LASTEXITCODE -ne 0) { throw 'k2c4 seed failed' }
 & scp.exe @sshArgs -P 48222 -r $k2Seed "${target}:/tmp/"
 if ($LASTEXITCODE -ne 0) { throw 'k2c4 seed upload failed' }
-$files = @($extSeed, (Join-Path $repoRoot 'tools\k2c4_core.py'), (Join-Path $repoRoot 'tools\k2c4_features.py'), (Join-Path $repoRoot 'tools\k2c4_paper.py'), (Join-Path $repoRoot 'tools\crowd_paper_ext.py'), (Join-Path $repoRoot 'tools\crowd_paper.py'), (Join-Path $repoRoot 'tools\crowd_paper_legs.py'), (Join-Path $repoRoot 'deploy\crowd_paper_legs_seed.json'), (Join-Path $repoRoot 'deploy\systemd\tradebot-crowd-paper.service'), (Join-Path $repoRoot 'deploy\systemd\tradebot-crowd-paper.timer'))
+$files = @($extSeed, (Join-Path $repoRoot 'tools\k2c4_core.py'), (Join-Path $repoRoot 'tools\k2c4_features.py'), (Join-Path $repoRoot 'tools\k2c4_paper.py'), (Join-Path $repoRoot 'tools\crowd_paper_ext.py'), (Join-Path $repoRoot 'tools\crowd_paper.py'), (Join-Path $repoRoot 'tools\crowd_paper_legs.py'), (Join-Path $repoRoot 'tools\crowd_paper_runner.py'), (Join-Path $repoRoot 'deploy\systemd\tradebot-unit-alert@.service'), (Join-Path $repoRoot 'deploy\crowd_paper_legs_seed.json'), (Join-Path $repoRoot 'deploy\systemd\tradebot-crowd-paper.service'), (Join-Path $repoRoot 'deploy\systemd\tradebot-crowd-paper.timer'))
 if ($Seed) { $files += (Resolve-Path $Seed).Path }
 & scp.exe @sshArgs -P 48222 @files "${target}:/tmp/"
 if ($LASTEXITCODE -ne 0) { throw 'Upload failed.' }
@@ -25,6 +25,7 @@ $remote = @"
 set -e
 sudo -n install -d -o root -g root -m 755 /opt/tradebot/crowd-paper
 sudo -n install -o root -g root -m 644 /tmp/crowd_paper.py /opt/tradebot/crowd-paper/crowd_paper.py
+sudo -n install -o root -g root -m 644 /tmp/crowd_paper_runner.py /opt/tradebot/crowd-paper/crowd_paper_runner.py
 sudo -n install -d -o tradebot -g tradebot -m 750 /var/lib/tradebot/crowd_paper
 sudo -n install -o root -g root -m 644 /tmp/crowd_paper_legs.py /opt/tradebot/crowd-paper/crowd_paper_legs.py
 sudo -n install -d -o tradebot -g tradebot -m 750 /var/lib/tradebot/crowd_paper/legs
@@ -41,12 +42,13 @@ if [ -n '$seedName' ]; then
   sudo -n -u tradebot /usr/bin/python3 /opt/tradebot/crowd-paper/crowd_paper.py --state /var/lib/tradebot/crowd_paper --seed /var/lib/tradebot/crowd_paper/seed.json
   rm -f /tmp/$seedName
 fi
-sudo -n install -o root -g root -m 644 /tmp/tradebot-crowd-paper.service /tmp/tradebot-crowd-paper.timer /etc/systemd/system/
-rm -f /tmp/crowd_paper.py /tmp/crowd_paper_ext.py /tmp/crowd_paper_ext_seed.json /tmp/crowd_paper_legs.py /tmp/crowd_paper_legs_seed.json /tmp/tradebot-crowd-paper.service /tmp/tradebot-crowd-paper.timer
+sudo -n install -o root -g root -m 644 /tmp/tradebot-crowd-paper.service /tmp/tradebot-crowd-paper.timer /tmp/tradebot-unit-alert@.service /etc/systemd/system/
+rm -f /tmp/crowd_paper_runner.py /tmp/tradebot-unit-alert@.service /tmp/crowd_paper.py /tmp/crowd_paper_ext.py /tmp/crowd_paper_ext_seed.json /tmp/crowd_paper_legs.py /tmp/crowd_paper_legs_seed.json /tmp/tradebot-crowd-paper.service /tmp/tradebot-crowd-paper.timer
 sudo -n systemctl daemon-reload
 sudo -n systemctl enable --now tradebot-crowd-paper.timer
-sudo -n sha256sum /opt/tradebot/crowd-paper/crowd_paper.py /opt/tradebot/crowd-paper/crowd_paper_legs.py /opt/tradebot/crowd-paper/crowd_paper_ext.py /opt/tradebot/crowd-paper/k2c4_paper.py
+sudo -n sha256sum /opt/tradebot/crowd-paper/crowd_paper_runner.py /opt/tradebot/crowd-paper/k2c4_core.py /opt/tradebot/crowd-paper/k2c4_features.py /opt/tradebot/crowd-paper/crowd_paper.py /opt/tradebot/crowd-paper/crowd_paper_legs.py /opt/tradebot/crowd-paper/crowd_paper_ext.py /opt/tradebot/crowd-paper/k2c4_paper.py
 sudo -n systemctl start tradebot-crowd-paper.service || true
+sudo -n -u tradebot cat /var/lib/tradebot/crowd_paper/run_status.json || true
 sudo -n -u tradebot cat /var/lib/tradebot/crowd_paper/legs/legs.json | head -c 300
 sudo -n -u tradebot python3 -c "import json; d=json.load(open('/var/lib/tradebot/crowd_paper/ext/ext.json')); print(d['now'], d['summary'], d['errors'], d['latest_inputs'])"
 sudo -n -u tradebot /opt/tradebot/venv/bin/python -c "import json; d=json.load(open('/var/lib/tradebot/crowd_paper/k2c4/k2c4.json')); print('K2C4', d['now'], d['summary'], d['errors'], d['store_last'])"

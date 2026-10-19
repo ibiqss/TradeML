@@ -60,7 +60,10 @@ def daily_mtm(trades, data):
         e, k, side = t["j"], t["exit_j"], t["side"]
         c = a["close"]
         value = np.array([side * (c[i] / c[e] - 1) for i in range(e, k)] + [side * (t["exit"] / c[e] - 1)])
-        pnl = np.diff(value, prepend=0.0) - side * np.nan_to_num(a["fund_hourly"][e:k + 1]) * (np.arange(k - e + 1) > 0)
+        held = np.arange(k - e + 1) > 0  # settlements in (e, k]; a stop inside bar k exits before the one at k (as k2c4_core.execute)
+        if t["status"] == "STOP":
+            held[-1] = False
+        pnl = np.diff(value, prepend=0.0) - side * np.nan_to_num(a["fund_hourly"][e:k + 1]) * held
         pnl[0] -= core.COST / 2
         pnl[-1] -= core.COST / 2
         parts.append(pd.Series(F * pnl, index=a["_index"][e:k + 1]))

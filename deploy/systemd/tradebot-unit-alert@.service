@@ -1,0 +1,18 @@
+[Unit]
+Description=TradeBOTU Telegram alert for a failed unit (%i)
+
+[Service]
+Type=oneshot
+User=tradebot
+Group=tradebot
+EnvironmentFile=-/etc/tradebot/shadow.env
+WorkingDirectory=/opt/tradebot/current
+ExecStart=/opt/tradebot/venv/bin/python deploy/telegram_alert.py "Unit %i failed; inspect journalctl -u %i" --cooldown-key unit-%i --cooldown-seconds 10800
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/tradebot/run
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=tradebot-unit-alert-%i

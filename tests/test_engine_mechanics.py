@@ -72,3 +72,37 @@ def test_research_core_crowd_equals_legacy_engine():
         assert np.allclose(both.iloc[:, 0], both.iloc[:, 1], atol=1e-12)
     finally:
         ce.MAKER, ce.FALLBACK = old
+
+
+def test_funding_accrues_to_the_position_open_at_settlement(tmp_path):
+    """2026-10-19 audit F2/F3: Binance stamps settlements at HH:00:00.002. PnL series charge it to the bar ending HH:00 (the position open at the
+    settlement); feature series keep the known time ceil(HH:00:00.002) = HH+1."""
+    import combo_context_study as cc
+    import crowd_paper as cp
+    import crowd_paper_legs as lg
+    settle = pd.Timestamp("2026-10-15 08:00:00.002", tz="UTC")
+    grid = pd.date_range("2026-10-15 06:00", periods=5, freq="h", tz="UTC")
+    p = tmp_path / "f.parquet"
+    pd.DataFrame(dict(timestamp=[settle], funding_rate=[0.001])).to_parquet(p)
+    assert cc.funding_hourly(p, grid, accrual=True).idxmax() == pd.Timestamp("2026-10-15 08:00", tz="UTC")
+    assert cc.funding_hourly(p, grid).idxmax() == pd.Timestamp("2026-10-15 09:00", tz="UTC")
+    T = int(pd.Timestamp("2026-10-15 08:00", tz="UTC").value // 10**6)
+    st = dict(ratio={}, kline={T - k * cp.H: 100.0 for k in range(1, 6)}, funding={T + 2: 0.001})
+    rows = {r["t"]: r["fund"] for r in cp.frame(st, T + 2 * cp.H)}
+    assert rows[T] == 0.001 and rows[T + cp.H] == 0.0
+    cp.save_store(tmp_path, "BTC", st)
+    _, fund = lg.series(tmp_path, "BTC")
+    assert fund == {T: 0.001}
+
+
+def test_k2c4_stop_exit_skips_the_settlement_at_the_stop_bar_close():
+    import k2c4_core as core
+    c = np.full(300, 100.0)
+    hi = c.copy()
+    hi[20] = 106.0
+    a = _arrays(c, high=hi, high24=np.full(300, 105.0))
+    a["fund_hourly"][15] = 0.001                     # settled while short: received (+0.001)
+    a["fund_hourly"][20] = 0.005                     # settles at the close of the stop bar: already flat
+    t = core.execute([_dec(a, 10, -1.0)], {"K2": 168, "C4": 72})[0][0]
+    assert t["status"] == "STOP"
+    assert abs(t["net"] - (-(105.0 / 100.0 - 1) - core.COST + 0.001)) < 1e-12

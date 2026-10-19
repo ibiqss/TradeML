@@ -3,7 +3,8 @@ for exactly the fields tools/k2c4_core.decisions / execute read. Shared by the p
 
 Inputs (raw, as stored): perp 1h klines keyed by OPEN time (open, high, low, close, volume, taker_buy_volume); spot 1h closes, Coinbase X-USD and
 USDT-USD 1h closes keyed by open time; open interest snapshots (sum_open_interest) keyed by their timestamp; funding (funding_rate) keyed by
-funding time. Known-time conventions as in research: klines / candles at open + 1h, OI at its timestamp (stale after 2h), funding at ceil(hour).
+funding time. Known-time conventions as in research: klines / candles at open + 1h, OI at its timestamp (stale after 2h), funding at ceil(hour) for
+features; fund_hourly (PnL) at floor(hour), the bar the settlement belongs to (2026-10-19 audit).
 """
 from __future__ import annotations
 
@@ -37,8 +38,10 @@ def arrays(perp, spot, cb, usdt, oi, funding, grid):
     p = _shifted(perp, ["open", "high", "low", "close", "volume", "taker_buy_volume"]).reindex(grid)
     c = p["close"]
     delta = 2 * p["taker_buy_volume"] - p["volume"]
-    ft = pd.to_datetime(funding["timestamp"], utc=True).dt.ceil("h")
-    fund = pd.Series(funding["funding_rate"].astype(float).to_numpy(), index=ft).groupby(level=0).sum().reindex(grid).fillna(0.0)
+    fts = pd.to_datetime(funding["timestamp"], utc=True)
+    rate = funding["funding_rate"].astype(float).to_numpy()
+    fund = pd.Series(rate, index=fts.dt.ceil("h")).groupby(level=0).sum().reindex(grid).fillna(0.0)  # known time (features)
+    accrued = pd.Series(rate, index=fts.dt.floor("h")).groupby(level=0).sum().reindex(grid).fillna(0.0)  # PnL: bar the settlement belongs to
     o = pd.Series(oi["sum_open_interest"].astype(float).to_numpy(), index=pd.to_datetime(oi["timestamp"], utc=True)).dropna()
     o = o[o > 0]  # zero prints are exchange outages; log(x / 0) = inf produced spurious K2/C4 setups (2026-10-19 audit)
     oik = known(o, grid)
@@ -47,7 +50,7 @@ def arrays(perp, spot, cb, usdt, oi, funding, grid):
     us = known(_shifted(usdt, ["close"])["close"], grid)
     r72 = np.log(c / c.shift(72))
     a = dict(
-        open=p["open"].to_numpy(), high=p["high"].to_numpy(), low=p["low"].to_numpy(), close=c.to_numpy(), fund_hourly=fund.to_numpy(),
+        open=p["open"].to_numpy(), high=p["high"].to_numpy(), low=p["low"].to_numpy(), close=c.to_numpy(), fund_hourly=accrued.to_numpy(),
         tsmom=(sum(np.sign(c / c.shift(L * 24) - 1) for L in (7, 14, 28, 56)) / 4).to_numpy(),
         ret_72h_z=z(r72).to_numpy(), r72_z=z(r72).to_numpy(),
         oi_72h_z=z(np.log(oik / oik.shift(72))).to_numpy(), oi72_z=z(np.log(oik / oik.shift(72))).to_numpy(),

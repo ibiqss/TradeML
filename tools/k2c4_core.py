@@ -81,7 +81,7 @@ def execute(items, hold, start=None):
                 status, k, price = "TIME", e + H, c[e + H]
             else:
                 price = c[k]
-        paid = float(np.nansum(a["fund_hourly"][e + 1:k + 1]))
+        paid = float(np.nansum(a["fund_hourly"][e + 1:k + (status != "STOP")]))  # a stop inside bar k exits before the settlement at k's close
         net = side * (price / entry - 1) - COST - side * paid
         busy[s] = k if status != "PENDING" else n
         trades.append(dict(playbook=d["playbook"], symbol=s, side=side, j=e, exit_j=k, entry_time=d["time"], status=status,

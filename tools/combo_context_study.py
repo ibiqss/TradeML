@@ -72,9 +72,12 @@ def read(path, cols, time_col="timestamp", shift=pd.Timedelta(0)):
     return d.sort_index()[cols].astype(float)
 
 
-def funding_hourly(path, grid):
+def funding_hourly(path, grid, accrual=False):
+    """Hourly funding sum. accrual=False: indexed at known time ceil(f, 1h) (features). accrual=True: indexed at floor(f, 1h), the bar close
+    the settlement belongs to (PnL): the 00:00:00.002 payment is charged to the position held over the bar ending 00:00, i.e. the one open at
+    the settlement, not to the position decided at 00:00 (2026-10-19 audit F2)."""
     f = pd.read_parquet(path)
-    t = _utc(f["timestamp"]).dt.ceil("h")
+    t = _utc(f["timestamp"]).dt.floor("h") if accrual else _utc(f["timestamp"]).dt.ceil("h")
     rate = pd.Series(f["funding_rate"].astype(float).to_numpy(), index=t).groupby(level=0).sum()
     return rate.reindex(grid).fillna(0.0)
 
@@ -137,7 +140,7 @@ def coin_frame(s, grid, btc=None):
     if btc is not None:
         f["btc_ret_24h"], f["btc_ret_7d"], f["btc_tsmom"] = btc["ret_24h"], btc["ret_7d"], btc["tsmom"]
         f["rel_btc_7d"] = f["ret_7d"] - btc["ret_7d"]
-    f["close"], f["fund_hourly"] = c, fund
+    f["close"], f["fund_hourly"] = c, funding_hourly(SNAP / f"futures_context/{s}USDT_funding.parquet", grid, accrual=True)
     f["open"], f["high"], f["low"] = perp["open"], perp["high"], perp["low"]
     return f
 

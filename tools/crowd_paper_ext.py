@@ -211,13 +211,14 @@ def main():
             md = 1.0 if md is None else md
             w = dict(C=wa * mc, D=wa * md, E=wa * (mc + md) / 2 * dvt[day])
             row["mult"][s] = dict(C=mc, D=md, E=round((mc + md) / 2 * dvt[day], 4))
-            win = fills.get(f"{s}|{t}")
-            P, k = close.get(t), t + 24 * H
-            done = P is not None and close.get(k) is not None and win is not None
+            e, k, final, late = cp.span(by_day[day][s], lg.next_decision(by_day, day, s), now_ms)
+            win = None if late else fills.get(f"{s}|{t}")
+            P = close.get(e)
+            done = final and P is not None and close.get(k) is not None and (late or win is not None)
             for leg in "CDE":
                 net = None
                 if done:
-                    f = sum(fund.get(x, 0.0) for x in range(t + H, k + 1, H))
+                    f = sum(fund.get(x, 0.0) for x in range(e + H, k + 1, H))
                     net = w[leg] * (close[k] / P - 1) - w[leg] * f - lg.cost(w[leg] - prev[(s, leg)], P, win)
                     row[leg] += net
                 ledger[leg].append(dict(symbol=s, time=day, weight=round(w[leg], 4), status="DONE" if done else "PENDING",

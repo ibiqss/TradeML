@@ -40,7 +40,7 @@ def series(state, s):
     st = cp.load_store(state, s)
     fund = {}
     for ft, r in st["funding"].items():
-        c = -(-ft // H) * H
+        c = (ft // H) * H  # floor (PnL accrual), as crowd_paper.frame
         fund[c] = fund.get(c, 0.0) + r
     return {t + H: c for t, c in st["kline"].items()}, fund
 
@@ -57,11 +57,20 @@ def window(fills, s, t, now_ms, online):
 
 
 def cost(d, P, win):
+    """Maker fill model on the 60-min window after the decision; win None = late decision, taker at the entry close."""
     if d == 0:
         return 0.0
+    if win is None:
+        return abs(d) * FALLBACK
     lo, hi, c60 = win
     filled = lo < P * (1 - THROUGH) if d > 0 else hi > P * (1 + THROUGH)
     return abs(d) * MAKER if filled else abs(d) * FALLBACK + d * (c60 / P - 1)
+
+
+def next_decision(by_day, day, s):
+    """The same coin's next logged decision (by_day: time -> symbol -> decision), or None."""
+    later = [d for d in sorted(by_day) if d > day and s in by_day[d]]
+    return by_day[later[0]][s] if later else None
 
 
 def std(x):
@@ -107,27 +116,29 @@ def main():
         row = dict(time=day, dvt_mult=round(m, 4), A=0.0, B=0.0, F=0.0, status="DONE")
         for s in cp.SYMBOLS:
             close, fund = data[s]
-            P = close.get(t)
+            e, k, final, late = cp.span(by_day[day][s], next_decision(by_day, day, s), now_ms)
+            P = close.get(e)
             w = {"A": by_day[day][s]["CROWD_MA200"] / 3}
             w["B"] = w["A"] * m
             w["F"] = w["A"] if abs(by_day[day][s]["z24"]) >= F1_THRESHOLD else 0.0
-            try:
-                win = window(fills, s, t, now_ms, not a.no_fetch)
-            except Exception as e:  # network: retry next run
-                win, err = None, repr(e)[:300]
-            k = t + 24 * H
-            done = P is not None and close.get(k) is not None and win is not None
+            win = None
+            if not late:
+                try:
+                    win = window(fills, s, t, now_ms, not a.no_fetch)
+                except Exception as ex:  # network: retry next run
+                    err = repr(ex)[:300]
+            done = final and P is not None and close.get(k) is not None and (late or win is not None)
             if not done:
                 row["status"] = "PENDING"
             for leg in "ABF":
                 net = None
                 if done:
                     move = close[k] / P - 1
-                    f = sum(fund.get(x, 0.0) for x in range(t + H, k + 1, H))
+                    f = sum(fund.get(x, 0.0) for x in range(e + H, k + 1, H))
                     net = w[leg] * move - w[leg] * f - cost(w[leg] - prev[(s, leg)], P, win)
                     row[leg] += net
                 ledger[leg].append(dict(symbol=s, time=day, weight=round(w[leg], 4), status="DONE" if done else "PENDING",
-                                        net_pct=None if net is None else round(net * 100, 4)))
+                                        net_pct=None if net is None else round(net * 100, 4), **({"late_entry": cp.iso(e)} if late else {})))
                 prev[(s, leg)] = w[leg]
         if row["status"] != "DONE":
             days_out.append(row)

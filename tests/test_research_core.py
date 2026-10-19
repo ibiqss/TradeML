@@ -96,9 +96,9 @@ def test_use_costs_sets_engine_constants():
 @needs_snap
 def test_sleeves_reproduce_the_reported_numbers():
     """CROWD-F1 selection Sharpe 1.85 / last 11 m 1.64 and K2C4 1.46 / 1.84 under REAL_USDT_BNB (analysis/reports/loss_postmortem_20261018,
-    analysis/reports/real_cost_20261018)."""
+    analysis/reports/real_cost_20261018). After the 2026-10-19 funding-accrual fix (floor) CROWD-F1 selection is 1.84."""
     X = rc.sleeves("REAL_USDT_BNB")
     p = rc.periods(X["CROWD_F1"])
-    assert abs(p["selection"]["sharpe"] - 1.85) <= 0.01 and abs(p["test"]["sharpe"] - 1.64) <= 0.01
+    assert abs(p["selection"]["sharpe"] - 1.84) <= 0.005 and abs(p["test"]["sharpe"] - 1.64) <= 0.01
     k = rc.periods(X["K2C4"])
     assert abs(k["selection"]["sharpe"] - 1.46) <= 0.01 and abs(k["test"]["sharpe"] - 1.84) <= 0.01
