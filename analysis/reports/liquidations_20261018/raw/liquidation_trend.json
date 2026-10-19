@@ -1,0 +1,46 @@
+{
+ "schema_version": "liquidation_trend_v1",
+ "sleeve": {
+  "TREND_LONG": {
+   "KURMA": 0.18,
+   "TEST": 1.17,
+   "TEST_pct": 7.5
+  },
+  "S2": {
+   "KURMA": 0.3,
+   "TEST": 1.24,
+   "TEST_pct": 8.8,
+   "accepted": true
+  },
+  "T1": {
+   "KURMA": 0.41,
+   "TEST": 0.96,
+   "TEST_pct": 6.4,
+   "accepted": false
+  },
+  "T2": {
+   "KURMA": 0.52,
+   "TEST": 1.07,
+   "TEST_pct": 7.8,
+   "accepted": false
+  },
+  "T3": {
+   "KURMA": 0.31,
+   "TEST": 1.0,
+   "TEST_pct": 7.3,
+   "accepted": false
+  }
+ },
+ "trio": {
+  "TREND_LONG": {
+   "KURMA": 1.73,
+   "TEST": 2.12,
+   "TEST_pct": 9.7
+  },
+  "S2": {
+   "KURMA": 1.79,
+   "TEST": 2.13,
+   "TEST_pct": 10.3
+  }
+ }
+}

@@ -53,3 +53,15 @@ KURMA korelasyonları: C1–CROWD-F1 0.45, C1–TREND_LONG −0.05, C1–K2C4 0.
 Okuma: kullanıcı haklı çıktı — C1 trend bacağıyla ilişkisiz (−0.05) ve trend bacağını iki dönemde de belirgin iyileştiriyor; trendin içinde sıkışma anında
 büyütmek de küçük ama iki dönemde tutarlı iyileşme veriyor. Ama C1 CROWD ile örtüştüğü için (0.45) tam portföyde TEST'te katkı yok (2.12 → 2.02).
 Uyarı: 16 aylık veri; TREND_LONG'un KURMA Sharpe'ı çok düşük (0.18) olduğundan pozitif getirili ilişkisiz her bacak onu iyileştirir. Paper adayı.
+
+## Likidasyon doğrudan trend bacağında (plan eki d88a907a; `tools/liquidation_trend.py`, ham `raw/liquidation_trend.json`)
+| TREND_LONG varyantı (risk eşitli Sharpe KURMA / TEST) | sonuç |
+|---|---|
+| temel 0.18 / 1.17 | — |
+| S2 short sıkışmasında × 1.5 → 0.30 / 1.24 | kabul |
+| T1 long tasfiyesinde × 0.5 → 0.41 / 0.96 | red (TEST düşüyor) |
+| T2 ikisi birden → 0.52 / 1.07 | red |
+| T3 72 s tasfiye dengesi → 0.31 / 1.00 | red |
+Üçlü portföy (CROWD-F1 + K2C4 + trend): temel 1.73 / 2.12 → S2'li 1.79 / 2.13 (+0.06 / +0.01, küçük).
+Okuma: trende likidasyonun tek işe yarayan kullanımı sıkışma anında büyütmek; long tasfiyesinde küçültmek ve 72 saatlik denge testte zarar veriyor.
+Portföy düzeyinde etki çok küçük.
