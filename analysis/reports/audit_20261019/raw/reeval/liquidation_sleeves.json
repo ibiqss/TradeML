@@ -1,0 +1,147 @@
+{
+ "schema_version": "liquidation_sleeves_v1",
+ "plan": "analysis/reports/liquidations_20261018/PLAN_liquidation_sleeves.md",
+ "standalone": {
+  "CROWD_F1": {
+   "KURMA": 0.84,
+   "TEST": 2.0
+  },
+  "TREND_LONG": {
+   "KURMA": 0.18,
+   "TEST": 1.17
+  },
+  "TREND_SQUEEZE": {
+   "KURMA": 0.3,
+   "TEST": 1.25
+  },
+  "C1": {
+   "KURMA": 1.26,
+   "TEST": 1.18
+  },
+  "C1a": {
+   "KURMA": 0.95,
+   "TEST": 1.36
+  },
+  "K2C4": {
+   "KURMA": 2.43,
+   "TEST": 2.08
+  }
+ },
+ "corr_kurma": {
+  "CROWD_F1": {
+   "CROWD_F1": 1.0,
+   "TREND_LONG": 0.24,
+   "TREND_SQUEEZE": 0.25,
+   "C1": 0.45,
+   "C1a": 0.49,
+   "K2C4": 0.25
+  },
+  "TREND_LONG": {
+   "CROWD_F1": 0.24,
+   "TREND_LONG": 1.0,
+   "TREND_SQUEEZE": 0.99,
+   "C1": -0.05,
+   "C1a": -0.06,
+   "K2C4": 0.01
+  },
+  "TREND_SQUEEZE": {
+   "CROWD_F1": 0.25,
+   "TREND_LONG": 0.99,
+   "TREND_SQUEEZE": 1.0,
+   "C1": -0.02,
+   "C1a": -0.04,
+   "K2C4": 0.0
+  },
+  "C1": {
+   "CROWD_F1": 0.45,
+   "TREND_LONG": -0.05,
+   "TREND_SQUEEZE": -0.02,
+   "C1": 1.0,
+   "C1a": 0.9,
+   "K2C4": 0.1
+  },
+  "C1a": {
+   "CROWD_F1": 0.49,
+   "TREND_LONG": -0.06,
+   "TREND_SQUEEZE": -0.04,
+   "C1": 0.9,
+   "C1a": 1.0,
+   "K2C4": 0.05
+  },
+  "K2C4": {
+   "CROWD_F1": 0.25,
+   "TREND_LONG": 0.01,
+   "TREND_SQUEEZE": 0.0,
+   "C1": 0.1,
+   "C1a": 0.05,
+   "K2C4": 1.0
+  }
+ },
+ "S1": {
+  "TREND_LONG + C1": {
+   "base_KURMA": 0.18,
+   "base_TEST": 1.17,
+   "with_KURMA": 1.04,
+   "with_TEST": 1.37,
+   "base_TEST_pct": 7.5,
+   "with_TEST_pct": 10.0,
+   "accepted": true
+  },
+  "K2C4 + C1": {
+   "base_KURMA": 2.43,
+   "base_TEST": 2.08,
+   "with_KURMA": 2.49,
+   "with_TEST": 1.98,
+   "base_TEST_pct": 6.6,
+   "with_TEST_pct": 9.6,
+   "accepted": false
+  },
+  "CROWD_F1+K2C4+TREND_LONG + C1": {
+   "base_KURMA": 1.73,
+   "base_TEST": 2.12,
+   "with_KURMA": 1.92,
+   "with_TEST": 2.02,
+   "base_TEST_pct": 9.7,
+   "with_TEST_pct": 10.4,
+   "accepted": false
+  },
+  "TREND_LONG + C1a": {
+   "base_KURMA": 0.18,
+   "base_TEST": 1.17,
+   "with_KURMA": 0.82,
+   "with_TEST": 1.44,
+   "base_TEST_pct": 7.5,
+   "with_TEST_pct": 11.2,
+   "accepted": true
+  },
+  "K2C4 + C1a": {
+   "base_KURMA": 2.43,
+   "base_TEST": 2.08,
+   "with_KURMA": 2.33,
+   "with_TEST": 2.12,
+   "base_TEST_pct": 6.6,
+   "with_TEST_pct": 11.0,
+   "accepted": false
+  },
+  "CROWD_F1+K2C4+TREND_LONG + C1a": {
+   "base_KURMA": 1.73,
+   "base_TEST": 2.12,
+   "with_KURMA": 1.8,
+   "with_TEST": 2.05,
+   "base_TEST_pct": 9.7,
+   "with_TEST_pct": 11.0,
+   "accepted": false
+  }
+ },
+ "S2": {
+  "TREND_LONG": {
+   "KURMA": 0.18,
+   "TEST": 1.17
+  },
+  "TREND_SQUEEZE": {
+   "KURMA": 0.3,
+   "TEST": 1.25
+  },
+  "accepted": true
+ }
+}

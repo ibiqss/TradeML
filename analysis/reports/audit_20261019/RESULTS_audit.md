@@ -107,3 +107,66 @@ Paper ↔ araştırma paritesi birebir: 367 karar, 110 işlem, toplam net 3.1895
 - Paper maliyetleri: resmî v1 taker 10 bps/taraf, bacaklar limit 2 / taker 6 bps, K2C4 20 bps gidiş-dönüş. Gerçek ücretlerin (1.8 / 4.5 bps) üzerinde,
   yani temkinli tarafta. Önceden kayda geçirilmiş tanımlar olduğu için aynen bırakıldı; araştırma `research_core` ile gerçek profili kullanıyor.
 - Dağıtım: kod yerelde hazır ve test edildi; sunucuya kullanıcı onayıyla tek seferde gidecek (OI ve funding düzeltmesi, geç karar kuralı, runner, uyarılar).
+
+## F5 (öne alındı) — kapı denetimi (`PLAN_gates.md`, `tools/gate_audit.py`, `tools/gate_reeval.py`, ham `raw/gate_audit.json`, `raw/reeval/`)
+### A. Kapılarımız gerçek edge'i ne sıklıkla geçiriyor? (1000 tekrar, gerçek takvim, t(4) kuyruk)
+| aile | kural | yanlış pozitif (gerçek 0) | gerçek Sharpe 0.8 | gerçek Sharpe 1.0 | gerçek Sharpe 1.5 | asıl öldüren |
+|---|---|---|---|---|---|---|
+| G1 tek başına, 2 test | seçim ≥ 0.7, yarılar, test, p ≤ 0.05, Holm, korelasyon, %30 ekleme | %3.0 | %33 | %50 | %81 | seçimde p ≤ 0.05 (3.7 yıl yetmiyor) |
+| G1 tek başına, 16 test | aynı | %0.1 | %16 | %25 | %62 | Holm (tek başına %26'yı öldürüyor) |
+| G2 işlem kuralı, 24 test | ≥ 30 işlem, t ≥ 2, yarılar, test, rastgele p, Holm | %0.4 | %14 | %22 | %57 | Holm (%19) |
+| G4 portföy ekleme | +0.05 seçimde ve testte | %3.2 | %35 | %50 | %80 | test dönemi kısa |
+
+| aile | kural | yanlış pozitif (gerçek kazanç 0) | gerçek +0.1 | gerçek +0.2 | gerçek +0.3 |
+|---|---|---|---|---|---|
+| G3 CROWD üstü katman (oynaklık oranı 0.3 / 0.6) | +0.05 seçim ve test, yarılar düşmüyor | %11 / %11 | %26 / %20 | %51 / %30 | %68 / %44 |
+| G5 likidasyon katmanı, 16 ay | +0.05 KURMA ve TEST | %22 / %26 | %32 / %31 | %49 / %37 | %58 / %43 |
+
+Okuma:
+- **Tek başına sinyal / işlem kuralı kapıları aşırı sıkı.** 16–24 testlik bir ailede gerçek Sharpe'ı 1.0 olan bağımsız bir edge yalnız %22–25 olasılıkla
+  geçiyor; yanlış pozitif ise %0.1–0.4, yani hedeflenenin çok altında. Sebepler: (i) Holm aile hata oranını kontrol ediyor ve 16–24 testte p ≤ 0.004–0.006
+  istiyor; (ii) anlamlılık yalnız 3.7 yıllık seçim döneminden ölçülüyor, test dönemi ayrı bir "> 0" koşulu olarak kullanılıyor. "Edge öldürüyor muyuz?":
+  bu iki ailede evet.
+- **CROWD üstü katman kapıları ters yönde gevşek.** "+0.05 seçim ve test", hiçbir şey katmayan bir değişikliği %11 olasılıkla geçiriyor. Planlar 10–15
+  varyant denediği ve çoklu test düzeltmesi yapmadığı için, plan başına beklenen 1–1.5 yanlış kabul var. 16 aylık likidasyon kuralında oran %22–26.
+  Gerçek +0.2 Sharpe kazancını ise yalnız %30–50 yakalıyor: bu kapı yazı-tura gibi çalışıyor.
+- **Önceden kayda geçirilen PAPER-İZLEME kuralı** (tüm dönem p ≤ 0.10 + BH q = 0.20 + dönemler ≥ 0):
+  - G1 / G2'de yanlış pozitif %1–6.5 (≤ %10 şartını sağlıyor), güç Sharpe 1.0'da %44–64 (bugünkü kuralın yaklaşık iki katı).
+  - G3'te yanlış pozitif %13, G5'te %26–28 → plana göre katmanlarda kullanılmıyor. Katmanlar için eşleştirilmiş test gerekiyor (aşağıda D).
+  - G4'te gücü bugünkü kuraldan düşük (%40 / %50); portföy kuralı aynen kalıyor.
+
+### B. Test döneminin yıpranması
+Son 11 ay (2025-11 → 2026-10-14) en az 54 planda kullanıldı; planlarda açıkça sayılan ≥ 250 test var (katman varyantları hariç). Gerçek kalitesi sıfır olan
+K adayın en iyisinin 11 aylık beklenen test Sharpe'ı: K = 50 için ≈ 2.3, K = 300 için ≈ 2.9. Son 11 ay artık doğrulama seti değil, havuza katılan
+veri. Temiz tek ileriye dönük kanıt sunucudaki paper (2026-10-14'ten beri).
+
+### C. Ölçekli karar (bundan sonra)
+- Tek başına sinyal / işlem kuralı: KABUL = bugünkü kural; PAPER-İZLEME = tüm dönem tek yönlü p ≤ 0.10, aile içi BH q = 0.20, yarılar ve test ≥ 0.
+- Katman / boyut / çıkış: +0.05 kuralı tek başına kabul sayılmaz. Tüm dönemde eşleştirilmiş blok bootstrap ile kazanç ve P(kazanç ≤ 0) raporlanır;
+  P ≤ 0.10 ve dönemlerin hiçbiri negatif değilse PAPER-İZLEME. Bu eşiğin yanlış pozitifi henüz simülasyonla ölçülmedi (açık iş).
+- Portföy ekleme: bugünkü kural. Her aday için `research_core.contribution` raporlanır.
+
+### D. Kabul edilen ve kıl payı elenen adaylar, eşleştirilmiş test (REAL_USDT_BNB; tüm dönem 2022-03 → 2026-10-14; likidasyon için 16 ay)
+| aday | eski karar | tüm dönem kazanç | %90 aralık | P(kazanç ≤ 0) | dönemler | yeni okuma |
+|---|---|---|---|---|---|---|
+| F1 (eşik 0.75) vs BASE | KABUL | +0.24 | −0.03 … +0.53 | 0.07 | 2022–23 +0.43, 2024–25 +0.07, test +0.09 | PAPER-İZLEME düzeyinde; kazancın çoğu 2022–23'ten |
+| S2 (sıkışma) vs TREND_LONG, 16 ay | KABUL | +0.11 | −0.08 … +0.26 | 0.20 | KURMA +0.12, TEST +0.08 | kanıt zayıf; kabul sayılmamalı |
+| R2 (günlük σ-stop) vs F1 | RED | 0.00 | −0.09 … +0.10 | 0.46 | −0.11 / +0.13 / +0.05 | Sharpe nötr; DD'yi azaltan risk aracı olarak tutulabilir |
+| R1, R3 | RED | −0.16 / −0.08 | | 0.95 / 0.71 | | red doğru |
+| C1 üçlüye ekleme, 16 ay | RED (TREND_LONG'a katkı vardı) | +0.07 | −0.40 … +0.49 | 0.40 | KURMA +0.20, TEST −0.10 | portföye katkı kanıtı yok; tek başına Sharpe 1.22 (p 0.08) |
+| C1a üçlüye ekleme | RED | +0.02 | | 0.48 | | aynı |
+| IN_LONG (TREND / MACRO bağlamı, 72 s) tek başına | RED (işlem kuralı, Holm 24) | Sharpe 1.27 / 1.44 | | p 0.003 / 0.001 | yarılar 0.44 / 1.95 ve 0.68 / 2.03; test 1.44 / 1.44 | **kapı tarafından öldürülmüş gerçek iz**; 6 varyantın hepsi PAPER-İZLEME |
+| IN_LONG_MACRO_72h + TREND_LONG karışımı vs üçlü | RED (sonradan bakılmış) | +0.20 | +0.02 … +0.39 | 0.03 | 2022–23 0.00, 2024–25 +0.46, test +0.26 | en güçlü aday; ancak MACRO bağlamı 6 varyant arasından sonradan seçildi |
+| IN_LONG_BASE_72h + TREND_LONG karışımı vs üçlü | RED | +0.07 | −0.10 … +0.27 | 0.25 | −0.15 / +0.38 / +0.12 | zayıf |
+
+Not: IN_LONG long-only. Sharpe'ının bir kısmı piyasa yönü; aynı ay rastgele giriş testi money_flow çalışmasında yapılmıştı. Bu tablo yalnız
+portföy-göreli kazancı gösteriyor.
+
+Sonuç:
+- Kapılar iki yönde yanlış kalibre edilmişti. Bağımsız sinyalleri fazla sert eledik; IN_LONG bunun açık örneği. CROWD üstü ince ayarları ise fazla kolay
+  kabul ettik; S2 zayıf, F1 orta güçte.
+- Öneri:
+  - IN_LONG_MACRO_72h + TREND_LONG karışımı ve IN_LONG_TREND_72h sunucuda paper-izlemeye alınsın; karar ileriye dönük veriyle verilsin.
+  - S2 kabul listesinden "kanıt zayıf"a insin.
+  - F1 paper'da kalsın.
+  - Bundan sonraki çalışmalar C'deki kurala göre değerlendirilsin; RESEARCH_PROTOCOL buna göre güncellenecek.

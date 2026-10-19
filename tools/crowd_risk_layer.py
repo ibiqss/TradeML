@@ -75,6 +75,7 @@ def main():
     for name in ("R2", "R3"):
         S[name] = F1 + pd.concat(deltas[name], axis=1).fillna(0).sum(axis=1).reindex(F1.index).fillna(0.0)
     sel = F1.index < s20.SEL1
+    pd.DataFrame(S).to_parquet(out / "crowd_risk_layer_series.parquet")  # daily series for re-evaluation (2026-10-19 gate audit)
     data = kr.load()
     items = [(d, a) for s, a in data.items() for d in core.decisions(a, a["_index"], s)]
     tr, _ = core.execute(items, {"K2": 168, "C4": 72}, start=sr.START)

@@ -102,6 +102,7 @@ def main():
     tr, _ = core.execute(items, {"K2": 168, "C4": 72}, start=sr.START)
     S["K2C4"] = kr.daily_mtm([t for t in tr if t["status"] != "PENDING"], data)
     X = pd.DataFrame(S).reindex(days[win]).fillna(0.0)
+    X.to_parquet(out / "liquidation_sleeves_series.parquet")  # daily series for re-evaluation (2026-10-19 gate audit)
     kur, tst = X.index < le.SPLIT, X.index >= le.SPLIT
 
     def combo(cols, base_cols):

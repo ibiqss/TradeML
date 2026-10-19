@@ -88,11 +88,13 @@ def main():
                     corr_bull_sel={k: round(float(sel["BULL"].corr(sel[k])), 2) for k in ("CROWD", "K2C4")})
 
     base = trio(T)
+    series = dict(CROWD=M, K2C4=K, TREND_LONG=T)
     res = dict(schema_version="in_long_robust_v1", status="POSTHOC_CANDIDATE_CHECK", trio_TREND_LONG=base, variants={})
     print(f"trio TREND_LONG sel {base['selection']['sharpe']} 11m {base['test']['sharpe']} ({base['test']['total_pct']}%) yearly {base['yearly']}", flush=True)
     for ctx in ("BASE", "TREND", "MACRO"):
         for hold in (24, 72):
             sl, ex = in_long(lab, FE, ctx, hold)
+            series[f"IN_LONG_{ctx}_{hold}h"] = sl.reindex(M.index).fillna(0.0)
             r = trio(sl)
             mix = trio(0.5 * sl / sl[sl.index < s20.SEL1].std() + 0.5 * T / T[T.index < s20.SEL1].std())
             key = f"{ctx}|{hold}h"
@@ -102,6 +104,7 @@ def main():
             print(f"{key:9s} expo {ex} sleeve sel {v['sleeve']['selection']['sharpe']} 11m {v['sleeve']['test']['sharpe']} | trio sel {r['selection']['sharpe']} (d {v['d_sel']}) "
                   f"halves {r['halves']} 11m {r['test']['sharpe']} (d {v['d_11m']}, {r['test']['total_pct']}%) 3m {r['last3m'].get('total_pct')}% dd {r['selection']['max_dd_pct']} "
                   f"| yearly {r['yearly']} | +trend mix sel {mix['selection']['sharpe']} 11m {mix['test']['sharpe']}", flush=True)
+    pd.DataFrame(series).to_parquet(out / "in_long_robust_series.parquet")  # daily series for re-evaluation (2026-10-19 gate audit)
     V = res["variants"]
     ok_yr = all(V["MACRO|72h"]["trio"]["yearly"][y] >= base["yearly"][y] - 0.5 for y in base["yearly"])
     res["candidate"] = bool(all(V[k]["d_sel"] >= 0.05 and V[k]["d_11m"] >= 0 for k in ("BASE|72h", "TREND|72h"))
