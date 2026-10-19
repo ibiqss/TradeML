@@ -1,0 +1,90 @@
+{
+ "schema_version": "gate_power_core_v1",
+ "reps": 500,
+ "base_portfolio": {
+  "selection": 2.32,
+  "test": 1.86
+ },
+ "rows": [
+  {
+   "rho": 0.0,
+   "true_sharpe": 0.0,
+   "STANDALONE": 0.05,
+   "PORTFOLIO": 0.038,
+   "PORTFOLIO_POOLED": 0.092,
+   "WATCHLIST": 0.13
+  },
+  {
+   "rho": 0.0,
+   "true_sharpe": 0.5,
+   "STANDALONE": 0.202,
+   "PORTFOLIO": 0.148,
+   "PORTFOLIO_POOLED": 0.356,
+   "WATCHLIST": 0.358
+  },
+  {
+   "rho": 0.0,
+   "true_sharpe": 0.8,
+   "STANDALONE": 0.454,
+   "PORTFOLIO": 0.366,
+   "PORTFOLIO_POOLED": 0.678,
+   "WATCHLIST": 0.618
+  },
+  {
+   "rho": 0.0,
+   "true_sharpe": 1.0,
+   "STANDALONE": 0.594,
+   "PORTFOLIO": 0.526,
+   "PORTFOLIO_POOLED": 0.812,
+   "WATCHLIST": 0.702
+  },
+  {
+   "rho": 0.0,
+   "true_sharpe": 1.5,
+   "STANDALONE": 0.86,
+   "PORTFOLIO": 0.778,
+   "PORTFOLIO_POOLED": 0.96,
+   "WATCHLIST": 0.908
+  },
+  {
+   "rho": 0.3,
+   "true_sharpe": 0.0,
+   "STANDALONE": 0.038,
+   "PORTFOLIO": 0.0,
+   "PORTFOLIO_POOLED": 0.01,
+   "WATCHLIST": 0.096
+  },
+  {
+   "rho": 0.3,
+   "true_sharpe": 0.5,
+   "STANDALONE": 0.2,
+   "PORTFOLIO": 0.028,
+   "PORTFOLIO_POOLED": 0.07,
+   "WATCHLIST": 0.374
+  },
+  {
+   "rho": 0.3,
+   "true_sharpe": 0.8,
+   "STANDALONE": 0.44,
+   "PORTFOLIO": 0.11,
+   "PORTFOLIO_POOLED": 0.266,
+   "WATCHLIST": 0.538
+  },
+  {
+   "rho": 0.3,
+   "true_sharpe": 1.0,
+   "STANDALONE": 0.552,
+   "PORTFOLIO": 0.244,
+   "PORTFOLIO_POOLED": 0.46,
+   "WATCHLIST": 0.654
+  },
+  {
+   "rho": 0.3,
+   "true_sharpe": 1.5,
+   "STANDALONE": 0.85,
+   "PORTFOLIO": 0.552,
+   "PORTFOLIO_POOLED": 0.83,
+   "WATCHLIST": 0.872
+  }
+ ]
+}
