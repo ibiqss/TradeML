@@ -17,3 +17,7 @@ systemctl show -p OnFailure tradebot-crowd-paper.service tradebot-crowd-live.ser
 "@
 & ssh.exe @sshArgs -p 48222 $target $remote.Replace("`r", "")
 if ($LASTEXITCODE -ne 0) { throw 'Remote install failed.' }
+
+# Record the deployment: server sha256 must equal the local sources (deploy/deployments.jsonl)
+& (Join-Path $repoRoot '.venv\Scripts\python.exe') (Join-Path $repoRoot 'tools\record_deployment.py') unit-alerts 'deploy/systemd/tradebot-unit-alert@.service=/etc/systemd/system/tradebot-unit-alert@.service', 'deploy/systemd/tradebot-crowd-live.service=/etc/systemd/system/tradebot-crowd-live.service', 'deploy/systemd/tradebot-xex-crowd-recorder.service=/etc/systemd/system/tradebot-xex-crowd-recorder.service'
+if ($LASTEXITCODE -ne 0) { throw 'deployment record: server files differ from the local sources' }

@@ -56,3 +56,7 @@ systemctl list-timers --no-pager | grep crowd-paper
 "@
 & ssh.exe @sshArgs -p 48222 $target $remote.Replace("`r", "")
 if ($LASTEXITCODE -ne 0) { throw 'Remote install failed.' }
+
+# Record the deployment: server sha256 must equal the local sources (deploy/deployments.jsonl)
+& (Join-Path $repoRoot '.venv\Scripts\python.exe') (Join-Path $repoRoot 'tools\record_deployment.py') crowd-paper 'tools/crowd_paper.py=/opt/tradebot/crowd-paper/crowd_paper.py', 'tools/crowd_paper_legs.py=/opt/tradebot/crowd-paper/crowd_paper_legs.py', 'tools/crowd_paper_ext.py=/opt/tradebot/crowd-paper/crowd_paper_ext.py', 'tools/crowd_paper_runner.py=/opt/tradebot/crowd-paper/crowd_paper_runner.py', 'tools/k2c4_paper.py=/opt/tradebot/crowd-paper/k2c4_paper.py', 'tools/k2c4_core.py=/opt/tradebot/crowd-paper/k2c4_core.py', 'tools/k2c4_features.py=/opt/tradebot/crowd-paper/k2c4_features.py', 'deploy/systemd/tradebot-crowd-paper.service=/etc/systemd/system/tradebot-crowd-paper.service', 'deploy/systemd/tradebot-crowd-paper.timer=/etc/systemd/system/tradebot-crowd-paper.timer', 'deploy/systemd/tradebot-unit-alert@.service=/etc/systemd/system/tradebot-unit-alert@.service'
+if ($LASTEXITCODE -ne 0) { throw 'deployment record: server files differ from the local sources' }

@@ -1,5 +1,29 @@
 # TradeBOTU — Tek araştırma ve raporlama protokolü
 
+## Geçerli kurallar — 2026-10-23 (aşağıdaki eski v2 bölümlerinin önüne geçer)
+
+Kaynak: kapı denetimi `analysis/reports/audit_20261019/` (PLAN_gates.md, RESULTS_audit.md F5 ve D2). CROWD / K2C4 / TREND_LONG ve onlara
+eklenecek her fikir için geçerlidir.
+
+1. **Ön kayıt.** Plan (mekanizma, kural, dönemler, karar ölçütü) sonuçlardan önce commit edilir. Sonradan seçilen varyant ayrıca etiketlenir;
+   kabul alamaz, en fazla PAPER-İZLEME.
+2. **Tek çekirdek.** Dönemler, gerçek ücret profili (varsayılan REAL_USDT_BNB), istatistik ve portföy katkısı `tools/research_core.py`'den gelir.
+   Her aday için `research_core.contribution` (her bacağa ve üçlüye ekleme) raporlanır; ölçmeden reddedilmez.
+3. **Ölçekli karar.**
+   - KABUL: ailenin önceden kayıtlı kuralı.
+   - PAPER-İZLEME, tek başına sinyal / işlem kuralı: tüm dönem (seçim + test, tek havuz) tek yönlü p ≤ 0.10; aile içinde Benjamini–Hochberg
+     q = 0.20; seçimin iki yarısı ve test ayrı ayrı ≥ 0; **tek yönlü (yalnız long ya da yalnız short) sinyallerde aynı coin / aynı ay rastgele
+     giriş kontrolü p ≤ 0.10** (yoksa kazanç piyasa yönüdür — IN_LONG dersi).
+   - PAPER-İZLEME, katman / boyut / çıkış (bir bacağın varyantı): eşleştirilmiş blok bootstrap ile tüm dönem kazancı ve P(kazanç ≤ 0) ≤ 0.10;
+     dönemlerin hiçbiri negatif değil. "+0.05 seçimde ve testte" kuralı tek başına kabul sayılmaz (yanlış pozitifi %11, 16 ayda %22–26).
+   - RED: hiçbiri.
+4. **Test dönemi.** Son 11 ay (2025-11 → 2026-10-14) ≥ 54 planda kullanıldı; doğrulama seti değil, havuza katılan veridir. Temiz kanıt:
+   sunucu paper'ı (2026-10-14'ten), hiç bakılmamış coinler / borsalar, önceden sabitlenmiş kuralla.
+5. **Paper ve canlı.** PAPER-İZLEME adayları kuralı sabitlenerek paper'a girer; karar ileriye dönük veriyle verilir. Canlıya geçiş kullanıcı
+   kararıdır ve pipeline freeze'e bağlıdır.
+
+Aşağıdaki v2 metni tarihsel bağlamdır; yukarıdaki kurallarla çelişirse yukarıdakiler geçerlidir.
+
 Durum: **v2 genel kural hattı / 2026-10-05.** Aktif aday yoktur; eski üçlü
 2026-10-02 tarihinde emekliye ayrılmıştır. Bu belge yeni alpha veya eski
 stratejilerin yeniden onayı değildir. Her agent strateji çalışmasından önce bu

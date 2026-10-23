@@ -24,3 +24,7 @@ systemctl list-timers --no-pager | grep state-backup
 "@
 & ssh.exe @sshArgs -p 48222 $target $remote.Replace("`r", "")
 if ($LASTEXITCODE -ne 0) { throw 'Remote install failed.' }
+
+# Record the deployment: server sha256 must equal the local sources (deploy/deployments.jsonl)
+& (Join-Path $repoRoot '.venv\Scripts\python.exe') (Join-Path $repoRoot 'tools\record_deployment.py') state-backup 'tools/state_backup.py=/opt/tradebot/backup/state_backup.py', 'deploy/systemd/tradebot-state-backup.service=/etc/systemd/system/tradebot-state-backup.service', 'deploy/systemd/tradebot-state-backup.timer=/etc/systemd/system/tradebot-state-backup.timer'
+if ($LASTEXITCODE -ne 0) { throw 'deployment record: server files differ from the local sources' }
