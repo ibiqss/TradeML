@@ -254,3 +254,26 @@ maliyetten bağımsız. Ölçekli kuralla yeniden ölçülenler:
 Sonuç: düzeltilmiş sistemle hiçbir elenmiş aday mevcut portföye (CROWD-F1 + K2C4) eşleştirilmiş testte katkı yapmıyor. Tek başına geçerli izler var
 (OUT_FLUSH, C3D, C1), ama CROWD ile örtüşüyor ya da çok seyrek. Paper bacaklarında B ve D PAPER-İZLEME düzeyinde, C zayıf. TREND_LONG'un portföye katkısı
 kanıtlanmadı. Eski kapıların yanlış kalibrasyonu gerçek bir portföy edge'i öldürmemiş; asıl etkisi zayıf katmanların kabul edilmesi olmuş.
+
+## F6 — depo düzeni
+`TOOLS_CATALOG.md` (`tools/catalog_tools.py`, import zincirinden otomatik): 327 aracın 10'u üretimde (sunucuda, araştırma araçlarına bağımlılığı yok),
+21'i araştırma çekirdeği, 13'ü denetim, 7'si yalnız testlerde, 74'ü bir çalışmanın kanıtını üretiyor, 203'ü hiçbir yerde kullanılmıyor (eski keşif).
+Hiçbir dosya silinmedi; "OTHER" sınıfının arşive taşınması kullanıcı kararı. Test matrisine `production` takımı eklendi (55 test).
+CLAUDE.md ve RESEARCH_PROTOCOL güncel yola göre yazıldı; eski ResearchRun / shadow_bundle zinciri arşiv.
+
+## F7 — operasyon
+- Günlük sunucu yedeği (02:30 UTC, 14 adet, sha256 manifest, PC'ye çekme betiği).
+- Çökme uyarıları: paper, canlı, xex, yedek ve sağlık kontrolü birimlerinde `OnFailure` → Telegram.
+- Saatlik bayatlık kontrolü (`tools/ops_health.py`, :40 UTC). Paper ve canlının son çalışması, paper adımlarının hatası, xex yazımı, likidasyon toplayıcısının
+  nabzı, son yedek ve disk kontrol ediliyor; ilk koşu 7 / 7 temiz, disk %57.
+- Eski `tradebot-shadow-healthcheck` emekli runtime'ı izliyordu; kapalı kalıyor.
+- Diskin kaynağı: `/opt/tradebot/venvs` 19 GB (eski sürüm ortamları); kullanıcı kararıyla duruyor.
+- Dağıtım kaydı: her kurulum sunucudaki dosyaların sha256'sını yerel kaynakla karşılaştırıp `deploy/deployments.jsonl`'a yazıyor; uyuşmazlıkta kurulum hata veriyor.
+
+## Kapanış (2026-10-23)
+Faz F0–F7 ve red defteri tamamlandı. Açık kalanlar (kullanıcı kararı / anahtar gerektirenler):
+- testnet kontrol listesi (F4): kullanıcı testnet anahtarlarını girer;
+- K2C4'ün canlı yürütücüsü (tasarım notu F4'te);
+- 203 kullanılmayan aracın arşive taşınması;
+- 19 GB eski sanal ortamlar;
+- OUT_FLUSH / C3D paper kaydı (şimdilik eklenmedi).
