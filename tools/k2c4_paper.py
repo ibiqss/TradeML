@@ -221,14 +221,12 @@ def main():
     if days:
         dk = f"day|{days[-1].date()}"
         if dk not in notified:
-            msgs.append(f"Portfoy (0.68 x CROWD-A + 1.77 x K2C4) {days[-1].date()}: gun {port.iloc[-1] * 100:+.2f}% | toplam {summary['PORTFOLIO']['total_pct']:+.2f}% "
-                        f"| DD {summary['PORTFOLIO']['max_dd_pct']:.2f}% | K2C4 toplam {summary['K2C4']['total_pct']:+.2f}%")
-            if len(port3) and port3.index[-1] == days[-1]:
-                msgs.append(f"Uclu portfoy (0.50 CROWD + 1.31 K2C4 + 1.74 TREND_LONG): gun {port3.iloc[-1] * 100:+.2f}% | toplam {summary['PORTFOLIO3']['total_pct']:+.2f}% "
-                            f"| DD {summary['PORTFOLIO3']['max_dd_pct']:.2f}% | TREND_LONG toplam {summary['TREND_LONG']['total_pct']:+.2f}%")
+            # main line CROWD-F1 + K2C4 (user, 2026-10-23); the others are comparison only (TREND_LONG adds nothing to F1 + K2C4: audit ledger)
             if len(port_f1) and port_f1.index[-1] == days[-1]:
-                msgs.append(f"F1 portfoy (0.73 x CROWD-F1 + 1.75 x K2C4): gun {port_f1.iloc[-1] * 100:+.2f}% | toplam {summary['PORTFOLIO_F1']['total_pct']:+.2f}% "
-                            f"| DD {summary['PORTFOLIO_F1']['max_dd_pct']:.2f}% | F1 toplam {summary['F1']['total_pct']:+.2f}%")
+                msgs.append(f"ANA portfoy (0.73 x CROWD-F1 + 1.75 x K2C4) {days[-1].date()}: gun {port_f1.iloc[-1] * 100:+.2f}% | toplam {summary['PORTFOLIO_F1']['total_pct']:+.2f}% "
+                            f"| DD {summary['PORTFOLIO_F1']['max_dd_pct']:.2f}% | F1 toplam {summary['F1']['total_pct']:+.2f}% | K2C4 toplam {summary['K2C4']['total_pct']:+.2f}%")
+            msgs.append(f"Karsilastirma: CROWD-A + K2C4 toplam {summary['PORTFOLIO']['total_pct']:+.2f}% (DD {summary['PORTFOLIO']['max_dd_pct']:.2f}%)"
+                        + (f" | uclu (+TREND_LONG) toplam {summary['PORTFOLIO3']['total_pct']:+.2f}% (DD {summary['PORTFOLIO3']['max_dd_pct']:.2f}%)" if len(port3) else ""))
             notified.add(dk)
     tg = None
     if msgs and not a.no_telegram and not a.no_fetch:
