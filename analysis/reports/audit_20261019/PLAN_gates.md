@@ -30,3 +30,11 @@ PAPER-İZLEME kuralı A'daki aynı simülasyonda ölçülür; yanlış pozitifi 
 research_core ile, gerçek ücret profili (REAL_USDT_BNB): C1, C1a (likidasyon), C3D katmanı, IN_LONG + TREND karışımı, R2 (günlük σ-stop),
 S2 (sıkışma destekli trend), F1B, B (DVT) ve son 10 gün RESULTS dosyalarında seçim Sharpe'ı ≥ 0.5 olup elenen her tek başına aday.
 Her biri için: tek başına dönemler, korelasyonlar, üçlüye ekleme kazancı, ölçekli karar. PAPER-İZLEME çıkanlar yalnız paper önerisidir; canlı yok.
+
+## Ek D2 (2026-10-23, sonuçtan önce): IN_LONG portföy kazancının kontrolü
+money_flow (a942be18) IN_LONG'u reddetmişti: aynı ay rastgele long girişleri işlem başına aynı getiriyi veriyor (MACRO 72 s null p 0.247).
+D bölümündeki portföy kazancı (+0.20) bu kontrolü içermiyordu. Test (`tools/in_long_null.py`): her IN_LONG işlemi aynı coin'de, aynı ayda
+rastgele bir 4 saatlik karar anına taşınır (aynı tutma, aynı sayı), 300 tekrar; TREND_LONG karışımının üçlüye göre tüm dönem Sharpe kazancı
+hesaplanır. Ayrıca "STAB > 0 iken sürekli long" (zamanlamasız rejim) bacağı aynı karışımla ölçülür.
+Karar: gözlenen kazanç rastgele kopyaların %95'inden yüksekse (p ≤ 0.05) IN_LONG'un zamanlaması değer katıyor; değilse kazanç rejim / piyasa
+yönünden gelir ve IN_LONG paper adayı olmaz (rejim bacağı ayrıca raporlanır, aday sayılmaz).
