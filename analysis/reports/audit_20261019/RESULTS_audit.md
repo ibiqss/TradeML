@@ -231,3 +231,26 @@ K2C4 için tasarım notu (uygulanmadı):
   - süre dolunca reduceOnly piyasa emriyle çıkış;
   - CROWD ile aynı coin'de net pozisyon çakışması için ortak hedef hesabı (iki yürütücü aynı coin'de tek yönlü modda çakışır).
 - Önce kuru modda paper'la parite.
+
+## Red defteri (PLAN_ledger.md; `tools/ledger_reeval.py`, `tools/ledger_contrib.py`; ham `raw/reeval/ledger_*.json`)
+10-09 … 10-19 arası ~30 sonuç dosyası tarandı. Maliyet bayrağı karar değiştirmiyor: zamanlama kuralları aynı ay rastgele giriş testiyle elendi ve bu test
+maliyetten bağımsız. Ölçekli kuralla yeniden ölçülenler:
+
+| aday | eski karar | yeni ölçüm | yeni okuma |
+|---|---|---|---|
+| B (DVT 60) vs A, paper | ön kayıtta red | +0.16, P(≤0) 0.06, dönemler +0.05 / +0.03 / +0.77 | PAPER-İZLEME (paper'da kalır) |
+| D (BTC ücret boyutu) vs A, paper | 15'ten 1 kabul | +0.20, P 0.09, dönemler +0.08 / +0.42 / +0.11 | PAPER-İZLEME; 15 varyantın en iyisi (seçim etkisi) |
+| C (artık alt yaygınlığı) vs A, paper | sonradan tasarlandı | +0.16, P 0.14, ilk yarı −0.13 | kanıt zayıf |
+| F1 vs BASE, paper | kabul | +0.24, P 0.07 | PAPER-İZLEME |
+| S2, C1 → TREND (16 ay) | kabul | P 0.20 / 0.16 | kanıt zayıf |
+| TREND_LONG → CROWD-F1 + K2C4 (paper üçlü satırı) | kabul (CROWD'a göre) | +0.04, P 0.48, test −0.24 | **katkı kanıtı yok** |
+| OUT_FLUSH 24 s (para akışı, iki yönlü) | red (Holm 24) | tüm dönem rastgele p < 0.003; +53 vs −29 bps; yarılar +100 / +6, test +58 | tek başına PAPER-İZLEME, ama CROWD-F1 + K2C4'e eklenince −0.10 (P 0.65) |
+| C3D 24 s 1 g (spot–perp akışı) | kabul, paper'a hiç konmadı | tek başına 0.71 / 1.66; ekleme +0.07 (P 0.41; ilk yarı −0.22) | tek başına geçerli, portföy katkısı kanıtsız; 37 olay |
+| C3D 72 s 3 g, WH 3 g, K2 balina–perakende | red | tek başına kuralı geçiyor; ekleme 0.00 / −0.28 / −0.19 … −0.23 | portföye katkı yok (K2 CROWD'un aynası) |
+| C1 / C1a (16 ay) | red | birleşik p 0.07 / 0.067, BH geçer; üçlüye ekleme P 0.40 / 0.48 | tek başına PAPER-İZLEME düzeyi, portföy katkısı yok |
+| IN_LONG | red → (yanlış) "öldürülmüş" | rastgele long kontrolü p 0.20–0.74 | red (D2) |
+| Opsiyon, makro, newdata3, haftalık kesit, likidite, piyasa hikâyeleri, gamma, likidasyon kaskadı | red | ölçekli kuralı geçen yok | red doğru |
+
+Sonuç: düzeltilmiş sistemle hiçbir elenmiş aday mevcut portföye (CROWD-F1 + K2C4) eşleştirilmiş testte katkı yapmıyor. Tek başına geçerli izler var
+(OUT_FLUSH, C3D, C1), ama CROWD ile örtüşüyor ya da çok seyrek. Paper bacaklarında B ve D PAPER-İZLEME düzeyinde, C zayıf. TREND_LONG'un portföye katkısı
+kanıtlanmadı. Eski kapıların yanlış kalibrasyonu gerçek bir portföy edge'i öldürmemiş; asıl etkisi zayıf katmanların kabul edilmesi olmuş.

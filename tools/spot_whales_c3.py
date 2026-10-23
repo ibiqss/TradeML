@@ -113,11 +113,15 @@ def main():
     tests["K4_C3D_ABSORB"] = (lambda s: (feats[(s, "spot", 24)]["w10"], feats[(s, "perp", 24)]["flow"], ctx[s]["pz"]), k4)
     rng = np.random.default_rng(20261016)
     res = dict(schema_version="spot_whales_c3_v1", status="DESCRIPTIVE_PREVIOUSLY_INSPECTED_HISTORY", coverage=cover, M=s20.periods(M), rows={}, layer={})
-    pvals = {}
+    pvals, series = {}, {"M": M}
+    series_only = "--series-only" in sys.argv  # export the daily books only (2026-10-23 rejection ledger); chance tests already in the JSON
     for name, (getz, rule) in tests.items():
         Z = {s: getz(s) for s in ca.REF}
         for H in (1, 3):
             x = book({s: rule(Z[s]) for s in ca.REF}, H)
+            series[f"{name}|H{H}"] = x
+            if series_only:
+                continue
             sel = x[x.index < s20.SEL1]
             null = []
             for _ in range(500):
@@ -137,6 +141,10 @@ def main():
             pvals[key] = p
             print(f"{key:16s} sel {row['selection'].get('sharpe')} (h1 {row['half1']} h2 {row['half2']}) 11m {row['test'].get('sharpe')} 3m {row['last3m'].get('total_pct')}% "
                   f"| p {p:.3f} | corr {row['corr_crowd_sel']} | blend {row['blend_sel_sharpe']} (M {row['M_sel_sharpe']}) | active {row['active_share']} | {row['yearly']}", flush=True)
+    if series_only:
+        out.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame(series).to_parquet(out / "spot_whales_series.parquet")
+        return
     keys = sorted(pvals, key=pvals.get)
     run = 0.0
     for i, k in enumerate(keys):

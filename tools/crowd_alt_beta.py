@@ -112,7 +112,10 @@ def main():
         return pd.concat(parts, axis=1).fillna(0).sum(axis=1)
 
     M = lab.p3(1, 0, 0, 0)
-    for name, x in (("M", M), ("RAW_ALT_BREADTH", sized(zA)), ("RESIDUAL_ALT_BREADTH", sized(zR))):
+    books = dict(M=M, RAW_ALT_BREADTH=sized(zA), RESIDUAL_ALT_BREADTH=sized(zR))
+    out.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(books).to_parquet(out / "crowd_alt_beta_series.parquet")  # for re-evaluation (2026-10-23 rejection ledger)
+    for name, x in books.items():
         p = s20.periods(x)
         yearly = {str(y): round(float(x[x.index.year == y].mean() / x[x.index.year == y].std() * math.sqrt(365)), 2) for y in range(2022, 2027)}
         res["b"][name] = dict(**p, yearly=yearly)

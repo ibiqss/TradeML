@@ -103,26 +103,30 @@ def main():
             parts.append(n[(n.index >= sr.START) & (n.index < sr.END)])
         return pd.concat(parts, axis=1).fillna(0).sum(axis=1)
 
+    series = {"M": base}  # daily books for re-evaluation (2026-10-23 rejection ledger)
     for name, per in V.items():
         forms = {"raw": per}
         if name in DIRECTIONAL:
             forms["aligned"] = {s: per[s] * np.sign(lab.w[s]).replace(0, np.nan) for s in ca.REF}
         for form, x in forms.items():
             p = {s: pct(x[s]) for s in ca.REF}
-            cand = {}
+            cand, books = {}, {}
             for d in (1, -1):
                 mults = {s: sr.m2(p[s] if d > 0 else 1 - p[s], sr.CENTER["thr"], sr.CENTER["mults"]) for s in ca.REF}
-                cand[d] = stats(book(mults))
+                books[d] = book(mults)
+                cand[d] = stats(books[d])
             d = max(cand, key=lambda k: cand[k]["sel"])
             r = cand[d]
             cover = float(np.mean([x[s][(x[s].index >= sr.START)].notna().mean() for s in ca.REF]))
             ok = bool(r["sel"] >= M["sel"] + 0.05 and r["m11"] >= M["m11"] + 0.05)
             key = f"{name}|{form}"
+            series[key] = books[d]
             res["variants"][key] = dict(direction="high->bigger" if d > 0 else "high->smaller", coverage=round(cover, 2), accepted=ok, **r,
                                         other_direction=cand[-d])
             print(f"{key:20s} dir {d:+d} cov {cover:.2f} | sh all {r['all']} sel {r['sel']} 11m {r['m11']} | accepted {ok}", flush=True)
     res["accepted"] = [k for k, v in res["variants"].items() if v["accepted"]]
     out.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(series).to_parquet(out / "crowd_newdata2_series.parquet")
     (out / "crowd_newdata2.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
     print("accepted", res["accepted"])
 
