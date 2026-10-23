@@ -1,0 +1,10 @@
+[Unit]
+Description=TradeBOTU staleness check hourly at minute 40 UTC
+
+[Timer]
+OnCalendar=*-*-* *:40:00 UTC
+RandomizedDelaySec=0
+Persistent=true
+
+[Install]
+WantedBy=timers.target

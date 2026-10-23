@@ -23,7 +23,11 @@ def git(*args):
 
 def remote_sha(paths):
     cmd = ["ssh.exe", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", "-i", KEY, "-p", "48222", TARGET, "sudo -n sha256sum " + " ".join(paths)]
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    for attempt in range(3):  # the host often refuses the connection opened right after an installer's session
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        if r.returncode == 0:
+            break
+        time.sleep(10)
     if r.returncode != 0:  # no record from a failed check
         raise SystemExit(f"ssh sha256sum failed ({r.returncode}): {r.stderr.strip()[:300]}")
     return {line.split()[1]: line.split()[0] for line in r.stdout.splitlines() if len(line.split()) == 2}

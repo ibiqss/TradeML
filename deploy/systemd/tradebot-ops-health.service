@@ -1,0 +1,15 @@
+[Unit]
+Description=TradeBOTU hourly staleness check (paper, live, xex, liquidation collector, backup, disk)
+OnFailure=tradebot-unit-alert@%n.service
+
+[Service]
+Type=oneshot
+User=tradebot
+Group=tradebot
+ExecStart=/usr/bin/python3 /opt/tradebot/backup/ops_health.py --out /var/lib/tradebot-backup/ops_health.json
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/tradebot-backup
+TimeoutStartSec=120
