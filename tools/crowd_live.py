@@ -12,7 +12,8 @@ Execution per day D (decision at 00:00 UTC):
                   a stopped coin stays flat until the next decision.
   outside the window the executor never trades except: kill-switch (equity <= peak x (1 - KILL_DD) or STATE/KILL file) -> flatten,
   cancel everything, stay flat; missing decisions by D+2h -> flatten (fail closed).
-Modes (CROWD_LIVE_MODE): dry (default; public data, simulated fills, no keys), testnet, live. live requires CROWD_LIVE_CONFIRM=I_ACCEPT_REAL_ORDERS
+Legs (CROWD_LIVE_LEG): A, B (A x DVT) or F (A only when |z24| >= 0.75, CROWD-F1).
+Modes (CROWD_LIVE_MODE): dry (default; public data, simulated fills / fees / funding / stops and marked equity, no keys), testnet, live. live requires CROWD_LIVE_CONFIRM=I_ACCEPT_REAL_ORDERS
 and CODE_DIR/live_allowed.json {"allow_live_orders": true}, written by the installer only from config/pipeline_freeze.json.
 Usage: python3 crowd_live.py --state DIR --paper-state DIR [--now-ms MS]
 """
@@ -39,6 +40,8 @@ BASES = dict(live="https://fapi.binance.com", demo="https://demo-fapi.binance.co
 MAX_LIMIT, MAX_MARKET = 4, 2
 STOP_SIGMA, SIGMA_DAYS = 4.0, 60
 LEVERAGE = 2  # exchange setting only; exposure is set by the target weights (sum |w| <= 1 x SCALE)
+THROUGH, MAKER_FEE, TAKER_FEE = 1e-4, 0.00018, 0.00045  # dry-mode fills: research limit-fill rule; real USD-M fees with BNB (2026-10-18)
+F1_THRESHOLD = 0.75  # leg F (CROWD-F1): trade only when |z24| >= 0.75, as tools/crowd_paper_legs.py
 
 
 class ApiError(Exception):
@@ -180,21 +183,91 @@ class Binance:
 
 
 class DryBinance(Binance):
-    """Public data from Binance; account, orders and stops simulated in STATE/dry_account.json (every order fills at once)."""
+    """Simulated account on public Binance data (STATE/dry_account.json), close to what the paper legs assume (2026-10-23 audit U3):
+    LIMIT (post-only) fills at its price only when 1m bars after placement trade through it by THROUGH; MARKET fills at the book; fees
+    MAKER_FEE / TAKER_FEE; funding settled on the open position; exchange stops trigger when a 1m bar reaches the trigger and close at it;
+    equity = wallet + unrealised PnL at the mark. Public-data calls (klines_1m, funding_rates, book, mark) are methods so tests replace them."""
 
-    def __init__(self, base, path, equity):
+    def __init__(self, base, path, equity, now_ms):
         super().__init__(base)
-        self.path = path
-        self.acct = json.loads(path.read_text(encoding="utf-8")) if path.exists() else dict(equity=equity, pos={}, orders={}, stops={})
+        self.path, self.now = path, now_ms
+        a = json.loads(path.read_text(encoding="utf-8")) if path.exists() else dict(equity=equity, pos={}, orders={}, stops={})
+        a.setdefault("wallet", a.get("equity", equity))  # v1 accounts (instant fills, no PnL) carry over their balance
+        for k, v in (("entry", {}), ("fills", []), ("last_tick", now_ms), ("schema", "dry_account_v2")):
+            a.setdefault(k, v)
+        self.acct = a
 
     def _save(self):
         atomic_write(self.path, json.dumps(self.acct, indent=1))
 
+    # ---- public data (network)
+    def klines_1m(self, s, start, end):
+        out, t = [], start
+        while t < end:
+            rows = self._call("GET", "/fapi/v1/klines", dict(symbol=f"{s}USDT", interval="1m", startTime=t, endTime=end - 1, limit=1000))
+            if not rows:
+                break
+            out += [(int(r[0]), float(r[2]), float(r[3])) for r in rows]
+            t = int(rows[-1][0]) + 60_000
+        return out
+
+    def funding_rates(self, s, start, end):
+        rows = self._call("GET", "/fapi/v1/fundingRate", dict(symbol=f"{s}USDT", startTime=start, endTime=end, limit=1000))
+        return [(int(r["fundingTime"]), float(r["fundingRate"]), float(r.get("markPrice") or 0) or self.mark(s)) for r in rows]
+
+    # ---- accounting
+    def _fill(self, s, side, qty, px, fee_rate, kind, cid):
+        a = self.acct
+        q = qty if side == "BUY" else -qty
+        pos, entry = a["pos"].get(s, 0.0), a["entry"].get(s) or px
+        if pos and (pos > 0) != (q > 0):  # reducing (or flipping): realise PnL on the closed part
+            closed = min(abs(q), abs(pos))
+            a["wallet"] += closed * (px - entry) * (1 if pos > 0 else -1)
+        new = round(pos + q, 8)
+        if new == 0:
+            a["entry"].pop(s, None)
+        elif pos == 0 or (pos > 0) != (new > 0):
+            a["entry"][s] = px
+        elif (pos > 0) == (q > 0):
+            a["entry"][s] = (abs(pos) * entry + abs(q) * px) / abs(new)
+        a["pos"][s] = new
+        fee = qty * px * fee_rate
+        a["wallet"] -= fee
+        a["fills"].append(dict(at=iso(self.now), symbol=s, side=side, qty=qty, price=px, fee=round(fee, 6), kind=kind, cid=cid))
+
     def sync_time(self):
-        pass
+        """Advance the simulation from the last run to now: funding, resting limit fills, stop triggers."""
+        a, t0, t1 = self.acct, int(self.acct["last_tick"]), self.now
+        if t1 <= t0:
+            return
+        for s in SYMBOLS:
+            if a["pos"].get(s):
+                for ft, rate, mk in self.funding_rates(s, t0 + 1, t1):
+                    a["wallet"] -= a["pos"][s] * rate * mk
+            live = [(cid, o) for cid, o in a["orders"].items() if o.get("symbol") == s and o["status"] == "NEW"]
+            stops = [cid for cid, x in a["stops"].items() if x["symbol"] == s]
+            if not live and not (stops and a["pos"].get(s)):
+                continue
+            for ot, hi, lo in self.klines_1m(s, t0, t1):
+                for cid, o in live:
+                    if o["status"] == "NEW" and ot >= o["placed"] and \
+                            (lo < o["price"] * (1 - THROUGH) if o["side"] == "BUY" else hi > o["price"] * (1 + THROUGH)):
+                        o["status"], o["executedQty"] = "FILLED", str(o["qty"])
+                        self._fill(s, o["side"], o["qty"], o["price"], MAKER_FEE, "LIMIT", cid)
+                pos = a["pos"].get(s, 0.0)
+                for cid, x in list(a["stops"].items()):
+                    if x["symbol"] != s or ot < x.get("placed", 0) or not pos:
+                        continue
+                    if (x["side"] == "SELL" and pos > 0 and lo <= x["triggerPrice"]) or (x["side"] == "BUY" and pos < 0 and hi >= x["triggerPrice"]):
+                        self._fill(s, "SELL" if pos > 0 else "BUY", abs(pos), x["triggerPrice"], TAKER_FEE, "STOP", cid)
+                        a["stops"].pop(cid)
+                        pos = 0.0
+        a["last_tick"] = t1
+        self._save()
 
     def equity(self):
-        return self.acct["equity"]
+        a = self.acct
+        return a["wallet"] + sum(q * (self.mark(s) - (a["entry"].get(s) or self.mark(s))) for s, q in a["pos"].items() if q)
 
     def position(self, s):
         return self.acct["pos"].get(s, 0.0)
@@ -206,19 +279,29 @@ class DryBinance(Binance):
         pass
 
     def order(self, s, side, qty, kind, cid, price=None, reduce_only=False):
-        q = qty if side == "BUY" else -qty
-        self.acct["pos"][s] = round(self.acct["pos"].get(s, 0.0) + q, 8)
-        self.acct["orders"][cid] = dict(status="FILLED", executedQty=str(qty), origQty=str(qty), price=price, type=kind)
+        if kind == "MARKET":
+            bid, ask = self.book(s)
+            self._fill(s, side, qty, ask if side == "BUY" else bid, TAKER_FEE, kind, cid)
+            self.acct["orders"][cid] = dict(symbol=s, side=side, qty=qty, price=None, status="FILLED", executedQty=str(qty), type=kind, placed=self.now)
+        else:
+            self.acct["orders"][cid] = dict(symbol=s, side=side, qty=qty, price=price, status="NEW", executedQty="0", type=kind, placed=self.now,
+                                            reduce_only=reduce_only)
         self._save()
-        return dict(clientOrderId=cid, status="FILLED")
+        return dict(clientOrderId=cid, status=self.acct["orders"][cid]["status"])
 
     def get_order(self, s, cid):
         return self.acct["orders"].get(cid)
 
     def cancel(self, s, cid):
-        return None
+        o = self.acct["orders"].get(cid)
+        if o and o["status"] == "NEW":
+            o["status"] = "CANCELED"
+            self._save()
 
     def cancel_all(self, s):
+        for o in self.acct["orders"].values():
+            if o.get("symbol") == s and o["status"] == "NEW":
+                o["status"] = "CANCELED"
         self.acct["stops"] = {k: v for k, v in self.acct["stops"].items() if v["symbol"] != s}
         self._save()
 
@@ -226,7 +309,7 @@ class DryBinance(Binance):
         return [dict(clientAlgoId=k, **v) for k, v in self.acct["stops"].items() if v["symbol"] == s]
 
     def place_stop(self, s, side, trigger, cid):
-        self.acct["stops"][cid] = dict(symbol=s, side=side, triggerPrice=trigger)
+        self.acct["stops"][cid] = dict(symbol=s, side=side, triggerPrice=trigger, placed=self.now)
         self._save()
 
     def cancel_stop(self, s, cid):
@@ -326,6 +409,8 @@ class Executor:
             d = dec[s]
             P = float(d["close_at_decision_time"]) if self.cfg["mode"] not in ("testnet", "demo") else self.ex.mark(s)  # demo prices differ
             w = d["CROWD_MA200"] / 3 * mult * self.cfg["scale"]
+            if self.cfg["leg"] == "F" and abs(float(d.get("z24") or 0.0)) < F1_THRESHOLD:
+                w = 0.0
             notional = w * eq
             q = round_step(notional / P, f[s]["step"]) if notional else 0.0
             why = "BELOW_ONE_LOT" if notional and not q else None
@@ -499,6 +584,8 @@ class Executor:
 
     def finish(self, equity):
         self.save()
+        with (self.dir / "equity.jsonl").open("a", encoding="utf-8") as fh:  # per-run equity for the paper vs live report
+            fh.write(json.dumps(dict(at=iso(self.now), equity=round(equity, 6), day=iso(self.st["day"]) if self.st["day"] is not None else None)) + "\n")
         status = dict(now=iso(self.now), mode=self.cfg["mode"], leg=self.cfg["leg"], equity=equity, peak=self.st["peak"], killed=self.st["killed"],
                       day=iso(self.st["day"]) if self.st["day"] is not None else None, coins=self.st["coins"], events=self.events)
         atomic_write(self.dir / "status.json", json.dumps(status, indent=1))
@@ -517,8 +604,8 @@ def config(code_dir, preflight=False):
                 not json.loads(allowed.read_text(encoding="utf-8")).get("allow_live_orders"):
             raise SystemExit("live mode is locked: needs CROWD_LIVE_CONFIRM and live_allowed.json from an unfrozen pipeline_freeze.json")
     leg = os.environ.get("CROWD_LIVE_LEG", "A")
-    if leg not in ("A", "B"):
-        raise SystemExit("CROWD_LIVE_LEG must be A or B")
+    if leg not in ("A", "B", "F"):
+        raise SystemExit("CROWD_LIVE_LEG must be A, B or F")
     return dict(mode=mode, leg=leg, scale=float(os.environ.get("CROWD_LIVE_SCALE", "1.0")), kill_dd=float(os.environ.get("CROWD_LIVE_KILL_DD", "0.35")),
                 equity_cap=float(os.environ.get("CROWD_LIVE_EQUITY_CAP", "0") or 0), base=os.environ.get("CROWD_LIVE_BASE_URL", BASES[mode]),
                 dry_equity=float(os.environ.get("CROWD_LIVE_DRY_EQUITY", "100")), telegram=True)
@@ -543,7 +630,7 @@ def main():
     cfg = config(Path(__file__).resolve().parent, a.preflight)
     cfg["telegram"] = not a.no_telegram
     if cfg["mode"] == "dry":
-        ex = DryBinance(cfg["base"], state / "dry_account.json", cfg["dry_equity"])
+        ex = DryBinance(cfg["base"], state / "dry_account.json", cfg["dry_equity"], a.now_ms or int(time.time() * 1000))
     else:
         key, secret = os.environ.get("BINANCE_API_KEY"), os.environ.get("BINANCE_API_SECRET")
         if not key or not secret:

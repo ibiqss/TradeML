@@ -190,3 +190,44 @@ Ders: long-only bir sinyalin kapıyı geçip geçemediğine rastgele long kontro
 sinyallerde PAPER-İZLEME için aynı ay rastgele giriş p ≤ 0.10 da şart.
 Ayrıca: money_flow özelliklerinde 5 dk metrics OI sıfırları düzeltildi (207 karardan 1'i değişti, sonuç aynı). Özellikler için sıkı nedensellik testi
 eklendi: her kaynak kendi bilinme anında kesiliyor ve testin bir saatlik erken kullanımı yakaladığı kasıtlı hatayla doğrulandı.
+
+## F4 — canlı yürütücü (`tools/crowd_live.py`; `tests/test_crowd_live.py` 12 + `tests/test_crowd_live_dry.py` 6 test)
+Bulgular (kod okuması):
+1. **Kuru mod performans ölçmüyordu.** `DryBinance.equity()` başlangıç sermayesini sabit döndürüyordu: pozisyonlar değerlenmiyordu ve ücret / funding
+   yoktu, her emir anında doluyordu. Sonuç: kill-switch kuru modda tetiklenemezdi; 10-16'dan beri biriken kuru kayıt yalnız emir akışını gösteriyor,
+   kâr / zarar bilgisi taşımıyor.
+2. **Değerlendirilen ile yürütülen strateji farklı.** Yalnız A / B bacakları vardı; F1 ve K2C4 canlıda yok.
+3. **Paper ↔ canlı karşılaştırması yoktu.**
+4. **Stop açıkları (testnet'te doğrulanmalı).**
+   - Pozisyon yerleşene kadar (en çok 60 dk) yeni felaket stopu yok.
+   - Yön değişiminde önceki günün `closePosition` stopu yerleşmeye kadar duruyor; ters pozisyonda ne yaptığı borsada görülmeli.
+   - Kill-switch `totalMarginBalance`'a bakıyor (gerçekleşmemiş kâr / zarar dahil); saatlik okunuyor, saat içi tepe kaçabilir.
+
+Yapılanlar:
+- **Kuru mod gerçekçi hale getirildi.**
+  - Limit emir ancak 1 dk mumlar fiyatı 1 bp geçerse limit fiyattan dolar (araştırma / paper kuralı).
+  - Piyasa emri karşı fiyattan dolar.
+  - Gerçek ücretler (1.8 / 4.5 bps) ve funding düşülür; stop 1 dk mumda tetiklenip stop fiyatından kapanır.
+  - Sermaye = cüzdan + gerçekleşmemiş kâr / zarar.
+  - Eski hesap dosyası bakiyesini korur (bilinmeyen giriş fiyatı ilk işleme kadar o anki fiyattan değerlenir).
+- **F bacağı eklendi** (`CROWD_LIVE_LEG=F`: A ağırlığı, yalnız |z24| ≥ 0.75).
+- **Paper ↔ canlı karşılaştırma raporu eklendi.** Her çalışma `equity.jsonl`'a yazılıyor. `tools/live_vs_paper.py` günlük paper bacak getirisi,
+  canlı sermaye değişimi, coin bazında paper ağırlığı / canlı hedef / fark sebebi (lot, minimum tutar) ve dolum türü ile ücreti yan yana koyuyor.
+- Kurulum betiğine rapor aracı ve uyarı şablonu eklendi.
+
+Testnet kontrol listesi (anahtarları kullanıcı girer; `CROWD_LIVE_MODE=testnet`):
+- (a) Limit dolum oranı kuru moddaki 1 bp kuralıyla uyumlu mu?
+- (b) Yön değişiminde eski `closePosition` stopu ne yapıyor?
+- (c) Stop yerleşmesi, iptal ve yeniden yerleşme.
+- (d) Kill dosyası ile pozisyonların kapatılması.
+- (e) Ücret ve funding'in borsa gelir geçmişiyle tutması.
+
+K2C4 için tasarım notu (uygulanmadı):
+- K2C4 günlük ağırlık değil, olay bazlı. Kararlar ayrı günlükte (`k2c4/decisions.jsonl`); her işlemin giriş barı, yapısal stopu (24 s uç)
+  ve süre çıkışı var.
+- Canlıda ayrı bir yürütücü gerekir:
+  - işlem başına sabit risk (F = 0.25);
+  - girişte borsa stopu (yapısal stop, STOP_MARKET);
+  - süre dolunca reduceOnly piyasa emriyle çıkış;
+  - CROWD ile aynı coin'de net pozisyon çakışması için ortak hedef hesabı (iki yürütücü aynı coin'de tek yönlü modda çakışır).
+- Önce kuru modda paper'la parite.
