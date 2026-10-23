@@ -9,6 +9,7 @@
 | `strategy` | strategy gates, independent replay/source checks, backtest audit and realism | `./scripts/run_test_matrix.ps1 -Suite strategy` |
 | `governance` | research governance, pipeline contracts/debugging, causality and validation foundation | `./scripts/run_test_matrix.ps1 -Suite governance` |
 | `mechanism` | mechanism pipeline, reference strategy, governance/pipeline contracts and validation foundation | `./scripts/run_test_matrix.ps1 -Suite mechanism` |
+| `production` | code behind the running paper / live books (CROWD, K2C4, TREND_LONG): research core, causality, engine mechanics, data integrity, paper runtime, live executor and dry simulation, server backup (2026-10-19 audit) | `./scripts/run_test_matrix.ps1 -Suite production` |
 | `all` | every test under `tests/` | `./scripts/run_test_matrix.ps1 -Suite all` |
 
 Tests remain flat so pytest discovery and imports stay predictable. The matrix

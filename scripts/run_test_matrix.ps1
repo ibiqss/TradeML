@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-[ValidateSet("smoke", "research", "runtime", "dashboard", "strategy", "governance", "mechanism", "all")]
+[ValidateSet("smoke", "research", "runtime", "dashboard", "strategy", "governance", "mechanism", "production", "all")]
     [string]$Suite = "smoke",
     [ValidateRange(1, 8)]
     [int]$Workers = 1
@@ -35,6 +35,8 @@ $suites = @{
     runtime = @("tests/test_runtime_store.py", "tests/test_shadow_persistence.py", "tests/test_shadow_backtest_parity.py", "tests/test_reference_worker.py", "tests/test_reference_observation_cycle.py", "tests/test_reference_observed_broker.py", "tests/test_reference_recovered_fill.py", "tests/test_reference_quotes.py", "tests/test_reference_market_store.py", "tests/test_reference_observation_costs.py", "tests/test_live_safety_controls.py", "tests/test_live_candle_input_contract.py", "tests/test_live_candle_readiness.py", "tests/test_live_candidate_execution_contract.py", "tests/test_live_research_shadow_bridge.py")
     dashboard = @("tests/test_project_layout.py", "tests/test_dashboard_api_contract.py", "tests/test_dashboard_data_layer.py")
     strategy = @("tests/test_strategy_gate_audit.py", "tests/test_independent_backtest_surface.py", "tests/test_independent_source_gate.py", "tests/test_long_69k_parent_independent_engine_parity.py", "tests/test_backtest_data_audit.py", "tests/test_backtest_realism.py")
+    # production: the code behind the running paper / live books and the research core (2026-10-19 audit; CROWD, K2C4, TREND_LONG)
+    production = @("tests/test_research_core.py", "tests/test_money_path_causality.py", "tests/test_engine_mechanics.py", "tests/test_data_integrity.py", "tests/test_paper_runtime.py", "tests/test_crowd_live.py", "tests/test_crowd_live_dry.py", "tests/test_state_backup.py")
     all = @("tests")
 }
 
