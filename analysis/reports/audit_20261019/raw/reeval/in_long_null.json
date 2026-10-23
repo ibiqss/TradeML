@@ -1,0 +1,52 @@
+{
+ "schema_version": "in_long_null_v1",
+ "reps": 300,
+ "rows": {
+  "BASE|24h": {
+   "trades": 188,
+   "gain_real": -0.007,
+   "gain_null_median": -0.001,
+   "gain_null_p95": 0.215,
+   "p": 0.527
+  },
+  "BASE|72h": {
+   "trades": 159,
+   "gain_real": 0.077,
+   "gain_null_median": 0.131,
+   "gain_null_p95": 0.302,
+   "p": 0.713
+  },
+  "TREND|24h": {
+   "trades": 144,
+   "gain_real": -0.021,
+   "gain_null_median": 0.063,
+   "gain_null_p95": 0.253,
+   "p": 0.723
+  },
+  "TREND|72h": {
+   "trades": 119,
+   "gain_real": 0.112,
+   "gain_null_median": 0.202,
+   "gain_null_p95": 0.362,
+   "p": 0.737
+  },
+  "MACRO|24h": {
+   "trades": 134,
+   "gain_real": 0.027,
+   "gain_null_median": 0.008,
+   "gain_null_p95": 0.228,
+   "p": 0.443
+  },
+  "MACRO|72h": {
+   "trades": 108,
+   "gain_real": 0.204,
+   "gain_null_median": 0.109,
+   "gain_null_p95": 0.294,
+   "p": 0.197
+  }
+ },
+ "regime_STAB_long": {
+  "sharpe": 0.32,
+  "gain_mix_vs_trio": 0.034
+ }
+}

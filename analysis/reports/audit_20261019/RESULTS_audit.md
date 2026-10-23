@@ -170,3 +170,23 @@ Sonuç:
   - S2 kabul listesinden "kanıt zayıf"a insin.
   - F1 paper'da kalsın.
   - Bundan sonraki çalışmalar C'deki kurala göre değerlendirilsin; RESEARCH_PROTOCOL buna göre güncellenecek.
+
+### D2 düzeltmesi (2026-10-23): IN_LONG adayı değil — önceki okuma yanlıştı
+Önceki tablo IN_LONG'u "kapı tarafından öldürülmüş gerçek iz" diye okudu. O ölçüm, money_flow'un asıl reddetme sebebi olan rastgele giriş
+kontrolünü içermiyordu. money_flow'un reddetme sebebi: aynı ay rastgele long'lar işlem başına aynı getiriyi veriyor (MACRO 72 s null p 0.247).
+Önceden kayda geçirilen kontrol (`tools/in_long_null.py`, ham `raw/reeval/in_long_null.json`, 300 tekrar): her IN_LONG işlemi aynı coin ve ayda
+rastgele bir karar anına taşındı; ardından TREND_LONG karışımının üçlüye göre tüm dönem kazancı yeniden hesaplandı.
+
+| varyant | gerçek kazanç | rastgele medyan | rastgele %95 | p |
+|---|---|---|---|---|
+| MACRO 72 s | +0.20 | +0.11 | +0.29 | 0.20 |
+| TREND 72 s | +0.11 | +0.20 | +0.36 | 0.74 |
+| BASE 72 s | +0.08 | +0.13 | +0.30 | 0.71 |
+| 24 s varyantları | −0.02 … +0.03 | 0.00 … +0.06 | | 0.44 – 0.72 |
+
+Zamanlamasız rejim bacağı (stablecoin büyümesi > 0 iken sürekli long): Sharpe 0.32, karışım kazancı +0.03.
+Sonuç: IN_LONG'un zamanlaması değer katmıyor; kazanç o aylarda long olmaktan geliyor → paper adayı değil, money_flow reddi geçerli.
+Ders: long-only bir sinyalin kapıyı geçip geçemediğine rastgele long kontrolü olmadan bakılamaz. Bu kontrol ölçekli kurala eklenmeli: tek yönlü
+sinyallerde PAPER-İZLEME için aynı ay rastgele giriş p ≤ 0.10 da şart.
+Ayrıca: money_flow özelliklerinde 5 dk metrics OI sıfırları düzeltildi (207 karardan 1'i değişti, sonuç aynı). Özellikler için sıkı nedensellik testi
+eklendi: her kaynak kendi bilinme anında kesiliyor ve testin bir saatlik erken kullanımı yakaladığı kasıtlı hatayla doğrulandı.

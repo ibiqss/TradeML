@@ -44,7 +44,8 @@ def features(s, lab):
     base = qv4.groupby(hour).transform(lambda x: x.shift(1).rolling(30, min_periods=20).median())
     m = pd.read_parquet(ca.REFSNAP / f"futures_context/{s}USDT_metrics_5m.parquet", columns=["create_time", "sum_open_interest_value"])
     m.index = cc._utc(m["create_time"]) + pd.Timedelta(minutes=5)
-    oi = cc.known(m.sort_index()["sum_open_interest_value"].astype(float).dropna(), grid)
+    oi_raw = m.sort_index()["sum_open_interest_value"].astype(float)
+    oi = cc.known(oi_raw.where(oi_raw > 0).dropna(), grid)  # zero prints are exchange outages, not data (2026-10-23 audit U1)
     c = f["close"]
     r4 = np.log(c / c.shift(4))
     hi24, lo24 = k["high"].astype(float).shift(1).rolling(24, min_periods=20).max(), k["low"].astype(float).shift(1).rolling(24, min_periods=20).min()

@@ -176,89 +176,89 @@
    }
   },
   "IN_LONG_BASE_24h": {
-   "sharpe_pooled": 0.55,
-   "p_one_sided": 0.119,
+   "sharpe_pooled": 0.57,
+   "p_one_sided": 0.11,
    "by_period": {
     "h1": 0.48,
-    "h2": 0.7,
+    "h2": 0.76,
     "test": 0.38
    },
    "corr": {
-    "CROWD": 0.16,
+    "CROWD": 0.17,
     "K2C4": -0.09,
     "TREND_LONG": 0.38
    },
    "add_to_trio": {
     "pooled": {
-     "gain": -0.142,
+     "gain": -0.134,
      "ci90": [
-      -0.446,
-      0.134
+      -0.44,
+      0.144
      ],
-     "p_gain_le_0": 0.8
+     "p_gain_le_0": 0.784
     },
     "by_period": {
      "h1": -0.225,
-     "h2": 0.004,
+     "h2": 0.027,
      "test": -0.186
     }
    },
    "trend_mix_vs_trio": {
     "pooled": {
-     "gain": -0.013,
+     "gain": -0.007,
      "ci90": [
-      -0.22,
-      0.197
+      -0.213,
+      0.202
      ],
-     "p_gain_le_0": 0.528
+     "p_gain_le_0": 0.513
     },
     "by_period": {
      "h1": -0.068,
-     "h2": 0.051,
+     "h2": 0.069,
      "test": 0.016
     }
    }
   },
   "IN_LONG_BASE_72h": {
-   "sharpe_pooled": 0.95,
-   "p_one_sided": 0.021,
+   "sharpe_pooled": 0.96,
+   "p_one_sided": 0.019,
    "by_period": {
     "h1": 0.17,
-    "h2": 1.7,
+    "h2": 1.73,
     "test": 0.89
    },
    "corr": {
-    "CROWD": 0.26,
+    "CROWD": 0.27,
     "K2C4": -0.14,
     "TREND_LONG": 0.48
    },
    "add_to_trio": {
     "pooled": {
-     "gain": -0.035,
+     "gain": -0.03,
      "ci90": [
-      -0.285,
-      0.204
+      -0.28,
+      0.21
      ],
-     "p_gain_le_0": 0.615
+     "p_gain_le_0": 0.605
     },
     "by_period": {
      "h1": -0.345,
-     "h2": 0.407,
+     "h2": 0.422,
      "test": -0.063
     }
    },
    "trend_mix_vs_trio": {
     "pooled": {
-     "gain": 0.073,
+     "gain": 0.077,
      "ci90": [
-      -0.097,
-      0.266
+      -0.093,
+      0.27
      ],
-     "p_gain_le_0": 0.247
+     "p_gain_le_0": 0.239
     },
     "by_period": {
      "h1": -0.154,
-     "h2": 0.382,
+     "h2": 0.394,
      "test": 0.122
     }
    }
@@ -352,55 +352,55 @@
    }
   },
   "IN_LONG_MACRO_24h": {
-   "sharpe_pooled": 0.72,
-   "p_one_sided": 0.06,
+   "sharpe_pooled": 0.75,
+   "p_one_sided": 0.054,
    "by_period": {
     "h1": 0.39,
-    "h2": 0.82,
+    "h2": 0.88,
     "test": 1.13
    },
    "corr": {
-    "CROWD": 0.16,
+    "CROWD": 0.17,
     "K2C4": -0.03,
     "TREND_LONG": 0.38
    },
    "add_to_trio": {
     "pooled": {
-     "gain": -0.094,
+     "gain": -0.084,
      "ci90": [
-      -0.369,
-      0.156
+      -0.361,
+      0.167
      ],
-     "p_gain_le_0": 0.724
+     "p_gain_le_0": 0.705
     },
     "by_period": {
-     "h1": -0.208,
-     "h2": -0.014,
+     "h1": -0.207,
+     "h2": 0.014,
      "test": 0.067
     }
    },
    "trend_mix_vs_trio": {
     "pooled": {
-     "gain": 0.02,
+     "gain": 0.027,
      "ci90": [
-      -0.185,
-      0.222
+      -0.177,
+      0.228
      ],
-     "p_gain_le_0": 0.431
+     "p_gain_le_0": 0.408
     },
     "by_period": {
      "h1": -0.065,
-     "h2": 0.03,
+     "h2": 0.052,
      "test": 0.212
     }
    }
   },
   "IN_LONG_MACRO_72h": {
-   "sharpe_pooled": 1.44,
+   "sharpe_pooled": 1.46,
    "p_one_sided": 0.001,
    "by_period": {
     "h1": 0.68,
-    "h2": 2.03,
+    "h2": 2.07,
     "test": 1.44
    },
    "corr": {
@@ -410,31 +410,31 @@
    },
    "add_to_trio": {
     "pooled": {
-     "gain": 0.139,
+     "gain": 0.145,
      "ci90": [
-      -0.114,
-      0.387
+      -0.106,
+      0.391
      ],
-     "p_gain_le_0": 0.189
+     "p_gain_le_0": 0.177
     },
     "by_period": {
      "h1": -0.115,
-     "h2": 0.504,
+     "h2": 0.522,
      "test": 0.124
     }
    },
    "trend_mix_vs_trio": {
     "pooled": {
-     "gain": 0.199,
+     "gain": 0.204,
      "ci90": [
-      0.022,
-      0.387
+      0.026,
+      0.393
      ],
-     "p_gain_le_0": 0.034
+     "p_gain_le_0": 0.029
     },
     "by_period": {
      "h1": -0.001,
-     "h2": 0.456,
+     "h2": 0.469,
      "test": 0.263
     }
    }

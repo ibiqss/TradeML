@@ -133,3 +133,36 @@ def test_k2c4_daily_mtm_adds_up_to_trade_nets():
     m = kr.daily_mtm(tr, data)
     # daily MTM compounds nothing: its sum equals F x sum of the trade nets (net already includes cost and funding)
     assert abs(float(m.sum()) - kr.F * sum(t["net"] for t in tr)) < 1e-6
+
+
+@needs_snap
+def test_money_flow_features_use_inputs_only_after_they_are_known():
+    """2026-10-23 audit U1 (IN_LONG candidate): every raw input of money_flow.features is cut at its own known time for T (klines opened
+    <= T - 1h, 5m metrics created <= T - 5 min, stablecoin day <= T - 25h); the features at times <= T must not change."""
+    from types import SimpleNamespace
+    import crowd_context_all as ca
+    import money_flow as mf
+    grid = pd.date_range("2023-01-01 01:00", "2024-09-01 00:00", freq="h", tz="UTC")
+    lab = SimpleNamespace(grid=grid, fr={"SOL": ca.ctx_frame("SOL", grid)})
+    full = mf.features("SOL", lab)
+    orig = mf.pd.read_parquet
+    try:
+        for T in list(grid[9000:9024]) + [grid[13000]]:  # every hour of the day: day-boundary lookahead shows only at some hours
+            def cut(path, *a, **k):
+                d = orig(path, *a, **k)
+                p = str(path)
+                if "metrics_5m" in p:
+                    return d[pd.to_datetime(d["create_time"], utc=True) <= T - pd.Timedelta(minutes=5)]
+                if "supply_daily" in p:
+                    return d[pd.to_datetime(d["timestamp"], utc=True) <= T - pd.Timedelta(hours=25)]
+                return d[pd.to_datetime(d["timestamp"], utc=True) <= T - pd.Timedelta(hours=1)]
+            mf.pd.read_parquet = cut
+            part = mf.features("SOL", lab)
+            mf.pd.read_parquet = orig
+            m = grid <= T
+            for col in ("VR", "OIZ", "TB", "STB", "SP", "BRK", "STAB"):
+                assert _same(part.loc[m, col], full.loc[m, col]), f"{col} uses data before it is known (T={T})"
+            for rule in ("IN_LONG", "IN_SHORT", "OUT_FLUSH", "SPOT_LED"):
+                assert (mf.signal(rule, part)[m] == mf.signal(rule, full)[m]).all(), rule
+    finally:
+        mf.pd.read_parquet = orig

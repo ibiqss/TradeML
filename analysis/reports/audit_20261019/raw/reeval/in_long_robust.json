@@ -49,10 +49,10 @@
    "sleeve": {
     "selection": {
      "days": 1341,
-     "total_pct": 23.0,
-     "sharpe": 0.59,
+     "total_pct": 24.3,
+     "sharpe": 0.61,
      "max_dd_pct": -11.7,
-     "calmar": 0.49
+     "calmar": 0.52
     },
     "test": {
      "days": 347,
@@ -73,16 +73,16 @@
    "trio": {
     "selection": {
      "days": 1341,
-     "total_pct": 787.4,
-     "sharpe": 1.95,
-     "max_dd_pct": -19.5,
-     "calmar": 4.17
+     "total_pct": 801.0,
+     "sharpe": 1.96,
+     "max_dd_pct": -19.4,
+     "calmar": 4.21
     },
     "test": {
      "days": 347,
-     "total_pct": 63.1,
+     "total_pct": 63.0,
      "sharpe": 1.81,
-     "max_dd_pct": -17.8,
+     "max_dd_pct": -17.7,
      "calmar": 3.79
     },
     "last3m": {
@@ -90,16 +90,16 @@
      "total_pct": 17.0,
      "sharpe": 2.06,
      "max_dd_pct": -7.2,
-     "calmar": 11.94
+     "calmar": 11.93
     },
     "halves": [
      2.35,
-     1.45
+     1.48
     ],
     "yearly": {
      "2022": 2.39,
      "2023": 2.35,
-     "2024": 1.46,
+     "2024": 1.52,
      "2025": 1.52,
      "2026": 1.81
     },
@@ -116,16 +116,16 @@
    "trio_with_trend_mix": {
     "selection": {
      "days": 1341,
-     "total_pct": 1006.9,
-     "sharpe": 2.13,
+     "total_pct": 1016.6,
+     "sharpe": 2.14,
      "max_dd_pct": -20.0,
-     "calmar": 4.62
+     "calmar": 4.65
     },
     "test": {
      "days": 347,
      "total_pct": 63.7,
      "sharpe": 1.8,
-     "max_dd_pct": -17.8,
+     "max_dd_pct": -17.7,
      "calmar": 3.83
     },
     "last3m": {
@@ -133,16 +133,16 @@
      "total_pct": 19.2,
      "sharpe": 2.08,
      "max_dd_pct": -8.4,
-     "calmar": 12.05
+     "calmar": 12.04
     },
     "halves": [
      2.52,
-     1.66
+     1.67
     ],
     "yearly": {
      "2022": 2.26,
      "2023": 2.79,
-     "2024": 1.89,
+     "2024": 1.92,
      "2025": 1.53,
      "2026": 1.71
     },
@@ -156,17 +156,17 @@
      "K2C4": -0.05
     }
    },
-   "d_sel": -0.2,
+   "d_sel": -0.19,
    "d_11m": 0.03
   },
   "BASE|72h": {
    "sleeve": {
     "selection": {
      "days": 1341,
-     "total_pct": 64.4,
-     "sharpe": 0.96,
+     "total_pct": 66.2,
+     "sharpe": 0.98,
      "max_dd_pct": -17.7,
-     "calmar": 0.82
+     "calmar": 0.84
     },
     "test": {
      "days": 347,
@@ -187,33 +187,33 @@
    "trio": {
     "selection": {
      "days": 1341,
-     "total_pct": 994.2,
-     "sharpe": 2.12,
+     "total_pct": 1006.0,
+     "sharpe": 2.13,
      "max_dd_pct": -19.2,
-     "calmar": 4.78
+     "calmar": 4.82
     },
     "test": {
      "days": 347,
-     "total_pct": 76.1,
+     "total_pct": 76.0,
      "sharpe": 2.01,
      "max_dd_pct": -16.0,
      "calmar": 5.07
     },
     "last3m": {
      "days": 92,
-     "total_pct": 26.1,
+     "total_pct": 26.0,
      "sharpe": 2.67,
      "max_dd_pct": -4.5,
-     "calmar": 33.58
+     "calmar": 33.56
     },
     "halves": [
      2.21,
-     2.09
+     2.11
     ],
     "yearly": {
      "2022": 2.18,
      "2023": 2.31,
-     "2024": 2.4,
+     "2024": 2.44,
      "2025": 1.86,
      "2026": 1.97
     },
@@ -230,10 +230,10 @@
    "trio_with_trend_mix": {
     "selection": {
      "days": 1341,
-     "total_pct": 1123.0,
+     "total_pct": 1130.4,
      "sharpe": 2.22,
-     "max_dd_pct": -19.5,
-     "calmar": 5.02
+     "max_dd_pct": -19.4,
+     "calmar": 5.04
     },
     "test": {
      "days": 347,
@@ -247,16 +247,16 @@
      "total_pct": 23.8,
      "sharpe": 2.37,
      "max_dd_pct": -6.3,
-     "calmar": 21.22
+     "calmar": 21.21
     },
     "halves": [
      2.44,
-     1.99
+     2.0
     ],
     "yearly": {
      "2022": 2.15,
      "2023": 2.76,
-     "2024": 2.35,
+     "2024": 2.38,
      "2025": 1.72,
      "2026": 1.8
     },
@@ -270,7 +270,7 @@
      "K2C4": -0.08
     }
    },
-   "d_sel": -0.03,
+   "d_sel": -0.02,
    "d_11m": 0.23
   },
   "TREND|24h": {
@@ -505,10 +505,10 @@
    "sleeve": {
     "selection": {
      "days": 1341,
-     "total_pct": 19.4,
-     "sharpe": 0.62,
+     "total_pct": 20.7,
+     "sharpe": 0.66,
      "max_dd_pct": -9.7,
-     "calmar": 0.51
+     "calmar": 0.54
     },
     "test": {
      "days": 347,
@@ -529,39 +529,39 @@
    "trio": {
     "selection": {
      "days": 1341,
-     "total_pct": 773.3,
-     "sharpe": 1.94,
-     "max_dd_pct": -19.2,
-     "calmar": 4.2
+     "total_pct": 789.9,
+     "sharpe": 1.95,
+     "max_dd_pct": -19.1,
+     "calmar": 4.25
     },
     "test": {
      "days": 347,
-     "total_pct": 83.2,
+     "total_pct": 83.0,
      "sharpe": 2.15,
      "max_dd_pct": -14.3,
-     "calmar": 6.24
+     "calmar": 6.23
     },
     "last3m": {
      "days": 92,
-     "total_pct": 22.4,
+     "total_pct": 22.3,
      "sharpe": 2.3,
      "max_dd_pct": -8.2,
-     "calmar": 14.93
+     "calmar": 14.92
     },
     "halves": [
      2.35,
-     1.43
+     1.47
     ],
     "yearly": {
      "2022": 2.3,
-     "2023": 2.46,
-     "2024": 1.59,
+     "2023": 2.47,
+     "2024": 1.66,
      "2025": 1.54,
      "2026": 2.05
     },
     "weights": {
      "CROWD": 0.131,
-     "K2C4": 0.343,
+     "K2C4": 0.344,
      "BULL": 0.525
     },
     "corr_bull_sel": {
@@ -572,10 +572,10 @@
    "trio_with_trend_mix": {
     "selection": {
      "days": 1341,
-     "total_pct": 997.1,
+     "total_pct": 1009.2,
      "sharpe": 2.13,
      "max_dd_pct": -19.4,
-     "calmar": 4.73
+     "calmar": 4.77
     },
     "test": {
      "days": 347,
@@ -593,12 +593,12 @@
     },
     "halves": [
      2.53,
-     1.64
+     1.66
     ],
     "yearly": {
      "2022": 2.22,
      "2023": 2.85,
-     "2024": 1.95,
+     "2024": 1.98,
      "2025": 1.54,
      "2026": 1.86
     },
@@ -612,17 +612,17 @@
      "K2C4": -0.01
     }
    },
-   "d_sel": -0.21,
+   "d_sel": -0.2,
    "d_11m": 0.37
   },
   "MACRO|72h": {
    "sleeve": {
     "selection": {
      "days": 1341,
-     "total_pct": 90.0,
-     "sharpe": 1.44,
+     "total_pct": 92.2,
+     "sharpe": 1.46,
      "max_dd_pct": -7.2,
-     "calmar": 2.66
+     "calmar": 2.71
     },
     "test": {
      "days": 347,
@@ -639,37 +639,37 @@
      "calmar": 29.92
     }
    },
-   "exposure": 0.063,
+   "exposure": 0.064,
    "trio": {
     "selection": {
      "days": 1341,
-     "total_pct": 1318.2,
-     "sharpe": 2.34,
+     "total_pct": 1335.6,
+     "sharpe": 2.35,
      "max_dd_pct": -18.8,
-     "calmar": 5.61
+     "calmar": 5.66
     },
     "test": {
      "days": 347,
-     "total_pct": 93.7,
+     "total_pct": 93.5,
      "sharpe": 2.25,
      "max_dd_pct": -14.0,
-     "calmar": 7.15
+     "calmar": 7.14
     },
     "last3m": {
      "days": 92,
      "total_pct": 33.0,
      "sharpe": 2.95,
      "max_dd_pct": -4.6,
-     "calmar": 46.01
+     "calmar": 45.97
     },
     "halves": [
      2.47,
-     2.2
+     2.22
     ],
     "yearly": {
      "2022": 2.31,
      "2023": 2.73,
-     "2024": 2.59,
+     "2024": 2.63,
      "2025": 2.0,
      "2026": 2.18
     },
@@ -686,33 +686,33 @@
    "trio_with_trend_mix": {
     "selection": {
      "days": 1341,
-     "total_pct": 1321.3,
+     "total_pct": 1331.3,
      "sharpe": 2.34,
      "max_dd_pct": -19.3,
-     "calmar": 5.5
+     "calmar": 5.52
     },
     "test": {
      "days": 347,
      "total_pct": 80.3,
      "sharpe": 2.04,
      "max_dd_pct": -15.6,
-     "calmar": 5.5
+     "calmar": 5.49
     },
     "last3m": {
      "days": 92,
      "total_pct": 27.7,
      "sharpe": 2.56,
      "max_dd_pct": -6.3,
-     "calmar": 26.02
+     "calmar": 26.01
     },
     "halves": [
      2.59,
-     2.06
+     2.07
     ],
     "yearly": {
      "2022": 2.22,
      "2023": 2.99,
-     "2024": 2.47,
+     "2024": 2.49,
      "2025": 1.81,
      "2026": 1.93
     },
@@ -726,7 +726,7 @@
      "K2C4": -0.02
     }
    },
-   "d_sel": 0.19,
+   "d_sel": 0.2,
    "d_11m": 0.47
   }
  },
