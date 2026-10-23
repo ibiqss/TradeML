@@ -1,0 +1,16 @@
+[Unit]
+Description=TradeBOTU daily snapshot of runtime evidence (paper, live, cross-exchange, liquidation archive; no secrets)
+OnFailure=tradebot-unit-alert@%n.service
+
+[Service]
+Type=oneshot
+User=tradebot
+Group=tradebot
+ExecStart=/usr/bin/python3 /opt/tradebot/backup/state_backup.py --out /var/lib/tradebot-backup --lock /var/lib/tradebot/crowd_paper/.lock --keep 14 --source crowd_paper=/var/lib/tradebot/crowd_paper --source crowd_live=/var/lib/tradebot/crowd_live --source xex_crowd=/var/lib/tradebot/xex_crowd --source stream_archive=/opt/tradebot/data/stream_archive
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/tradebot-backup /var/lib/tradebot/crowd_paper
+TimeoutStartSec=900
+Nice=15

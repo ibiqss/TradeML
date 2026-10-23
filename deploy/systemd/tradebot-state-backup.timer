@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily runtime evidence snapshot at 02:30 UTC (outside the 00 UTC decision hour)
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 UTC
+RandomizedDelaySec=0
+Persistent=true
+
+[Install]
+WantedBy=timers.target
