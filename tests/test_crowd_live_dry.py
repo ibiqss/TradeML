@@ -132,3 +132,17 @@ def test_live_vs_paper_report_lines_up_days_and_explains_differences(tmp_path):
     assert r[0]["day"] == "2026-10-15" and r[0]["paper_net_pct"] == 0.4 and r[0]["live_ret_pct"] == 0.5
     assert r[0]["coins"]["BTC"]["why"] == "BELOW_ONE_LOT" and r[0]["fills"] == ["SOL:LIMIT"]
     assert r[1]["paper_net_pct"] is None and r[1]["live_ret_pct"] is None
+
+
+def test_simulation_clock_survives_runs_without_trades(tmp_path):
+    """Regression (found on the server 2026-10-23): a run with nothing to do did not persist last_tick, so every new process restarted the
+    clock at 'now' and resting stops / funding were never processed."""
+    p = tmp_path / "dry_account.json"
+    p.write_text(json.dumps(dict(equity=100.0, pos={"SOL": -0.16}, orders={}, stops={"cs1": dict(symbol="SOL", side="BUY", triggerPrice=210.0)})),
+                 encoding="utf-8")
+    ex = Sim(tmp_path, D)
+    ex.sync_time()                                             # first process: nothing to process yet
+    ex2 = Sim(tmp_path, D + 3 * H)                             # next hourly process
+    ex2.bars["SOL"] = [(D + 2 * H, 211.0, 205.0)]              # crossed the short's stop in between
+    ex2.sync_time()
+    assert ex2.position("SOL") == 0.0 and ex2.acct["fills"][-1]["kind"] == "STOP"

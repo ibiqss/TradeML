@@ -30,7 +30,7 @@ def report(live, paper, leg="A"):
     plans = {e["day"][:10]: e for e in ev if e["kind"] == "PLAN"}
     fills = {}
     for e in ev:
-        if e["kind"] in ("LIMIT", "MARKET", "STOP", "STOPPED", "STOP_AT_PLACEMENT", "FLATTEN"):
+        if e["kind"] in ("LIMIT", "MARKET", "STOPPED", "STOP_AT_PLACEMENT", "FLATTEN"):  # orders and stop triggers (not stop placements)
             fills.setdefault(e["at"][:10], []).append(f"{e.get('symbol', '')}:{e['kind']}")
     dry = json.loads((live / "dry_account.json").read_text(encoding="utf-8")) if (live / "dry_account.json").exists() else {}
     fees = {}
@@ -44,7 +44,9 @@ def report(live, paper, leg="A"):
         pr = pday.get(d)
         coins = {}
         for s, c in (plans.get(d, {}).get("coins") or {}).items():
-            coins[s] = dict(paper_w=(pw.get(d, {}).get(s) or {}).get("weight"), live_w=c.get("w"), target=c.get("target"), why=c.get("why"))
+            lw = c.get("w")
+            coins[s] = dict(paper_w=(pw.get(d, {}).get(s) or {}).get("weight"), live_w=None if lw is None else round(lw, 4), target=c.get("target"),
+                            why=c.get("why"))
         out.append(dict(day=d, paper_net_pct=None if not pr or pr.get("status") != "DONE" else round(pr[leg] * 100, 3),
                         live_ret_pct=None if live_ret is None else round(live_ret * 100, 3), fees=round(fees.get(d, 0.0), 4),
                         fills=fills.get(d, []), coins=coins))

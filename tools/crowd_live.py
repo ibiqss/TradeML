@@ -192,10 +192,13 @@ class DryBinance(Binance):
         super().__init__(base)
         self.path, self.now = path, now_ms
         a = json.loads(path.read_text(encoding="utf-8")) if path.exists() else dict(equity=equity, pos={}, orders={}, stops={})
+        new = "last_tick" not in a
         a.setdefault("wallet", a.get("equity", equity))  # v1 accounts (instant fills, no PnL) carry over their balance
         for k, v in (("entry", {}), ("fills", []), ("last_tick", now_ms), ("schema", "dry_account_v2")):
             a.setdefault(k, v)
         self.acct = a
+        if new:  # the simulation clock must be on disk before the next run, or every run restarts it at 'now'
+            self._save()
 
     def _save(self):
         atomic_write(self.path, json.dumps(self.acct, indent=1))
@@ -239,6 +242,7 @@ class DryBinance(Binance):
         """Advance the simulation from the last run to now: funding, resting limit fills, stop triggers."""
         a, t0, t1 = self.acct, int(self.acct["last_tick"]), self.now
         if t1 <= t0:
+            self._save()
             return
         for s in SYMBOLS:
             if a["pos"].get(s):
