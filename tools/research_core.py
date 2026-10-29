@@ -8,6 +8,8 @@ Contents
 - Costs: real Binance fee profiles (analysis/reports/real_cost_20261018); use_costs(profile) sets the research engines' constants.
 - Statistics: sharpe, perf, periods, tstat_clustered, nw_ols, holm.
 - Nulls: same_month_random (timing null that keeps coin, month and side).
+- Overfitting (2026-10-30, Bailey & Lopez de Prado; cross-checked against pypbo in tests): psr, expected_max, dsr, min_trl, pbo_cscv,
+  cpcv_select (skfolio CombinatorialPurgedCV paths of a pick-the-best rule).
 - Sleeves: crowd (threshold 0.5 = BASE, 0.75 = F1), trend_long, k2c4 — daily net returns at their natural size, cached per process.
 - Portfolio: equal_risk weights, combine, contribution (standalone + correlation + Sharpe change when added to each sleeve and to the portfolio),
   which the 2026-10-19 lesson requires before any idea is rejected (memory: feedback-portfolio-contribution).
@@ -251,3 +253,74 @@ def contribution(candidate, X=None, mask=None, test_mask=None):
         out["add"]["+".join(base)] = dict(base=(round(sharpe(B[mask]), 2), round(sharpe(B[test_mask]), 2)),
                                           with_candidate=(round(sharpe(P[mask]), 2), round(sharpe(P[test_mask]), 2)))
     return out
+
+
+# ------------------------------------------------------------------ overfitting (Bailey & Lopez de Prado), per-observation Sharpe
+def _moments(x):
+    x = pd.Series(x).dropna()
+    return len(x), float(x.mean() / x.std()), float(x.skew()), float(x.kurtosis() + 3)  # kurtosis: non-excess
+
+
+def psr(x, target=0.0):
+    """Probabilistic Sharpe ratio of a daily series against a per-observation target Sharpe."""
+    T, sr, sk, ku = _moments(x)
+    from scipy.stats import norm
+    return float(norm.cdf((sr - target) * math.sqrt(T - 1) / math.sqrt(1 - sk * sr + sr ** 2 * (ku - 1) / 4)))
+
+
+def expected_max(N):
+    """E[max] of N iid standard normals (large-N approximation)."""
+    from scipy.stats import norm
+    return float((1 - np.euler_gamma) * norm.ppf(1 - 1 / N) + np.euler_gamma * norm.ppf(1 - np.exp(-1) / N))
+
+
+def dsr(x, n_trials, trial_sharpe_std):
+    """Deflated Sharpe: PSR against the Sharpe the best of n_trials skill-less trials would show. trial_sharpe_std is per observation."""
+    return psr(x, target=trial_sharpe_std * expected_max(n_trials))
+
+
+def min_trl(sharpe_obs, skew=0.0, kurt=3.0, target=0.0, prob=0.95):
+    """Observations needed for P(true Sharpe > target) >= prob given a per-observation Sharpe and return moments."""
+    from scipy.stats import norm
+    return float(1 + (1 - skew * sharpe_obs + sharpe_obs ** 2 * (kurt - 1) / 4) * (norm.ppf(prob) / (sharpe_obs - target)) ** 2)
+
+
+def pbo_cscv(M, S=16):
+    """Probability of backtest overfitting by combinatorially symmetric cross-validation. M: T x N returns of N candidate configurations.
+    Splits rows into S blocks; for every half / half combination picks the best in-sample configuration and records the relative rank of its
+    out-of-sample Sharpe. Returns dict(pbo, logits, n_splits)."""
+    import itertools
+    M = np.asarray(M, float)
+    blocks = np.array_split(np.arange(len(M)), S)
+    sr = lambda A: A.mean(axis=0) / A.std(axis=0, ddof=1)
+    logits = []
+    for J in itertools.combinations(range(S), S // 2):
+        tr = np.concatenate([blocks[j] for j in J])
+        te = np.concatenate([blocks[j] for j in range(S) if j not in J])
+        best = int(np.argmax(sr(M[tr])))
+        oos = sr(M[te])
+        w = (np.sum(oos < oos[best]) + 0.5 * (np.sum(oos == oos[best]) - 1) + 1) / (M.shape[1] + 1)  # relative rank in (0, 1)
+        logits.append(math.log(w / (1 - w)))
+    logits = np.array(logits)
+    return dict(pbo=float(np.mean(logits <= 0)), logits=logits, n_splits=len(logits))
+
+
+def cpcv_select(M, n_folds=10, n_test_folds=2, purged_size=0, embargo_size=1, ann=365):
+    """Combinatorial purged CV of a selection rule (skfolio CombinatorialPurgedCV): in every split the configuration (column of the T x N
+    daily-return matrix M) with the best train Sharpe is picked and its returns on the test folds are written into the recombined path the
+    fold belongs to. Returns the annual Sharpe of each out-of-sample path and how often each configuration was picked.
+    (A fixed strategy without selection has identical paths; CPCV measures the selection, not the strategy.)"""
+    from skfolio.model_selection import CombinatorialPurgedCV
+    M = np.asarray(M, float)
+    cv = CombinatorialPurgedCV(n_folds=n_folds, n_test_folds=n_test_folds, purged_size=purged_size, embargo_size=embargo_size)
+    pid = cv.get_path_ids()
+    paths = np.full((cv.n_test_paths, len(M)), np.nan)
+    picks = np.zeros(M.shape[1], int)
+    for s, (train, tests) in enumerate(cv.split(M)):
+        tr = M[train]
+        best = int(np.argmax(tr.mean(axis=0) / tr.std(axis=0, ddof=1)))
+        picks[best] += 1
+        for k, t in enumerate(tests):
+            paths[pid[s][k], t] = M[t, best]
+    sh = np.array([np.nanmean(r) / np.nanstd(r, ddof=1) * math.sqrt(ann) for r in paths])
+    return dict(path_sharpes=sh, picks=picks)
