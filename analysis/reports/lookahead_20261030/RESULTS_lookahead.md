@@ -70,6 +70,20 @@ Araştırmanın varsayımları (oran create_time + 5 dk, mum açılış + 1 saat
 T'de biliniyor sayıyor, yani 2–4 dakika iyimser. CROWD'da 2 saatlik gecikme bile bedava (kaydırma testi). K2C4 OI'yi yalnız setup'ta önceki barlardan
 okuyor, bu yüzden etki yok. Paper zaten yalnız o anda gelmiş satırları kullanıyor.
 
+## Başlangıç bağımsızlığı (2026-10-31; freqtrade `recursive-analysis` fikri, `tests/test_start_independence.py`)
+
+Kesme testleri verinin sonunu kesiyordu. Bunlar başlangıcı kesiyor: başlangıca bağlı bir gösterge (genişleyen / ewm / birikimli durum, kısa
+`min_periods`) paper'da araştırmadan sessizce farklı çıkar, çünkü paper daha kısa bir seed'le başlıyor. Isınma süreleri: z 90 gün + 24 s; SMA rejimi 200 gün;
+K2C4 72 s z 90 gün + 72 s, TSMOM 56 gün.
+
+| test | sonuç | mutasyon |
+|---|---|---|
+| araştırma CROWD çerçevesi 2022-01 ve 2022-09 başlangıçla | 201 günden sonra z24 ve ağırlıklar aynı | SMA rejimi genişleyen ortalama → yakalandı |
+| paper seed'i (oran 105 gün, mum 241 gün) | START'tan itibaren uzun geçmişle aynı karar | oran seed'i 60 gün → yakalandı |
+| K2C4 dizileri ve işlemleri 2023-01 ve 2024-01 başlangıçla | 231 günden sonra (paper seed uzunluğu) diziler ve işlemler aynı | z ortalaması genişleyen → yakalandı |
+
+Paper seed'leri ısınmaya yetiyor (CROWD oran 105 ≥ 91 gün, mum 241 ≥ 200 gün; K2C4 231 ≥ 93 gün).
+
 ## 5. Bakılmayanlar
 
 - Gerçek borsa dolumlarıyla mutabakat: canlı işlem yok (kuru mod). Kuru dolum modeli ↔ paper bacakları `tools/live_vs_paper.py` ile izleniyor.
