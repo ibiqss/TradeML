@@ -1,0 +1,65 @@
+{
+ "alpha_validation/e1_crowd_attribution.json": {
+  "flags": 0,
+  "pass_20bps": 0,
+  "pass_10bps": 0,
+  "revived": [],
+  "lost": []
+ },
+ "confluence_atlas/confluence_atlas.json": {
+  "flags": 60,
+  "pass_20bps": 0,
+  "pass_10bps": 0,
+  "revived": [],
+  "lost": []
+ },
+ "exit_policy_study/exit_policies.json": {
+  "flags": 2,
+  "pass_20bps": 1,
+  "pass_10bps": 1,
+  "revived": [],
+  "lost": []
+ },
+ "intraday_atlas/intraday_atlas.json": {
+  "flags": 0,
+  "pass_20bps": 0,
+  "pass_10bps": 0,
+  "revived": [],
+  "lost": []
+ },
+ "liquidity_sweep/liquidity_sweep.json": {
+  "flags": 3,
+  "pass_20bps": 0,
+  "pass_10bps": 0,
+  "revived": [],
+  "lost": []
+ },
+ "long_hold_study/long_hold.json": {
+  "flags": 2,
+  "pass_20bps": 1,
+  "pass_10bps": 1,
+  "revived": [],
+  "lost": []
+ },
+ "playbook2_wf/playbooks2.json": {
+  "flags": 5,
+  "pass_20bps": 0,
+  "pass_10bps": 0,
+  "revived": [],
+  "lost": []
+ },
+ "playbook_param_wf/playbook_params.json": {
+  "flags": 8,
+  "pass_20bps": 0,
+  "pass_10bps": 0,
+  "revived": [],
+  "lost": []
+ },
+ "playbook_study/playbooks.json": {
+  "flags": 8,
+  "pass_20bps": 1,
+  "pass_10bps": 1,
+  "revived": [],
+  "lost": []
+ }
+}
