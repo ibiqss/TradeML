@@ -1,0 +1,121 @@
+{
+ "schema_version": "shift_test_v1",
+ "taker_side": 0.0005,
+ "CROWD_F1": {
+  "0": {
+   "sharpe": 1.76,
+   "total_pct": 902.2,
+   "max_dd_pct": -22.7,
+   "sel": 1.8,
+   "test": 1.63
+  },
+  "1": {
+   "sharpe": 1.79,
+   "total_pct": 941.3,
+   "max_dd_pct": -20.1,
+   "sel": 1.79,
+   "test": 1.77
+  },
+  "2": {
+   "sharpe": 1.76,
+   "total_pct": 900.7,
+   "max_dd_pct": -24.0,
+   "sel": 1.76,
+   "test": 1.73
+  },
+  "4": {
+   "sharpe": 1.62,
+   "total_pct": 733.8,
+   "max_dd_pct": -20.3,
+   "sel": 1.59,
+   "test": 1.73
+  },
+  "8": {
+   "sharpe": 1.5,
+   "total_pct": 618.7,
+   "max_dd_pct": -20.0,
+   "sel": 1.45,
+   "test": 1.67
+  },
+  "12": {
+   "sharpe": 1.55,
+   "total_pct": 682.5,
+   "max_dd_pct": -20.6,
+   "sel": 1.56,
+   "test": 1.54
+  },
+  "24": {
+   "sharpe": 0.78,
+   "total_pct": 153.2,
+   "max_dd_pct": -29.3,
+   "sel": 0.8,
+   "test": 0.67
+  }
+ },
+ "K2C4": {
+  "0": {
+   "sharpe": 1.5,
+   "total_pct": 120.8,
+   "max_dd_pct": -12.0,
+   "sel": 1.46,
+   "test": 1.84,
+   "trades": 110,
+   "net_per_trade_bps": 300.0
+  },
+  "1": {
+   "sharpe": 1.36,
+   "total_pct": 104.4,
+   "max_dd_pct": -12.1,
+   "sel": 1.31,
+   "test": 1.74,
+   "trades": 110,
+   "net_per_trade_bps": 271.9
+  },
+  "2": {
+   "sharpe": 1.35,
+   "total_pct": 103.3,
+   "max_dd_pct": -11.5,
+   "sel": 1.29,
+   "test": 1.77,
+   "trades": 110,
+   "net_per_trade_bps": 269.9
+  },
+  "4": {
+   "sharpe": 1.33,
+   "total_pct": 103.2,
+   "max_dd_pct": -12.3,
+   "sel": 1.29,
+   "test": 1.65,
+   "trades": 108,
+   "net_per_trade_bps": 275.0
+  },
+  "8": {
+   "sharpe": 1.1,
+   "total_pct": 74.9,
+   "max_dd_pct": -13.8,
+   "sel": 0.98,
+   "test": 1.81,
+   "trades": 110,
+   "net_per_trade_bps": 214.5
+  },
+  "12": {
+   "sharpe": 1.17,
+   "total_pct": 82.2,
+   "max_dd_pct": -12.5,
+   "sel": 0.95,
+   "test": 2.34,
+   "trades": 107,
+   "net_per_trade_bps": 236.1
+  },
+  "24": {
+   "sharpe": 0.85,
+   "total_pct": 53.9,
+   "max_dd_pct": -12.9,
+   "sel": 0.73,
+   "test": 1.49,
+   "trades": 127,
+   "net_per_trade_bps": 146.0
+  }
+ },
+ "sanity_k2c4_L0_equals_engine": true
+}
