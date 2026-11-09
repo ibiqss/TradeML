@@ -37,13 +37,13 @@ Her biri tek değişiklik. Tablo kodu `tools/crowd_critique_tests.py:116-117`. E
 
 | ad | amaç | kural | kod |
 |---|---|---|---|
-| LOG | 2:1 ve 1:2 oranları simetrik olsun | z, `log(oran)` üzerinden | `:66` civarı `LOGZ` |
+| LOG | 2:1 ve 1:2 oranları simetrik olsun | z, `log(oran)` üzerinden | `:67` (`LOGZ`) |
 | REL | Ortak piyasa etkisini çıkar, coin'e özgü aşırılığı al | z24 − üç coinin ortalaması; önceki 365 günde z24 ile aynı dağılıma ölçeklenir | `rescaled` `:30` |
 | REL_NEUTRAL | Piyasa yönünden tamamen bağımsız ol | REL ağırlıkları − günlük üç coin ortalaması | `:116` |
 | HYST | Eşik çevresinde aç-kapatı azalt | 0.75 üstünde gir, aynı yönde 0.30 üstünde kal | `hysteresis` `:42` |
-| INVVOL | Coinleri eşit riskle taşı | ağırlık × (1/σ) / ortalama(1/σ); σ 30 günlük | `:113-114` civarı |
+| INVVOL | Coinleri eşit riskle taşı | ağırlık × (1/σ) / ortalama(1/σ); σ 30 günlük | `:114-115` |
 | TOP | Büyük hesaplar kalabalıkla aynı mı? | `toptrader_z` 24 s ortalaması; aynı / ayrışma; **yalnız seçim döneminde** iyi olan grupta işlem; veri yoksa filtre yok | `:98`, `:117` |
-| SPEED4 | Kalabalık büyüyor mu çözülüyor mu, yöne göre | `dz24 = z24 − 24 s önceki z24`; long ve short için seçim döneminde iyi olan grup | `:101-105` civarı |
+| SPEED4 | Kalabalık büyüyor mu çözülüyor mu, yöne göre | `dz24 = z24 − 24 s önceki z24`; long ve short için seçim döneminde iyi olan grup | `:100`, `:106` |
 
 Grup seçimleri (ham JSON `chosen_on_selection`): TOP `same`; SPEED4 `long_unwinding` ve `short_piling`.
 
