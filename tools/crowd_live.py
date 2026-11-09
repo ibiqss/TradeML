@@ -12,7 +12,7 @@ Execution per day D (decision at 00:00 UTC):
                   a stopped coin stays flat until the next decision.
   outside the window the executor never trades except: kill-switch (equity <= peak x (1 - KILL_DD) or STATE/KILL file) -> flatten,
   cancel everything, stay flat; missing decisions by D+2h -> flatten (fail closed).
-Legs (CROWD_LIVE_LEG): A, B (A x DVT) or F (A only when |z24| >= 0.75, CROWD-F1).
+Legs (CROWD_LIVE_LEG): A, B (A x DVT), F (A only when |z24| >= 0.75, CROWD-F1), or C, D, E (A x the leg's per-coin multiplier from STATE_PAPER/ext/ext.json).
 Modes (CROWD_LIVE_MODE): dry (default; public data, simulated fills / fees / funding / stops and marked equity, no keys), testnet, live. live requires CROWD_LIVE_CONFIRM=I_ACCEPT_REAL_ORDERS
 and CODE_DIR/live_allowed.json {"allow_live_orders": true}, written by the installer only from config/pipeline_freeze.json.
 Usage: python3 crowd_live.py --state DIR --paper-state DIR [--now-ms MS]
@@ -371,6 +371,17 @@ def dvt_mult(paper, day_ms):
     return None
 
 
+def ext_mult(paper, day_ms, leg):
+    """{coin: multiplier of leg C / D / E} for the day from the extended paper legs, None until that day is written."""
+    p = paper / "ext" / "ext.json"
+    if not p.exists():
+        return None
+    for d in json.loads(p.read_text(encoding="utf-8")).get("days", []):
+        if d["time"] == iso(day_ms):
+            return {s: float(m[leg]) for s, m in d["mult"].items()}
+    return None
+
+
 class Executor:
     def __init__(self, ex, state_dir, paper_dir, cfg, now_ms):
         self.ex, self.dir, self.paper, self.cfg, self.now = ex, state_dir, paper_dir, cfg, now_ms
@@ -407,12 +418,17 @@ class Executor:
             mult = dvt_mult(self.paper, day)
             if mult is None:
                 return False
+        coin_mult = None
+        if self.cfg["leg"] in ("C", "D", "E"):
+            coin_mult = ext_mult(self.paper, day, self.cfg["leg"])
+            if coin_mult is None:
+                return False
         eq = min(equity, self.cfg["equity_cap"]) if self.cfg["equity_cap"] else equity
         coins, lines = {}, []
         for s in SYMBOLS:
             d = dec[s]
             P = float(d["close_at_decision_time"]) if self.cfg["mode"] not in ("testnet", "demo") else self.ex.mark(s)  # demo prices differ
-            w = d["CROWD_MA200"] / 3 * mult * self.cfg["scale"]
+            w = d["CROWD_MA200"] / 3 * mult * (coin_mult[s] if coin_mult else 1.0) * self.cfg["scale"]
             if self.cfg["leg"] == "F" and abs(float(d.get("z24") or 0.0)) < F1_THRESHOLD:
                 w = 0.0
             notional = w * eq
@@ -608,8 +624,8 @@ def config(code_dir, preflight=False):
                 not json.loads(allowed.read_text(encoding="utf-8")).get("allow_live_orders"):
             raise SystemExit("live mode is locked: needs CROWD_LIVE_CONFIRM and live_allowed.json from an unfrozen pipeline_freeze.json")
     leg = os.environ.get("CROWD_LIVE_LEG", "A")
-    if leg not in ("A", "B", "F"):
-        raise SystemExit("CROWD_LIVE_LEG must be A, B or F")
+    if leg not in ("A", "B", "C", "D", "E", "F"):
+        raise SystemExit("CROWD_LIVE_LEG must be one of A, B, C, D, E, F")
     return dict(mode=mode, leg=leg, scale=float(os.environ.get("CROWD_LIVE_SCALE", "1.0")), kill_dd=float(os.environ.get("CROWD_LIVE_KILL_DD", "0.35")),
                 equity_cap=float(os.environ.get("CROWD_LIVE_EQUITY_CAP", "0") or 0), base=os.environ.get("CROWD_LIVE_BASE_URL", BASES[mode]),
                 dry_equity=float(os.environ.get("CROWD_LIVE_DRY_EQUITY", "100")), telegram=True)

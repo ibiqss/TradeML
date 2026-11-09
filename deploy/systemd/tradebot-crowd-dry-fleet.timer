@@ -1,0 +1,12 @@
+[Unit]
+Description=Run the CROWD dry-run fleet every 5 min in the 00 UTC hour and hourly otherwise
+
+[Timer]
+OnCalendar=*-*-* 00:04/5:00 UTC
+OnCalendar=*-*-* *:04:00 UTC
+RandomizedDelaySec=0
+AccuracySec=30s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

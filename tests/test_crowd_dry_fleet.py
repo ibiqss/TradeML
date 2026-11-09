@@ -1,0 +1,44 @@
+"""Dry-run fleet (2026-11-09): every leg at both sizes, always dry, no exchange key reaches an account; legs C / D / E size with the ext multipliers."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import crowd_dry_fleet as fl  # noqa: E402
+from test_crowd_live import CFG, D, paper, run  # noqa: E402
+from test_crowd_live_dry import Sim  # noqa: E402
+
+
+def test_fleet_accounts_are_always_dry_and_get_no_keys(monkeypatch):
+    assert len(fl.instances()) == 12
+    monkeypatch.setenv("BINANCE_API_KEY", "x")
+    monkeypatch.setenv("BINANCE_API_SECRET", "y")
+    monkeypatch.setenv("CROWD_LIVE_MODE", "live")
+    monkeypatch.setenv("CROWD_LIVE_CONFIRM", "I_ACCEPT_REAL_ORDERS")
+    env = fl.child_env("C", 1000)
+    assert env["CROWD_LIVE_MODE"] == "dry" and env["CROWD_LIVE_LEG"] == "C" and env["CROWD_LIVE_DRY_EQUITY"] == "1000"
+    assert not {k for k in env if "BINANCE" in k or k == "CROWD_LIVE_CONFIRM"}
+
+
+def test_failed_account_is_reported(tmp_path):
+    bad = tmp_path / "bad.py"
+    bad.write_text("import sys; print('boom', file=sys.stderr); sys.exit(3)", encoding="utf-8")
+    rc, tail = fl.run_one(bad, tmp_path, tmp_path, "A", 200, 30)
+    assert rc == 3 and "boom" in tail
+
+
+def test_leg_c_uses_the_ext_multiplier_and_waits_for_it(tmp_path):
+    p = paper(tmp_path, w=dict(BTC=1.0, ETH=-1.0, SOL=0.5))
+    (tmp_path / "live").mkdir()
+    now = D + 3 * 60_000
+    s = run(Sim(tmp_path / "live", now, equity=1000.0), tmp_path, now, dict(CFG, leg="C"))
+    assert s["coins"] == {}                                   # ext.json not written yet: no plan
+    (p / "ext").mkdir()
+    day = fl.cl.iso(D)
+    (p / "ext" / "ext.json").write_text(json.dumps(dict(days=[dict(time=day, mult={c: dict(C=m, D=1.0, E=1.0) for c, m in dict(BTC=1.5, ETH=0.5, SOL=1.0).items()})])), encoding="utf-8")
+    s = run(Sim(tmp_path / "live", now, equity=1000.0), tmp_path, now, dict(CFG, leg="C"))
+    assert s["coins"]["BTC"]["w"] == pytest.approx(1.5 / 3) and s["coins"]["ETH"]["w"] == pytest.approx(-0.5 / 3) and s["coins"]["SOL"]["w"] == pytest.approx(0.5 / 3)

@@ -1,0 +1,19 @@
+[Unit]
+Description=TradeBOTU CROWD dry-run fleet (every paper leg at 200 and 1000 USD; simulated, no keys, no orders)
+After=network-online.target tradebot-crowd-paper.service
+Wants=network-online.target
+OnFailure=tradebot-unit-alert@%n.service
+
+[Service]
+Type=oneshot
+User=tradebot
+Group=tradebot
+EnvironmentFile=/etc/tradebot/shadow.env
+ExecStart=/usr/bin/python3 /opt/tradebot/crowd-dry/crowd_dry_fleet.py --root /var/lib/tradebot/crowd_live/fleet --paper /var/lib/tradebot/crowd_paper --first-day 2026-11-10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/tradebot/crowd_live
+TimeoutStartSec=900
+Nice=5
