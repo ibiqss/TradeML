@@ -68,7 +68,8 @@ def perf(x, ann=365):
     if len(x) == 0:
         return dict(days=0)
     eq = (1 + x).cumprod()
-    dd = float((eq / eq.cummax() - 1).min())
+    path = np.r_[1.0, eq.to_numpy()]  # the starting capital is the first peak: a loss on day one is a drawdown
+    dd = float((path / np.maximum.accumulate(path) - 1).min())
     yrs = len(x) / ann
     cagr = float(eq.iloc[-1] ** (1 / yrs) - 1) if yrs > 0 and eq.iloc[-1] > 0 else float("nan")
     out = dict(days=int(len(x)), total_pct=round(float((eq.iloc[-1] - 1) * 100), 2), sharpe=round(sharpe(x, ann), 2), max_dd_pct=round(dd * 100, 2),

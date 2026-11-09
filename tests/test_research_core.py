@@ -102,3 +102,9 @@ def test_sleeves_reproduce_the_reported_numbers():
     assert abs(p["selection"]["sharpe"] - 1.84) <= 0.005 and abs(p["test"]["sharpe"] - 1.64) <= 0.01
     k = rc.periods(X["K2C4"])
     assert abs(k["selection"]["sharpe"] - 1.46) <= 0.01 and abs(k["test"]["sharpe"] - 1.84) <= 0.01
+
+
+
+def test_max_drawdown_counts_a_loss_on_the_first_day():
+    assert rc.perf(pd.Series([-0.12, 0.04, 0.03]))["max_dd_pct"] == -12.0
+    assert rc.perf(pd.Series([0.10, -0.10]))["max_dd_pct"] == -10.0
