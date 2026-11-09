@@ -1,0 +1,238 @@
+{
+ "schema_version": "small_capital_v1",
+ "equity": 200.0,
+ "lot": {
+  "BTC": [
+   74.17,
+   50.0
+  ],
+  "ETH": [
+   2.1,
+   20.0
+  ],
+  "SOL": [
+   0.86,
+   5.0
+  ]
+ },
+ "settings": {
+  "F1|none|ALL": {
+   "sharpe": 1.82,
+   "selection": 1.87,
+   "test": 1.63,
+   "annual_pct": 67.5,
+   "max_dd_pct": -22.8,
+   "worst_day_pct": -7.2,
+   "stops": 0,
+   "vs_default": {
+    "gain": 0.013,
+    "ci90": [
+     -0.026,
+     0.065
+    ],
+    "p_gain_le_0": 0.362,
+    "selection": 0.026,
+    "test": -0.029
+   }
+  },
+  "F1|none|ETH_SOL": {
+   "sharpe": 1.73,
+   "selection": 1.71,
+   "test": 1.81,
+   "annual_pct": 48.2,
+   "max_dd_pct": -22.9,
+   "worst_day_pct": -5.9,
+   "stops": 0,
+   "vs_default": {
+    "gain": -0.079,
+    "ci90": [
+     -0.286,
+     0.106
+    ],
+    "p_gain_le_0": 0.751,
+    "selection": -0.14,
+    "test": 0.144
+   }
+  },
+  "F1|4s|ALL": {
+   "sharpe": 1.81,
+   "selection": 1.85,
+   "test": 1.66,
+   "annual_pct": 66.9,
+   "max_dd_pct": -22.2,
+   "worst_day_pct": -6.3,
+   "stops": 8
+  },
+  "F1|4s|ETH_SOL": {
+   "sharpe": 1.7,
+   "selection": 1.68,
+   "test": 1.81,
+   "annual_pct": 47.5,
+   "max_dd_pct": -22.2,
+   "worst_day_pct": -5.9,
+   "stops": 4,
+   "vs_default": {
+    "gain": -0.101,
+    "ci90": [
+     -0.312,
+     0.081
+    ],
+    "p_gain_le_0": 0.812,
+    "selection": -0.168,
+    "test": 0.144
+   }
+  },
+  "F1|6s|ALL": {
+   "sharpe": 1.79,
+   "selection": 1.84,
+   "test": 1.63,
+   "annual_pct": 66.4,
+   "max_dd_pct": -22.8,
+   "worst_day_pct": -7.2,
+   "stops": 2,
+   "vs_default": {
+    "gain": -0.011,
+    "ci90": [
+     -0.045,
+     0.023
+    ],
+    "p_gain_le_0": 0.722,
+    "selection": -0.006,
+    "test": -0.029
+   }
+  },
+  "F1|6s|ETH_SOL": {
+   "sharpe": 1.71,
+   "selection": 1.68,
+   "test": 1.81,
+   "annual_pct": 47.5,
+   "max_dd_pct": -22.9,
+   "worst_day_pct": -5.9,
+   "stops": 1,
+   "vs_default": {
+    "gain": -0.098,
+    "ci90": [
+     -0.309,
+     0.09
+    ],
+    "p_gain_le_0": 0.803,
+    "selection": -0.164,
+    "test": 0.144
+   }
+  },
+  "A|none|ALL": {
+   "sharpe": 1.6,
+   "selection": 1.61,
+   "test": 1.56,
+   "annual_pct": 62.0,
+   "max_dd_pct": -23.9,
+   "worst_day_pct": -7.5,
+   "stops": 0,
+   "vs_default": {
+    "gain": -0.21,
+    "ci90": [
+     -0.518,
+     0.079
+    ],
+    "p_gain_le_0": 0.886,
+    "selection": -0.241,
+    "test": -0.098
+   }
+  },
+  "A|none|ETH_SOL": {
+   "sharpe": 1.5,
+   "selection": 1.46,
+   "test": 1.65,
+   "annual_pct": 44.1,
+   "max_dd_pct": -22.1,
+   "worst_day_pct": -5.9,
+   "stops": 0,
+   "vs_default": {
+    "gain": -0.31,
+    "ci90": [
+     -0.704,
+     0.049
+    ],
+    "p_gain_le_0": 0.921,
+    "selection": -0.388,
+    "test": -0.018
+   }
+  },
+  "A|4s|ALL": {
+   "sharpe": 1.58,
+   "selection": 1.58,
+   "test": 1.59,
+   "annual_pct": 61.1,
+   "max_dd_pct": -23.1,
+   "worst_day_pct": -7.5,
+   "stops": 9,
+   "vs_default": {
+    "gain": -0.225,
+    "ci90": [
+     -0.533,
+     0.062
+    ],
+    "p_gain_le_0": 0.9,
+    "selection": -0.267,
+    "test": -0.073
+   }
+  },
+  "A|4s|ETH_SOL": {
+   "sharpe": 1.48,
+   "selection": 1.43,
+   "test": 1.65,
+   "annual_pct": 43.4,
+   "max_dd_pct": -21.3,
+   "worst_day_pct": -5.9,
+   "stops": 4,
+   "vs_default": {
+    "gain": -0.33,
+    "ci90": [
+     -0.709,
+     0.017
+    ],
+    "p_gain_le_0": 0.936,
+    "selection": -0.412,
+    "test": -0.018
+   }
+  },
+  "A|6s|ALL": {
+   "sharpe": 1.58,
+   "selection": 1.58,
+   "test": 1.56,
+   "annual_pct": 60.9,
+   "max_dd_pct": -23.9,
+   "worst_day_pct": -7.5,
+   "stops": 2,
+   "vs_default": {
+    "gain": -0.231,
+    "ci90": [
+     -0.54,
+     0.053
+    ],
+    "p_gain_le_0": 0.908,
+    "selection": -0.268,
+    "test": -0.098
+   }
+  },
+  "A|6s|ETH_SOL": {
+   "sharpe": 1.48,
+   "selection": 1.44,
+   "test": 1.65,
+   "annual_pct": 43.4,
+   "max_dd_pct": -22.1,
+   "worst_day_pct": -5.9,
+   "stops": 1,
+   "vs_default": {
+    "gain": -0.327,
+    "ci90": [
+     -0.717,
+     0.028
+    ],
+    "p_gain_le_0": 0.932,
+    "selection": -0.409,
+    "test": -0.018
+   }
+  }
+ }
+}
