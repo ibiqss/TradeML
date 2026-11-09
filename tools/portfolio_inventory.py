@@ -49,7 +49,8 @@ def profile(x, mkt, rc):
     top = np.sort(x.to_numpy())[::-1][:20].sum()
     up, dn = mkt > 0, mkt < 0
     beta = lambda m: float(np.polyfit(mkt[m].to_numpy(), x[m].to_numpy(), 1)[0])  # noqa: E731
-    return dict(sharpe=p["sharpe"], sortino=round(float(x.mean() / np.sqrt((downside ** 2).sum() / len(x)) * 365 ** .5), 2), calmar=p["calmar"], annual_vol_pct=round(float(x.std() * 365 ** .5 * 100), 1), max_dd_pct=p["max_dd_pct"],
+    growth = float((1 + x).prod())
+    return dict(cagr_pct=round((growth ** (365 / len(x)) - 1) * 100, 2) if growth > 0 else None, sharpe=p["sharpe"], sortino=round(float(x.mean() / np.sqrt((downside ** 2).sum() / len(x)) * 365 ** .5), 2), calmar=p["calmar"], annual_vol_pct=round(float(x.std() * 365 ** .5 * 100), 1), max_dd_pct=p["max_dd_pct"],
                 es5_day_pct=round(expected_shortfall(x) * 100, 2), worst_day_pct=p["worst_day_pct"], skew=round(float(x.skew()), 2), kurt=round(float(x.kurt()), 1), active_share=round(float((x != 0).mean()), 3),
                 beta=round(beta(pd.Series(True, index=x.index)), 2), beta_up=round(beta(up), 2), beta_down=round(beta(dn), 2), pos_month=round(float((mon > 0).mean()), 3), pos_quarter=round(float((q > 0).mean()), 3),
                 worst_1m_pct=round(float(mon.min()) * 100, 2), worst_3m_pct=round(float(mon.rolling(3).sum().min()) * 100, 2), worst_6m_pct=round(float(mon.rolling(6).sum().min()) * 100, 2), longest_underwater_days=longest_underwater(x),

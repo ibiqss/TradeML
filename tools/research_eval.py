@@ -29,7 +29,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import big_move_crowd as m  # noqa: E402
 import big_move_study as b  # noqa: E402
+import exit_sim as xs  # noqa: E402
+import market_regime as mr  # noqa: E402
 import portfolio_inventory as pi  # noqa: E402
+import regime_direction_rules as rd  # noqa: E402
 import regime_manager as rm  # noqa: E402
 
 LEDGER = ROOT / "analysis/reports/trial_ledger.jsonl"
@@ -41,6 +44,8 @@ P_MAX, Q_MAX, RANDOM_MAX = 0.10, 0.20, 0.10
 SAME_CORR, SAME_OVERLAP, F1_CORR = 0.70, 0.70, 0.60
 ONE_SIDED = 0.80
 F1_SIDE_MAX, PORTFOLIO_P_MAX = 0.60, 0.10
+CAPITALS, LOT_MIN_TRADABLE = (200.0, 1000.0), 0.70
+COIN_WEIGHT = 1 / 3
 PRIOR_TRIALS, PRIOR_TRIAL_SHARPE_STD = 300, 0.53  # analysis/reports/overfit_20261030: realistic N >= 100, 300 is the conservative end; std of 66 logged daily candidates
 MIN_LEDGER_FOR_STD = 30
 
@@ -56,6 +61,7 @@ class Candidate:
     hold: int = 3
     posthoc: bool = False
     params: tuple = ()
+    exits: object = None  # exit_sim.Exits for hourly stops / take-profits; None = time exit
 
 
 # ------------------------------------------------------------------ pure parts
@@ -133,6 +139,8 @@ def flags_for(r):
     out = []
     if r.get("f1_same_side", 0.0) > F1_SIDE_MAX:
         out.append("F1_SIDE_CROWDED")
+    if r.get("tradable_200", 1.0) < LOT_MIN_TRADABLE:
+        out.append("LOT_BLOCKED")
     if r["random_p"] > RANDOM_MAX:
         out.append("RANDOM_NOT_BEATEN")
     if r["delay1_sharpe"] < 0.6 * r["sharpe"]:
@@ -152,8 +160,45 @@ def flags_for(r):
     return out
 
 
+def factor_exposures(y, F, nw_ols, lags=10):
+    """Daily net regressed on factor returns with Newey-West errors. Rows with a missing factor are dropped."""
+    d = pd.concat([pd.Series(y, name="_y"), F], axis=1).dropna()
+    coef, t = nw_ols(d["_y"].to_numpy(), d[list(F.columns)].to_numpy(), lags)
+    fit = np.column_stack([np.ones(len(d)), d[list(F.columns)].to_numpy()]) @ coef
+    r2 = 1 - ((d["_y"].to_numpy() - fit) ** 2).sum() / ((d["_y"] - d["_y"].mean()) ** 2).sum()
+    return dict(alpha_annual_pct=round(float(coef[0]) * 365 * 100, 2), alpha_t=round(float(t[0]), 2), r2=round(float(r2), 3), betas={c: dict(beta=round(float(coef[i + 1]), 3), t=round(float(t[i + 1]), 2)) for i, c in enumerate(F.columns)})
+
+
+def stress_tail(x, refs, market, stress_sigma=2.0, tail=0.05):
+    """Correlation on market stress days, overlap of the worst days with each reference, mean on the market's worst and best days."""
+    rvol = market.rolling(30, min_periods=20).std().shift(1)
+    stress = (market.abs() >= stress_sigma * rvol).to_numpy()
+    worst_x = (x <= x.quantile(tail)).to_numpy()
+    crash, rally = (market <= market.quantile(tail)).to_numpy(), (market >= market.quantile(1 - tail)).to_numpy()
+    out = dict(stress_days=int(stress.sum()), mean_on_crash_pct=round(float(x[crash].mean()) * 100, 3), mean_on_rally_pct=round(float(x[rally].mean()) * 100, 3), corr_stress={}, tail_overlap={})
+    for k in refs:
+        y = refs[k]
+        out["corr_stress"][k] = round(float(x[stress].corr(y[stress])), 2)
+        w = (y <= y.quantile(tail)).to_numpy()
+        out["tail_overlap"][k] = round(float((worst_x & w).sum() / worst_x.sum()), 2)
+    return out
+
+
+def lot_weights(w, close, entries, hold, coin, equity, target_qty, coin_weight=COIN_WEIGHT):
+    """Daily weights after lot limits at a fixed account size. Returns (weights, tradable entries). w is the unconstrained weight before the coin weight."""
+    out, ok = np.zeros(len(w)), 0
+    v, c = np.asarray(w, float), np.asarray(close, float)
+    for i in entries:
+        q = target_qty(v[i] * coin_weight, equity, c[i], coin) if v[i] else 0.0
+        if q:
+            ok += 1
+            out[i:i + hold] = q * c[i] / equity / coin_weight
+    return out, ok
+
+
 def code_sha(c):
-    return hashlib.sha256((inspect.getsource(c.signal) + repr(c.params) + str(c.hold)).encode()).hexdigest()[:16]
+    extra = repr(c.exits) if c.exits is not None else ""  # no suffix without exits, so earlier ledger rows keep their identity
+    return hashlib.sha256((inspect.getsource(c.signal) + repr(c.params) + str(c.hold) + extra).encode()).hexdigest()[:16]
 
 
 def read_ledger(path):
@@ -221,6 +266,18 @@ class Ctx:
         btc = self.lab.fr["BTC"]
         self.reg = rm.regime_labels(btc["tsmom"].reindex(self.days), b.trailing_pct(btc["rv7_rv90"].reindex(self.days))).reindex(self.sl.index)
         self._cand = {}
+        rets = {s: self.lab.fr[s]["close"].reindex(self.days).pct_change(fill_method=None).shift(-1) for s in self.P}
+        trend = pd.concat([rets[s] * np.sign(rd.tsmom(self.frames[s])) for s in self.P], axis=1).mean(axis=1)
+        rv = self.market.rolling(7, min_periods=5).std()
+        self.factors = pd.DataFrame(dict(MARKET=self.market, TREND=trend.reindex(self.sl.index), VOL_CHANGE=np.log(rv.where(rv > 0)).diff()))[self.mask]
+        import money_flow as mf
+        cl = pd.DataFrame({s: self.lab.fr[s]["close"].reindex(self.days) for s in self.P})
+        kl = {s: mf.kl(ca.REFSNAP / f"historical/{s}USDT_1h.parquet", self.lab.grid)[0] for s in self.P}
+        qv = sum(kl[s]["quote_volume"].astype(float).rolling(24, min_periods=24).sum().reindex(self.days) for s in self.P)
+        self.dims = mr.dimensions(cl["BTC"], btc["tsmom"].reindex(self.days), cl.pct_change(fill_method=None), qv, mr.load_iv()).reindex(self.sl.index)
+        self.ohlc = {s: {k: kl[s][k].astype(float).to_numpy() for k in ("open", "high", "low", "close")} for s in self.P}
+        self._exit_cache = {}
+        self._grid_pos = {s: self.lab.grid.get_indexer(self.P[s].index) for s in self.P}
         self.ref_net = dict(F1=self.sl["CROWD_F1"], TREND_LONG=self.sl["TREND_LONG"])
         self.ref_set = {"F1": self._daily_sides({s: self.lab.w[s].where(self.lab.fr[s]["z24"].reindex(self.days).abs() >= 0.75, 0.0) for s in ca.REF}),
                         "TREND_LONG": self._daily_sides({s: self.lab.fr[s]["tsmom"].reindex(self.days).clip(lower=0) for s in ca.REF})}
@@ -240,21 +297,79 @@ class Ctx:
             parts.append(x[(x.index >= rc.SEL0) & (x.index < rc.END)])
         return pd.concat(parts, axis=1).fillna(0).sum(axis=1)
 
-    def run(self, fn, hold, delay=0, mode="maker", cost_mult=1.0):
-        rc, W, rows = self.rc, {}, []
+    def _exit_trade(self, s, i, side, hold, exits):
+        """Exit of one trade entered at the close of day i. Cached: random-entry controls reuse it."""
+        key = (s, i, side, hold, exits)
+        if key not in self._exit_cache:
+            g = self._grid_pos[s][i]
+            k_ = self.ohlc[s]
+            a_, z = g + 1, g + 1 + hold * 24
+            c0 = k_["close"][g]
+            sg = float(self.P[s]["sig"].iloc[i])
+            k, px, why = xs.exit_path(k_["open"][a_:z], k_["high"][a_:z], k_["low"][a_:z], k_["close"][a_:z], c0, side, *xs.distances(exits, sg))
+            self._exit_cache[key] = dict(g=g, k=k, px=float(px), why=why, gross=side * (float(px) / c0 - 1), nd=np.log1p(side * (float(px) / c0 - 1)) / (sg * math.sqrt(hold)))
+        return self._exit_cache[key]
+
+    def _exit_book(self, entries, hold, exits, cost_mult):
+        """Daily net of trades with hourly exits. Entries pay the taker-side cost, stops add slippage, take-profits are limit orders."""
+        rc, parts = self.rc, []
+        for s in self.ca.REF:
+            f = self.lab.fr[s]
+            cl, fund, r = f["close"].to_numpy(), f["fund_hourly"].reindex(self.lab.grid).fillna(0.0).to_numpy(), np.zeros(len(self.lab.grid))
+            cl = self.ohlc[s]["close"]
+            for i, side, size in entries[s]:
+                e = self._exit_trade(s, i, side, hold, exits)
+                g, k = e["g"], e["k"]
+                pos = side * size * COIN_WEIGHT
+                bars = xs.bar_returns(cl[g + 1:g + 2 + k], cl[g], side, k, e["px"])
+                r[g + 1:g + 2 + k] += abs(pos) * bars - pos * fund[g + 1:g + 2 + k]
+                r[g + 1] -= abs(pos) * self.ce.FALLBACK * cost_mult
+                r[g + 1 + k] -= abs(pos) * xs.exit_cost(e["why"], self.ce.MAKER * cost_mult, self.ce.FALLBACK * cost_mult)
+            n = pd.Series(r, index=self.lab.grid)
+            x = self.s20.win(n.groupby(n.index.floor("D")).sum(), self.sr.START, self.sr.END)
+            parts.append(x[(x.index >= rc.SEL0) & (x.index < rc.END)])
+        return pd.concat(parts, axis=1).fillna(0).sum(axis=1)
+
+    def run(self, fn, hold, delay=0, mode="maker", cost_mult=1.0, exits=None):
+        rc, W, rows, entries = self.rc, {}, [], {}
         for s, d in self.frames.items():
             full = self.P[s]
             sig = validate_signal(fn(d)).reindex(d.index).fillna(0.0).shift(delay).fillna(0.0)
             W[s], ent = b.weights(sig, d["size"], hold)
             c, nrm = full["c"].to_numpy(), b.forward_norm(full["c"], full["sig"], hold).to_numpy()
+            entries[s] = []
             for i in ent:
                 t = d.index[i]
+                if exits is not None and i + hold < len(c) and np.isfinite(d["size"].iloc[i]):
+                    entries[s].append((i, float(sig.iloc[i]), float(d["size"].iloc[i])))
                 if rc.SEL0 <= t < rc.END and i + hold < len(c) and np.isfinite(nrm[i]):
                     side = float(sig.iloc[i])
-                    rows.append(dict(coin=s, i=i, t=t, side=side, gross=side * (c[i + hold] / c[i] - 1), nd=side * nrm[i]))
+                    if exits is None:
+                        rows.append(dict(coin=s, i=i, t=t, side=side, gross=side * (c[i + hold] / c[i] - 1), nd=side * nrm[i]))
+                    else:
+                        e = self._exit_trade(s, i, side, hold, exits)
+                        rows.append(dict(coin=s, i=i, t=t, side=side, gross=e["gross"], nd=e["nd"]))
+        if exits is not None:
+            return dict(net=self._exit_book(entries, hold, exits, cost_mult), rows=rows)
         with scaled_costs(self.ce, cost_mult):
             net = self.book(W, mode)
         return dict(net=net, rows=rows)
+
+    def lot_check(self, fn, hold, exits=None):
+        """Sharpe and share of tradable entries at real account sizes, with the lot rule of tools/crowd_paper_lots.py (Binance filters of 2026-11-09). With hourly exits only the tradable share is reported."""
+        import crowd_paper_lots as lots
+        rc, out = self.rc, {}
+        for cap in CAPITALS:
+            W, tot, ok = {}, 0, 0
+            for s, d in self.frames.items():
+                sig = validate_signal(fn(d)).reindex(d.index).fillna(0.0)
+                w, ent = b.weights(sig, d["size"], hold)
+                ent = [i for i in ent if rc.SEL0 <= d.index[i] < rc.END]
+                v, n = lot_weights(w.to_numpy(), d["c"].to_numpy(), ent, hold, s, cap, lots.target_qty)
+                W[s] = pd.Series(v, index=d.index)
+                tot, ok = tot + len(ent), ok + n
+            out[str(int(cap))] = dict(tradable_share=round(ok / tot, 3) if tot else None, sharpe=None if exits is not None else round(rc.sharpe(self.book(W, "maker").reindex(self.sl.index).fillna(0.0)[self.mask]), 2))
+        return out
 
     def candidates_for(self, hold):
         if hold not in self._cand:
@@ -268,8 +383,8 @@ class Ctx:
             self._cand[hold] = out
         return self._cand[hold]
 
-    def luck(self, rows, hold):
-        """Same coin, month and side random entries; side permutation; drop-best comparison."""
+    def luck(self, rows, hold, exits=None):
+        """Same coin, month and side random entries (with the same exits); side permutation; drop-best comparison."""
         cand = self.candidates_for(hold)
         n = len(rows)
         gross = np.array([q["gross"] for q in rows])
@@ -280,7 +395,11 @@ class Ctx:
             c = cand[q["coin"]]
             pool = c["month"][q["t"].tz_localize(None).to_period("M")]
             ix = pool[self.rng.integers(len(pool), size=self.reps)]
-            Rg[:, j], Rn[:, j] = q["side"] * (c["c"][ix + hold] / c["c"][ix] - 1), q["side"] * c["n"][ix]
+            if exits is None:
+                Rg[:, j], Rn[:, j] = q["side"] * (c["c"][ix + hold] / c["c"][ix] - 1), q["side"] * c["n"][ix]
+            else:
+                e = {int(v): self._exit_trade(q["coin"], int(v), q["side"], hold, exits) for v in np.unique(ix)}
+                Rg[:, j], Rn[:, j] = [e[int(v)]["gross"] for v in ix], [e[int(v)]["nd"] for v in ix]
         sim = luck_stats(Rg, Rn)
         out = {k: dict(actual=round(float(act[k]), 3), random=round(float(np.nanmean(sim[k])), 3), p=round(float(np.mean(sim[k] >= act[k])), 4)) for k in act}
         side = np.array([q["side"] for q in rows])
@@ -294,50 +413,64 @@ class Ctx:
         ok, fail = causal_ok(c.signal, self.frames, idxs)
         if not ok:
             return dict(name=c.name, status="INVALID", reason="lookahead", detail=fail)
-        base = self.run(c.signal, c.hold)
+        base = self.run(c.signal, c.hold, exits=c.exits)
         x, rows = base["net"], base["rows"]
         if not rows:
             return dict(name=c.name, status="INVALID", reason="no trades")
         full = x.reindex(self.sl.index).fillna(0.0)[self.mask]
+        rc_, H1, H2, TEST = rc, (full.index < rc.HALF), ((full.index >= rc.HALF) & (full.index < rc.SEL1)), (full.index >= rc.SEL1)
+        s = lambda y: round(rc_.sharpe(y), 2)  # noqa: E731
+        sides = np.array([q["side"] for q in rows])
+        rep = self.series_report(full, c.name, [q["t"] for q in rows], n_trials, trial_std, keys={(q["coin"], q["t"], q["side"]) for q in rows})
+        lk = self.luck(rows, c.hold, c.exits)
+        rob = dict(sharpe=s(full), taker=s(self.run(c.signal, c.hold, mode="taker", exits=c.exits)["net"]), cost2=s(self.run(c.signal, c.hold, cost_mult=2.0, exits=c.exits)["net"]))
+        for d_ in (1, 2):
+            v = self.run(c.signal, c.hold, delay=d_, exits=c.exits)["net"].reindex(full.index).fillna(0.0)
+            rob[f"delay{d_}"] = dict(sharpe=s(v), half1=s(v[H1]), half2=s(v[H2]), test=s(v[TEST]))
+        return dict(name=c.name, family=c.family, plan=c.plan, source=c.source, mechanism=c.mechanism, hold=c.hold, posthoc=c.posthoc, code_sha=code_sha(c), net=full, exits=repr(c.exits),
+                    trades=len(rows), long_share=round(float(np.mean(sides > 0)), 3), one_sided=bool(max(np.mean(sides > 0), np.mean(sides < 0)) > ONE_SIDED), robustness=rob, luck=lk, lots=self.lot_check(c.signal, c.hold, c.exits), **rep)
+
+    def series_report(self, full, name, trade_times, n_trials, trial_std, keys=None):
+        """Everything that needs only a daily net series: periods, risk card, source check, portfolio, regimes, exposures, stress, DSR."""
+        rc = self.rc
         H1, H2, TEST = (full.index < rc.HALF), ((full.index >= rc.HALF) & (full.index < rc.SEL1)), (full.index >= rc.SEL1)
         s = lambda y: round(rc.sharpe(y), 2)  # noqa: E731
         periods = dict(half1=float(full[H1].sum()) * 100, half2=float(full[H2].sum()) * 100, test=float(full[TEST].sum()) * 100)
-        lk = self.luck(rows, c.hold)
-        sides = np.array([q["side"] for q in rows])
-        risk = pi.profile(full, self.market[self.mask], rc)
-        rob = dict(sharpe=s(full), taker=s(self.run(c.signal, c.hold, mode="taker")["net"]), cost2=s(self.run(c.signal, c.hold, cost_mult=2.0)["net"]))
-        for d_ in (1, 2):
-            v = self.run(c.signal, c.hold, delay=d_)["net"].reindex(full.index).fillna(0.0)
-            rob[f"delay{d_}"] = dict(sharpe=s(v), half1=s(v[H1]), half2=s(v[H2]), test=s(v[TEST]))
         sel = full.index < rc.SEL1
-        cor, tcor, ov, keys = {}, {}, {}, {(q["coin"], q["t"], q["side"]) for q in rows}
+        cor, tcor, ov = {}, {}, {}
         for k, y in self.ref_net.items():
-            if k == c.name:
+            if k == name:
                 continue
             yy = y.reindex(full.index).fillna(0.0)
             cor[k], tcor[k] = round(float(full[sel].corr(yy[sel])), 2), round(float(full[TEST].corr(yy[TEST])), 2)
-            ov[k] = round(len(keys & self.ref_set[k]) / len(keys), 3)
-        same = source_match(cor, ov)
-        refs = pd.DataFrame({k: v.reindex(full.index).fillna(0.0) for k, v in self.ref_net.items() if k != c.name})
+            if keys:
+                ov[k] = round(len(keys & self.ref_set[k]) / len(keys), 3)
+        refs = pd.DataFrame({k: v.reindex(full.index).fillna(0.0) for k, v in self.ref_net.items() if k != name})
         Y = pd.DataFrame(dict(F1=self.sl["CROWD_F1"], TREND=self.sl["TREND_LONG"]))[self.mask].assign(CAND=full)
         selm = Y.index < rc.SEL1
         B, A = rc.combine(Y, ("F1", "TREND"), selm), rc.combine(Y, ("F1", "TREND", "CAND"), selm, scale_to=rc.combine(Y, ("F1", "TREND"), selm))
         from gate_reeval import paired_gain
         contrib = dict(base=(s(B[selm]), s(B[TEST])), with_candidate=(s(A[selm]), s(A[TEST])), paired=paired_gain(B.to_numpy(), A.to_numpy()), effective_bets=dict(without=round(pi.effective_bets(refs.corr()), 2), with_candidate=round(pi.effective_bets(refs.assign(CAND=full).corr()), 2)))
         reg = self.reg[self.mask].reindex(full.index)
-        cells = {cl: dict(days=int((reg == cl).sum()), sum_pct=round(float(full[(reg == cl).to_numpy()].sum()) * 100, 2), sharpe=s(full[(reg == cl).to_numpy()]) if (reg == cl).sum() > 20 and full[(reg == cl).to_numpy()].std() > 0 else None, trades=int(sum(self.reg.get(q["t"], "NA") == cl for q in rows))) for cl in rm.CELLS}
-        dsr = round(rc.dsr(full, n_trials, trial_std / math.sqrt(365)), 3)
-        p = round(b.p_mean_le_zero(full, self.draws, self.rng), 4)
-        return dict(name=c.name, family=c.family, plan=c.plan, source=c.source, mechanism=c.mechanism, hold=c.hold, posthoc=c.posthoc, code_sha=code_sha(c), net=full,
-                    trades=len(rows), long_share=round(float(np.mean(sides > 0)), 3), one_sided=bool(max(np.mean(sides > 0), np.mean(sides < 0)) > ONE_SIDED), p=p, periods={k: round(v, 2) for k, v in periods.items()},
-                    period_sharpe=dict(half1=s(full[H1]), half2=s(full[H2]), test=s(full[TEST])), risk=risk, robustness=rob, luck=lk, source_check=dict(corr_selection=cor, corr_test=tcor, entry_overlap=ov, same_source=same), portfolio=contrib, regime=cells,
-                    trial_count=n_trials, trial_sharpe_std=round(trial_std, 3), dsr=dsr, psr=round(rc.psr(full), 3), contribution=rc.contribution(full.reindex(self.sl.index).fillna(0.0), self.sl))
+        tt = pd.DatetimeIndex(trade_times)
+        cells = {cl: dict(days=int((reg == cl).sum()), sum_pct=round(float(full[(reg == cl).to_numpy()].sum()) * 100, 2), sharpe=s(full[(reg == cl).to_numpy()]) if (reg == cl).sum() > 20 and full[(reg == cl).to_numpy()].std() > 0 else None, trades=int(sum(self.reg.get(t, "NA") == cl for t in tt))) for cl in rm.CELLS}
+        return dict(p=round(b.p_mean_le_zero(full, self.draws, self.rng), 4), periods={k: round(v, 2) for k, v in periods.items()}, period_sharpe=dict(half1=s(full[H1]), half2=s(full[H2]), test=s(full[TEST])), risk=pi.profile(full, self.market[self.mask], rc),
+                    source_check=dict(corr_selection=cor, corr_test=tcor, entry_overlap=ov, same_source=source_match(cor, ov)), portfolio=contrib, regime=cells, regime_dimensions={k: mr.regime_table(full, self.dims[k][self.mask], list(trade_times)) for k in self.dims.columns},
+                    exposures=factor_exposures(full, self.factors, rc.nw_ols), stress=stress_tail(full, refs, self.market[self.mask].reindex(full.index)), trial_count=n_trials, trial_sharpe_std=round(trial_std, 3), dsr=round(rc.dsr(full, n_trials, trial_std / math.sqrt(365)), 3), psr=round(rc.psr(full), 3), contribution=rc.contribution(full.reindex(self.sl.index).fillna(0.0), self.sl))
+
+    def evaluate_series(self, name, net, trades, trial_times=(), n_trials=None, trial_std=None, q=0.0):
+        """Gate for rules that are not one-leg daily trades (two-leg carry, later intraday): daily net already built by its own simulator. No side-based luck control exists for them."""
+        led = trial_counts(read_ledger(LEDGER))
+        full = pd.Series(net).reindex(self.sl.index).fillna(0.0)[self.mask]
+        rep = self.series_report(full, name, list(trial_times), n_trials or led[0], trial_std if trial_std is not None else led[1])
+        status, gates = decide(dict(p=rep["p"], periods=rep["periods"], trades=trades, one_sided=False, posthoc=False, random_p=0.0, same_source=rep["source_check"]["same_source"]), q)
+        return dict(name=name, status=status, gates=gates, trades=trades, **rep)
 
 
 def summarise(r, q):
     a = dict(p=r["p"], periods=r["periods"], trades=r["trades"], one_sided=r["one_sided"], posthoc=r["posthoc"], random_p=r["luck"]["net_bps"]["p"], same_source=r["source_check"]["same_source"])
     status, gates = decide(a, q)
-    fl = flags_for(dict(random_p=a["random_p"], delay1_sharpe=r["robustness"]["delay1"]["sharpe"], cost2_sharpe=r["robustness"]["cost2"], sharpe=r["robustness"]["sharpe"], ex_top20_sum_pct=r["risk"]["ex_top20_sum_pct"], test_sharpe=r["period_sharpe"]["test"], skew=r["risk"]["skew"], dsr=r["dsr"], same_source=a["same_source"], f1_same_side=r["source_check"]["entry_overlap"].get("F1", 0.0)))
+    fl = flags_for(dict(random_p=a["random_p"], delay1_sharpe=r["robustness"]["delay1"]["sharpe"], cost2_sharpe=r["robustness"]["cost2"], sharpe=r["robustness"]["sharpe"], ex_top20_sum_pct=r["risk"]["ex_top20_sum_pct"], test_sharpe=r["period_sharpe"]["test"], skew=r["risk"]["skew"], dsr=r["dsr"], same_source=a["same_source"], f1_same_side=r["source_check"]["entry_overlap"].get("F1", 0.0), tradable_200=r["lots"]["200"]["tradable_share"] or 0.0))
     r.update(q=round(q, 4), status=status, gates=gates, flags=fl, portfolio_candidate=portfolio_candidate(status, r["source_check"]["entry_overlap"].get("F1", 0.0), r["portfolio"]["paired"]["p_gain_le_0"]))
     return r
 
@@ -359,7 +492,7 @@ def markdown(family, results):
         L += ["", f"## {r['name']}", f"Mekanizma: {r['mechanism']} Kaynak: `{r['source']}`. Plan: {r['plan'] or '—'}. Kod: `{r['code_sha']}`.", "",
               f"- Şans: net {k['net_bps']['actual']} / rastgele {k['net_bps']['random']} bps (p {k['net_bps']['p']}); büyük doğru {k['big_right']['actual']} / {k['big_right']['random']} (p {k['big_right']['p']}); kalan {k['rest_net_bps']['actual']} / {k['rest_net_bps']['random']} bps; yön karıştırma p {k['side_permutation_p']}.",
               f"- En iyi işlemler çıkınca (net / rastgele bps): {k['drop_best']}.", f"- Kaynak: korelasyon {sc['corr_selection']}, test {sc['corr_test']}, giriş örtüşmesi {sc['entry_overlap']}, aynı kaynak: {sc['same_source']}.",
-              f"- Portföy (F1 + TREND_LONG, seçim / test): {pf['base']} → {pf['with_candidate']}; eşleştirilmiş kazanç {pf['paired']}.", f"- Risk: {r['risk']}.", f"- Rejim: {r['regime']}."]
+              f"- Portföy (F1 + TREND_LONG, seçim / test): {pf['base']} → {pf['with_candidate']}; eşleştirilmiş kazanç {pf['paired']}.", f"- Risk: {r['risk']}.", f"- Rejim: {r['regime']}.", f"- Rejim boyutları: {r['regime_dimensions']}.", f"- Faktör maruziyeti: {r['exposures']}.", f"- Stres ve kuyruk: {r['stress']}.", f"- Lot (hesap boyu): {r['lots']}."]
     return "\n".join(L) + "\n"
 
 
@@ -393,12 +526,16 @@ def main():
         for r in valid:
             summarise(r, q[r["name"]])
         nets = pd.DataFrame({r["name"]: r.pop("net") for r in valid})
+        pbo = None
+        if nets.shape[1] >= 2:
+            z = ctx.rc.pbo_cscv(nets.to_numpy(), S=16)
+            pbo = dict(pbo=round(z["pbo"], 3), n_splits=z["n_splits"], configurations=int(nets.shape[1]))
         if not a.no_ledger:
             at = datetime.now(timezone.utc).isoformat(timespec="seconds")
             for r in valid:
                 append_ledger(a.ledger, dict(at=at, name=r["name"], family=fam, source=r["source"], plan=r["plan"], code_sha=r["code_sha"], commit=commit, tool_dirty=dirty, hold=r["hold"], posthoc=r["posthoc"], trades=r["trades"], sharpe=r["robustness"]["sharpe"], p=r["p"], q=r["q"], dsr=r["dsr"], status=r["status"], flags=r["flags"]))
-        path.write_text(json.dumps(dict(schema_version="research_eval_v1", family=fam, commit=commit, tool_dirty=dirty, costs=ctx.costs, results=res), ensure_ascii=False, indent=1, default=_clean), encoding="utf-8")
-        (out / f"{fam}.md").write_text(markdown(fam, res), encoding="utf-8")
+        path.write_text(json.dumps(dict(schema_version="research_eval_v1", family=fam, commit=commit, tool_dirty=dirty, costs=ctx.costs, family_pbo=pbo, results=res), ensure_ascii=False, indent=1, default=_clean), encoding="utf-8")
+        (out / f"{fam}.md").write_text(markdown(fam, res) + f"\nAile PBO (ailenin en iyisini seçme kuralı): {pbo}.\n", encoding="utf-8")
         if len(nets):
             nets.to_parquet(out / f"{fam}_daily_net.parquet")
         for r in res:

@@ -68,6 +68,56 @@ def test_flags():
     assert "SAME_SOURCE:F1" in e.flags_for(flag_rec(same_source="F1"))
 
 
+def test_lot_flag_and_f1_side_flag():
+    assert "LOT_BLOCKED" in e.flags_for(flag_rec(tradable_200=0.5))
+    assert "LOT_BLOCKED" not in e.flags_for(flag_rec(tradable_200=0.9))
+    assert "F1_SIDE_CROWDED" in e.flags_for(flag_rec(f1_same_side=0.7))
+
+
+def test_factor_exposures_recover_a_known_beta():
+    import research_core as rc
+    rng = np.random.default_rng(4)
+    idx = pd.date_range("2022-01-01", periods=1500, freq="D", tz="UTC")
+    F = pd.DataFrame(dict(MARKET=rng.normal(0, 0.03, 1500), TREND=rng.normal(0, 0.02, 1500)), index=idx)
+    y = 0.001 + 0.5 * F["MARKET"] - 0.25 * F["TREND"]
+    r = e.factor_exposures(y, F, rc.nw_ols)
+    assert abs(r["betas"]["MARKET"]["beta"] - 0.5) < 1e-6 and abs(r["betas"]["TREND"]["beta"] + 0.25) < 1e-6
+    assert abs(r["alpha_annual_pct"] - 36.5) < 1e-6 and r["r2"] > 0.999
+
+
+def test_factor_exposures_drop_missing_rows():
+    import research_core as rc
+    idx = pd.date_range("2022-01-01", periods=100, freq="D", tz="UTC")
+    rng = np.random.default_rng(1)
+    F = pd.DataFrame(dict(MARKET=rng.normal(0, 1, 100)), index=idx)
+    F.iloc[:5] = np.nan
+    assert np.isfinite(e.factor_exposures(pd.Series(rng.normal(0, 1, 100), index=idx), F, rc.nw_ols)["alpha_t"])
+
+
+def test_stress_tail_detects_a_shared_worst_day():
+    idx = pd.date_range("2022-01-01", periods=400, freq="D", tz="UTC")
+    rng = np.random.default_rng(2)
+    mk = pd.Series(rng.normal(0, 0.01, 400), index=idx)
+    mk.iloc[200:210] = -0.2
+    x = pd.Series(rng.normal(0, 0.01, 400), index=idx)
+    y = pd.Series(rng.normal(0, 0.01, 400), index=idx)
+    x.iloc[200:210], y.iloc[200:210] = -0.5, -0.5
+    r = e.stress_tail(x, dict(A=y), mk)
+    assert r["tail_overlap"]["A"] == 0.5 and r["mean_on_crash_pct"] < 0  # 10 shared of 20 worst days
+    assert r["stress_days"] >= 1
+
+
+def test_lot_weights_uses_the_real_quantity_and_skips_small_orders():
+    def target(w, eq, p, s):
+        q = round(abs(w) * eq / p, 1)
+        return np.copysign(q, w) if q >= 1 else 0.0
+    w = np.array([1.5, 1.5, 0, 0.1, 0.1, 0])
+    c = np.full(6, 10.0)
+    v, ok = e.lot_weights(w, c, [0, 3], 2, "X", 100.0, target, coin_weight=0.5)
+    assert ok == 1  # 0.05 x 100 / 10 = 0.5 coins is below one coin
+    assert v.tolist() == [1.5, 1.5, 0.0, 0.0, 0.0, 0.0]
+
+
 def test_validate_signal():
     assert e.validate_signal(pd.Series([1.0, 0.0, -1.0, np.nan])).shape == (4,)
     with pytest.raises(ValueError):

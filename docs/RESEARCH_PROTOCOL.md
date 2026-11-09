@@ -22,6 +22,24 @@ eklenecek her fikir için geçerlidir.
 5. **Paper ve canlı.** PAPER-İZLEME adayları kuralı sabitlenerek paper'a girer; karar ileriye dönük veriyle verilir. Canlıya geçiş kullanıcı
    kararıdır ve pipeline freeze'e bağlıdır.
 
+### Tek değerlendirme kapısı — 2026-11-09
+
+Yeni adaylar kendi değerlendirme kodunu yazmaz. Önceden kayıt değişmedi: plan sonuçlardan önce commit edilir.
+
+| Rule tipi | Araç |
+|---|---|
+| Günlük 00:00 kararı, sabit tutma, isteğe bağlı saatlik stop / kâr al / iz süren çıkış | `tools/candidates.py` kaydı + `tools/research_eval.py` (`exit_sim.Exits`) |
+| İki bacaklı (spot-perp) | `tools/carry_sim.py` ile günlük net + `research_eval.Ctx.evaluate_series` |
+| Portföy ağırlık yöntemleri, risk azaltma | `tools/portfolio_compare.py` (taban: eşit risk) |
+| Rejim koşulları | `tools/market_regime.py` (işlem anında bilinen boyutlar) |
+| Forward ↔ backtest | `tools/forward_monitor.py` (sonuç inceleme tetikler, kanıt değildir) |
+
+Karar kuralları yukarıdaki 3. maddedir; kapı onları uygular. Bayraklar (`RANDOM_NOT_BEATEN`, `DELAY_FRAGILE`, `CONCENTRATED`, `RECENT_WEAK`, `LOW_DSR`, `LOT_BLOCKED`, `F1_SIDE_CROWDED`) karar değil uyarıdır. Mevcut kaynağın tekrarı `VARYANT` olur, yeni ayak sayılmaz.
+
+Her deneme `analysis/reports/trial_ledger.jsonl` defterine yazılır; deftere girmeyen deneme DSR hesabına girmez. Defter öncesi deneme sayısı 300 varsayımdır.
+
+Desteklenmeyen: gün içi karar veren kurallar, opsiyon ve likidite sağlama simülasyonu.
+
 Aşağıdaki v2 metni tarihsel bağlamdır; yukarıdaki kurallarla çelişirse yukarıdakiler geçerlidir.
 
 Durum: **v2 genel kural hattı / 2026-10-05.** Aktif aday yoktur; eski üçlü

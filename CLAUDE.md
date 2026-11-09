@@ -41,6 +41,8 @@ yeni iş onu kullanmaz. Denetim kaydı: `analysis/reports/audit_20261019/`.
 - `tools/research_core.py` — CROWD/K2C4 araştırmalarının tek çekirdeği (dönemler, gerçek ücret profilleri, istatistik, rastgele giriş
   karşılaştırması, CROWD-F1 / K2C4 / TREND_LONG bacakları, portföy katkısı). Yeni çalışmalar bunu kullanır; kopyalamaz.
   Testleri `tests/test_research_core.py` ve `tests/test_money_path_causality.py`.
+- `tools/research_eval.py` + `tools/candidates.py` — her yeni aday için tek değerlendirme kapısı ve deneme defteri
+  (`analysis/reports/trial_ledger.jsonl`); kullanım `docs/RESEARCH_PROTOCOL.md`, 2026-11-09 bölümü.
 - `analysis/optimized_backtest.py`, `analysis/scoring.py` — backtest contract
 - `analysis/backtest_data_audit.py`, `analysis/evidence_ledger.py` — kanıt/audit
 - `live_trading/` — runtime; research çıktısı bu alana dosya yazmaz
