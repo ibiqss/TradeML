@@ -130,7 +130,7 @@ def main():
         d["sig30"] = f["close"].reindex(days).pct_change(fill_method=None).rolling(30, min_periods=20).std()
         d["dz"] = Z[s] - f["z24"].shift(24).reindex(days)
         for c in ("oi_72h_z", "funding_z", "taker_buy_24h", "volume_z", "toptrader_z", "rv7_rv90", "tsmom"):
-            d[c] = f[c].reindex(days)
+            d[c] = f[c].reindex(days).replace([np.inf, -np.inf], np.nan)  # zero OI prints give infinite log changes
         F[s] = d
     wbase = {s: weights(Z[s], REG[s]) for s in ca.REF}
 

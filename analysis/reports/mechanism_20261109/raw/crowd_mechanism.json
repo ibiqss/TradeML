@@ -168,8 +168,8 @@
     },
     "oi": {
      "group": -0.018,
-     "all_active": NaN,
-     "p": 0.0
+     "all_active": 0.099,
+     "p": 0.59
     },
     "rv": {
      "group": 1.089,
@@ -235,8 +235,8 @@
     },
     "oi": {
      "group": -0.399,
-     "all_active": NaN,
-     "p": 0.0
+     "all_active": 0.099,
+     "p": 0.017
     },
     "rv": {
      "group": 1.184,
@@ -302,8 +302,8 @@
     },
     "oi": {
      "group": 0.126,
-     "all_active": NaN,
-     "p": 0.0
+     "all_active": 0.099,
+     "p": 0.822
     },
     "rv": {
      "group": 1.008,
@@ -369,8 +369,8 @@
     },
     "oi": {
      "group": -0.033,
-     "all_active": NaN,
-     "p": 0.0
+     "all_active": 0.099,
+     "p": 0.239
     },
     "rv": {
      "group": 1.058,
