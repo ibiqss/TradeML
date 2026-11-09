@@ -130,9 +130,9 @@ def decide(r, q):
     return status, gates
 
 
-def portfolio_candidate(status, f1_same_side, paired_p):
-    """Extra portfolio test used by plans that ask for an independent source; it does not change the protocol status."""
-    return bool(status == "PAPER-IZLEME" and f1_same_side <= F1_SIDE_MAX and paired_p <= PORTFOLIO_P_MAX)
+def portfolio_candidate(status, paired_p):
+    """Extra portfolio test; it does not change the protocol status. Independence is judged on returns (correlation, via VARYANT), not on sharing F1's side: F1_SIDE_CROWDED is only a warning."""
+    return bool(status == "PAPER-IZLEME" and paired_p <= PORTFOLIO_P_MAX)
 
 
 def flags_for(r):
@@ -265,6 +265,8 @@ class Ctx:
         self.market = mk.reindex(self.sl.index).fillna(0.0)
         btc = self.lab.fr["BTC"]
         self.reg = rm.regime_labels(btc["tsmom"].reindex(self.days), b.trailing_pct(btc["rv7_rv90"].reindex(self.days))).reindex(self.sl.index)
+        for s, d in self.frames.items():
+            d["cell"] = self.reg.reindex(d.index).fillna("NA")  # BTC trend x volatility label known at the decision
         self._cand = {}
         rets = {s: self.lab.fr[s]["close"].reindex(self.days).pct_change(fill_method=None).shift(-1) for s in self.P}
         trend = pd.concat([rets[s] * np.sign(rd.tsmom(self.frames[s])) for s in self.P], axis=1).mean(axis=1)
@@ -471,7 +473,7 @@ def summarise(r, q):
     a = dict(p=r["p"], periods=r["periods"], trades=r["trades"], one_sided=r["one_sided"], posthoc=r["posthoc"], random_p=r["luck"]["net_bps"]["p"], same_source=r["source_check"]["same_source"])
     status, gates = decide(a, q)
     fl = flags_for(dict(random_p=a["random_p"], delay1_sharpe=r["robustness"]["delay1"]["sharpe"], cost2_sharpe=r["robustness"]["cost2"], sharpe=r["robustness"]["sharpe"], ex_top20_sum_pct=r["risk"]["ex_top20_sum_pct"], test_sharpe=r["period_sharpe"]["test"], skew=r["risk"]["skew"], dsr=r["dsr"], same_source=a["same_source"], f1_same_side=r["source_check"]["entry_overlap"].get("F1", 0.0), tradable_200=r["lots"]["200"]["tradable_share"] or 0.0))
-    r.update(q=round(q, 4), status=status, gates=gates, flags=fl, portfolio_candidate=portfolio_candidate(status, r["source_check"]["entry_overlap"].get("F1", 0.0), r["portfolio"]["paired"]["p_gain_le_0"]))
+    r.update(q=round(q, 4), status=status, gates=gates, flags=fl, portfolio_candidate=portfolio_candidate(status, r["portfolio"]["paired"]["p_gain_le_0"]))
     return r
 
 

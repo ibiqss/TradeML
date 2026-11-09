@@ -10,12 +10,14 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import big_move_crowd as m  # noqa: E402
 import big_move_study as b  # noqa: E402
+import regime_cell_rules as rc_  # noqa: E402
 import regime_direction_rules as rd  # noqa: E402
 from research_eval import Candidate  # noqa: E402
 
 P1 = "analysis/reports/big_move_20261109/PLAN_big_move.md@6c01ec89"
 P2 = "analysis/reports/big_move_20261109/PLAN_big_move_crowd.md@034c3979"
 P3 = "analysis/reports/regime_direction_20261109/PLAN_regime_direction.md"
+P4 = "analysis/reports/regime_cell_20261109/PLAN_regime_cell.md"
 COIL = "coil_release"
 
 
@@ -46,6 +48,14 @@ FAMILIES = {
         Candidate("CROWD_COIL", m.crowd_coil, "Sakin piyasada yığılmış taraf oynaklık gelince sıkışır.", COIL, "big_move_crowd_v1", P2),
     ],
     "big_move_crowd_posthoc_v1": _posthoc("big_move_crowd_posthoc_v1", P2, [("crowd", "low", 1.0), ("crowd", "high", -1.0), ("dz72", "high", -1.0)]),
+    "regime_cell_v1": [
+        Candidate("CELL_UP_HV", rc_.cell_up_hv, "Hacimli boğa hareketine yeni para akar.", "bull_flow_continuation", "regime_cell_v1", P4),
+        Candidate("CELL_UP_LV", rc_.cell_up_lv, "Sakin yükselişte agresif alım birikimdir.", "quiet_accumulation", "regime_cell_v1", P4),
+        Candidate("CELL_DN_HV", rc_.cell_dn_hv, "Zorunlu satış sürerken tepkiler satılır.", "forced_selling", "regime_cell_v1", P4),
+        Candidate("CELL_DN_LV", rc_.cell_dn_lv, "Yavaş düşüşte OI artıp funding pozitifse long'lar sıkışır.", "trapped_longs", "regime_cell_v1", P4),
+        Candidate("CELL_RG_LV", rc_.cell_rg_lv, "Sakin yatayda fiyat aralık kenarından döner.", "range_mean_reversion", "regime_cell_v1", P4),
+        Candidate("CELL_RG_HV", rc_.cell_rg_hv, "Trendsiz oynaklıkta aşırı hareket geri alınır.", "overshoot_reversal", "regime_cell_v1", P4),
+    ],
     "regime_direction_v1": [
         Candidate("TREND_BOTH", rd.trend_both, "Trend kalıcılığı, iki yönde.", "time_series_momentum", "regime_direction_v1", P3),
         Candidate("TREND_SHORT", rd.trend_short, "Düşüş trendinde satış baskısı sürer.", "time_series_momentum", "regime_direction_v1", P3),

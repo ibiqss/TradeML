@@ -222,4 +222,4 @@ def test_registry_names_are_unique_and_rules_are_causal():
     import candidates as reg
     names = [c.name for v in reg.FAMILIES.values() for c in v]
     assert len(names) == len(set(names))
-    assert json.dumps(sorted(reg.FAMILIES)) == json.dumps(sorted(["big_move_v1", "big_move_posthoc_v1", "big_move_crowd_v1", "big_move_crowd_posthoc_v1", "regime_direction_v1"]))
+    assert json.dumps(sorted(reg.FAMILIES)) == json.dumps(sorted(["big_move_v1", "big_move_posthoc_v1", "big_move_crowd_v1", "big_move_crowd_posthoc_v1", "regime_direction_v1", "regime_cell_v1"]))

@@ -74,9 +74,8 @@ def test_rules_use_prices_only():
         assert name not in src
 
 
-def test_portfolio_candidate_requires_all_three():
-    assert e.portfolio_candidate("PAPER-IZLEME", 0.5, 0.05)
-    assert not e.portfolio_candidate("RED", 0.5, 0.05)
-    assert not e.portfolio_candidate("VARYANT", 0.5, 0.05)
-    assert not e.portfolio_candidate("PAPER-IZLEME", 0.61, 0.05)
-    assert not e.portfolio_candidate("PAPER-IZLEME", 0.5, 0.11)
+def test_portfolio_candidate_needs_status_and_contribution():
+    assert e.portfolio_candidate("PAPER-IZLEME", 0.05)
+    assert not e.portfolio_candidate("RED", 0.05)
+    assert not e.portfolio_candidate("VARYANT", 0.05)
+    assert not e.portfolio_candidate("PAPER-IZLEME", 0.11)
