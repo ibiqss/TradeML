@@ -1,0 +1,58 @@
+{
+ "weights": {
+  "BTC": {
+   "days": 1688,
+   "equal_share": 1.0
+  },
+  "ETH": {
+   "days": 1688,
+   "equal_share": 1.0
+  },
+  "SOL": {
+   "days": 1688,
+   "equal_share": 1.0
+  }
+ },
+ "taker_book": {
+  "engine_sharpe": 1.7634,
+  "raw_rebuild_sharpe": 1.7634,
+  "max_abs_daily_diff": 0.0,
+  "corr": 1.0
+ },
+ "leak": {
+  "RESID_clean": true,
+  "rescale_clean": true,
+  "HYST_clean": true,
+  "RANK_clean": true,
+  "full_sample_version_is_caught": true
+ },
+ "missing_inputs": {
+  "BTC": {
+   "f1_days": 939,
+   "toptrader_nan": 182,
+   "dz_nan": 0
+  },
+  "ETH": {
+   "f1_days": 932,
+   "toptrader_nan": 190,
+   "dz_nan": 0
+  },
+  "SOL": {
+   "f1_days": 909,
+   "toptrader_nan": 206,
+   "dz_nan": 0
+  }
+ },
+ "common_bet": {
+  "days_with_position": 1454,
+  "all_three_same_side": 338,
+  "share_of_position_days": 0.232,
+  "beta_all_days": -0.061,
+  "beta_all_long_days": 0.752,
+  "beta_all_short_days": -0.889,
+  "all_long_days": 176,
+  "all_short_days": 162,
+  "mean_book_bps_all_long": 50.4,
+  "mean_book_bps_all_short": 38.5
+ }
+}

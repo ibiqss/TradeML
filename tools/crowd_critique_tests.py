@@ -95,7 +95,7 @@ def main():
         pers = dict(selection=F.index < rc.SEL1, half1=F.index < rc.HALF, half2=(F.index >= rc.HALF) & (F.index < rc.SEL1), test=F.index >= rc.SEL1, all=np.ones(len(F), bool))
         return {p: {g: dict(n=int(((F.g == g) & m).sum()), mean_bps=round(float(F.ret[(F.g == g) & m].mean()), 1), t=round(rc.tstat_clustered(F.ret[(F.g == g) & m], F.index[(F.g == g) & m]), 2)) for g in groups} for p, m in pers.items()}
 
-    top = {s: pd.Series(np.where(np.sign(TOPZ[s]) == np.sign(Z[s]), "same", "diverge"), index=days) for s in ca.REF}
+    top = {s: pd.Series(np.where(TOPZ[s].isna(), "missing", np.where(np.sign(TOPZ[s]) == np.sign(Z[s]), "same", "diverge")), index=days) for s in ca.REF}  # missing input: no label, no filter
     res["facts"]["top"] = fact(lambda s: top[s], ("same", "diverge"))
     four = {s: pd.Series(np.where(Z[s] > 0, "long_", "short_"), index=days) + pd.Series(np.where(np.sign(DZ[s]) == np.sign(Z[s]), "piling", "unwinding"), index=days) for s in ca.REF}
     groups4 = ("long_piling", "long_unwinding", "short_piling", "short_unwinding")
@@ -114,7 +114,7 @@ def main():
     sig = pd.DataFrame(SIGMA)
     iv = (1 / sig).div((1 / sig).mean(axis=1), axis=0).fillna(1.0)
     W = dict(LOG={s: weights(LOGZ[s], REG[s]) for s in ca.REF}, REL=wrel, REL_NEUTRAL={s: wrel[s] - mean_w for s in ca.REF}, HYST={s: hysteresis(Z[s], REG[s]) for s in ca.REF},
-             INVVOL={s: wbase[s] * iv[s] for s in ca.REF}, TOP={s: wbase[s].where(top[s] == keeptop, 0.0) for s in ca.REF}, SPEED4={s: wbase[s].where(four[s].isin(keep4), 0.0) for s in ca.REF})
+             INVVOL={s: wbase[s] * iv[s] for s in ca.REF}, TOP={s: wbase[s].where(top[s].isin((keeptop, "missing")), 0.0) for s in ca.REF}, SPEED4={s: wbase[s].where(four[s].isin(keep4), 0.0) for s in ca.REF})
     pv = {}
     for n, w in W.items():
         x = book(w).reindex(base.index).fillna(0.0)
