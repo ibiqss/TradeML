@@ -1,5 +1,7 @@
 # CROWD-F1 testleri nasıl yapıldı, kodda nerede, ne kadar güvenilir (2026-11-09)
 
+**Güncelleme:** yedi önerinin metne birebir hali ve formül karşılaştırması için [RESULTS_critique_v2.md](RESULTS_critique_v2.md); aşağıdaki bölüm 4 ilk koşuyu anlatır ve kısmi uygulamadır.
+
 Bu dosya, 2026-11-09'da F1 üzerinde yapılan testleri kod bağlamıyla anlatır. Asıl odak yedi önerili test (`tools/crowd_critique_tests.py`). Satır numaraları bu commit'e aittir.
 
 ## 1. Kısa özet
