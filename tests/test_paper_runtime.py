@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -70,3 +71,26 @@ def test_runner_keeps_going_after_a_failed_step_and_reports_failure(tmp_path):
     res = rn.run([("a", sys.executable, ok), ("b", sys.executable, bad), ("c", sys.executable, later)], tmp_path, 60)
     assert [r["rc"] for r in res] == [0, 3, 0]
     assert (tmp_path / "ok.ran").exists() and (tmp_path / "later.ran").exists()
+
+
+def test_lot_book_applies_exchange_limits_and_matches_the_leg_without_them():
+    """200 USD: a half-size BTC target is below one lot and is skipped, SOL rounds to its step; at a huge size the book equals weight x move - maker fee."""
+    import crowd_paper_lots as pl
+    assert pl.target_qty(-1 / 6, 200.0, 74000.0, "BTC") == 0.0
+    assert pl.target_qty(1 / 3, 200.0, 74000.0, "BTC") == 0.001
+    assert pl.target_qty(-1 / 3, 200.0, 100.0, "SOL") == -0.67
+    t = cp.START_MS
+    day = cp.iso(t)
+    prices = dict(BTC=74000.0, ETH=2000.0, SOL=100.0)
+    by_day = {day: {s: dict(symbol=s, time=day, decision_delay_min=0.0, decided_at=day) for s in cp.SYMBOLS}}
+    data = {s: ({t: p, t + cp.DAY: p * 1.1}, {}) for s, p in prices.items()}
+    fills = {f"{s}|{t}": [p * 0.9, p * 1.1, p] for s, p in prices.items()}
+    w = dict(BTC=1 / 6, ETH=0.0, SOL=1 / 3)
+    rows = [dict(symbol=s, time=day, weight=w[s], status="DONE") for s in cp.SYMBOLS]
+    now = t + 3 * cp.DAY
+    b = pl.book(rows, by_day, data, fills, now, 200.0)
+    assert b["skipped_coin_days"] == dict(BTC=1, ETH=0, SOL=0)
+    real = 0.67 * 100.0 / 200.0
+    assert b["equity"] == pytest.approx(200.0 * (1 + real * 0.1 - real * lg.MAKER), abs=0.01)
+    big = pl.book(rows, by_day, data, fills, now, 1e9)
+    assert big["days"][0]["net_pct"] == pytest.approx((1 / 2 * 0.1 - 1 / 2 * lg.MAKER) * 100, abs=1e-3)

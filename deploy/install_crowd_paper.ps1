@@ -16,7 +16,7 @@ if (Test-Path $k2Seed) { Remove-Item -Recurse -Force $k2Seed }
 if ($LASTEXITCODE -ne 0) { throw 'k2c4 seed failed' }
 & scp.exe @sshArgs -P 48222 -r $k2Seed "${target}:/tmp/"
 if ($LASTEXITCODE -ne 0) { throw 'k2c4 seed upload failed' }
-$files = @($extSeed, (Join-Path $repoRoot 'tools\k2c4_core.py'), (Join-Path $repoRoot 'tools\k2c4_features.py'), (Join-Path $repoRoot 'tools\k2c4_paper.py'), (Join-Path $repoRoot 'tools\crowd_paper_ext.py'), (Join-Path $repoRoot 'tools\crowd_paper.py'), (Join-Path $repoRoot 'tools\crowd_paper_legs.py'), (Join-Path $repoRoot 'tools\crowd_paper_runner.py'), (Join-Path $repoRoot 'deploy\systemd\tradebot-unit-alert@.service'), (Join-Path $repoRoot 'deploy\crowd_paper_legs_seed.json'), (Join-Path $repoRoot 'deploy\systemd\tradebot-crowd-paper.service'), (Join-Path $repoRoot 'deploy\systemd\tradebot-crowd-paper.timer'))
+$files = @($extSeed, (Join-Path $repoRoot 'tools\k2c4_core.py'), (Join-Path $repoRoot 'tools\k2c4_features.py'), (Join-Path $repoRoot 'tools\k2c4_paper.py'), (Join-Path $repoRoot 'tools\crowd_paper_ext.py'), (Join-Path $repoRoot 'tools\crowd_paper.py'), (Join-Path $repoRoot 'tools\crowd_paper_legs.py'), (Join-Path $repoRoot 'tools\crowd_paper_lots.py'), (Join-Path $repoRoot 'tools\crowd_paper_runner.py'), (Join-Path $repoRoot 'deploy\systemd\tradebot-unit-alert@.service'), (Join-Path $repoRoot 'deploy\crowd_paper_legs_seed.json'), (Join-Path $repoRoot 'deploy\systemd\tradebot-crowd-paper.service'), (Join-Path $repoRoot 'deploy\systemd\tradebot-crowd-paper.timer'))
 if ($Seed) { $files += (Resolve-Path $Seed).Path }
 & scp.exe @sshArgs -P 48222 @files "${target}:/tmp/"
 if ($LASTEXITCODE -ne 0) { throw 'Upload failed.' }
@@ -28,6 +28,7 @@ sudo -n install -o root -g root -m 644 /tmp/crowd_paper.py /opt/tradebot/crowd-p
 sudo -n install -o root -g root -m 644 /tmp/crowd_paper_runner.py /opt/tradebot/crowd-paper/crowd_paper_runner.py
 sudo -n install -d -o tradebot -g tradebot -m 750 /var/lib/tradebot/crowd_paper
 sudo -n install -o root -g root -m 644 /tmp/crowd_paper_legs.py /opt/tradebot/crowd-paper/crowd_paper_legs.py
+sudo -n install -o root -g root -m 644 /tmp/crowd_paper_lots.py /opt/tradebot/crowd-paper/crowd_paper_lots.py
 sudo -n install -d -o tradebot -g tradebot -m 750 /var/lib/tradebot/crowd_paper/legs
 sudo -n install -o root -g root -m 644 /tmp/crowd_paper_ext.py /opt/tradebot/crowd-paper/crowd_paper_ext.py
 sudo -n install -d -o tradebot -g tradebot -m 750 /var/lib/tradebot/crowd_paper/ext
@@ -43,10 +44,10 @@ if [ -n '$seedName' ]; then
   rm -f /tmp/$seedName
 fi
 sudo -n install -o root -g root -m 644 /tmp/tradebot-crowd-paper.service /tmp/tradebot-crowd-paper.timer /tmp/tradebot-unit-alert@.service /etc/systemd/system/
-rm -f /tmp/crowd_paper_runner.py /tmp/tradebot-unit-alert@.service /tmp/crowd_paper.py /tmp/crowd_paper_ext.py /tmp/crowd_paper_ext_seed.json /tmp/crowd_paper_legs.py /tmp/crowd_paper_legs_seed.json /tmp/tradebot-crowd-paper.service /tmp/tradebot-crowd-paper.timer
+rm -f /tmp/crowd_paper_runner.py /tmp/tradebot-unit-alert@.service /tmp/crowd_paper.py /tmp/crowd_paper_ext.py /tmp/crowd_paper_ext_seed.json /tmp/crowd_paper_legs.py /tmp/crowd_paper_lots.py /tmp/crowd_paper_legs_seed.json /tmp/tradebot-crowd-paper.service /tmp/tradebot-crowd-paper.timer
 sudo -n systemctl daemon-reload
 sudo -n systemctl enable --now tradebot-crowd-paper.timer
-sudo -n sha256sum /opt/tradebot/crowd-paper/crowd_paper_runner.py /opt/tradebot/crowd-paper/k2c4_core.py /opt/tradebot/crowd-paper/k2c4_features.py /opt/tradebot/crowd-paper/crowd_paper.py /opt/tradebot/crowd-paper/crowd_paper_legs.py /opt/tradebot/crowd-paper/crowd_paper_ext.py /opt/tradebot/crowd-paper/k2c4_paper.py
+sudo -n sha256sum /opt/tradebot/crowd-paper/crowd_paper_lots.py /opt/tradebot/crowd-paper/crowd_paper_runner.py /opt/tradebot/crowd-paper/k2c4_core.py /opt/tradebot/crowd-paper/k2c4_features.py /opt/tradebot/crowd-paper/crowd_paper.py /opt/tradebot/crowd-paper/crowd_paper_legs.py /opt/tradebot/crowd-paper/crowd_paper_ext.py /opt/tradebot/crowd-paper/k2c4_paper.py
 sudo -n systemctl start tradebot-crowd-paper.service || true
 sudo -n -u tradebot cat /var/lib/tradebot/crowd_paper/run_status.json || true
 sudo -n -u tradebot cat /var/lib/tradebot/crowd_paper/legs/legs.json | head -c 300
@@ -58,5 +59,5 @@ systemctl list-timers --no-pager | grep crowd-paper
 if ($LASTEXITCODE -ne 0) { throw 'Remote install failed.' }
 
 # Record the deployment: server sha256 must equal the local sources (deploy/deployments.jsonl)
-& (Join-Path $repoRoot '.venv\Scripts\python.exe') (Join-Path $repoRoot 'tools\record_deployment.py') crowd-paper 'tools/crowd_paper.py=/opt/tradebot/crowd-paper/crowd_paper.py', 'tools/crowd_paper_legs.py=/opt/tradebot/crowd-paper/crowd_paper_legs.py', 'tools/crowd_paper_ext.py=/opt/tradebot/crowd-paper/crowd_paper_ext.py', 'tools/crowd_paper_runner.py=/opt/tradebot/crowd-paper/crowd_paper_runner.py', 'tools/k2c4_paper.py=/opt/tradebot/crowd-paper/k2c4_paper.py', 'tools/k2c4_core.py=/opt/tradebot/crowd-paper/k2c4_core.py', 'tools/k2c4_features.py=/opt/tradebot/crowd-paper/k2c4_features.py', 'deploy/systemd/tradebot-crowd-paper.service=/etc/systemd/system/tradebot-crowd-paper.service', 'deploy/systemd/tradebot-crowd-paper.timer=/etc/systemd/system/tradebot-crowd-paper.timer', 'deploy/systemd/tradebot-unit-alert@.service=/etc/systemd/system/tradebot-unit-alert@.service'
+& (Join-Path $repoRoot '.venv\Scripts\python.exe') (Join-Path $repoRoot 'tools\record_deployment.py') crowd-paper 'tools/crowd_paper.py=/opt/tradebot/crowd-paper/crowd_paper.py', 'tools/crowd_paper_legs.py=/opt/tradebot/crowd-paper/crowd_paper_legs.py', 'tools/crowd_paper_lots.py=/opt/tradebot/crowd-paper/crowd_paper_lots.py', 'tools/crowd_paper_ext.py=/opt/tradebot/crowd-paper/crowd_paper_ext.py', 'tools/crowd_paper_runner.py=/opt/tradebot/crowd-paper/crowd_paper_runner.py', 'tools/k2c4_paper.py=/opt/tradebot/crowd-paper/k2c4_paper.py', 'tools/k2c4_core.py=/opt/tradebot/crowd-paper/k2c4_core.py', 'tools/k2c4_features.py=/opt/tradebot/crowd-paper/k2c4_features.py', 'deploy/systemd/tradebot-crowd-paper.service=/etc/systemd/system/tradebot-crowd-paper.service', 'deploy/systemd/tradebot-crowd-paper.timer=/etc/systemd/system/tradebot-crowd-paper.timer', 'deploy/systemd/tradebot-unit-alert@.service=/etc/systemd/system/tradebot-unit-alert@.service'
 if ($LASTEXITCODE -ne 0) { throw 'deployment record: server files differ from the local sources' }

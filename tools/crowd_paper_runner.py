@@ -1,4 +1,4 @@
-"""Hourly paper chain on the server: crowd_paper -> legs -> ext -> k2c4_paper (stdlib only).
+"""Hourly paper chain on the server: crowd_paper -> legs -> ext -> lots -> k2c4_paper (stdlib only).
 
 Every step runs even when an earlier one failed (later steps read the last good state of the earlier ones), so one failing script no longer
 blocks the rest of the hour (2026-10-19 audit F0/F3). Exit code 1 when any step failed or timed out, so systemd marks the unit failed and its
@@ -18,7 +18,7 @@ from pathlib import Path
 
 def steps(code, venv_python):
     py = sys.executable
-    return [("crowd_paper", py, code / "crowd_paper.py"), ("legs", py, code / "crowd_paper_legs.py"), ("ext", py, code / "crowd_paper_ext.py"),
+    return [("crowd_paper", py, code / "crowd_paper.py"), ("legs", py, code / "crowd_paper_legs.py"), ("ext", py, code / "crowd_paper_ext.py"), ("lots", py, code / "crowd_paper_lots.py"),
             ("k2c4", venv_python, code / "k2c4_paper.py")]
 
 
