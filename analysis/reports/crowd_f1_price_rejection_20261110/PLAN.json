@@ -1,0 +1,663 @@
+{
+  "schema_version": "research_plan_v2",
+  "experiment_id": "crowd_f1_price_rejection_20261110_v1",
+  "candidate_id": "CROWD_F1_PRICE_REJECTION",
+  "candidate_version": "v1",
+  "candidate_family": "CROWD_F1",
+  "question": "Does price rejection at first entry improve F1 net return at identical natural allocation and costs?",
+  "hypothesis": "Crowd-side break and close back inside identifies more vulnerable positioning. Global account ratio proxies crowd direction; small accounts are not isolated.",
+  "falsification": "Reject unless the pooled additive net and Sharpe gains are both positive, both paired bootstrap non-improvement shares are <= 0.10, and no historical half or test period shows a negative gain on either measure.",
+  "change_scope": [
+    "entry"
+  ],
+  "baseline": {
+    "path": "analysis/reports/critique_20261109/RESULTS_crowd_behavior.md",
+    "sha256": "bbc5dce02405151ede41d1b3f6ac493cc2be8976c08cf5a8c1d266f74e449a37"
+  },
+  "blueprint": {
+    "path": "analysis/reports/crowd_f1_price_rejection_20261110/BLUEPRINT.json",
+    "sha256": "46d0b8c211c1fa0095391d3ec9110da2114c8c252c68ed04f0d3092edff7a1ad"
+  },
+  "inputs": [
+    {
+      "path": "tools/research_eval.py",
+      "sha256": "14263ad5cfd3c6b726428baee7381950c76430a6b04abf58fa6b7dcd233135ad",
+      "role": "code"
+    },
+    {
+      "path": "tools/registered_daily_overlay.py",
+      "sha256": "3735e08c4402fb61c7b8ccc2cb3e3f656b450d3f6ea0302638d07f7f8b980fa0",
+      "role": "code"
+    },
+    {
+      "path": "tools/research_core.py",
+      "sha256": "3eec8f648947c319e020fd673435659ed77ba3f9429b56b674bf82bcd24c80b6",
+      "role": "code"
+    },
+    {
+      "path": "tools/crowd_entry_overlay.py",
+      "sha256": "7b257a4cbbf010eba3cedb0bfb897431de28b0a48f5eb85df6e59a7707382400",
+      "role": "code"
+    },
+    {
+      "path": "tools/crowd_economics.py",
+      "sha256": "e20237002ae72fe56064ca6a09578179f1bffd35452511fe6b6dcc2b3ef1bc9f",
+      "role": "execution"
+    },
+    {
+      "path": "tools/crowd_context_all.py",
+      "sha256": "c34024cace66c249b08bc590cce7ac9faf0864c28846f11924b5a88430d28a2c",
+      "role": "code"
+    },
+    {
+      "path": "tools/crowd_stack_robust.py",
+      "sha256": "22278ac0f6ffcc60fade79dd6bacb9075a7d4d64cfdb46b9187fab1016b3caee",
+      "role": "code"
+    },
+    {
+      "path": "tools/crowd_variants.py",
+      "sha256": "de2a31d1f6cac83257e75643393d20a80ca6e944f8e3ec9dd7d04cf1340a9687",
+      "role": "code"
+    },
+    {
+      "path": "tools/crowd_multicoin.py",
+      "sha256": "0ac422ef09973df26dcd267cc1fd55a1019eea12ab5d254598211ba4a292f60f",
+      "role": "code"
+    },
+    {
+      "path": "tools/crowd_sizing.py",
+      "sha256": "64e46abba17f4ad23a7ad3a7a7df9fbf7db02a13ad1834e58e1a7aaf80070056",
+      "role": "code"
+    },
+    {
+      "path": "tools/combo_context_study.py",
+      "sha256": "6947ce8fa163eaff1635b5217665d2b76b6a3d0d606df13f0273ec9e693cb38f",
+      "role": "code"
+    },
+    {
+      "path": "tools/crowd_serious20.py",
+      "sha256": "76a3a479934e5017bbcbef40d782e76fe0c5717e5e071d47072c4dd077452262",
+      "role": "code"
+    },
+    {
+      "path": "tools/maker_execution.py",
+      "sha256": "07975ce73b34994086a3353c9c6d5be98dfa3ead96a8c3b97ab45a6f2a042033",
+      "role": "execution"
+    },
+    {
+      "path": "tools/intraday_engine.py",
+      "sha256": "da023a3baea01502aeaf1de3279c4c433d9921b250c9e2bb327613e0248e6b47",
+      "role": "code"
+    },
+    {
+      "path": "tools/gate_reeval.py",
+      "sha256": "a27d203fb2324a80b4bedcf1c0df258b1ad73b6e1d865b7b7688445d94c8417d",
+      "role": "code"
+    },
+    {
+      "path": "tools/k2c4_core.py",
+      "sha256": "fcbfc9edbf1a5aa29f1f8ff8862a0f5444096ead232d6cdca4bb9cb96b9fc78f",
+      "role": "code"
+    },
+    {
+      "path": "tools/k2c4_reeval.py",
+      "sha256": "a03a40044dd3467ac7b3375e74826bded72ea3a59f90f357764e70f69659e9a3",
+      "role": "code"
+    },
+    {
+      "path": "tools/cvd_oi_wf.py",
+      "sha256": "896e14c40e8316482404f91dbe2ea97080453a68ef41e732031f7fc5362ba54f",
+      "role": "code"
+    },
+    {
+      "path": "tools/playbook_study.py",
+      "sha256": "d44d0463ec1f6481c5fb340246851aaa7da940a559d3e3d3115e5d22dc103484",
+      "role": "code"
+    },
+    {
+      "path": "analysis/strategy_factory/trial_receipts.py",
+      "sha256": "2bf5a564e754d46695f86c917667ca84f402ddc5eef75a16ae5421809e3703b8",
+      "role": "code"
+    },
+    {
+      "path": "analysis/strategy_factory/research_governance.py",
+      "sha256": "2e9c91f05b76f5f353fc8b4e017a30a6608257d70ccfeaa1c2c302676f3b1cd6",
+      "role": "code"
+    },
+    {
+      "path": "analysis/reports/crowd_f1_price_rejection_20261110/BLUEPRINT.json",
+      "sha256": "46d0b8c211c1fa0095391d3ec9110da2114c8c252c68ed04f0d3092edff7a1ad",
+      "role": "catalog"
+    },
+    {
+      "path": "analysis/strategy_factory/ideas/mechanism_proposals/crowd_f1_price_rejection_v1.json",
+      "sha256": "d0eda43bc72ead804cb9427240250e7ef5318c34dd2ad8adca515abc4bd3bd4f",
+      "role": "context"
+    },
+    {
+      "path": "docs/RESEARCH_PROTOCOL.md",
+      "sha256": "bc28bd844778ef8e5290064dce2dd603eba64df51e23bcd8641899f591f1e74c",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/refresh_20261014/historical/BTCUSDT_1h.parquet",
+      "sha256": "ca552a13814522ace457106d363f2dd4351d1be5978bc0050f8482765e4d0625",
+      "role": "data"
+    },
+    {
+      "path": "data/snapshots/refresh_20261014/futures_context/BTCUSDT_metrics_5m.parquet",
+      "sha256": "ea29e1c234128b9f852f8fadb92300366aacd94e0a5c7ea674263f7539164023",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/refresh_20261014/futures_context/BTCUSDT_funding.parquet",
+      "sha256": "487a5feee8e48faab9ea8f2e87bc2707801ced49da8ca13679aba34e1d4a570c",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/refresh_20261011/historical/BTCUSDT_5m.parquet",
+      "sha256": "8827e96b24484fc66265942885bd61c5ebb1508079d68622a7872a4a7b176b03",
+      "role": "data"
+    },
+    {
+      "path": "data/snapshots/refresh_20261011/futures_context/BTCUSDT_metrics_5m.parquet",
+      "sha256": "454f80d1af347e94d379a1332de340ebf0d06c01691b081d19313f3b193578ab",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/refresh_20261014/spot_historical/BTCUSDT_1h.parquet",
+      "sha256": "52dd27be8319bbcb30cc00a8a362f32a302e7720bc6690f823b3d0edff5f5334",
+      "role": "data"
+    },
+    {
+      "path": "data/snapshots/refresh_20261014/futures_context/BTCUSDT_open_interest_1h.parquet",
+      "sha256": "767699d48733797f24906c265378866990535e3c5f956c902cf75c1f77a32420",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/refresh_20261014/futures_context/BTCUSDT_premium_index_1h.parquet",
+      "sha256": "e222d24d35e4c14b3fd73907280e997490d076c463a7d665afa60be6b9a7d473",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/newdata_20261014/coinbase/BTC-USD_1h.parquet",
+      "sha256": "0d658ab4f9b5bf137660740661ef111b9d0331f5524707e45692f15a6927c68f",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/newdata_20261014/bybit/BTCUSDT_open_interest_1h.parquet",
+      "sha256": "511735cb4b3ea9035b69f8d197f22d1ccd0c535d5f4fdc30aefc9a964b236535",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/newdata_20261014/bybit/BTCUSDT_funding.parquet",
+      "sha256": "a5622eb87b0ea340681b7ff13cd9ba66dbe7bd4cd62a3a8f7918150c10a5196e",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/refresh_20261014/historical/ETHUSDT_1h.parquet",
+      "sha256": "8ea498c501e8167120919e01ff657c9bb66b62790787dc116ee61ba90430fc71",
+      "role": "data"
+    },
+    {
+      "path": "data/snapshots/refresh_20261014/futures_context/ETHUSDT_metrics_5m.parquet",
+      "sha256": "73af093b4cdcf96c01e6e8c64d3b7b8ff832c132ffe46c2abad4126e2078d7bf",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/refresh_20261014/futures_context/ETHUSDT_funding.parquet",
+      "sha256": "a5e7e3cd6b259b83ac1ab56310a0d39588c87902038d42d009d26965892c2711",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/refresh_20261011/historical/ETHUSDT_5m.parquet",
+      "sha256": "70a36610890c474ecb2e3045da13b7b922926d4adbe22c39a12ca6b12a26da56",
+      "role": "data"
+    },
+    {
+      "path": "data/snapshots/refresh_20261011/futures_context/ETHUSDT_metrics_5m.parquet",
+      "sha256": "0fc2c943073c0e456209c738dfcdfb8cf7089f4f3241f9304e6e3e8f758848d1",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/refresh_20261014/spot_historical/ETHUSDT_1h.parquet",
+      "sha256": "41a0bfc8c45dad210314287c9459a81416330dd24ba175559a7bbf1be830ce83",
+      "role": "data"
+    },
+    {
+      "path": "data/snapshots/refresh_20261014/futures_context/ETHUSDT_open_interest_1h.parquet",
+      "sha256": "e10cfb53092efea1ecb7b1a677cde8d26dd27e25b2f34e88197132f670f586ab",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/refresh_20261014/futures_context/ETHUSDT_premium_index_1h.parquet",
+      "sha256": "b45a210fcc129eb33c51b6fe5bada94c2a34d798567073e80832c70cd5179671",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/newdata_20261014/coinbase/ETH-USD_1h.parquet",
+      "sha256": "0a164d5b0245444e8bea92133c5b1cb067515690eb25e89a518ed4b73f9aaee3",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/newdata_20261014/bybit/ETHUSDT_open_interest_1h.parquet",
+      "sha256": "c154584616771461a946f343f515f5e79d0ce1ecc39e6c750be14cd3270a2c70",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/newdata_20261014/bybit/ETHUSDT_funding.parquet",
+      "sha256": "915622f43eac360979945733dc159775d91ea3c3211c92877be74444dac1d9b3",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/refresh_20261014/historical/SOLUSDT_1h.parquet",
+      "sha256": "752a9152385aef271d368e9394e8b9c0a7583188cf97d6c0a4a37a6613b0ba74",
+      "role": "data"
+    },
+    {
+      "path": "data/snapshots/refresh_20261014/futures_context/SOLUSDT_metrics_5m.parquet",
+      "sha256": "7de0cfd98aeaef265c08c1ea5cf352bf476fbd5fd0dc9278715f29235ee441c4",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/refresh_20261014/futures_context/SOLUSDT_funding.parquet",
+      "sha256": "2fa61f9343f8f7c9ff69dc0674711f1d1439d80a544c7df5b654c2e1ae577702",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/refresh_20261011/historical/SOLUSDT_5m.parquet",
+      "sha256": "db0c29d4692a282d42c14d775cd666d882ecd2646c00bbf98b77f44bcc163c16",
+      "role": "data"
+    },
+    {
+      "path": "data/snapshots/refresh_20261011/futures_context/SOLUSDT_metrics_5m.parquet",
+      "sha256": "c09e8863ad115d064b05068ba6ff635ab3c3d57644f9ab4f3326ccdd3e1d2e66",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/refresh_20261014/spot_historical/SOLUSDT_1h.parquet",
+      "sha256": "5d87d9616c4c86f1c1bdec240ec5b9e3a74a53463cf0c122462eeb83d9acf618",
+      "role": "data"
+    },
+    {
+      "path": "data/snapshots/refresh_20261014/futures_context/SOLUSDT_open_interest_1h.parquet",
+      "sha256": "60084e018801ba8e976da31732ed9ab290ca9663792831af7db538f90de9e3e6",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/refresh_20261014/futures_context/SOLUSDT_premium_index_1h.parquet",
+      "sha256": "75da41761f69d3e8dccb12b7aae3c66bbc4bd16f603882cf14402b1617035d36",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/newdata_20261014/coinbase/SOL-USD_1h.parquet",
+      "sha256": "dc2be3a6080b67dd1a11f879c7072c4d41c71b8948bd5d965015a9be99a2240e",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/newdata_20261014/bybit/SOLUSDT_open_interest_1h.parquet",
+      "sha256": "ea8e40619804c2890a87a0aa5e9edeb819787d18286b5372481be96c1b43c58d",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/newdata_20261014/bybit/SOLUSDT_funding.parquet",
+      "sha256": "85bfb411ee8edff4a87e2b941f1902b7c1e601fe740fda94a9cb002272359c15",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/newdata_20261014/stablecoins/ALL_supply_daily.parquet",
+      "sha256": "db7e63eeba562af12798dc21ea5db9def65ae4e3be231d8caaf586510b088ac1",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/newdata_20261014/deribit/BTC_dvol_1h.parquet",
+      "sha256": "bcf5014e0b037c880b6ca62774f43d5a4da09f70c2a0a0e8fa28eaac26d91a36",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/newdata_20261014/deribit/ETH_dvol_1h.parquet",
+      "sha256": "1ac7307c91215ad2d8c920203b1662d647dcefacbde46d35032e9291d479b479",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/usdtusd_20261014/coinbase/USDT-USD_1h.parquet",
+      "sha256": "5b267827ee9cb7a231c8938e19887094832c504f77dec48a2a8905a78ccec1ea",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/AVAXUSDT_klines_1h.parquet",
+      "sha256": "72fba097034cae1d68bfab25c51c7a42a78d61baf8c32985ff427bc5e3933966",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/AVAXUSDT_metrics_5m.parquet",
+      "sha256": "fe11eb5a561a762398a8ba04439b27d8985ceb80733437a6e1abf5cf83cf8a6b",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/AVAXUSDT_funding.parquet",
+      "sha256": "9f28d74b6ec8801de866fa5a2441cdd0d709777f4eb9e72454d6bbca9c60f340",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/LTCUSDT_klines_1h.parquet",
+      "sha256": "4c15ada1e4e1a5dbaef39e273b07acfb7665a902e6f583313ddd028e267f27bf",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/LTCUSDT_metrics_5m.parquet",
+      "sha256": "4ab5ef7bf3d6b171fcece5660059e15cc6d837f810684bfe7187868f960a767c",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/LTCUSDT_funding.parquet",
+      "sha256": "33410841ca706f5db0ec26b6e17fec9df5be6815251d1df7dbcaaea997558c24",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/DOTUSDT_klines_1h.parquet",
+      "sha256": "331cac1bad520f86e503dc62753bf8549aac6a2c63ff5e23f5a2cfa4ad013f74",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/DOTUSDT_metrics_5m.parquet",
+      "sha256": "6d425e4df43749d0370a009d68e743b9ea3941ff0873584ef3d6ef41d15c71f8",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/DOTUSDT_funding.parquet",
+      "sha256": "9b1a4604bb3b5bf56893d5c3f8f8c20e5b51094921b1213f0df2a732d9912080",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/NEARUSDT_klines_1h.parquet",
+      "sha256": "74238655b6a09485a8bccfc325dcba175338740787e5252a57b0120ab3703206",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/NEARUSDT_metrics_5m.parquet",
+      "sha256": "28eabbb71325440fffc8dd45f47f1d68f91b3ebff146dbcffc4cd837b7a0a1ce",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/NEARUSDT_funding.parquet",
+      "sha256": "436ef1ef50caf35ca306399045532ae5347b7b654680a72f444de33a9482c77a",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/BCHUSDT_klines_1h.parquet",
+      "sha256": "0d7356b4f1dbefa735dab0d40bbd671d4eb5c784fc94d18bb2f9f292b13eae0d",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/BCHUSDT_metrics_5m.parquet",
+      "sha256": "2c58e2179065fe9601b4d76b2b4b416bc1ae1b211c94bde3eac5c33888e23354",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/BCHUSDT_funding.parquet",
+      "sha256": "22d9de218bc6fc7cc99522f1d4765d1a603016be955acf591a214a5fed9b19a5",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/TRXUSDT_klines_1h.parquet",
+      "sha256": "7943d805bc4133fd4c717c55acf583439a9be9d281edda1ed216e13011ded566",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/TRXUSDT_metrics_5m.parquet",
+      "sha256": "7d2534d708af0194d13dc2086f80c2a15f06df92c3cd6a7e8b46a58eac2fac96",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/TRXUSDT_funding.parquet",
+      "sha256": "719f9fb4528c1e5b504e8670fef3965c1dd578f2e90bf27bb0bd20c671f7d1ce",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/ATOMUSDT_klines_1h.parquet",
+      "sha256": "7d0da56b34288e780d656469064a4f7ac0150ecc4193612ce112bfbd29171ed3",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/ATOMUSDT_metrics_5m.parquet",
+      "sha256": "2d2cedd882c6c0d53f18406b4d624214ce0ef6cc6b7ad259eba682982d3d4715",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/ATOMUSDT_funding.parquet",
+      "sha256": "220b1ecd508a6f1af8545657d31509ea23335284e17052724c367eb75094a523",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/ETCUSDT_klines_1h.parquet",
+      "sha256": "38ef861ffde6c19138d133efb139fc7a204d2e29e2dd9eb6038c243b5adda5c3",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/ETCUSDT_metrics_5m.parquet",
+      "sha256": "f10aea1cb9587669340152f533c404bfda0a1b5900b342fc60b396369a288f5f",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins14_20261015/ETCUSDT_funding.parquet",
+      "sha256": "b900d5c11e4e1f745a9060eea5a8a42a5575a5fa5cb57692588b2edca0620c34",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins_20261013/XRPUSDT_klines_1h.parquet",
+      "sha256": "bbec1f22b6be71d5d3630bf352e9120e340cfc60751d3c32ce3769ba5b8a7c2c",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins_20261013/XRPUSDT_metrics_5m.parquet",
+      "sha256": "517fc279a304d99217cc166305d4ef6bf63433fb9d964c552f141a421d32834b",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins_20261013/XRPUSDT_funding.parquet",
+      "sha256": "650e5d797c2b8ace7a28c81881c581548bf2729f897a56139cba548d3bc7a2a0",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins_20261013/BNBUSDT_klines_1h.parquet",
+      "sha256": "3954341e5df9bd85742fcc40bf9aa0e9604630bd75f64edd03ae5106037d90af",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins_20261013/BNBUSDT_metrics_5m.parquet",
+      "sha256": "37c96b87c6027801283806cd7cc0cd9e840af20963cc9115b8b5752ae1c8c660",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins_20261013/BNBUSDT_funding.parquet",
+      "sha256": "64c20c6e69ce15c2b940383f3be41636452805e2bda42cbf679ffd60a491ae58",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins_20261013/DOGEUSDT_klines_1h.parquet",
+      "sha256": "2bb63e73649933e6b204201efe78fb30df9130bdaa90bbe31696e3cc9ae605d9",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins_20261013/DOGEUSDT_metrics_5m.parquet",
+      "sha256": "df60220ff534da3983afe1beb714c735e51765132970004bc1b72f4d2226b6c3",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins_20261013/DOGEUSDT_funding.parquet",
+      "sha256": "4b907d7f557872311e07608bcaa50c17f0992d126c771bfd703ad88ace7ec821",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins_20261013/ADAUSDT_klines_1h.parquet",
+      "sha256": "3844ebf9a433c43394fe336e2d5c66f7b5c5c9c4944914cd32d27d18fdb08b6b",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins_20261013/ADAUSDT_metrics_5m.parquet",
+      "sha256": "2dde90934bcb04af79338f1c7b702bb61d0139cb9d4f27ec5f7341055c7dd252",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins_20261013/ADAUSDT_funding.parquet",
+      "sha256": "9667536294dfadeb739614b5977bc55c2cc4db9a829e6d96ace120b5342cd6aa",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins_20261013/LINKUSDT_klines_1h.parquet",
+      "sha256": "9243c7fcbd136c95b93b4ac33406f338880de90dac5b5f62595bfa26a443ef20",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins_20261013/LINKUSDT_metrics_5m.parquet",
+      "sha256": "d1522fbb6fd278aa8417967a5a6f7c8850c2146a6e3b9fb48b8216c0d8120110",
+      "role": "context"
+    },
+    {
+      "path": "data/snapshots/xcoins_20261013/LINKUSDT_funding.parquet",
+      "sha256": "1dd812765d12de9292ba50eb58c5a5d3fd08c2d4f11ae0445a47f742e7743e85",
+      "role": "context"
+    }
+  ],
+  "scope": {
+    "symbols": [
+      "BTC",
+      "ETH",
+      "SOL"
+    ],
+    "regimes": [
+      "ALL_F1"
+    ],
+    "timeframe": "1h",
+    "start": "2022-01-01T00:00:00Z",
+    "end": "2026-10-11T00:00:00Z"
+  },
+  "split": {
+    "train_end": "2022-01-30T00:00:00Z",
+    "evaluation_start": "2022-03-01T00:00:00Z",
+    "holdout_start": "2025-11-01T00:00:00Z",
+    "purge_bars": 24,
+    "embargo_bars": 0,
+    "holdout_previously_seen": true,
+    "train_use": "warm-up only; fixed rule, no train-eligible outcomes expected"
+  },
+  "execution": {
+    "adapter": "registered_daily_entry_overlay_v1",
+    "profile_id": "REAL_USDT_BNB",
+    "profile_hash": "3be39ba2a6bf64f82c1075ecf111c8519e4389c70a3fd17df90c92ef3713e311",
+    "profile": {
+      "profile_id": "REAL_USDT_BNB",
+      "maker_side_bps": 1.8,
+      "fallback_side_bps": 5.0,
+      "limit_through_bps": 1.0,
+      "limit_window_minutes": 60,
+      "per_coin_fraction": 0.3333333333333333,
+      "return_basis": "unlevered_fixed_notional_bps",
+      "notional_reference": "constant portfolio reference unit",
+      "daily_held_funding": true,
+      "compound_only_for_equity_diagnostics": true
+    },
+    "max_label_horizon_bars": 24,
+    "entry_latency_bars": 0,
+    "decision_and_label": "Daily 00:00 UTC target, aggregate additive cashflow by UTC hour-close calendar date; preserve F1 episode continuity; cutoff before Oct 11 to use complete maker coverage",
+    "fee_model": "canonical coin_book maker/fallback on target turnover",
+    "slippage_model": "canonical signed 60-minute fallback; nominal historical candle times",
+    "funding_model": "canonical hourly settlement on held target",
+    "return_basis": "unlevered_fixed_notional_bps"
+  },
+  "selection": {
+    "objective": "maximize_train_score",
+    "threshold_source": "train_only",
+    "max_trials": 1,
+    "parameter_hash": "83cd0a912be02aaa170b32240125c126cb6163007cfaf8841431850f7a224941",
+    "metric": "train_score",
+    "score_formula": "sum_net_bps",
+    "direction": "max",
+    "tie_breaker": "lexicographic_trial_id"
+  },
+  "seed": 7,
+  "trial_specs": [
+    {
+      "trial_id": "price_rejection",
+      "parameters": {
+        "baseline": "CROWD_F1",
+        "filter": "prior_utc_daily_range_rejection_at_episode_start",
+        "threshold": 0.75,
+        "confirmation_days": 2,
+        "decision_clock": "00:00 UTC",
+        "bootstrap_draws": 2000,
+        "bootstrap_mean_block_days": 10,
+        "seed": 7,
+        "min_improvement_confidence": 0.9,
+        "source_proposal_sha256": "d0eda43bc72ead804cb9427240250e7ef5318c34dd2ad8adca515abc4bd3bd4f"
+      },
+      "seed": 7,
+      "trial_config_hash": "522f1cf770b3be284f784a679d39d3b5f5c18889b3f41ece72dfe1bdf638ee77"
+    }
+  ],
+  "strategy_identity": {
+    "schema_version": "tradebotu_strategy_identity_v2",
+    "candidate_id": "CROWD_F1_PRICE_REJECTION",
+    "candidate_version": "v1",
+    "blueprint_hash": "652ae08fb96e9f11b32ffe602f67d8de6d1786912f3d83049e5b478be7c14f4d",
+    "execution_profile_hash": "3be39ba2a6bf64f82c1075ecf111c8519e4389c70a3fd17df90c92ef3713e311",
+    "parameter_hash": "83cd0a912be02aaa170b32240125c126cb6163007cfaf8841431850f7a224941",
+    "executable_sources": {
+      "signal": "3eec8f648947c319e020fd673435659ed77ba3f9429b56b674bf82bcd24c80b6",
+      "entry": "7b257a4cbbf010eba3cedb0bfb897431de28b0a48f5eb85df6e59a7707382400",
+      "suppression": "7b257a4cbbf010eba3cedb0bfb897431de28b0a48f5eb85df6e59a7707382400",
+      "exit": "14263ad5cfd3c6b726428baee7381950c76430a6b04abf58fa6b7dcd233135ad",
+      "sizing": "de2a31d1f6cac83257e75643393d20a80ca6e944f8e3ec9dd7d04cf1340a9687",
+      "risk": "e20237002ae72fe56064ca6a09578179f1bffd35452511fe6b6dcc2b3ef1bc9f"
+    },
+    "definition_inputs": {},
+    "identity_hash": "6549e73450e9449164c1815348245260db0517844ffb04d299e088e4e1a21fe3"
+  },
+  "executable_source_artifacts": {
+    "signal": {
+      "path": "tools/research_core.py",
+      "sha256": "3eec8f648947c319e020fd673435659ed77ba3f9429b56b674bf82bcd24c80b6"
+    },
+    "entry": {
+      "path": "tools/crowd_entry_overlay.py",
+      "sha256": "7b257a4cbbf010eba3cedb0bfb897431de28b0a48f5eb85df6e59a7707382400"
+    },
+    "suppression": {
+      "path": "tools/crowd_entry_overlay.py",
+      "sha256": "7b257a4cbbf010eba3cedb0bfb897431de28b0a48f5eb85df6e59a7707382400"
+    },
+    "exit": {
+      "path": "tools/research_eval.py",
+      "sha256": "14263ad5cfd3c6b726428baee7381950c76430a6b04abf58fa6b7dcd233135ad"
+    },
+    "sizing": {
+      "path": "tools/crowd_variants.py",
+      "sha256": "de2a31d1f6cac83257e75643393d20a80ca6e944f8e3ec9dd7d04cf1340a9687"
+    },
+    "risk": {
+      "path": "tools/crowd_economics.py",
+      "sha256": "e20237002ae72fe56064ca6a09578179f1bffd35452511fe6b6dcc2b3ef1bc9f"
+    }
+  },
+  "evaluated_periods": [
+    {
+      "period_id": "half1",
+      "start": "2022-03-01T00:00:00Z",
+      "end": "2024-01-01T00:00:00Z",
+      "previously_seen": true
+    },
+    {
+      "period_id": "half2",
+      "start": "2024-01-01T00:00:00Z",
+      "end": "2025-11-01T00:00:00Z",
+      "previously_seen": true
+    },
+    {
+      "period_id": "test_seen",
+      "start": "2025-11-01T00:00:00Z",
+      "end": "2026-10-11T00:00:00Z",
+      "previously_seen": true
+    }
+  ]
+}

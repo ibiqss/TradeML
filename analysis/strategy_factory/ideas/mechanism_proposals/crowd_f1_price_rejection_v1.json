@@ -1,0 +1,70 @@
+{
+  "schema_version": "crowd_f1_entry_overlay_proposal_v1",
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL",
+  "status": "CAPABILITY_REQUIRED",
+  "proposal_id": "crowd_f1_price_rejection_v1",
+  "created_date": "2026-11-10",
+  "candidate_family": "CROWD_F1",
+  "title": "F1 girişinde kalabalık yönündeki kırılımın reddi",
+  "question": "Karar anında görülen fiyat reddi, F1'in aynı sermaye ve yürütme koşullarındaki toplam net getirisini artırıyor mu?",
+  "market_mechanism": "Küçük hesapların bir tarafta birikmesi hipotezin ekonomik gerekçesidir. Fiyat o tarafın lehine önceki günün sınırını aşıp sınırın içine kapanırsa, kalabalığın taşıdığı pozisyon daha kırılgan olabilir. Günlük mum pozisyonların kapanmaya zorlandığını göstermez.",
+  "crowd_measurement": {
+    "historical_proxy": "Mevcut F1 Binance USD-M global hesap long/short oranı ve z24 hesabı. Kaynak tüm hesapları sayar; hesabın büyüklüğüne göre ayrılmış bir kohort yoktur.",
+    "source_column": "count_long_short_ratio",
+    "binance_reference": "https://developers.binance.com/docs/derivatives/usds-margined-futures/market-data/rest-api/Long-Short-Ratio",
+    "attribution_limit": "Bu deney F1 ve global hesap oranı vekili için sonuç verir. Küçük hesap mekanizmasına özgü atıf için aynı karar saatlerine ait, noktasal erişim zamanı kayıtlı ve hesap büyüklüğüne göre ayrıştırılmış veri gerekir. Global ve top-trader oranlarının farkı bu kohortu ölçmez."
+  },
+  "baseline": {
+    "reference": "tools/research_core.py::crowd(0.75, profile=REAL_USDT_BNB)",
+    "source_snapshot": "data/snapshots/refresh_20261014",
+    "symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT"],
+    "decision_clock": "00:00 UTC",
+    "cost_profile": "REAL_USDT_BNB",
+    "historical_execution": "tools/crowd_economics.py::coin_book, maker modu, aynı limit/yedek yürütme varsayımı, mevcut ödeme anı funding muhasebesi, SMA200'e bağlı hedef ağırlık ve günlük hedef yenileme.",
+    "parity_requirement": "Filtre kapalıyken her coin için hedef ağırlıklar ve portföyün günlük net serisi kanonik F1 ile birebir eşleşmeli."
+  },
+  "scope": {
+    "periods_source": "tools/research_core.py::PERIODS",
+    "start_inclusive_utc": "2022-03-01T00:00:00Z",
+    "end_exclusive_utc": "2026-10-14T00:00:00Z",
+    "selection_split_utc": "2024-01-01T00:00:00Z",
+    "test_start_utc": "2025-11-01T00:00:00Z",
+    "all_historical_periods_previously_seen": true
+  },
+  "rule": {
+    "setup": "Kanonik F1 hedefi önceki karara göre sıfırdan pozisyona veya ters yöne geçiyor. Bu, coin ve yön bazında yeni F1 epizodunun başlangıcıdır. Isınma ve başlangıç durumu kanonik F1 geçmişinden taşınır.",
+    "trigger": "D kararında, UTC [D-24h,D) aralığında tamamlanan gün ile UTC [D-48h,D-24h) aralığında tamamlanan referans günü karşılaştır.",
+    "confirmation_short": "F1 short; son tamamlanmış günün en yükseği referans günün en yükseğinden büyük ve son tamamlanmış günün kapanışı referans günün en yükseğinden küçük.",
+    "confirmation_long": "F1 long; son tamamlanmış günün en düşüğü referans günün en düşüğünden küçük ve son tamamlanmış günün kapanışı referans günün en düşüğünden büyük.",
+    "entry_invalidation": "Seviye eşitliği, eksik veya karar anında erişilemeyen mum ya da teyit yokluğu yeni epizodu bloke eder. İki günün her biri tam 24 kapanmış saatlik mumdan oluşur. Karar sonrasındaki fiyat veya oran kullanılmaz.",
+    "position_lifecycle": "Onay yalnız ilk F1 gününde verilir. Kabul edilen epizot, baz F1'in günlük hedef büyüklüğünü, tutma ve çıkış kararlarını izler. Reddedilen epizotta sonradan giriş yapılmaz. Yön değişiminde eski epizot F1 saatinde kapanır, yeni yön kendi teyidini gerektirir. Boşta kalan risk başka coine dağıtılmaz."
+  },
+  "evaluation": {
+    "new_variant_budget": 1,
+    "primary": "Kanonik F1 ve varyantın tarih eşli günlük net getiri farkının toplamı; doğal boyut ve aynı başlangıç sermayesi. Sıfır veya negatif fark net getiri artışı hipotezini desteklemez.",
+    "paired_control": "Aynı UTC gün bloklarını iki kitapta birlikte örnekle. Net fark ve Sharpe farkı için ortalama 10 günlük durağan blok, 2000 çekiliş, seed 7. P(kazanç <= 0) bir bootstrap payıdır.",
+    "paper_review_threshold": "Toplam net fark ve havuzlu Sharpe farkı pozitif, her iki seçim yarısında ve testte net ve Sharpe farkı negatif değil, eşleştirilmiş bootstrap'ta hem net hem Sharpe farkı için P(kazanç <= 0) <= 0.10. Görülmüş veride en fazla PAPER-İZLEME incelemesi.",
+    "diagnostics": [
+      "F1 epizot sayısı, kabul/red sayıları ve eksik veri nedeniyle bloke edilenler; coin, yön ve dönem bazında.",
+      "Atlanan F1 epizotlarında önlenen brüt fiyat zararı ile kaçırılan brüt fiyat kazancı ayrı ayrı. Funding, komisyon, kayma ve değişen pozisyon devir maliyetleri iki tam kitap üzerinden mutabakatla gösterilir.",
+      "Toplam net, yıllık bileşik getiri, Sharpe, maksimum düşüş, ortalama maruziyet ve işlem başına net. Sadece işlem başına artış toplam getiri artışı sayılmaz.",
+      "research_core.contribution ile her bacağa ve üçlüye portföy katkısı."
+    ],
+    "falsification": "Teyit çoğunlukla kazanan F1 epizotlarını eliyorsa, maliyet dahil toplam net artmıyorsa veya iyileşme dönemler arasında taşınmıyorsa öneriyi reddet. Az sayıda teyit yetersiz kanıttır. Seviye, saat veya eşik taraması yok."
+  },
+  "maintainer_handoff": {
+    "blocker": "tools/research_eval.py CLI yalnız tools/candidates.py içindeki Python kayıtlarını alıyor. Bu giriş katmanı kayıtlı değil. Günlük değerlendiricinin varsayılan sabit tutma ve oynaklık boyutu F1'in kanonik hedef serisine eşit değil; deklaratif yürütücünün sabit finansal sözleşmesi de aynı F1 defteri değildir.",
+    "required_change": "Mevcut ortak değerlendirme hattına kapanmış UTC günlük high/low/close bilgisi ve kanonik F1 hedefi üzerinde epizot giriş maskesi bağla. Filtre kapalı paritesini göster; baz ve varyantı aynı coin_book ve maliyetle yürüt. Aynı yolu kullanan tek varyantı ön kayıt, trial ledger ve JSON/Markdown rapor sözleşmesine bağla.",
+    "registration_status": "NOT_REGISTERED",
+    "authoritative_runs": 0,
+    "report_contract": "NOT_APPLICABLE_NO_REPORT",
+    "scientific_validity": "NOT_VALIDATED",
+    "observation_permission": "NOT_GRANTED"
+  },
+  "related_evidence": [
+    "analysis/reports/critique_20261109/RESULTS_crowd_behavior.md",
+    "analysis/reports/big_move_20261109/RESULTS_big_move_crowd.md",
+    "docs/RESEARCH_PROTOCOL.md",
+    "docs/DECLARATIVE_PIPELINE.md"
+  ]
+}

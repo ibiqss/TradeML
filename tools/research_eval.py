@@ -498,17 +498,207 @@ def markdown(family, results):
     return "\n".join(L) + "\n"
 
 
+def overlay_paired_gain(baseline, variant):
+    """Date-paired confidence intervals at the original portfolio allocation."""
+    from gate_reeval import blocks
+
+    base, candidate = baseline.to_numpy(), variant.to_numpy()
+    rng = np.random.default_rng(7)
+    delta = candidate - base
+    indices = np.asarray([blocks(len(base), rng) for _ in range(2000)])
+    net_samples = delta[indices].sum(axis=1) * 100
+    base_paths, candidate_paths = base[indices], candidate[indices]
+
+    def sharpe_paths(paths):
+        sigma = paths.std(axis=1, ddof=1)
+        return np.divide(paths.mean(axis=1) * math.sqrt(365), sigma,
+                         out=np.zeros_like(sigma), where=sigma > 0)
+
+    def confidence(gain, samples):
+        return dict(gain=float(gain), ci90=np.quantile(samples, [.05, .95]).tolist(),
+                    p_gain_le_0=float(np.mean(samples <= 0)))
+
+    return dict(net_pct_points=confidence(delta.sum() * 100, net_samples),
+                sharpe=confidence((sharpe_paths(candidate[None, :]) - sharpe_paths(base[None, :]))[0],
+                                  sharpe_paths(candidate_paths) - sharpe_paths(base_paths)))
+
+
+def _overlay_episodes(symbol, baseline, gated, gross_price):
+    side = np.sign(baseline)
+    changes = side.ne(side.shift(fill_value=0))
+    boundaries = baseline.index.to_series()[changes]
+    ends = boundaries.shift(-1)
+    episode = baseline.index.to_series().where(changes).ffill()
+    # The price increment at the midnight close still belongs to the prior target.
+    decision = (gross_price.index - pd.Timedelta(hours=1)).floor("D")
+    gross_by_episode = gross_price.groupby(episode.reindex(decision).to_numpy()).sum()
+    return [dict(coin=symbol, start=t.isoformat(),
+                 end=ends[t].isoformat() if pd.notna(ends[t]) else None,
+                 side=int(side[t]), verdict=gated.at[t, "episode_verdict"],
+                 gross_price_bps=float(gross_by_episode.get(t, 0.0) * 10_000))
+            for t in gated.index[gated["episode_start"]]]
+
+
+def _overlay_window(series, episodes, start, end):
+    net_bps = series.loc[(series.index >= start) & (series.index < end)] * 10_000
+    increments = np.r_[0.0, net_bps.to_numpy()].cumsum()
+    return dict(return_basis="unlevered_fixed_notional_bps",
+                trade_count=sum(row["verdict"] == "accepted" and row["end"] is not None and
+                                start <= pd.Timestamp(row["start"]) and pd.Timestamp(row["end"]) < end
+                                for row in episodes),
+                net_bps=float(net_bps.sum()), gross_winner_bps=float(net_bps.clip(lower=0).sum()),
+                gross_loser_bps=float(net_bps.clip(upper=0).sum()),
+                max_dd_bps=float((np.maximum.accumulate(increments) - increments).max()))
+
+
+def evaluate_crowd_entry_overlay(plan):
+    """Evaluate the registered F1 entry overlay on the canonical daily target book."""
+    import crowd_context_all as ca
+    import crowd_economics as ce
+    import research_core as rc
+    from crowd_entry_overlay import gate_episodes, price_rejection
+
+    profile = plan["execution"]["profile_id"]
+    costs = rc.use_costs(profile)
+    context = rc.lab()
+    portfolio = rc.crowd(0.75, profile)
+    allocation = pd.Series(COIN_WEIGHT, index=context.days)
+    daily, episodes = {}, []
+    train_end = pd.Timestamp(plan["split"]["train_end"])
+    begin = pd.Timestamp(plan["split"]["evaluation_start"])
+    end = pd.Timestamp(plan["scope"]["end"])
+    window = pd.date_range(begin, end, freq="D", inclusive="left")
+    for symbol in ca.REF:
+        frame = context.fr[symbol]
+        original = rc.crowd_targets(symbol)
+        if original.loc[original.index < train_end].ne(0).any():
+            raise ValueError("registered warm-up unexpectedly contains nonzero F1 targets")
+        path = ca.REFSNAP / f"historical/{symbol}USDT_1h.parquet"
+        ohlc = pd.read_parquet(path, columns=["timestamp", "open", "high", "low", "close"])
+        ohlc.index = pd.to_datetime(ohlc.pop("timestamp"), utc=True) + pd.Timedelta(hours=1)
+        # Read the source before grid reindexing so duplicate source bars cannot qualify as complete days.
+        gated = gate_episodes(original, price_rejection(ohlc))
+        books = {}
+        for name, targets in (("base", original), ("overlay", gated["weight"])):
+            net, exposure, turnover, hourly = ce.coin_book(frame, targets, allocation, "maker",
+                                                            context.wins[symbol], components=True)
+            cash = hourly.drop(columns="held_weight").groupby(hourly.index.floor("D")).sum()
+            cash["exposure"], cash["turnover"], cash["net"] = exposure, turnover, net
+            np.testing.assert_allclose(net, cash["gross_price_pnl"] + cash["funding_pnl"] - cash["fee"] -
+                                       cash["slippage"], atol=1e-12, rtol=0)
+            books[name] = cash
+            if name == "base":
+                window_gross = hourly["gross_price_pnl"].where(hourly.index.floor("D").isin(window), 0.0)
+                episodes.extend(_overlay_episodes(symbol, original, gated, window_gross))
+        daily[symbol] = pd.concat(books, axis=1).reindex(portfolio.index)
+
+    totals = sum(daily.values())
+    base, variant = totals["base"]["net"], totals["overlay"]["net"]
+    np.testing.assert_array_equal(base.to_numpy(), portfolio.to_numpy(), err_msg="unfiltered F1 parity")
+    if not window.isin(base.index).all() or context.grid[-1] < end:
+        raise ValueError("canonical F1 lacks the complete registered cashflow dates")
+    totals = totals.loc[window]
+    base, variant = base.loc[window], variant.loc[window]
+    daily = {symbol: book.loc[window] for symbol, book in daily.items()}
+    paired = overlay_paired_gain(base, variant)
+    period_gain = {}
+    for name, start, end in rc.PERIODS:
+        mask = (base.index >= start) & (base.index < end)
+        baseline_sharpe = rc.sharpe(base[mask])
+        overlay_sharpe = rc.sharpe(variant[mask]) if variant[mask].std() > 0 else 0.0
+        period_gain[name] = dict(net_pct_points=float((variant[mask] - base[mask]).sum() * 100),
+                                 sharpe=float(overlay_sharpe - baseline_sharpe))
+    passed = (all(item["gain"] > 0 and item["p_gain_le_0"] <= .10 for item in paired.values()) and
+              all(min(period_gain[name].values()) >= 0 for name in ("half1", "half2", "test")))
+    in_scope = [row for row in episodes if begin <= pd.Timestamp(row["start"]) < end]
+    skipped = [row["gross_price_bps"] for row in in_scope if row["verdict"] != "accepted"]
+    skipped_carry_in = sum(row["gross_price_bps"] for row in episodes
+                           if pd.Timestamp(row["start"]) < begin and row["verdict"] != "accepted")
+    accepted = sum(row["verdict"] == "accepted" for row in in_scope)
+    episode_frame = pd.DataFrame(in_scope)
+    starts = pd.to_datetime(episode_frame["start"], utc=True)
+    episode_frame["period"] = np.select([starts < rc.HALF, starts < rc.SEL1], ["half1", "half2"], default="test")
+    counts = episode_frame.groupby(["period", "coin", "side", "verdict"]).size().rename("episodes").reset_index()
+    cashflow_delta = (totals["overlay"] - totals["base"]).sum()
+    np.testing.assert_allclose(cashflow_delta["gross_price_pnl"], -(sum(skipped) + skipped_carry_in) / 10_000,
+                               atol=1e-12, rtol=0)
+
+    def card(net, name, n):
+        cagr = ((1 + net).prod() ** (365 / len(net)) - 1) * 100
+        performance = rc.perf(net)
+        if not np.isfinite(performance["sharpe"]):
+            performance["sharpe"] = 0.0
+        return {**performance, "cagr_pct": float(cagr), "net_arithmetic_pct": float(net.sum() * 100),
+                "avg_exposure_pct": float(totals[name]["exposure"].mean() * 100),
+                "net_bps_per_episode": float(net.sum() * 10_000 / n) if n else None}
+
+    comparison = dict(costs=costs, baseline_exact_parity=True,
+                      first_day=base.index[0].isoformat(), last_day=base.index[-1].isoformat(),
+                      baseline=card(base, "base", len(in_scope)), overlay=card(variant, "overlay", accepted),
+                      episodes=dict(baseline=len(in_scope), accepted=accepted, blocked=len(skipped),
+                                    breakdown=counts.to_dict("records")),
+                      avoided_gross_price_loss_pct=-sum(min(x, 0) for x in skipped) / 100,
+                      missed_gross_price_profit_pct=sum(max(x, 0) for x in skipped) / 100,
+                      skipped_carry_in_gross_bps=float(skipped_carry_in),
+                      cashflow_delta_pct=(cashflow_delta * 100).to_dict(),
+                      paired=paired, period_gain=period_gain,
+                      portfolio_contribution=(rc.contribution(variant, rc.sleeves(profile).loc[window])
+                                              if variant.loc[variant.index < rc.SEL1].std() > 0 else
+                                              {"status": "NOT_ESTIMABLE_ZERO_SELECTION_VOLATILITY"}))
+    empty = variant.iloc[:0]
+    metrics = dict(train_diagnostic=_overlay_window(empty, [], train_end, train_end),
+                   evaluation=_overlay_window(variant, episodes, begin, end),
+                   holdout=_overlay_window(variant, episodes, pd.Timestamp(plan["split"]["holdout_start"]), end),
+                   recent_120d=_overlay_window(variant, episodes, end - pd.Timedelta(days=120), end))
+    reason = ("Giriş teyidi önceden belirtilen eşleştirilmiş getiri ve Sharpe ölçütlerini karşıladı." if passed else
+              "Giriş teyidi önceden belirtilen eşleştirilmiş getiri ve Sharpe ölçütlerini karşılamadı.")
+    ca_, cb_ = comparison["baseline"], comparison["overlay"]
+    summary = (f"{reason}\n\n"
+               f"| Ölçüm | F1 | Teyitli giriş |\n|---|---:|---:|\n"
+               f"| Epizot | {len(in_scope)} | {accepted} |\n"
+               f"| Aritmetik net getiri | %{ca_['net_arithmetic_pct']:.2f} | %{cb_['net_arithmetic_pct']:.2f} |\n"
+               f"| Yıllık bileşik getiri | %{ca_['cagr_pct']:.2f} | %{cb_['cagr_pct']:.2f} |\n"
+               f"| Sharpe | {ca_['sharpe']:.2f} | {cb_['sharpe']:.2f} |\n"
+               f"| Maksimum düşüş | %{ca_['max_dd_pct']:.2f} | %{cb_['max_dd_pct']:.2f} |\n\n"
+               f"Atlanan epizotların kapsam içindeki önlenen brüt fiyat zararı "
+               f"{comparison['avoided_gross_price_loss_pct']:.2f} puan, kaçırılan brüt fiyat kârı "
+               f"{comparison['missed_gross_price_profit_pct']:.2f} puan. "
+               "Funding, ücret ve kayma farkı tam iki defterde hesaplandı.\n\n"
+               f"Ortak tam nakit akışı günleri {window[0]:%Y-%m-%d}–{window[-1]:%Y-%m-%d}. "
+               "F1 defterinde gece yarısı kapanışına ait nakit akışı kapanış tarihine yazılır. "
+               "Tarihsel veri önceden görülmüştür. Binance global hesap oranı küçük hesapları ayrı gözlemlemez. "
+               "Günlük kapanış saatleri nominaldir. Bu kıyas ileri gözlem izni vermez.\n")
+    ledger = {"episode_rows": episodes, "daily": {symbol: {name: book[name].reset_index(names="date")
+               .assign(date=lambda x: x["date"].astype(str)).to_dict("records") for name in ("base", "overlay")}
+               for symbol, book in daily.items()}, "return_unit": "fraction of fixed portfolio reference notional"}
+    return dict(comparison=comparison, ledger=ledger, summary=summary, metrics=metrics, train_observations=[],
+                status="PASS" if passed else "FAIL", reason=reason,
+                trial_ledger_row=dict(trades=accepted, sharpe=cb_["sharpe"],
+                                      p=paired["sharpe"]["p_gain_le_0"], source="CROWD_F1"))
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
-    ap.add_argument("--family", action="append", required=True)
+    ap.add_argument("--family", action="append")
+    ap.add_argument("--overlay-plan", type=Path)
+    ap.add_argument("--registration", type=Path)
     ap.add_argument("--only", default="")
     ap.add_argument("--no-ledger", action="store_true")
     ap.add_argument("--ledger", default=str(LEDGER))
     ap.add_argument("--draws", type=int, default=2000)
     ap.add_argument("--reps", type=int, default=500)
     a = ap.parse_args()
+    if a.overlay_plan or a.registration:
+        if not (a.overlay_plan and a.registration) or a.family or a.only or a.no_ledger:
+            ap.error("registered overlays require --overlay-plan and --registration, with a ledger and no candidate family")
+        from registered_daily_overlay import run_registered_overlay
+        print(run_registered_overlay(ROOT, a.registration, Path(a.out), Path(a.ledger),
+                                     evaluate_crowd_entry_overlay, plan_path=a.overlay_plan))
+        return
+    if not a.family:
+        ap.error("--family is required for standalone rules")
     import candidates as reg
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)

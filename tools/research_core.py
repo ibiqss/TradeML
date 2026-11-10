@@ -154,6 +154,13 @@ def crowd(threshold=0.75, profile=DEFAULT_COSTS):
     return _crowd(threshold, profile).copy()
 
 
+def crowd_targets(symbol, threshold=0.75):
+    """Canonical pre-allocation daily targets, including the warm-up history."""
+    context = lab()
+    active = context.fr[symbol]["z24"].reindex(context.days).abs() >= threshold
+    return context.w[symbol].fillna(0.0).where(active, 0.0)
+
+
 @lru_cache(maxsize=8)
 def _crowd(threshold, profile):
     import crowd_context_all as ca
@@ -165,7 +172,7 @@ def _crowd(threshold, profile):
     parts = []
     for s in ca.REF:
         f = L.fr[s]
-        w = L.w[s].fillna(0.0).where(f["z24"].reindex(L.days).abs() >= threshold, 0.0)
+        w = crowd_targets(s, threshold)
         n, _, _ = ce.coin_book(f, w, pd.Series(1 / 3, index=L.days), "maker", L.wins.get(s))
         parts.append(s20.win(n, sr.START, sr.END))
     return pd.concat(parts, axis=1).fillna(0).sum(axis=1)

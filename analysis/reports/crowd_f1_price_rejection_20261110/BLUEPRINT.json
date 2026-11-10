@@ -1,0 +1,13 @@
+{
+  "candidate_id": "CROWD_F1_PRICE_REJECTION",
+  "candidate_version": "v1",
+  "market_mechanism": "A close back inside the prior UTC day's range after trading beyond the crowd-side extreme may distinguish vulnerable positioning from continuation. Small accounts motivate the hypothesis. The Binance global account ratio is the historical proxy and does not isolate a small-account cohort.",
+  "setup": "Canonical CROWD_F1 00:00 UTC target starts a new nonzero same-direction episode on BTC, ETH or SOL.",
+  "trigger": "Compare the two completed UTC days at the first decision of the episode. Each requires exactly 24 valid hourly closes.",
+  "confirmation": "Short if the most recent high exceeds the reference day high and the most recent close is below that high. Long if the most recent low is below the reference day low and the most recent close exceeds that low.",
+  "invalidation": "Missing data, equality or no rejection blocks the new episode; no deferred entry. The baseline exit closes any previous admitted episode even when a flip is rejected.",
+  "exit_model": "Follow the admitted baseline target until it goes flat or reverses at the usual F1 decision. Retain the baseline maker/fallback model and funding accounting.",
+  "risk_model": "Keep the baseline SMA200 target and fixed one-third allocation per coin. Unused exposure is not reallocated. Report the base and overlay at their natural allocation.",
+  "validation_gates": "Exact unfiltered baseline parity; one fixed candidate; paired stationary 10-day blocks, 2000 draws, seed 7; positive pooled arithmetic net and Sharpe differences, bootstrap non-improvement shares at most 0.10 for both, and nonnegative differences in each historical period. All periods have been seen. A passing historical comparison supports at most separate paper review.",
+  "evaluation_coverage": "The proposed October 14 endpoint is shortened before any outcome is read. The canonical 5m execution snapshot ends during October 11 UTC. Compare complete UTC cashflow dates strictly before October 11, preserving the canonical F1 decision and accounting book. Cashflow dates use the existing hour-close timestamp convention."
+}

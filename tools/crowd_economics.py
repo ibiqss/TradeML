@@ -107,12 +107,22 @@ def weights(f, mode, use_btc):
 
 
 # ---------------------------------------------------------------- book
-def coin_book(f, w_daily, coef_daily, cost_mode, win=None):
-    """Hourly net return of one coin: position = coef * w decided at 00:00, held 24h. cost_mode: 'taker' | 'maker' | 'mixed'."""
+def coin_book(f, w_daily, coef_daily, cost_mode, win=None, *, components=False):
+    """Return daily net, exposure and turnover; optionally include hourly components.
+
+    The fourth result, when requested, is indexed by hour-close time in UTC.
+    Its signed funding PnL and cost columns satisfy, within floating-point
+    tolerance, net = gross_price_pnl + funding_pnl - fee - slippage. Signed
+    slippage can be negative. Costs are attributed one hour after the daily
+    position decision, as in the returned daily net. Held weight is the book's
+    full exposure; episode eligibility masks may exclude some of it.
+    """
     pos_d = (w_daily * coef_daily.reindex(w_daily.index).fillna(0.0)).fillna(0.0)
     pos = pos_d.reindex(f.index).ffill().fillna(0.0)
     held = pos.shift(1).fillna(0.0)
-    r = held * f["close"].pct_change(fill_method=None).fillna(0.0) - held * f["fund_hourly"]
+    price_pnl = held * f["close"].pct_change(fill_method=None).fillna(0.0)
+    funding_cost = held * f["fund_hourly"]
+    r = price_pnl - funding_cost
     dlt = pos_d.diff().fillna(pos_d)
     if cost_mode == "taker":
         c = dlt.abs() * TAKER
@@ -129,7 +139,29 @@ def coin_book(f, w_daily, coef_daily, cost_mode, win=None):
     cost.index = cost.index + pd.Timedelta(hours=1)  # paid when the held position changes
     r = r - cost.reindex(f.index).fillna(0.0)
     g = held.abs()
-    return r.groupby(r.index.floor("D")).sum(), g.groupby(g.index.floor("D")).mean(), dlt.abs()
+    result = (r.groupby(r.index.floor("D")).sum(), g.groupby(g.index.floor("D")).mean(), dlt.abs())
+    if not components:
+        return result
+
+    if cost_mode in ("taker", "mixed"):
+        fee = c
+        slippage = pd.Series(0.0, index=dlt.index)
+    else:
+        fee = pd.Series(np.where(d == 0, 0.0, np.where(filled, np.abs(d) * MAKER, np.abs(d) * FALLBACK)), index=dlt.index)
+        slippage = pd.Series(np.where((d != 0) & ~filled, slip, 0.0), index=dlt.index)
+    fee = fee.copy()
+    slippage = slippage.copy()
+    fee.index = fee.index + pd.Timedelta(hours=1)
+    slippage.index = slippage.index + pd.Timedelta(hours=1)
+    hourly = pd.DataFrame({
+        "held_weight": held,
+        "gross_price_pnl": price_pnl,
+        "funding_pnl": -funding_cost,
+        "fee": fee.reindex(f.index).fillna(0.0),
+        "slippage": slippage.reindex(f.index).fillna(0.0),
+    })
+    hourly.index = pd.to_datetime(hourly.index, utc=True)
+    return (*result, hourly)
 
 
 def daily_vol(f):
