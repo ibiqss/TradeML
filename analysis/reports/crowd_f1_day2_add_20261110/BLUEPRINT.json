@@ -1,0 +1,12 @@
+{
+  "candidate_id": "CROWD_F1_DAY2_ADD",
+  "candidate_version": "v1",
+  "market_mechanism": "Day-one price movement in the F1 direction may indicate continuation after crowd positioning. The initiating Binance global account ratio does not isolate small accounts. The fixed condition was selected after a historical ledger diagnostic and all periods are previously seen.",
+  "setup": "Canonical F1 episode on BTC, ETH or SOL. Keep every original F1 entry and base target.",
+  "trigger": "At the second 00:00 UTC decision of the same-direction episode, its first 24h close-to-close return signed by the F1 direction is strictly positive.",
+  "confirmation": "Both closes are valid and F1 still indicates the original side.",
+  "invalidation": "A flat or flipped F1 target, a missing close, equality or no favorable price move blocks the add. There is no later add within the same episode.",
+  "exit_model": "The incremental target exists only for the next 24h. Day 3 follows the regular F1 target. Apply all changed turnover through the same full maker/fallback book and funding model.",
+  "risk_model": "Request 50% of the second day's canonical coin target as the incremental size. Preserve original targets. Scale simultaneous additions proportionally to fit the baseline theoretical gross portfolio cap of 100%. Equal-risk diagnostic matches daily selection-period standard deviation by downscaling the riskier book and freezes that scale for the seen test period.",
+  "validation_gates": "One rule and one trial. Require exact baseline parity, pooled positive additive net and Sharpe gains, paired stationary bootstrap shares P(gain <= 0) <= 0.10 for both metrics (2000 draws, 10-day mean block, seed 7), nonnegative gains in both selection halves and the seen test, and positive equal-risk seen test net gain."
+}
