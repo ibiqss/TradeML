@@ -1,0 +1,12 @@
+{
+  "candidate_id": "CROWD_F1_DAY2_RELATIVE_WEAKNESS",
+  "candidate_version": "v1",
+  "market_mechanism": "A first-day adverse move that is also worse than the other two coins in the same signed F1 direction may indicate persistent coin-specific resistance to the contrarian move. Historical diagnosis used the same inspected F1 book; this is a single post-diagnostic test on previously seen data.",
+  "setup": "Canonical daily F1 on BTC, ETH or SOL. Preserve the initial position, decision clock, normal size and direction.",
+  "trigger": "At the second 00:00 UTC decision of a same-sign nonzero F1 episode, the first day close-to-close perpetual return signed in F1 direction is strictly negative, and strictly below the equal-weight mean signed return of the other two coins.",
+  "confirmation": "Both closing endpoints for all three coins must be finite and positive. Use only prices at or before the second decision.",
+  "invalidation": "Equal values, missing inputs, flat positions and flips do not trigger the reduction. Never repeat during a later day of the same episode.",
+  "exit_model": "The reduction lasts exactly the second day. From the third decision use the canonical F1 target. Account for both changed target trades and funding in the original shared book.",
+  "risk_model": "Use 50% of that day's canonical target when triggered. No redistribution. Natural allocation comparison is primary. As a secondary diagnostic, downscale the more volatile book to match selection-period daily volatility and freeze that scale in the seen-test period.",
+  "validation_gates": "One fixed variant. Exact unfiltered F1 parity. Positive pooled arithmetic net and Sharpe gains, both paired stationary bootstrap non-improvement shares at most 0.10 (2000 draws, 10-day mean block, seed 7); nonnegative natural net and Sharpe gains in both selection halves and the seen test; positive seen-test net gain after matching selection volatility. Highest interpretation of any result is historical diagnostic."
+}
