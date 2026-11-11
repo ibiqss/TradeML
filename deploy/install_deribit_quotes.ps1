@@ -28,5 +28,6 @@ systemctl list-timers --no-pager | grep deribit-quote
 if ($LASTEXITCODE -ne 0) { throw 'Remote install failed.' }
 
 # Record the deployment: server sha256 must equal the local sources (deploy/deployments.jsonl)
-& (Join-Path $repoRoot '.venv\Scripts\python.exe') (Join-Path $repoRoot 'tools\record_deployment.py') deribit-quotes 'tools/deribit_quote_recorder.py=/opt/tradebot/deribit-quotes/deribit_quote_recorder.py', 'deploy/systemd/tradebot-deribit-quote-recorder.service=/etc/systemd/system/tradebot-deribit-quote-recorder.service', 'deploy/systemd/tradebot-deribit-quote-recorder.timer=/etc/systemd/system/tradebot-deribit-quote-recorder.timer'
+$pairs = @('tools/deribit_quote_recorder.py=/opt/tradebot/deribit-quotes/deribit_quote_recorder.py', 'deploy/systemd/tradebot-deribit-quote-recorder.service=/etc/systemd/system/tradebot-deribit-quote-recorder.service', 'deploy/systemd/tradebot-deribit-quote-recorder.timer=/etc/systemd/system/tradebot-deribit-quote-recorder.timer')
+& (Join-Path $repoRoot '.venv\Scripts\python.exe') (Join-Path $repoRoot 'tools\record_deployment.py') deribit-quotes @pairs
 if ($LASTEXITCODE -ne 0) { throw 'deployment record: server files differ from the local sources' }
