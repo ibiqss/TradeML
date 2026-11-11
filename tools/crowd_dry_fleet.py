@@ -1,8 +1,9 @@
-"""Dry-run fleet: one simulated crowd_live account per paper leg (A, B, C, D, E, F) and account size (200, 1000 USD). Standard library only.
+"""Dry-run fleet: one simulated crowd_live account per paper leg (A, B, C, D, E, F) and account size (200, 1000 USD), plus leg F at 2x and 3x size. Standard library only.
 
 Each account is a separate crowd_live.py process with its own state directory. The child environment is built here, not inherited: mode is always dry and no exchange key is passed, so
-this service cannot place an order. Accounts start flat on --first-day (00:00 UTC). Summary: ROOT/fleet.json and one Telegram message per day after 02:00 UTC. Exit 1 when any account failed.
-Usage: python3 crowd_dry_fleet.py --root DIR --paper DIR --first-day YYYY-MM-DD [--code DIR] [--timeout S]
+this service cannot place an order. Accounts start flat on --first-day (00:00 UTC); the scaled accounts on --scaled-first-day. Summary: ROOT/fleet.json and one Telegram message per day
+after 02:00 UTC. Exit 1 when any account failed. The dry exchange does not model margin or liquidation: the scaled accounts show the leverage only through returns, stops and the kill-switch.
+Usage: python3 crowd_dry_fleet.py --root DIR --paper DIR --first-day YYYY-MM-DD [--scaled-first-day YYYY-MM-DD] [--code DIR] [--timeout S]
 """
 from __future__ import annotations
 
@@ -19,21 +20,28 @@ import crowd_live as cl
 
 LEGS = ("A", "B", "C", "D", "E", "F")
 SIZES = (200, 1000)
+SCALED = (("F", 2.0), ("F", 3.0))
+
+
+def name(leg, size, scale=1.0):
+    return f"{leg}_{size}" if scale == 1.0 else f"{leg}x{scale:g}_{size}"
 
 
 def instances():
-    return [(leg, size) for leg in LEGS for size in SIZES]
+    """(leg, size, scale) for every account."""
+    return [(leg, size, 1.0) for leg in LEGS for size in SIZES] + [(leg, size, k) for leg, k in SCALED for size in SIZES]
 
 
-def child_env(leg, size):
-    return dict(PATH=os.environ.get("PATH", "/usr/bin:/bin"), CROWD_LIVE_MODE="dry", CROWD_LIVE_LEG=leg, CROWD_LIVE_DRY_EQUITY=str(size), CROWD_LIVE_SCALE="1.0", CROWD_LIVE_KILL_DD="0.35", CROWD_LIVE_EQUITY_CAP="0")
+def child_env(leg, size, scale=1.0):
+    return dict(PATH=os.environ.get("PATH", "/usr/bin:/bin"), CROWD_LIVE_MODE="dry", CROWD_LIVE_LEG=leg, CROWD_LIVE_DRY_EQUITY=str(size), CROWD_LIVE_SCALE=str(scale),
+                CROWD_LIVE_KILL_DD="0.35", CROWD_LIVE_EQUITY_CAP="0")
 
 
-def run_one(script, root, paper, leg, size, timeout):
+def run_one(script, root, paper, leg, size, timeout, scale=1.0):
     """(return code, stderr tail) of one account's run."""
     try:
-        p = subprocess.run([sys.executable, str(script), "--state", str(root / f"{leg}_{size}"), "--paper-state", str(paper), "--no-telegram"],
-                           capture_output=True, text=True, timeout=timeout, env=child_env(leg, size))
+        p = subprocess.run([sys.executable, str(script), "--state", str(root / name(leg, size, scale)), "--paper-state", str(paper), "--no-telegram"],
+                           capture_output=True, text=True, timeout=timeout, env=child_env(leg, size, scale))
         return p.returncode, None if p.returncode == 0 else (p.stderr or p.stdout)[-400:]
     except subprocess.TimeoutExpired:
         return "TIMEOUT", f"timed out after {timeout} s"
@@ -41,8 +49,8 @@ def run_one(script, root, paper, leg, size, timeout):
         return "OSERROR", repr(e)[:400]
 
 
-def account(root, leg, size):
-    p = root / f"{leg}_{size}" / "status.json"
+def account(root, key, size):
+    p = root / key / "status.json"
     if not p.exists():
         return None
     s = json.loads(p.read_text(encoding="utf-8"))
@@ -51,10 +59,14 @@ def account(root, leg, size):
 
 def message(day, table):
     lines = [f"TradeBOTU kuru hesaplar | {day}", "bacak: 200$ | 1000$ (bakiye, toplam %)"]
-    for leg in LEGS:
-        cells = [f"{table[f'{leg}_{z}']['equity']:.2f} ({table[f'{leg}_{z}']['total_pct']:+.2f}%)" + (" KILL" if table[f"{leg}_{z}"]["killed"] else "") if table.get(f"{leg}_{z}") else "-" for z in SIZES]
-        lines.append(f"{leg}: " + " | ".join(cells))
-    lines.append("Kuru mod: gercek emir yok.")
+    rows = [(leg, leg, 1.0) for leg in LEGS] + [(f"{leg} x{k:g}", leg, k) for leg, k in SCALED]
+    for label, leg, k in rows:
+        cells = []
+        for z in SIZES:
+            a = table.get(name(leg, z, k))
+            cells.append(f"{a['equity']:.2f} ({a['total_pct']:+.2f}%)" + (" KILL" if a["killed"] else "") if a else "-")
+        lines.append(f"{label}: " + " | ".join(cells))
+    lines.append("Kuru mod: gercek emir yok. x2 / x3: tasfiye modellenmiyor.")
     return "\n".join(lines)
 
 
@@ -63,18 +75,22 @@ def main():
     ap.add_argument("--root", required=True)
     ap.add_argument("--paper", required=True)
     ap.add_argument("--first-day", required=True)
+    ap.add_argument("--scaled-first-day")
     ap.add_argument("--code", default=str(Path(__file__).resolve().parent))
     ap.add_argument("--timeout", type=int, default=120)
     ap.add_argument("--no-telegram", action="store_true")
     a = ap.parse_args()
     now = time.time()
-    if now < calendar.timegm(time.strptime(a.first_day, "%Y-%m-%d")):
+    start = lambda d: calendar.timegm(time.strptime(d, "%Y-%m-%d"))
+    if now < start(a.first_day):
         return 0
+    scaled_open = now >= start(a.scaled_first_day or a.first_day)
     root = Path(a.root)
     root.mkdir(parents=True, exist_ok=True)
-    runs = {f"{leg}_{size}": run_one(Path(a.code) / "crowd_live.py", root, a.paper, leg, size, a.timeout) for leg, size in instances()}
-    failed = {k: dict(rc=rc, tail=tail) for k, (rc, tail) in runs.items() if rc != 0}
-    table = {f"{leg}_{size}": account(root, leg, size) for leg, size in instances()}
+    live = [(leg, size, k) for leg, size, k in instances() if k == 1.0 or scaled_open]
+    runs = {name(leg, size, k): run_one(Path(a.code) / "crowd_live.py", root, a.paper, leg, size, a.timeout, k) for leg, size, k in live}
+    failed = {key: dict(rc=rc, tail=tail) for key, (rc, tail) in runs.items() if rc != 0}
+    table = {name(leg, size, k): account(root, name(leg, size, k), size) for leg, size, k in instances()}
     today = time.strftime("%Y-%m-%d", time.gmtime(now))
     done = root / "notified.txt"
     tg = None
@@ -82,7 +98,8 @@ def main():
         tg = cl.telegram(message(today, table))
         if tg:
             cl.atomic_write(done, today)
-    cl.atomic_write(root / "fleet.json", json.dumps(dict(schema_version="crowd_dry_fleet_v1", now=cl.iso(int(now * 1000)), first_day=a.first_day, accounts=table, failed=failed, telegram=tg), indent=1))
+    cl.atomic_write(root / "fleet.json", json.dumps(dict(schema_version="crowd_dry_fleet_v2", now=cl.iso(int(now * 1000)), first_day=a.first_day, scaled_first_day=a.scaled_first_day,
+                                                         accounts=table, failed=failed, telegram=tg), indent=1))
     if failed:
         print("failed accounts: " + json.dumps(failed)[:1500], file=sys.stderr)
     return 1 if failed else 0

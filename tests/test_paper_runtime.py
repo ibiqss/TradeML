@@ -94,3 +94,17 @@ def test_lot_book_applies_exchange_limits_and_matches_the_leg_without_them():
     assert b["equity"] == pytest.approx(200.0 * (1 + real * 0.1 - real * lg.MAKER), abs=0.01)
     big = pl.book(rows, by_day, data, fills, now, 1e9)
     assert big["days"][0]["net_pct"] == pytest.approx((1 / 2 * 0.1 - 1 / 2 * lg.MAKER) * 100, abs=1e-3)
+
+
+def test_scaled_lot_leg_is_the_f_leg_at_k_times_the_weight():
+    import crowd_paper_lots as pl
+    assert pl.SCALED == dict(F_X2=("F", 2.0), F_X3=("F", 3.0))
+    t = cp.START_MS
+    day = cp.iso(t)
+    by_day = {day: {s: dict(symbol=s, time=day, decision_delay_min=0.0, decided_at=day) for s in cp.SYMBOLS}}
+    data = {s: ({t: 100.0, t + cp.DAY: 110.0}, {}) for s in cp.SYMBOLS}
+    fills = {f"{s}|{t}": [90.0, 110.0, 100.0] for s in cp.SYMBOLS}
+    rows = [dict(symbol=s, time=day, weight=1 / 3, status="DONE") for s in cp.SYMBOLS]
+    one = pl.book(rows, by_day, data, fills, t + 3 * cp.DAY, 1e9)["days"][0]["net_pct"]
+    two = pl.book([dict(r, weight=r["weight"] * 2) for r in rows], by_day, data, fills, t + 3 * cp.DAY, 1e9)["days"][0]["net_pct"]
+    assert two == pytest.approx(2 * one, rel=1e-6)

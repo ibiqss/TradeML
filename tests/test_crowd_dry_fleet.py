@@ -14,7 +14,8 @@ from test_crowd_live_dry import Sim  # noqa: E402
 
 
 def test_fleet_accounts_are_always_dry_and_get_no_keys(monkeypatch):
-    assert len(fl.instances()) == 12
+    assert len(fl.instances()) == 16 and fl.name("F", 200, 3.0) == "Fx3_200"
+    assert float(fl.child_env("F", 200, 3.0)["CROWD_LIVE_SCALE"]) == 3.0
     monkeypatch.setenv("BINANCE_API_KEY", "x")
     monkeypatch.setenv("BINANCE_API_SECRET", "y")
     monkeypatch.setenv("CROWD_LIVE_MODE", "live")
