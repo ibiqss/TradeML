@@ -36,7 +36,7 @@ $suites = @{
     dashboard = @("tests/test_project_layout.py", "tests/test_dashboard_api_contract.py", "tests/test_dashboard_data_layer.py")
     strategy = @("tests/test_strategy_gate_audit.py", "tests/test_independent_backtest_surface.py", "tests/test_independent_source_gate.py", "tests/test_long_69k_parent_independent_engine_parity.py", "tests/test_backtest_data_audit.py", "tests/test_backtest_realism.py")
     # production: the code behind the running paper / live books and the research core (2026-10-19 audit; CROWD, K2C4, TREND_LONG)
-    production = @("tests/test_research_core.py", "tests/test_money_path_causality.py", "tests/test_engine_mechanics.py", "tests/test_data_integrity.py", "tests/test_paper_runtime.py", "tests/test_crowd_live.py", "tests/test_crowd_live_dry.py", "tests/test_crowd_dry_fleet.py", "tests/test_state_backup.py", "tests/test_ops_health.py", "tests/test_overfitting.py", "tests/test_start_independence.py")
+    production = @("tests/test_research_core.py", "tests/test_money_path_causality.py", "tests/test_engine_mechanics.py", "tests/test_data_integrity.py", "tests/test_paper_runtime.py", "tests/test_crowd_live.py", "tests/test_crowd_live_dry.py", "tests/test_crowd_dry_fleet.py", "tests/test_state_backup.py", "tests/test_ops_health.py", "tests/test_deribit_quote_recorder.py", "tests/test_overfitting.py", "tests/test_start_independence.py")
     all = @("tests")
 }
 

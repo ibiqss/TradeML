@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the Deribit option quote recorder hourly on the hour UTC (10:00 Friday is the option selling entry time)
+
+[Timer]
+OnCalendar=*-*-* *:00:20 UTC
+RandomizedDelaySec=0
+AccuracySec=1s
+Persistent=false
+
+[Install]
+WantedBy=timers.target
