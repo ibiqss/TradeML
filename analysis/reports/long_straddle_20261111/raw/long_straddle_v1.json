@@ -1,0 +1,432 @@
+{
+ "schema_version": "long_straddle_v1",
+ "days": {
+  "BTC": 1688,
+  "ETH": 1688
+ },
+ "skipped_days": {
+  "BTC": 1,
+  "ETH": 3
+ },
+ "assumptions": {
+  "spread": 0.03,
+  "stress_spread": 0.06,
+  "fee": 0.0003,
+  "settle_fee": 0.00015,
+  "window_hours": 4,
+  "dte": [
+   2.0,
+   9.0,
+   3.0
+  ]
+ },
+ "unconditional": {
+  "days": 3372,
+  "mean_net_pct": -0.489,
+  "median_net_pct": -1.195,
+  "win": 0.334,
+  "mean_premium_pct": 4.185,
+  "mean_payoff_pct": 3.896,
+  "mean_cost_pct": 0.2,
+  "mean_dte": 3.39,
+  "mean_iv": 54.3
+ },
+ "buy_over_mark_median_pct": {
+  "BTC": {
+   "2022": 0.35,
+   "2023": 0.45,
+   "2024": 0.03,
+   "2025": 0.08,
+   "2026": 0.46
+  },
+  "ETH": {
+   "2022": 0.42,
+   "2023": 0.66,
+   "2024": 0.36,
+   "2025": 0.24,
+   "2026": 0.89
+  }
+ },
+ "screen": {
+  "LS_IMPULSE": {
+   "days_on": 628,
+   "mean_net_on_pct": -0.335,
+   "mean_net_off_pct": -0.524,
+   "payoff_on_pct": 4.34,
+   "premium_on_pct": 4.467,
+   "payoff_off_pct": 3.795,
+   "premium_off_pct": 4.121
+  },
+  "LS_FUNDING": {
+   "days_on": 640,
+   "mean_net_on_pct": -0.234,
+   "mean_net_off_pct": -0.549,
+   "payoff_on_pct": 3.67,
+   "premium_on_pct": 3.717,
+   "payoff_off_pct": 3.95,
+   "premium_off_pct": 4.295
+  },
+  "LS_VOLUME": {
+   "days_on": 650,
+   "mean_net_on_pct": -0.557,
+   "mean_net_off_pct": -0.473,
+   "payoff_on_pct": 4.526,
+   "premium_on_pct": 4.862,
+   "payoff_off_pct": 3.746,
+   "premium_off_pct": 4.024
+  },
+  "LS_TWO": {
+   "days_on": 473,
+   "mean_net_on_pct": -0.56,
+   "mean_net_off_pct": -0.477,
+   "payoff_on_pct": 4.35,
+   "premium_on_pct": 4.694,
+   "payoff_off_pct": 3.823,
+   "premium_off_pct": 4.102
+  },
+  "LS_CHEAP": {
+   "days_on": 710,
+   "mean_net_on_pct": -0.585,
+   "mean_net_off_pct": -0.463,
+   "payoff_on_pct": 3.014,
+   "premium_on_pct": 3.422,
+   "payoff_off_pct": 4.132,
+   "premium_off_pct": 4.389
+  }
+ },
+ "LS_IMPULSE": {
+  "trades": 369,
+  "distinct_weeks": 180,
+  "mean_net_pct": 0.002,
+  "median_net_pct": -1.083,
+  "win": 0.36,
+  "t_weekly": 0.01,
+  "p_one_sided": 0.4974,
+  "premium_pct": 4.153,
+  "payoff_pct": 4.354,
+  "cost_pct": 0.199,
+  "mean_roi_on_premium_pct": 3.1,
+  "total_roi_on_premium_pct": 0.0,
+  "mean_dte": 3.18,
+  "mean_iv": 55.8,
+  "period_mean_net_pct": {
+   "half1": 0.323,
+   "half2": -0.401,
+   "test": 0.379
+  },
+  "period_trades": {
+   "half1": 118,
+   "half2": 170,
+   "test": 81
+  },
+  "coin_mean_net_pct": {
+   "BTC": -0.084,
+   "ETH": 0.09
+  },
+  "stress_mean_net_pct": -0.123,
+  "random_mean_net_pct": -0.306,
+  "random_p": 0.06,
+  "best_trade_pct": 32.37,
+  "worst_trade_pct": -9.65,
+  "drop_best5_mean_net_pct": -0.306,
+  "best5_share_of_gross_gain": 0.19,
+  "skew": 2.39,
+  "sum_net_pct_1x": 0.7,
+  "sharpe_weekly_annual": 0.0,
+  "max_dd_pct_1x": -50.51,
+  "by_year_mean_net_pct": {
+   "2022": 1.703,
+   "2023": -0.126,
+   "2024": -0.64,
+   "2025": -0.203,
+   "2026": 0.657
+  },
+  "by_year_trades": {
+   "2022": 29,
+   "2023": 89,
+   "2024": 99,
+   "2025": 86,
+   "2026": 66
+  },
+  "corr_weekly_f1": 0.38,
+  "corr_weekly_trend": 0.22,
+  "q": 0.9204,
+  "status": "RED",
+  "gates": {
+   "min_trades": true,
+   "positive_and_significant": false,
+   "periods_nonnegative": false,
+   "spread_stress": false,
+   "coins_nonnegative": false,
+   "random_control": true
+  }
+ },
+ "LS_FUNDING": {
+  "trades": 281,
+  "distinct_weeks": 130,
+  "mean_net_pct": 0.109,
+  "median_net_pct": -0.889,
+  "win": 0.395,
+  "t_weekly": 0.35,
+  "p_one_sided": 0.3623,
+  "premium_pct": 3.757,
+  "payoff_pct": 4.053,
+  "cost_pct": 0.187,
+  "mean_roi_on_premium_pct": 0.6,
+  "total_roi_on_premium_pct": 2.8,
+  "mean_dte": 3.2,
+  "mean_iv": 50.4,
+  "period_mean_net_pct": {
+   "half1": -0.045,
+   "half2": 0.358,
+   "test": -0.021
+  },
+  "period_trades": {
+   "half1": 104,
+   "half2": 103,
+   "test": 74
+  },
+  "coin_mean_net_pct": {
+   "BTC": -0.114,
+   "ETH": 0.326
+  },
+  "stress_mean_net_pct": -0.004,
+  "random_mean_net_pct": -0.228,
+  "random_p": 0.07,
+  "best_trade_pct": 28.26,
+  "worst_trade_pct": -9.19,
+  "drop_best5_mean_net_pct": -0.271,
+  "best5_share_of_gross_gain": 0.27,
+  "skew": 2.91,
+  "sum_net_pct_1x": 30.6,
+  "sharpe_weekly_annual": 0.17,
+  "max_dd_pct_1x": -27.61,
+  "by_year_mean_net_pct": {
+   "2022": 1.278,
+   "2023": -0.4,
+   "2024": 0.428,
+   "2025": 0.216,
+   "2026": -0.048
+  },
+  "by_year_trades": {
+   "2022": 22,
+   "2023": 82,
+   "2024": 57,
+   "2025": 63,
+   "2026": 57
+  },
+  "corr_weekly_f1": 0.31,
+  "corr_weekly_trend": 0.09,
+  "q": 0.9204,
+  "status": "RED",
+  "gates": {
+   "min_trades": true,
+   "positive_and_significant": false,
+   "periods_nonnegative": false,
+   "spread_stress": false,
+   "coins_nonnegative": false,
+   "random_control": true
+  }
+ },
+ "LS_VOLUME": {
+  "trades": 310,
+  "distinct_weeks": 155,
+  "mean_net_pct": -0.192,
+  "median_net_pct": -1.179,
+  "win": 0.335,
+  "t_weekly": -0.63,
+  "p_one_sided": 0.7363,
+  "premium_pct": 4.48,
+  "payoff_pct": 4.498,
+  "cost_pct": 0.209,
+  "mean_roi_on_premium_pct": -2.8,
+  "total_roi_on_premium_pct": -4.1,
+  "mean_dte": 3.34,
+  "mean_iv": 58.8,
+  "period_mean_net_pct": {
+   "half1": -0.24,
+   "half2": -0.338,
+   "test": 0.324
+  },
+  "period_trades": {
+   "half1": 105,
+   "half2": 152,
+   "test": 53
+  },
+  "coin_mean_net_pct": {
+   "BTC": -0.297,
+   "ETH": -0.076
+  },
+  "stress_mean_net_pct": -0.326,
+  "random_mean_net_pct": -0.204,
+  "random_p": 0.4767,
+  "best_trade_pct": 32.37,
+  "worst_trade_pct": -8.98,
+  "drop_best5_mean_net_pct": -0.542,
+  "best5_share_of_gross_gain": 0.24,
+  "skew": 2.66,
+  "sum_net_pct_1x": -59.4,
+  "sharpe_weekly_annual": -0.3,
+  "max_dd_pct_1x": -49.26,
+  "by_year_mean_net_pct": {
+   "2022": -0.442,
+   "2023": -0.156,
+   "2024": -0.328,
+   "2025": -0.314,
+   "2026": 0.354
+  },
+  "by_year_trades": {
+   "2022": 31,
+   "2023": 74,
+   "2024": 82,
+   "2025": 76,
+   "2026": 47
+  },
+  "corr_weekly_f1": 0.32,
+  "corr_weekly_trend": 0.17,
+  "q": 0.9204,
+  "status": "RED",
+  "gates": {
+   "min_trades": true,
+   "positive_and_significant": false,
+   "periods_nonnegative": false,
+   "spread_stress": false,
+   "coins_nonnegative": false,
+   "random_control": false
+  }
+ },
+ "LS_TWO": {
+  "trades": 269,
+  "distinct_weeks": 146,
+  "mean_net_pct": -0.103,
+  "median_net_pct": -1.153,
+  "win": 0.368,
+  "t_weekly": -0.33,
+  "p_one_sided": 0.6299,
+  "premium_pct": 4.389,
+  "payoff_pct": 4.493,
+  "cost_pct": 0.207,
+  "mean_roi_on_premium_pct": 0.2,
+  "total_roi_on_premium_pct": -2.2,
+  "mean_dte": 3.34,
+  "mean_iv": 57.6,
+  "period_mean_net_pct": {
+   "half1": 0.003,
+   "half2": -0.292,
+   "test": 0.147
+  },
+  "period_trades": {
+   "half1": 92,
+   "half2": 123,
+   "test": 54
+  },
+  "coin_mean_net_pct": {
+   "BTC": -0.161,
+   "ETH": -0.037
+  },
+  "stress_mean_net_pct": -0.235,
+  "random_mean_net_pct": -0.232,
+  "random_p": 0.3033,
+  "best_trade_pct": 32.37,
+  "worst_trade_pct": -8.98,
+  "drop_best5_mean_net_pct": -0.457,
+  "best5_share_of_gross_gain": 0.23,
+  "skew": 2.41,
+  "sum_net_pct_1x": -27.7,
+  "sharpe_weekly_annual": -0.16,
+  "max_dd_pct_1x": -39.25,
+  "by_year_mean_net_pct": {
+   "2022": -0.374,
+   "2023": 0.144,
+   "2024": -0.49,
+   "2025": -0.112,
+   "2026": 0.277
+  },
+  "by_year_trades": {
+   "2022": 25,
+   "2023": 67,
+   "2024": 70,
+   "2025": 60,
+   "2026": 47
+  },
+  "corr_weekly_f1": 0.26,
+  "corr_weekly_trend": 0.17,
+  "q": 0.9204,
+  "status": "RED",
+  "gates": {
+   "min_trades": true,
+   "positive_and_significant": false,
+   "periods_nonnegative": false,
+   "spread_stress": false,
+   "coins_nonnegative": false,
+   "random_control": false
+  }
+ },
+ "LS_CHEAP": {
+  "trades": 292,
+  "distinct_weeks": 140,
+  "mean_net_pct": -0.334,
+  "median_net_pct": -1.021,
+  "win": 0.329,
+  "t_weekly": -1.53,
+  "p_one_sided": 0.937,
+  "premium_pct": 3.167,
+  "payoff_pct": 3.002,
+  "cost_pct": 0.17,
+  "mean_roi_on_premium_pct": -11.5,
+  "total_roi_on_premium_pct": -10.0,
+  "mean_dte": 2.94,
+  "mean_iv": 43.8,
+  "period_mean_net_pct": {
+   "half1": -0.609,
+   "half2": -0.179,
+   "test": -0.256
+  },
+  "period_trades": {
+   "half1": 95,
+   "half2": 139,
+   "test": 58
+  },
+  "coin_mean_net_pct": {
+   "BTC": -0.715,
+   "ETH": 0.058
+  },
+  "stress_mean_net_pct": -0.429,
+  "random_mean_net_pct": -0.363,
+  "random_p": 0.44,
+  "best_trade_pct": 24.64,
+  "worst_trade_pct": -8.46,
+  "drop_best5_mean_net_pct": -0.617,
+  "best5_share_of_gross_gain": 0.29,
+  "skew": 3.06,
+  "sum_net_pct_1x": -97.5,
+  "sharpe_weekly_annual": -0.71,
+  "max_dd_pct_1x": -45.76,
+  "by_year_mean_net_pct": {
+   "2022": -1.221,
+   "2023": -0.413,
+   "2024": -0.328,
+   "2025": 0.036,
+   "2026": -0.288
+  },
+  "by_year_trades": {
+   "2022": 23,
+   "2023": 72,
+   "2024": 84,
+   "2025": 63,
+   "2026": 50
+  },
+  "corr_weekly_f1": 0.16,
+  "corr_weekly_trend": 0.12,
+  "q": 0.937,
+  "status": "RED",
+  "gates": {
+   "min_trades": true,
+   "positive_and_significant": false,
+   "periods_nonnegative": false,
+   "spread_stress": false,
+   "coins_nonnegative": false,
+   "random_control": false
+  }
+ }
+}
