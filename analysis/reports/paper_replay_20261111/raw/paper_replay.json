@@ -1,0 +1,182 @@
+{
+ "schema_version": "paper_replay_v1",
+ "snapshot": "data\\snapshots\\refresh_20261111",
+ "end": "2026-11-11 00:00:00+00:00",
+ "data_last_hour": {
+  "BTC": "2026-11-11 00:00:00+00:00",
+  "ETH": "2026-11-11 00:00:00+00:00",
+  "SOL": "2026-11-11 00:00:00+00:00"
+ },
+ "decisions": {
+  "BTC": {
+   "n": 29,
+   "weight_equal": 29,
+   "sma_equal": 29,
+   "max_abs_z24_diff": 0.0003,
+   "mismatches": []
+  },
+  "ETH": {
+   "n": 29,
+   "weight_equal": 29,
+   "sma_equal": 29,
+   "max_abs_z24_diff": 0.0009,
+   "mismatches": []
+  },
+  "SOL": {
+   "n": 29,
+   "weight_equal": 29,
+   "sma_equal": 29,
+   "max_abs_z24_diff": 0.0005,
+   "mismatches": []
+  }
+ },
+ "days": {
+  "A": {
+   "coin_days": 81,
+   "max_abs_diff_pct": 0.0649,
+   "share_within_0_01": 0.877,
+   "paper_total_pct": 7.769,
+   "research_same_costs_total_pct": 8.411,
+   "research_real_costs_total_pct": 8.418,
+   "worst": [
+    {
+     "leg": "A",
+     "s": "ETH",
+     "day": "2026-11-05",
+     "paper": -2.57,
+     "late": false,
+     "research_paper_costs": -2.6349,
+     "research_real_costs": -2.6349,
+     "diff_same_costs": -0.0649
+    },
+    {
+     "leg": "A",
+     "s": "ETH",
+     "day": "2026-11-04",
+     "paper": 2.1868,
+     "late": false,
+     "research_paper_costs": 2.1461,
+     "research_real_costs": 2.1461,
+     "diff_same_costs": -0.0407
+    },
+    {
+     "leg": "A",
+     "s": "SOL",
+     "day": "2026-11-05",
+     "paper": 1.0936,
+     "late": false,
+     "research_paper_costs": 1.1132,
+     "research_real_costs": 1.1132,
+     "diff_same_costs": 0.0196
+    },
+    {
+     "leg": "A",
+     "s": "SOL",
+     "day": "2026-10-15",
+     "paper": -0.1786,
+     "late": false,
+     "research_paper_costs": -0.1972,
+     "research_real_costs": -0.1972,
+     "diff_same_costs": -0.0186
+    },
+    {
+     "leg": "A",
+     "s": "SOL",
+     "day": "2026-11-09",
+     "paper": -0.0741,
+     "late": false,
+     "research_paper_costs": -0.0902,
+     "research_real_costs": -0.0898,
+     "diff_same_costs": -0.0161
+    }
+   ]
+  },
+  "F": {
+   "coin_days": 81,
+   "max_abs_diff_pct": 0.0649,
+   "share_within_0_01": 0.901,
+   "paper_total_pct": 5.959,
+   "research_same_costs_total_pct": 5.718,
+   "research_real_costs_total_pct": 5.729,
+   "worst": [
+    {
+     "leg": "F",
+     "s": "ETH",
+     "day": "2026-11-05",
+     "paper": -2.5766,
+     "late": false,
+     "research_paper_costs": -2.6415,
+     "research_real_costs": -2.6409,
+     "diff_same_costs": -0.0649
+    },
+    {
+     "leg": "F",
+     "s": "SOL",
+     "day": "2026-11-05",
+     "paper": 1.0936,
+     "late": false,
+     "research_paper_costs": 1.1132,
+     "research_real_costs": 1.1132,
+     "diff_same_costs": 0.0196
+    },
+    {
+     "leg": "F",
+     "s": "SOL",
+     "day": "2026-11-09",
+     "paper": -0.0741,
+     "late": false,
+     "research_paper_costs": -0.0902,
+     "research_real_costs": -0.0898,
+     "diff_same_costs": -0.0161
+    },
+    {
+     "leg": "F",
+     "s": "SOL",
+     "day": "2026-10-29",
+     "paper": 1.1039,
+     "late": false,
+     "research_paper_costs": 1.1187,
+     "research_real_costs": 1.1187,
+     "diff_same_costs": 0.0148
+    },
+    {
+     "leg": "F",
+     "s": "BTC",
+     "day": "2026-11-05",
+     "paper": 0.9197,
+     "late": false,
+     "research_paper_costs": 0.9342,
+     "research_real_costs": 0.9342,
+     "diff_same_costs": 0.0145
+    }
+   ]
+  }
+ },
+ "history": {
+  "live_days": 28,
+  "live_total_pct": 6.15,
+  "live_sharpe": 4.64,
+  "percentile_of_live_total_among_equal_windows": 63.5,
+  "hist_window_median_pct": 2.65,
+  "hist_window_p10_pct": -5.26,
+  "hist_window_p90_pct": 17.98,
+  "best_live_day": {
+   "day": "2026-11-10",
+   "pct": 3.28,
+   "hist_share_of_days_at_least": 3.85
+  },
+  "worst_live_day": {
+   "day": "2026-11-04",
+   "pct": -1.03,
+   "hist_share_of_days_at_most": 13.45
+  },
+  "all_three_z24_above_2": {
+   "hist_days": 1,
+   "live_days": 7,
+   "hist_next_day_f1_mean_pct": -0.378,
+   "hist_next_day_f1_hit": 0.0
+  },
+  "live_z24_max": 3.42,
+  "hist_z24_abs_p99": 2.69
+ }
+}
