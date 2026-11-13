@@ -39,7 +39,7 @@ def test_cohorts_need_history_and_a_position_today():
     present = pd.Index(idx[:-1])                  # w89, the best, holds nothing today
     los, win = hc.cohorts(ret, cnt, present)
     assert "w0" not in los and "w89" not in win and "w1" in los and "w88" in win
-    assert len(los) == 30 and len(win) == 30 or (len(los), len(win)) == (29, 29)  # 88 eligible wallets
+    assert (len(los), len(win)) == (29, 30)  # 88 eligible wallets (w1..w88): returns <= the 1/3 quantile and >= the 2/3 quantile
     assert not set(los) & set(win)
     assert len(hc.cohorts(ret[:20], cnt, present)[0]) == 0                               # fewer than 30 eligible wallets
 
