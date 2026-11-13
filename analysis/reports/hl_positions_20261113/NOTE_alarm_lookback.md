@@ -43,3 +43,18 @@ Karşı örnekler var: F1'in en iyi ayı (2026-06) göstergenin en düşük oldu
 
 ## Okuma
 Yön beklenenle uyumlu (gösterge düşükken sonraki dönem zayıf), ama 12–13 aylık veride yaklaşık 10 bağımsız gözlem var; şanstan ayırt edilemez. Gösterge **doğrulanmış bir alarm değildir**; ileriye dönük planındaki gibi yalnız izlenecek bir durum notudur. Eşik (%70) örneklem içinde 172 günün 21'inde aşılmıştı.
+
+## 4. Alarm kural olarak uygulansaydı (aynı gün eklendi; plansız, örneklem içi)
+278 karar günü (2025-07-29 → 2026-10-13, boşluk hariç), coin başına 1/3 ağırlık, brüt, maliyetsiz. Resmî F1 defteri değil, basit karşılaştırma.
+
+| varyant | coin-gün | toplam | Sharpe | en kötü düşüş |
+|---|---|---|---|---|
+| F1 (taban) | 509 | +%21.2 | 0.84 | −%28.9 |
+| Alarm, ileri planda yazıldığı gibi: gösterge (kalabalık long, 30 gün) < 0.70 iken F1 kapalı | 481 | +%20.8 | 0.83 | −%28.9 |
+| Aynı koşulda yarı boyut | 509 | +%21.0 | 0.84 | −%28.9 |
+| Gösterge tüm F1 günlerinden, < 0.70 iken kapalı | 269 | +%7.1 | 0.48 | −%25.5 |
+| Günlük: dün B5 bize karşıysa o coin kapalı | 391 | +%39.1 | 1.41 | −%22.5 |
+| Günlük: yalnız dün B5 bizimleyse işlem | 269 | +%8.4 | 0.53 | −%20.0 |
+
+- Yazıldığı haliyle alarm yalnız 28 coin-günü kapatıyor (2026-06 ve 07) ve sonucu değiştirmiyor. Aynı uzunlukta rastgele bir dönemi kapatmak %46 olasılıkla daha iyi sonuç veriyor: alarmın bu dönemde ölçülebilir faydası yok.
+- "Dün B5 bize karşıysa kapat" varyantı iyi görünüyor, ama burada denenen beş varyanttan biri, sonuç görüldükten sonra tanımlandı ve kardeşi ("yalnız bizimleyse işlem") tabandan kötü. Fark şuradan geliyor: epizodun ilk günü (dünkü görüntüde F1 aynı yönde değil, 122 coin-gün) ortalama +65 bps kazandırıyor; B5'in dün bize karşı olduğu günler (118) ortalama −32 bps, bizimle olduğu günler (269) +12 bps. Önceki raporda aynı değişkenin üçte birlik grupları tekdüze değildi (−31 / +31 / −5 bps). Kural adayı sayılmaz.
