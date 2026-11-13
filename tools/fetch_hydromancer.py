@@ -1,0 +1,118 @@
+"""Download the daily Hyperliquid perp position snapshots from the free Hydromancer Reservoir archive and keep the BTC / ETH / SOL rows.
+
+Source: s3://hydromancer-reservoir/global/snapshots/perp/all/date=YYYY-MM-DD/{block}_{timestamp_ms}.parquet (region ap-northeast-1,
+requester pays: needs AWS credentials in the default profile; the first 100 GB of internet egress per month are free at AWS).
+One row per user per market: size (signed), notional, entry price, liquidation price, leverage, account value. The snapshot time is in the
+file name and is kept as `snapshot_ms`; it is the time the positions were known.
+Each day is downloaded to a temporary file, filtered to MARKETS and written to OUT/perp/date=YYYY-MM-DD.parquet; existing days are skipped.
+OUT/manifest.json lists every source key, its size, block, snapshot time, kept rows and the sha256 of the written file.
+
+Usage: python tools/fetch_hydromancer.py [--out data/snapshots/hydromancer_YYYYMMDD] [--workers 4] [--limit N]
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import re
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+BUCKET, PREFIX, REGION = "hydromancer-reservoir", "global/snapshots/perp/all/", "ap-northeast-1"
+MARKETS = ("BTC", "ETH", "SOL")
+COLUMNS = ("user", "market", "size", "notional", "entry_price", "liquidation_price", "leverage_type", "leverage", "account_value", "account_mode")
+KEY = re.compile(r"date=(\d{4}-\d{2}-\d{2})/(\d+)_(\d+)\.parquet$")
+
+
+def parse_key(key):
+    """'.../date=2026-11-12/1217930000_1794441915209.parquet' -> (date, block, snapshot_ms); None when the key is not a snapshot file."""
+    m = KEY.search(key)
+    return (m.group(1), int(m.group(2)), int(m.group(3))) if m else None
+
+
+def keep(table, markets=MARKETS, columns=COLUMNS):
+    """Rows of the wanted markets and the wanted columns (missing optional columns are skipped)."""
+    import pyarrow.compute as pc
+    cols = [c for c in columns if c in table.column_names]
+    return table.select(cols).filter(pc.is_in(table["market"], value_set=__import__("pyarrow").array(list(markets))))
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for b in iter(lambda: fh.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def listing(s3):
+    out, token = [], None
+    while True:
+        kw = dict(Bucket=BUCKET, Prefix=PREFIX, RequestPayer="requester")
+        if token:
+            kw["ContinuationToken"] = token
+        r = s3.list_objects_v2(**kw)
+        out += [(o["Key"], o["Size"]) for o in r.get("Contents", []) if parse_key(o["Key"])]
+        if not r.get("IsTruncated"):
+            return sorted(out)
+        token = r["NextContinuationToken"]
+
+
+def one(s3, key, size, out):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    date, block, ms = parse_key(key)
+    dest = out / "perp" / f"date={date}.parquet"
+    if not dest.exists():
+        with tempfile.TemporaryDirectory() as tmp:
+            raw = Path(tmp) / "raw.parquet"
+            s3.download_file(BUCKET, key, str(raw), ExtraArgs={"RequestPayer": "requester"})
+            t = keep(pq.read_table(raw))
+        t = t.append_column("snapshot_ms", pa.array([ms] * t.num_rows, pa.int64()))
+        part = dest.with_suffix(".part")
+        pq.write_table(t, part, compression="zstd")
+        part.replace(dest)
+    import pyarrow.parquet as pq2
+    return dict(key=key, source_bytes=size, date=date, block=block, snapshot_ms=ms, rows=pq2.read_metadata(dest).num_rows, file=f"perp/{dest.name}", sha256=sha256(dest))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=str(ROOT / f"data/snapshots/hydromancer_{dt.date.today():%Y%m%d}"))
+    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--limit", type=int, default=0)
+    a = ap.parse_args()
+    import boto3
+    out = Path(a.out)
+    (out / "perp").mkdir(parents=True, exist_ok=True)
+    s3 = boto3.client("s3", region_name=REGION)
+    keys = listing(s3)
+    if a.limit:
+        keys = keys[-a.limit:]
+    print(f"{len(keys)} snapshot files, {sum(s for _, s in keys) / 1e9:.2f} GB at the source", flush=True)
+    done, failed = [], []
+
+    def run(item):
+        try:
+            return one(s3, item[0], item[1], out)
+        except Exception as e:  # one bad day must not stop the rest; it is listed in the manifest
+            return dict(key=item[0], error=f"{type(e).__name__}: {e}"[:300])
+
+    with ThreadPoolExecutor(a.workers) as ex:
+        for n, r in enumerate(ex.map(run, keys), 1):
+            (failed if "error" in r else done).append(r)
+            if n % 20 == 0 or n == len(keys):
+                print(f"{n}/{len(keys)} done, {len(failed)} failed", flush=True)
+    man = dict(source=f"s3://{BUCKET}/{PREFIX}", region=REGION, fetched_at=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), markets=list(MARKETS), columns=list(COLUMNS) + ["snapshot_ms"],
+               known_time="snapshot_ms (state time in the source file name)", files=sorted(done, key=lambda x: x["date"]), failed=failed)
+    (out / "manifest.json").write_text(json.dumps(man, indent=1), encoding="utf-8")
+    print(f"written {len(done)} days to {out}; failed {len(failed)}", flush=True)
+    if failed:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
