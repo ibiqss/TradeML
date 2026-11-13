@@ -79,14 +79,57 @@ def one(s3, key, size, out):
     return dict(key=key, source_bytes=size, date=date, block=block, snapshot_ms=ms, rows=pq2.read_metadata(dest).num_rows, file=f"perp/{dest.name}", sha256=sha256(dest))
 
 
+LIQ_PREFIX = "by_dex/hyperliquid/fills/perp/liquidations/"
+LIQ_KEY = re.compile(r"date=(\d{4}-\d{2}-\d{2})/fills\.parquet$")
+
+
+def liquidations(s3, out, workers):
+    """Every liquidation fill of Hyperliquid's own perps (all markets, with wallet), one raw file per day, unchanged."""
+    keys, token = [], None
+    while True:
+        kw = dict(Bucket=BUCKET, Prefix=LIQ_PREFIX, RequestPayer="requester")
+        if token:
+            kw["ContinuationToken"] = token
+        r = s3.list_objects_v2(**kw)
+        keys += [(o["Key"], o["Size"]) for o in r.get("Contents", []) if LIQ_KEY.search(o["Key"])]
+        if not r.get("IsTruncated"):
+            break
+        token = r["NextContinuationToken"]
+    (out / "liquidations").mkdir(parents=True, exist_ok=True)
+
+    def run(item):
+        key, size = item
+        dest = out / "liquidations" / f"date={LIQ_KEY.search(key).group(1)}.parquet"
+        try:
+            if not dest.exists():
+                part = dest.with_suffix(".part")
+                s3.download_file(BUCKET, key, str(part), ExtraArgs={"RequestPayer": "requester"})
+                part.replace(dest)
+            return dict(key=key, source_bytes=size, file=f"liquidations/{dest.name}", sha256=sha256(dest))
+        except Exception as e:
+            return dict(key=key, error=f"{type(e).__name__}: {e}"[:300])
+
+    with ThreadPoolExecutor(workers) as ex:
+        res = list(ex.map(run, sorted(keys)))
+    failed = [r for r in res if "error" in r]
+    man = dict(source=f"s3://{BUCKET}/{LIQ_PREFIX}", region=REGION, fetched_at=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), files=[r for r in res if "error" not in r], failed=failed)
+    (out / "manifest_liquidations.json").write_text(json.dumps(man, indent=1), encoding="utf-8")
+    print(f"liquidations: {len(res) - len(failed)} days written, {len(failed)} failed", flush=True)
+    if failed:
+        raise SystemExit(1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / f"data/snapshots/hydromancer_{dt.date.today():%Y%m%d}"))
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--dataset", choices=("snapshots", "liquidations"), default="snapshots")
     a = ap.parse_args()
     import boto3
     out = Path(a.out)
+    if a.dataset == "liquidations":
+        return liquidations(boto3.client("s3", region_name=REGION), out, a.workers)
     (out / "perp").mkdir(parents=True, exist_ok=True)
     s3 = boto3.client("s3", region_name=REGION)
     keys = listing(s3)
