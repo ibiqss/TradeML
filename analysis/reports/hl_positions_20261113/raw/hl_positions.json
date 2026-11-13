@@ -1,0 +1,574 @@
+{
+ "schema_version": "hl_positions_v1",
+ "snapshot_days": 331,
+ "first_day": "2025-07-29",
+ "last_day": "2026-10-14",
+ "skipped_files": [
+  "date=2025-08-28.parquet",
+  "date=2025-08-29.parquet",
+  "date=2025-08-30.parquet",
+  "date=2025-08-31.parquet",
+  "date=2025-09-01.parquet",
+  "date=2025-09-02.parquet",
+  "date=2025-09-03.parquet",
+  "date=2025-09-04.parquet",
+  "date=2025-09-05.parquet",
+  "date=2025-09-06.parquet",
+  "date=2025-09-07.parquet",
+  "date=2025-09-08.parquet",
+  "date=2025-09-09.parquet",
+  "date=2025-09-10.parquet",
+  "date=2025-09-11.parquet",
+  "date=2025-09-12.parquet",
+  "date=2025-09-13.parquet",
+  "date=2025-09-14.parquet",
+  "date=2025-09-15.parquet",
+  "date=2025-09-16.parquet",
+  "date=2025-09-17.parquet",
+  "date=2025-09-18.parquet",
+  "date=2025-09-19.parquet",
+  "date=2025-09-20.parquet",
+  "date=2025-09-21.parquet",
+  "date=2025-09-22.parquet",
+  "date=2025-09-23.parquet",
+  "date=2025-09-24.parquet",
+  "date=2025-09-25.parquet",
+  "date=2025-09-26.parquet",
+  "date=2025-09-27.parquet",
+  "date=2025-09-28.parquet",
+  "date=2025-09-29.parquet",
+  "date=2025-09-30.parquet",
+  "date=2025-10-01.parquet",
+  "date=2025-10-02.parquet",
+  "date=2025-10-03.parquet",
+  "date=2025-10-04.parquet",
+  "date=2025-10-05.parquet",
+  "date=2025-10-06.parquet",
+  "date=2025-10-07.parquet",
+  "date=2025-10-08.parquet",
+  "date=2025-10-09.parquet",
+  "date=2025-10-10.parquet",
+  "date=2025-10-11.parquet",
+  "date=2025-10-12.parquet",
+  "date=2025-10-13.parquet",
+  "date=2025-10-14.parquet",
+  "date=2025-10-15.parquet",
+  "date=2025-10-16.parquet",
+  "date=2025-10-17.parquet",
+  "date=2025-10-18.parquet",
+  "date=2025-10-19.parquet",
+  "date=2025-10-20.parquet",
+  "date=2025-10-21.parquet",
+  "date=2025-10-22.parquet",
+  "date=2025-10-23.parquet",
+  "date=2025-10-24.parquet",
+  "date=2026-04-24.parquet",
+  "date=2026-05-17.parquet"
+ ],
+ "snapshot_delay_minutes": {
+  "median": 6.8982,
+  "max": 201.0089
+ },
+ "accounts_median": {
+  "BTC": 28188,
+  "ETH": 14299,
+  "SOL": 10038
+ },
+ "top20_share_median": {
+  "BTC": 0.3223,
+  "ETH": 0.4769,
+  "SOL": 0.448
+ },
+ "S1": {
+  "BTC": {
+   "days": 331,
+   "level_rho": 0.0646,
+   "level_ci": [
+    -0.1343,
+    0.265
+   ],
+   "change_rho": 0.3871,
+   "change_ci": [
+    0.2935,
+    0.472
+   ],
+   "level_by_period": {
+    "pre": -0.236,
+    "post": 0.0953
+   },
+   "hl_acc_mean": 0.3098,
+   "bn_ratio_mean": 0.3632
+  },
+  "ETH": {
+   "days": 331,
+   "level_rho": 0.1071,
+   "level_ci": [
+    -0.0877,
+    0.3002
+   ],
+   "change_rho": 0.1189,
+   "change_ci": [
+    -0.0015,
+    0.2381
+   ],
+   "level_by_period": {
+    "pre": 0.4325,
+    "post": 0.2211
+   },
+   "hl_acc_mean": 0.4245,
+   "bn_ratio_mean": 0.7273
+  },
+  "SOL": {
+   "days": 331,
+   "level_rho": -0.3359,
+   "level_ci": [
+    -0.4811,
+    -0.1558
+   ],
+   "change_rho": 0.2051,
+   "change_ci": [
+    0.1224,
+    0.2881
+   ],
+   "level_by_period": {
+    "pre": -0.2177,
+    "post": -0.3556
+   },
+   "hl_acc_mean": 0.616,
+   "bn_ratio_mean": 0.9372
+  }
+ },
+ "S2": {
+  "all_days": {
+   "B1": {
+    "net": 0.0024,
+    "acc": 0.5839
+   },
+   "B2": {
+    "net": 0.0124,
+    "acc": 0.3303
+   },
+   "B3": {
+    "net": 0.0281,
+    "acc": 0.3353
+   },
+   "B4": {
+    "net": -0.0011,
+    "acc": 0.1178
+   },
+   "B5": {
+    "net": -0.0418,
+    "acc": -0.2176
+   }
+  },
+  "f1_coin_days": 509,
+  "f1_by_period": {
+   "pre": 53,
+   "post": 455
+  },
+  "buckets": {
+   "B1": {
+    "crowd_net": 0.0039,
+    "ci": [
+     0.0025,
+     0.0054
+    ],
+    "by_period": {
+     "pre": 0.0023,
+     "post": 0.0041
+    },
+    "by_coin": {
+     "BTC": 0.0084,
+     "ETH": 0.0026,
+     "SOL": 0.0004
+    },
+    "crowd_acc": -0.0148
+   },
+   "B2": {
+    "crowd_net": 0.0038,
+    "ci": [
+     0.0012,
+     0.0067
+    ],
+    "by_period": {
+     "pre": 0.0111,
+     "post": 0.0029
+    },
+    "by_coin": {
+     "BTC": 0.0098,
+     "ETH": 0.0027,
+     "SOL": -0.0016
+    },
+    "crowd_acc": -0.1657
+   },
+   "B3": {
+    "crowd_net": 0.0082,
+    "ci": [
+     0.0023,
+     0.0143
+    ],
+    "by_period": {
+     "pre": 0.0285,
+     "post": 0.0056
+    },
+    "by_coin": {
+     "BTC": 0.022,
+     "ETH": 0.0085,
+     "SOL": -0.0066
+    },
+    "crowd_acc": -0.2307
+   },
+   "B4": {
+    "crowd_net": 0.0177,
+    "ci": [
+     0.0086,
+     0.0265
+    ],
+    "by_period": {
+     "pre": 0.0104,
+     "post": 0.0187
+    },
+    "by_coin": {
+     "BTC": 0.022,
+     "ETH": 0.0134,
+     "SOL": 0.017
+    },
+    "crowd_acc": -0.1423
+   },
+   "B5": {
+    "crowd_net": -0.0336,
+    "ci": [
+     -0.0452,
+     -0.0218
+    ],
+    "by_period": {
+     "pre": -0.0523,
+     "post": -0.0313
+    },
+    "by_coin": {
+     "BTC": -0.0623,
+     "ETH": -0.0272,
+     "SOL": -0.0093
+    },
+    "crowd_acc": -0.1047
+   },
+   "small": {
+    "crowd_net": 0.0159,
+    "ci": [
+     0.0066,
+     0.0252
+    ],
+    "by_period": {
+     "pre": 0.0419,
+     "post": 0.0125
+    },
+    "by_coin": {
+     "BTC": 0.0402,
+     "ETH": 0.0138,
+     "SOL": -0.0077
+    },
+    "crowd_acc": null
+   }
+  },
+  "b5_with_us_share": {
+   "share": 0.6778,
+   "ci": [
+    0.6133,
+    0.7379
+   ],
+   "by_period": {
+    "pre": 0.6792,
+    "post": 0.6769
+   },
+   "by_coin": {
+    "BTC": 0.7527,
+    "ETH": 0.7171,
+    "SOL": 0.5657
+   }
+  }
+ },
+ "S3": {
+  "b5_ours": {
+   "n": 509,
+   "rho": -0.0016,
+   "ci": [
+    -0.0696,
+    0.0673
+   ],
+   "by_period": {
+    "pre": 0.0727,
+    "post": -0.0221
+   },
+   "tercile_mean_R_bps": {
+    "low": -4.6483,
+    "mid": 41.0986,
+    "high": 7.586
+   },
+   "value_mean": 0.0336
+  },
+  "CN_small": {
+   "n": 509,
+   "rho": 0.0614,
+   "ci": [
+    -0.0308,
+    0.1444
+   ],
+   "by_period": {
+    "pre": 0.0037,
+    "post": 0.0658
+   },
+   "tercile_mean_R_bps": {
+    "low": 1.9512,
+    "mid": -12.877,
+    "high": 54.6446
+   },
+   "value_mean": 0.0159
+  },
+  "near10_small": {
+   "n": 509,
+   "rho": 0.008,
+   "ci": [
+    -0.0606,
+    0.0777
+   ],
+   "by_period": {
+    "pre": 0.0696,
+    "post": -0.0105
+   },
+   "tercile_mean_R_bps": {
+    "low": 19.7328,
+    "mid": 14.2064,
+    "high": 9.9388
+   },
+   "value_mean": 0.3809
+  },
+  "near5_small": {
+   "n": 509,
+   "rho": -0.0253,
+   "ci": [
+    -0.0977,
+    0.0493
+   ],
+   "by_period": {
+    "pre": 0.0046,
+    "post": -0.0396
+   },
+   "tercile_mean_R_bps": {
+    "low": -11.3167,
+    "mid": 38.0337,
+    "high": 17.3012
+   },
+   "value_mean": 0.2011
+  },
+  "prev_b5_ours": {
+   "n": 387,
+   "rho": 0.0457,
+   "ci": [
+    -0.049,
+    0.1399
+   ],
+   "by_period": {
+    "pre": 0.0571,
+    "post": 0.0295
+   },
+   "tercile_mean_R_bps": {
+    "low": -30.6108,
+    "mid": 31.0129,
+    "high": -4.7633
+   },
+   "value_mean": 0.0364
+  },
+  "prev_CN_small": {
+   "n": 387,
+   "rho": 0.1119,
+   "ci": [
+    0.0099,
+    0.2063
+   ],
+   "by_period": {
+    "pre": 0.0829,
+    "post": 0.1238
+   },
+   "tercile_mean_R_bps": {
+    "low": -38.1843,
+    "mid": -1.4009,
+    "high": 35.224
+   },
+   "value_mean": 0.0172
+  },
+  "prev_near10_small": {
+   "n": 387,
+   "rho": 0.0142,
+   "ci": [
+    -0.0722,
+    0.0984
+   ],
+   "by_period": {
+    "pre": 0.2155,
+    "post": -0.0086
+   },
+   "tercile_mean_R_bps": {
+    "low": -4.996,
+    "mid": -9.8687,
+    "high": 10.5035
+   },
+   "value_mean": 0.3948
+  },
+  "prev_near5_small": {
+   "n": 387,
+   "rho": -0.0195,
+   "ci": [
+    -0.1021,
+    0.0622
+   ],
+   "by_period": {
+    "pre": 0.1833,
+    "post": -0.0463
+   },
+   "tercile_mean_R_bps": {
+    "low": 2.8597,
+    "mid": -2.982,
+    "high": -4.239
+   },
+   "value_mean": 0.2125
+  }
+ },
+ "S4": {
+  "coin_days": 501,
+  "cut_R": [
+   -0.0322,
+   0.0384
+  ],
+  "groups": {
+   "best10": {
+    "n": 51,
+    "R_mean": 0.0662,
+    "buckets": {
+     "B1": {
+      "d_crowd_net": 0.0016,
+      "crowd_size_change": 0.0356,
+      "crowd_usd_share": 0.0137,
+      "liq_rate": 0.2648,
+      "liq_share": 0.0388
+     },
+     "B2": {
+      "d_crowd_net": 0.0034,
+      "crowd_size_change": 0.0585,
+      "crowd_usd_share": 0.0248,
+      "liq_rate": 0.3165,
+      "liq_share": 0.0841
+     },
+     "B3": {
+      "d_crowd_net": 0.0062,
+      "crowd_size_change": 0.0036,
+      "crowd_usd_share": 0.0848,
+      "liq_rate": 0.1622,
+      "liq_share": 0.1476
+     },
+     "B4": {
+      "d_crowd_net": 0.0145,
+      "crowd_size_change": 0.0337,
+      "crowd_usd_share": 0.195,
+      "liq_rate": 0.1115,
+      "liq_share": 0.2332
+     },
+     "B5": {
+      "d_crowd_net": -0.0256,
+      "crowd_size_change": -0.0297,
+      "crowd_usd_share": 0.6817,
+      "liq_rate": 0.0375,
+      "liq_share": 0.2742
+     }
+    },
+    "liq_unmatched_share": 0.2221,
+    "liq_usd_total_musd": 3266.5084
+   },
+   "worst10": {
+    "n": 51,
+    "R_mean": -0.0511,
+    "buckets": {
+     "B1": {
+      "d_crowd_net": -0.0014,
+      "crowd_size_change": -0.1802,
+      "crowd_usd_share": 0.0059,
+      "liq_rate": 0.0458,
+      "liq_share": 0.042
+     },
+     "B2": {
+      "d_crowd_net": -0.0076,
+      "crowd_size_change": -0.195,
+      "crowd_usd_share": 0.02,
+      "liq_rate": 0.0287,
+      "liq_share": 0.0893
+     },
+     "B3": {
+      "d_crowd_net": -0.013,
+      "crowd_size_change": -0.1208,
+      "crowd_usd_share": 0.0706,
+      "liq_rate": 0.0087,
+      "liq_share": 0.0958
+     },
+     "B4": {
+      "d_crowd_net": -0.008,
+      "crowd_size_change": -0.0477,
+      "crowd_usd_share": 0.182,
+      "liq_rate": 0.0051,
+      "liq_share": 0.1448
+     },
+     "B5": {
+      "d_crowd_net": 0.0301,
+      "crowd_size_change": 0.004,
+      "crowd_usd_share": 0.7215,
+      "liq_rate": 0.0012,
+      "liq_share": 0.1337
+     }
+    },
+    "liq_unmatched_share": 0.4943,
+    "liq_usd_total_musd": 210.954
+   },
+   "all": {
+    "n": 501,
+    "R_mean": 0.0015,
+    "buckets": {
+     "B1": {
+      "d_crowd_net": -0.0005,
+      "crowd_size_change": -0.0292,
+      "crowd_usd_share": 0.0128,
+      "liq_rate": 0.0652,
+      "liq_share": 0.0499
+     },
+     "B2": {
+      "d_crowd_net": -0.0013,
+      "crowd_size_change": -0.0274,
+      "crowd_usd_share": 0.0251,
+      "liq_rate": 0.0697,
+      "liq_share": 0.1048
+     },
+     "B3": {
+      "d_crowd_net": -0.0025,
+      "crowd_size_change": -0.0203,
+      "crowd_usd_share": 0.0874,
+      "liq_rate": 0.0306,
+      "liq_share": 0.1603
+     },
+     "B4": {
+      "d_crowd_net": -0.0021,
+      "crowd_size_change": -0.0023,
+      "crowd_usd_share": 0.2037,
+      "liq_rate": 0.0187,
+      "liq_share": 0.2285
+     },
+     "B5": {
+      "d_crowd_net": 0.0064,
+      "crowd_size_change": 0.0051,
+      "crowd_usd_share": 0.6711,
+      "liq_rate": 0.0067,
+      "liq_share": 0.27
+     }
+    },
+    "liq_unmatched_share": 0.1865,
+    "liq_usd_total_musd": 6899.7297
+   }
+  }
+ }
+}
