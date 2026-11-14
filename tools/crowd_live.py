@@ -414,7 +414,7 @@ class Executor:
     def new_day(self, day, dec, equity):
         f = self.filters
         mult = 1.0
-        if self.cfg["leg"] == "B":
+        if self.cfg["leg"] in ("B", "G"):
             mult = dvt_mult(self.paper, day)
             if mult is None:
                 return False
@@ -429,7 +429,7 @@ class Executor:
             d = dec[s]
             P = float(d["close_at_decision_time"]) if self.cfg["mode"] not in ("testnet", "demo") else self.ex.mark(s)  # demo prices differ
             w = d["CROWD_MA200"] / 3 * mult * (coin_mult[s] if coin_mult else 1.0) * self.cfg["scale"]
-            if self.cfg["leg"] == "F" and abs(float(d.get("z24") or 0.0)) < F1_THRESHOLD:
+            if self.cfg["leg"] in ("F", "G") and abs(float(d.get("z24") or 0.0)) < F1_THRESHOLD:
                 w = 0.0
             notional = w * eq
             q = round_step(notional / P, f[s]["step"]) if notional else 0.0
@@ -624,8 +624,8 @@ def config(code_dir, preflight=False):
                 not json.loads(allowed.read_text(encoding="utf-8")).get("allow_live_orders"):
             raise SystemExit("live mode is locked: needs CROWD_LIVE_CONFIRM and live_allowed.json from an unfrozen pipeline_freeze.json")
     leg = os.environ.get("CROWD_LIVE_LEG", "A")
-    if leg not in ("A", "B", "C", "D", "E", "F"):
-        raise SystemExit("CROWD_LIVE_LEG must be one of A, B, C, D, E, F")
+    if leg not in ("A", "B", "C", "D", "E", "F", "G"):
+        raise SystemExit("CROWD_LIVE_LEG must be one of A, B, C, D, E, F, G")
     return dict(mode=mode, leg=leg, scale=float(os.environ.get("CROWD_LIVE_SCALE", "1.0")), kill_dd=float(os.environ.get("CROWD_LIVE_KILL_DD", "0.35")),
                 equity_cap=float(os.environ.get("CROWD_LIVE_EQUITY_CAP", "0") or 0), base=os.environ.get("CROWD_LIVE_BASE_URL", BASES[mode]),
                 dry_equity=float(os.environ.get("CROWD_LIVE_DRY_EQUITY", "100")), telegram=True)

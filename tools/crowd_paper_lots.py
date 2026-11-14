@@ -18,7 +18,7 @@ import crowd_paper_legs as lg
 
 FILTERS = dict(BTC=(0.001, 0.001, 50.0), ETH=(0.001, 0.001, 20.0), SOL=(0.01, 0.01, 5.0))  # lot step, minimum quantity, minimum notional (USD), Binance 2026-11-09
 SIZES = (200.0, 1000.0)
-LEGS = ("A", "B", "C", "D", "E", "F")
+LEGS = ("A", "B", "C", "D", "E", "F", "G")
 SCALED = dict(F_X2=("F", 2.0), F_X3=("F", 3.0))  # leg F at 2x and 3x weight (2026-11-11); no margin or liquidation model
 
 

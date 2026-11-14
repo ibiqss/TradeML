@@ -18,7 +18,7 @@ from pathlib import Path
 
 import crowd_live as cl
 
-LEGS = ("A", "B", "C", "D", "E", "F")
+LEGS = ("A", "B", "C", "D", "E", "F", "G")
 SIZES = (200, 1000)
 SCALED = (("F", 2.0), ("F", 3.0))
 

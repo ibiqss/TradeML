@@ -104,6 +104,28 @@ def test_leg_f_trades_only_strong_crowd_days(tmp_path):
     assert s["coins"]["BTC"]["w"] == pytest.approx(1 / 3) and s["coins"]["SOL"]["w"] == pytest.approx(0.5 / 3)
 
 
+def test_leg_g_is_f1_with_b_s_dvt_size(tmp_path):
+    p = paper(tmp_path, w=dict(BTC=1.0, ETH=-1.0, SOL=0.5))
+    rows = [json.loads(x) for x in (p / "decisions.jsonl").read_text(encoding="utf-8").splitlines()]
+    z = dict(BTC=-0.9, ETH=0.6, SOL=-1.2)
+    (p / "decisions.jsonl").write_text("".join(json.dumps(dict(r, z24=z[r["symbol"]])) + "\n" for r in rows), encoding="utf-8")
+    (p / "legs").mkdir()
+    (p / "legs" / "legs.json").write_text(json.dumps(dict(days=[dict(time=cl.iso(D), dvt_mult=1.6)])), encoding="utf-8")
+    (tmp_path / "live").mkdir()
+    ex = Sim(tmp_path / "live", D + 3 * 60_000, equity=1000.0)
+    s = run(ex, tmp_path, D + 3 * 60_000, dict(CFG, leg="G"))
+    assert s["coins"]["ETH"]["w"] == 0.0                      # |z24| 0.6 < 0.75: F1 filter still applies
+    assert s["coins"]["BTC"]["w"] == pytest.approx(1 / 3 * 1.6) and s["coins"]["SOL"]["w"] == pytest.approx(0.5 / 3 * 1.6)  # x B's dvt_mult
+
+
+def test_leg_g_waits_for_the_dvt_multiplier_like_leg_b(tmp_path):
+    p = paper(tmp_path)
+    (tmp_path / "live").mkdir()
+    ex = Sim(tmp_path / "live", D + 3 * 60_000, equity=1000.0)
+    s = run(ex, tmp_path, D + 3 * 60_000, dict(CFG, leg="G"))
+    assert s["coins"] == {}                                   # legs/legs.json with today's dvt_mult not written yet: no plan
+
+
 def test_v1_dry_account_carries_its_balance(tmp_path):
     p = tmp_path / "dry_account.json"
     p.write_text(json.dumps(dict(equity=100.0, pos={"SOL": 0.08}, orders={}, stops={})), encoding="utf-8")

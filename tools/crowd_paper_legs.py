@@ -104,8 +104,8 @@ def main():
         by_day.setdefault(d["time"], {})[d["symbol"]] = d
     data = {s: series(state, s) for s in cp.SYMBOLS}
     hist = [float(v) for _, v in sorted(seed["a_daily_before_start"].items())]
-    prev = {(s, k): 0.0 for s in cp.SYMBOLS for k in "ABF"}
-    ledger = {"A": [], "B": [], "F": []}
+    prev = {(s, k): 0.0 for s in cp.SYMBOLS for k in "ABFG"}
+    ledger = {"A": [], "B": [], "F": [], "G": []}
     days_out, err = [], None
     for day in sorted(by_day):
         if len(by_day[day]) < len(cp.SYMBOLS):
@@ -113,7 +113,7 @@ def main():
         t = ms_of(day)
         h = hist[-L:]
         m = 1.0 if len(h) < LMIN else min(CAP[1], max(CAP[0], seed["sigma_ref"] / std(h)))
-        row = dict(time=day, dvt_mult=round(m, 4), A=0.0, B=0.0, F=0.0, status="DONE")
+        row = dict(time=day, dvt_mult=round(m, 4), A=0.0, B=0.0, F=0.0, G=0.0, status="DONE")
         for s in cp.SYMBOLS:
             close, fund = data[s]
             e, k, final, late = cp.span(by_day[day][s], next_decision(by_day, day, s), now_ms)
@@ -121,6 +121,7 @@ def main():
             w = {"A": by_day[day][s]["CROWD_MA200"] / 3}
             w["B"] = w["A"] * m
             w["F"] = w["A"] if abs(by_day[day][s]["z24"]) >= F1_THRESHOLD else 0.0
+            w["G"] = w["F"] * m  # G: F1 (threshold 0.75) with B DVT size multiplier
             win = None
             if not late:
                 try:
@@ -130,7 +131,7 @@ def main():
             done = final and P is not None and close.get(k) is not None and (late or win is not None)
             if not done:
                 row["status"] = "PENDING"
-            for leg in "ABF":
+            for leg in "ABFG":
                 net = None
                 if done:
                     move = close[k] / P - 1
@@ -146,7 +147,7 @@ def main():
         hist.append(row["A"])
         days_out.append(row)
     summary = {}
-    for leg in "ABF":
+    for leg in "ABFG":
         eq = peak = 1.0
         dd = 0.0
         for r in days_out:
@@ -170,6 +171,7 @@ def main():
         lines.append(f"A limit emir: gun {cp.fmt_pct(r['A'] * 100)} | toplam {cp.fmt_pct(summary['A']['total_pct'])} | DD {summary['A']['max_dd_pct']:.2f}%")
         lines.append(f"B A+DVT (x{r['dvt_mult']:.2f}): gun {cp.fmt_pct(r['B'] * 100)} | toplam {cp.fmt_pct(summary['B']['total_pct'])} | DD {summary['B']['max_dd_pct']:.2f}%")
         lines.append(f"F1 esik 0.75: gun {cp.fmt_pct(r['F'] * 100)} | toplam {cp.fmt_pct(summary['F']['total_pct'])} | DD {summary['F']['max_dd_pct']:.2f}%")
+        lines.append(f"G F1+DVT (x{r['dvt_mult']:.2f}): gun {cp.fmt_pct(r['G'] * 100)} | toplam {cp.fmt_pct(summary['G']['total_pct'])} | DD {summary['G']['max_dd_pct']:.2f}%")
         lines.append("Paper kayit: emir yok, anahtar yok.")
         tg = None if a.no_telegram else cp.telegram("\n".join(lines))
         if tg:
