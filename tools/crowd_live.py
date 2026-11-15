@@ -39,6 +39,8 @@ BASES = dict(live="https://fapi.binance.com", demo="https://demo-fapi.binance.co
              dry="https://fapi.binance.com")
 MAX_LIMIT, MAX_MARKET = 4, 2
 STOP_SIGMA, SIGMA_DAYS = 4.0, 60
+FALLBACK_STOP = 0.15  # stop distance when sigma is missing (4 sigma is ~9-13 %); far inside the 2x isolated liquidation distance
+MAX_WEIGHT, MAX_PRICE_GAP = 1.0, 0.20  # plan sanity: per-coin |weight| and decision close vs current mark
 LEVERAGE = 2  # exchange setting only; exposure is set by the target weights (sum |w| <= 1 x SCALE)
 THROUGH, MAKER_FEE, TAKER_FEE = 1e-4, 0.00018, 0.00045  # dry-mode fills: research limit-fill rule; real USD-M fees with BNB (2026-10-18)
 F1_THRESHOLD = 0.75  # leg F (CROWD-F1): trade only when |z24| >= 0.75, as tools/crowd_paper_legs.py
@@ -171,12 +173,18 @@ class Binance:
             raise
 
     def cancel_all(self, s):
-        self._call("DELETE", "/fapi/v1/allOpenOrders", dict(symbol=f"{s}USDT"), signed=True)
-        try:
-            self._call("DELETE", "/fapi/v1/algoOpenOrders", dict(symbol=f"{s}USDT"), signed=True)
-        except ApiError as e:
-            if e.code not in (-2011, -2013):
-                raise
+        """Both cancels are always attempted (a failure of the first must not leave the stops); the first error is raised afterwards."""
+        err = None
+        for path in ("/fapi/v1/allOpenOrders", "/fapi/v1/algoOpenOrders"):
+            try:
+                self._call("DELETE", path, dict(symbol=f"{s}USDT"), signed=True)
+            except ApiError as e:
+                if e.code not in (-2011, -2013):  # nothing to cancel
+                    err = err or e
+            except Exception as e:  # network
+                err = err or e
+        if err:
+            raise err
 
     def stops(self, s):
         return [x for x in self._call("GET", "/fapi/v1/openAlgoOrders", dict(symbol=f"{s}USDT"), signed=True) or []
@@ -422,14 +430,27 @@ class Executor:
         self.msgs.append(text)
 
     def flatten(self, why):
+        """Closes every coin; an error on one coin (cancel or close) never stops the others. True when every coin was handled."""
+        failed = []
         for s in SYMBOLS:
-            self.ex.cancel_all(s)
-            pos = self.ex.position(s)
-            if pos:
-                cid = f"ck{self.now // 1000}{s}"
-                self.ex.order(s, "SELL" if pos > 0 else "BUY", abs(pos), "MARKET", cid, reduce_only=True)
-                self.event(kind="FLATTEN", symbol=s, qty=-pos, why=why, cid=cid)
-        self.say(f"Tum pozisyonlar kapatildi: {why}")
+            try:
+                self.ex.cancel_all(s)
+            except Exception as e:  # the position is still closed below; a leftover closePosition stop cannot open anything
+                self.event(kind="FLATTEN_CANCEL_ERROR", symbol=s, error=str(e))
+            try:
+                pos = self.ex.position(s)
+                if pos:
+                    cid = f"ck{self.now // 1000}{s}"
+                    self.ex.order(s, "SELL" if pos > 0 else "BUY", abs(pos), "MARKET", cid, reduce_only=True)
+                    self.event(kind="FLATTEN", symbol=s, qty=-pos, why=why, cid=cid)
+            except Exception as e:
+                failed.append(s)
+                self.event(kind="FLATTEN_ERROR", symbol=s, error=str(e))
+        if failed:
+            self.say(f"UYARI {'/'.join(failed)} kapatilamadi ({why}); bir sonraki calismada yeniden denenecek")
+        else:
+            self.say(f"Tum pozisyonlar kapatildi: {why}")
+        return not failed
 
     def new_day(self, day, dec, equity):
         f = self.filters
@@ -443,6 +464,24 @@ class Executor:
             coin_mult = ext_mult(self.paper, day, self.cfg["leg"])
             if coin_mult is None:
                 return False
+        bad = []  # a corrupt decision row must not size an order: signal in [-1, 1], weight <= MAX_WEIGHT, price near the mark
+        for s in SYMBOLS:
+            try:
+                sig, P0, mk = float(dec[s]["CROWD_MA200"]), float(dec[s]["close_at_decision_time"]), self.ex.mark(s)
+            except (KeyError, TypeError, ValueError):
+                bad.append(f"{s} eksik / bozuk alan")
+                continue
+            w0 = sig / 3 * mult * (coin_mult[s] if coin_mult else 1.0) * self.cfg["scale"]
+            if not abs(sig) <= 1.0 or not abs(w0) <= MAX_WEIGHT:
+                bad.append(f"{s} sinyal {sig:g} agirlik {w0:g}")
+            elif self.cfg["mode"] not in ("testnet", "demo") and not (P0 > 0 and abs(P0 / mk - 1) <= MAX_PRICE_GAP):
+                bad.append(f"{s} karar fiyati {P0:g} guncel fiyat {mk:g}")
+        if bad:
+            if self.st.get("rejected_day") != day:
+                self.st["rejected_day"] = day
+                self.event(kind="PLAN_REJECTED", day=iso(day), reasons=bad)
+                self.say(f"UYARI {iso(day)[:10]} karari reddedildi ({'; '.join(bad)}); emir yok, 02:00'den sonra acik pozisyon kapatilir")
+            return False
         eq = min(equity, self.cfg["equity_cap"]) if self.cfg["equity_cap"] else equity
         coins, lines, small = {}, [], []
         for s in SYMBOLS:
@@ -588,17 +627,31 @@ class Executor:
             self.ex.cancel_stop(s, x["clientAlgoId"])
         pos = self.ex.position(s)
         c["stop_cid"] = None
-        if not pos or not c["sigma"]:
-            if pos:
-                self.say(f"{s}: sigma yok, felaket stopu konamadi")
+        if not pos:
             return
-        k = STOP_SIGMA * c["sigma"]
+        c["sigma"] = c["sigma"] or sigma(self.paper, s, self.st["day"])  # the paper store may have caught up since the plan
+        if c["sigma"]:
+            k = STOP_SIGMA * c["sigma"]
+        else:  # never hold a position without an exchange stop
+            k = FALLBACK_STOP
+            if not c.get("fallback_stop"):
+                c["fallback_stop"] = True
+                self.event(kind="STOP_FALLBACK", symbol=s, distance=k)
+                self.say(f"{s}: UYARI sigma yok, felaket stopu yedek mesafeyle (%{k * 100:.0f}) konuyor")
         tick = self.filters[s]["tick"]
         trig = round_step(c["P"] * (1 - k), tick, ROUND_FLOOR) if pos > 0 else round_step(c["P"] * (1 + k), tick, ROUND_CEILING)
         mk = self.ex.mark(s)
         if (pos > 0 and mk <= trig) or (pos < 0 and mk >= trig):
-            self.ex.order(s, "SELL" if pos > 0 else "BUY", abs(pos), "MARKET", f"cx{iso(self.st['day'])[5:10].replace('-', '')}{s}", reduce_only=True)
-            c["stopped"] = True
+            try:
+                self.ex.order(s, "SELL" if pos > 0 else "BUY", abs(pos), "MARKET", f"cx{iso(self.st['day'])[5:10].replace('-', '')}{s}{c.get('n_stop', 0) + 1}",
+                              reduce_only=True)
+            except ApiError as e:  # still open and beyond the stop: alert, retried on every later run
+                c["n_stop"] = c.get("n_stop", 0) + 1
+                c["stop_error"] = str(e)
+                self.event(kind="STOP_CLOSE_REJECTED", symbol=s, trigger=trig, mark=mk, error=str(e))
+                self.say(f"{s}: UYARI fiyat stopun otesinde ama kapatma emri reddedildi ({e}); her saat yeniden denenecek")
+                return
+            c["stopped"], c["stop_error"] = True, None
             self.event(kind="STOP_AT_PLACEMENT", symbol=s, trigger=trig, mark=mk)
             self.say(f"{s}: fiyat felaket stopunun otesinde, pozisyon kapatildi")
             return
@@ -657,9 +710,9 @@ class Executor:
             dec = decisions_for(self.paper, day)
             if not dec or not self.new_day(day, dec, equity):
                 if self.now >= day + 2 * H and any(self.ex.position(s) for s in SYMBOLS):
-                    self.st["day"] = day
-                    self.st["coins"] = {}
-                    self.flatten(f"{iso(day)[:10]} karari 02:00'ye kadar yok")
+                    if self.flatten(f"{iso(day)[:10]} karari 02:00'ye kadar yok"):  # a failed close is retried on the next run
+                        self.st["day"] = day
+                        self.st["coins"] = {}
                 return self.finish(equity)
             for s in SYMBOLS:
                 try:

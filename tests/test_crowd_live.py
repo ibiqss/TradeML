@@ -305,3 +305,78 @@ def test_telegram_lines_entry_stop_exit_and_daily_summary(tmp_path, monkeypatch)
     assert "SOL: sinyal yok" in sent[-1]
     run(ex, tmp_path, D + DAY + 62 * 60_000, cfg)
     assert any("CIKIS SOL SHORT 0.1 kapandi" in m for m in sent[-2:])
+
+
+def test_flatten_survives_an_error_on_one_coin_and_retries(tmp_path):
+    """2026-11-15 audit: a cancel / close error on one coin must not stop the kill-switch from closing the others."""
+    paper(tmp_path)
+    ex = Fake()
+    run(ex, tmp_path, D + 3 * 60_000)
+    run(ex, tmp_path, D + 62 * 60_000)
+    assert ex.pos["ETH"] and ex.pos["SOL"]
+    cancel_all, order = ex.cancel_all, ex.order
+
+    def bad_cancel(s):
+        if s == "BTC":
+            raise cl.ApiError(400, -9999, "unexpected")
+        cancel_all(s)
+
+    def bad_order(s, *a, **k):
+        if s == "ETH":
+            raise cl.ApiError(400, -9999, "unexpected")
+        return order(s, *a, **k)
+    ex.cancel_all, ex.order = bad_cancel, bad_order
+    ex.eq = 60.0
+    s = run(ex, tmp_path, D + 5 * H)
+    assert s["killed"] and ex.pos["SOL"] == 0 and ex.pos["ETH"] != 0
+    assert {e["kind"] for e in s["events"]} >= {"FLATTEN_CANCEL_ERROR", "FLATTEN_ERROR", "FLATTEN"}
+    ex.cancel_all, ex.order = cancel_all, order
+    run(ex, tmp_path, D + 6 * H)  # killed + position found -> closed on the next run
+    assert all(v == 0 for v in ex.pos.values())
+
+
+def test_failed_missing_decision_flatten_is_retried(tmp_path):
+    paper(tmp_path)
+    ex = Fake()
+    run(ex, tmp_path, D + 3 * 60_000)
+    run(ex, tmp_path, D + 62 * 60_000)
+    order = ex.order
+
+    def boom(*a, **k):
+        raise cl.ApiError(400, -9999, "unexpected")
+    ex.order = boom
+    run(ex, tmp_path, D + DAY + 2 * H + 60_000)
+    assert ex.pos["SOL"] != 0
+    ex.order = order
+    run(ex, tmp_path, D + DAY + 3 * H + 60_000)
+    assert all(v == 0 for v in ex.pos.values())
+
+
+def test_missing_sigma_still_gets_a_fallback_stop(tmp_path):
+    p = paper(tmp_path)
+    (p / "store_SOL.json").unlink()
+    ex = Fake()
+    run(ex, tmp_path, D + 3 * 60_000)
+    s = run(ex, tmp_path, D + 62 * 60_000)
+    stops = {v["s"]: v for v in ex.algo.values()}
+    assert stops["SOL"]["trigger"] == pytest.approx(200 * (1 - cl.FALLBACK_STOP), abs=0.01)
+    assert any(e["kind"] == "STOP_FALLBACK" for e in s["events"])
+
+
+@pytest.mark.parametrize("field,value", [("CROWD_MA200", 30.0), ("CROWD_MA200", float("nan")), ("close_at_decision_time", 20.0),
+                                         ("close_at_decision_time", 0.0), ("close_at_decision_time", None)])
+def test_corrupt_decision_row_places_no_order_and_flattens_after_two_hours(tmp_path, field, value):
+    p = paper(tmp_path)
+    ex = Fake()
+    run(ex, tmp_path, D + 3 * 60_000)
+    run(ex, tmp_path, D + 62 * 60_000)
+    n = len(ex.log)
+    rows = [json.loads(x) for x in (p / "decisions.jsonl").read_text(encoding="utf-8").splitlines()]
+    with (p / "decisions.jsonl").open("a", encoding="utf-8") as fh:
+        fh.write("".join(json.dumps(dict(r, time=cl.iso(D + DAY), **({field: value} if r["symbol"] == "SOL" else {}))) + "\n" for r in rows))
+    s = run(ex, tmp_path, D + DAY + 3 * 60_000)
+    assert len(ex.log) == n and [e["kind"] for e in s["events"]] == ["PLAN_REJECTED"]
+    s = run(ex, tmp_path, D + DAY + 8 * 60_000)
+    assert len(ex.log) == n and not s["events"]  # alerted once
+    run(ex, tmp_path, D + DAY + 2 * H + 60_000)
+    assert all(v == 0 for v in ex.pos.values())
