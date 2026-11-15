@@ -84,18 +84,18 @@ echo 'reverted to dry mode, timer started'
 "@
 
 Write-Host "`n--- switching to live + read-only preflight ---"
-($step1.Replace("`r", "") + "`n# end (PowerShell appends CRLF to the last line)`n") | & ssh.exe @sshArgs 'bash -s'
+($step1.Replace("`r", "") + "`n# end: PowerShell appends CRLF, which must land on this comment line") | & ssh.exe @sshArgs 'bash -s'
 $ok = $LASTEXITCODE -eq 0
 $step1 = $null; $b64 = $null
 if (-not $ok) {
     Write-Host 'Preflight FAILED (wrong key, IP not whitelisted, hedge mode, or no futures permission). Reverting to dry.'
-    ($revert.Replace("`r", "") + "`n# end (PowerShell appends CRLF to the last line)`n") | & ssh.exe @sshArgs 'bash -s'
+    ($revert.Replace("`r", "") + "`n# end: PowerShell appends CRLF, which must land on this comment line") | & ssh.exe @sshArgs 'bash -s'
     exit 1
 }
 Write-Host "`nCheck above: one_way true, equity about $EquityCap USD, positions 0, open_stops 0."
 $answer = Read-Host 'Gercek emirleri acmak icin EVET yaz'
 if ($answer -cne 'EVET') {
-    ($revert.Replace("`r", "") + "`n# end (PowerShell appends CRLF to the last line)`n") | & ssh.exe @sshArgs 'bash -s'
+    ($revert.Replace("`r", "") + "`n# end: PowerShell appends CRLF, which must land on this comment line") | & ssh.exe @sshArgs 'bash -s'
     exit 1
 }
 $seed = if ($EnterToday) { '' } else {
@@ -110,6 +110,6 @@ systemctl show tradebot-crowd-live.service -p Result
 sudo -n grep -v -i -E 'KEY|SECRET' /etc/tradebot/crowd_live.env
 sudo -n -u tradebot tail -c 900 /var/lib/tradebot/crowd_live/status.json
 "@
-($step2.Replace("`r", "") + "`n# end (PowerShell appends CRLF to the last line)`n") | & ssh.exe @sshArgs 'bash -s'
+($step2.Replace("`r", "") + "`n# end: PowerShell appends CRLF, which must land on this comment line") | & ssh.exe @sshArgs 'bash -s'
 if ($LASTEXITCODE -ne 0) { throw 'start failed: check journalctl -u tradebot-crowd-live' }
 Write-Host "`nLIVE. Kill: create /var/lib/tradebot/crowd_live/KILL on the server (flattens and stays flat)."
