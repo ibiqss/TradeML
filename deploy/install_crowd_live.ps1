@@ -1,14 +1,19 @@
 # Installs/updates the CROWD live executor on the shadow host. Never writes API keys: /etc/tradebot/crowd_live.env is created once with
 # CROWD_LIVE_MODE=dry (no orders) and is edited by the operator only (testnet/live keys, mode). live_allowed.json mirrors
-# config/pipeline_freeze.json allow_live_orders; live mode refuses to start unless it is true.
+# config/pipeline_freeze.json allow_live_orders, or config/crowd_live_authorization.json (CROWD only, 2026-11-15); live mode refuses to start unless it is true.
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $key = 'C:\Users\ibiş\Desktop\SSH\tradebot-shadow-20260907'
 $target = 'ubuntu@129.159.25.138'
 $sshArgs = @('-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=15', '-i', $key)
 $freeze = Get-Content (Join-Path $repoRoot 'config\pipeline_freeze.json') -Raw | ConvertFrom-Json
+# 2026-11-15: CROWD-only live authorization; pipeline_freeze.json stays frozen for the retired live_trading runtime.
+$authPath = Join-Path $repoRoot 'config\crowd_live_authorization.json'
+$auth = if (Test-Path $authPath) { Get-Content $authPath -Raw | ConvertFrom-Json } else { $null }
+$allowLive = [bool]$freeze.allow_live_orders -or ($auth -and $auth.allow_live_orders -eq $true)
+$source = if ($auth -and $auth.allow_live_orders -eq $true) { 'config/crowd_live_authorization.json' } else { 'config/pipeline_freeze.json' }
 $allowed = Join-Path $env:TEMP 'live_allowed.json'
-@{ allow_live_orders = [bool]$freeze.allow_live_orders; source = 'config/pipeline_freeze.json'; freeze_status = $freeze.status } | ConvertTo-Json | Set-Content $allowed -NoNewline
+@{ allow_live_orders = $allowLive; source = $source; freeze_status = $freeze.status; approved_at = $(if ($auth) { $auth.approved_at } else { $null }) } | ConvertTo-Json | Set-Content $allowed -NoNewline
 $files = @((Join-Path $repoRoot 'tools\crowd_live.py'), (Join-Path $repoRoot 'tools\live_vs_paper.py'), (Join-Path $repoRoot 'deploy\systemd\tradebot-unit-alert@.service'), $allowed, (Join-Path $repoRoot 'deploy\systemd\tradebot-crowd-live.service'), (Join-Path $repoRoot 'deploy\systemd\tradebot-crowd-live.timer'))
 & scp.exe @sshArgs -P 48222 @files "${target}:/tmp/"
 if ($LASTEXITCODE -ne 0) { throw 'Upload failed.' }

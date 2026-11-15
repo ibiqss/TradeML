@@ -253,3 +253,24 @@ def test_preflight_bypasses_live_lock_only(tmp_path, monkeypatch):
     assert cl.config(tmp_path, preflight=True)["mode"] == "live"
     with pytest.raises(SystemExit):
         cl.config(tmp_path)
+
+
+def test_twenty_dollar_f1_account_trades_sol_only(tmp_path, monkeypatch):
+    """2026-11-15 live start: 20 USD, leg F, cap 20. At November 2026 prices BTC rounds to zero and ETH is under its 20 USD minimum,
+    so only SOL gets a position (~1/3 of equity); BTC / ETH get no order."""
+    for s, p in dict(BTC=64000.0, ETH=1770.0, SOL=70.0).items():
+        monkeypatch.setitem(PRICES, s, p)
+    p = paper(tmp_path, w=dict(BTC=-1.0, ETH=-1.0, SOL=-1.0))
+    rows = [json.loads(x) for x in (p / "decisions.jsonl").read_text(encoding="utf-8").splitlines()]
+    (p / "decisions.jsonl").write_text("".join(json.dumps(dict(r, z24=2.3)) + "\n" for r in rows), encoding="utf-8")
+    ex = Fake(equity=20.0)
+    s = run(ex, tmp_path, D + 3 * 60_000, dict(CFG, leg="F", equity_cap=20.0))
+    c = s["coins"]
+    assert c["BTC"]["target"] == 0.0 and c["ETH"]["target"] == 0.0 and c["ETH"]["why"] == "MIN_NOTIONAL"
+    assert c["SOL"]["target"] == pytest.approx(-0.10)  # -6.67 $ / 70 -> 0.0952 -> 0.10 lot (7 $ >= 5 $ minimum)
+    assert {o["s"] for o in ex.log} == {"SOL"}
+    ex.eq = 15.0  # after a 25 % loss SOL falls under its 5 USD minimum (0.07 x 70 = 4.9 $): the account goes quiet before the 35 % kill
+    with (p / "decisions.jsonl").open("a", encoding="utf-8") as fh:
+        fh.write("".join(json.dumps(dict(r, time=cl.iso(D + DAY), z24=2.3)) + "\n" for r in rows))
+    s = run(ex, tmp_path, D + DAY + 3 * 60_000, dict(CFG, leg="F", equity_cap=20.0))
+    assert s["coins"]["SOL"]["target"] == 0.0 and s["coins"]["SOL"]["why"] == "MIN_NOTIONAL" and not s["killed"]
