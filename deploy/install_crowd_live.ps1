@@ -41,5 +41,9 @@ systemctl list-timers --no-pager | grep crowd
 if ($LASTEXITCODE -ne 0) { throw 'Remote install failed.' }
 
 # Record the deployment: server sha256 must equal the local sources (deploy/deployments.jsonl)
-& (Join-Path $repoRoot '.venv\Scripts\python.exe') (Join-Path $repoRoot 'tools\record_deployment.py') crowd-live 'tools/crowd_live.py=/opt/tradebot/crowd-live/crowd_live.py', 'tools/live_vs_paper.py=/opt/tradebot/crowd-live/live_vs_paper.py', 'deploy/systemd/tradebot-crowd-live.service=/etc/systemd/system/tradebot-crowd-live.service', 'deploy/systemd/tradebot-crowd-live.timer=/etc/systemd/system/tradebot-crowd-live.timer', 'deploy/systemd/tradebot-unit-alert@.service=/etc/systemd/system/tradebot-unit-alert@.service'
+$pairs = @('tools/crowd_live.py=/opt/tradebot/crowd-live/crowd_live.py', 'tools/live_vs_paper.py=/opt/tradebot/crowd-live/live_vs_paper.py',
+           'deploy/systemd/tradebot-crowd-live.service=/etc/systemd/system/tradebot-crowd-live.service',
+           'deploy/systemd/tradebot-crowd-live.timer=/etc/systemd/system/tradebot-crowd-live.timer',
+           'deploy/systemd/tradebot-unit-alert@.service=/etc/systemd/system/tradebot-unit-alert@.service')
+& (Join-Path $repoRoot '.venv\Scripts\python.exe') (Join-Path $repoRoot 'tools\record_deployment.py') crowd-live @pairs
 if ($LASTEXITCODE -ne 0) { throw 'deployment record: server files differ from the local sources' }
