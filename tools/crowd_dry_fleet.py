@@ -58,7 +58,7 @@ def account(root, key, size):
 
 
 def message(day, table):
-    lines = [f"TradeBOTU kuru hesaplar | {day}", "bacak: 200$ | 1000$ (bakiye, toplam %)"]
+    lines = [f"📄 KURU hesaplar, haftalik (gercek emir yok) | {day}", "bacak: 200$ | 1000$ (bakiye, toplam %)"]
     rows = [(leg, leg, 1.0) for leg in LEGS] + [(f"{leg} x{k:g}", leg, k) for leg, k in SCALED]
     for label, leg, k in rows:
         cells = []
@@ -94,10 +94,19 @@ def main():
     today = time.strftime("%Y-%m-%d", time.gmtime(now))
     done = root / "notified.txt"
     tg = None
-    if time.gmtime(now).tm_hour >= 2 and not a.no_telegram and (not done.exists() or done.read_text(encoding="utf-8") != today):
-        tg = cl.telegram(message(today, table))
+    # 2026-11-15: weekly table (Mondays) instead of daily, plus at once when a dry account hits its kill-switch
+    kills_p = root / "notified_kills.json"
+    kills_known = set(json.loads(kills_p.read_text(encoding="utf-8"))) if kills_p.exists() else set()
+    kills = {k for k, v in table.items() if v and v["killed"]}
+    new_kills = sorted(kills - kills_known)
+    weekly = time.gmtime(now).tm_wday == 0 and time.gmtime(now).tm_hour >= 2 and (not done.exists() or done.read_text(encoding="utf-8") != today)
+    if (weekly or new_kills) and not a.no_telegram:
+        text = message(today, table) + (f"\nYENI KILL: {', '.join(new_kills)}" if new_kills else "")
+        tg = cl.telegram(text)
         if tg:
-            cl.atomic_write(done, today)
+            if weekly:
+                cl.atomic_write(done, today)
+            cl.atomic_write(kills_p, json.dumps(sorted(kills | kills_known)))
     cl.atomic_write(root / "fleet.json", json.dumps(dict(schema_version="crowd_dry_fleet_v2", now=cl.iso(int(now * 1000)), first_day=a.first_day, scaled_first_day=a.scaled_first_day,
                                                          accounts=table, failed=failed, telegram=tg), indent=1))
     if failed:

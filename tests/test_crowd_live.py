@@ -42,6 +42,12 @@ class Fake(cl.Binance):
     def position(self, s):
         return self.pos.get(s, 0.0)
 
+    def entry_price(self, s):
+        return PRICES[s] if self.pos.get(s) else None
+
+    def income(self, start, end):
+        return dict(REALIZED_PNL=0.5, COMMISSION=-0.01)
+
     def one_way(self):
         return True
 
@@ -274,3 +280,28 @@ def test_twenty_dollar_f1_account_trades_sol_only(tmp_path, monkeypatch):
         fh.write("".join(json.dumps(dict(r, time=cl.iso(D + DAY), z24=2.3)) + "\n" for r in rows))
     s = run(ex, tmp_path, D + DAY + 3 * 60_000, dict(CFG, leg="F", equity_cap=20.0))
     assert s["coins"]["SOL"]["target"] == 0.0 and s["coins"]["SOL"]["why"] == "MIN_NOTIONAL" and not s["killed"]
+
+
+def test_telegram_lines_entry_stop_exit_and_daily_summary(tmp_path, monkeypatch):
+    sent = []
+    monkeypatch.setattr(cl, "telegram", lambda text: sent.append(text) or True)
+    for s, px in dict(BTC=64000.0, ETH=1770.0, SOL=70.0).items():
+        monkeypatch.setitem(PRICES, s, px)
+    p = paper(tmp_path, w=dict(BTC=-1.0, ETH=-1.0, SOL=-1.0))
+    rows = [json.loads(x) for x in (p / "decisions.jsonl").read_text(encoding="utf-8").splitlines()]
+    (p / "decisions.jsonl").write_text("".join(json.dumps(dict(r, z24=2.3)) + "\n" for r in rows), encoding="utf-8")
+    cfg = dict(CFG, mode="live", leg="F", equity_cap=20.0, telegram=True)
+    ex = Fake(equity=20.0)
+    run(ex, tmp_path, D + 3 * 60_000, cfg)
+    assert sent[-1].startswith("🔴 CANLI CROWD-F1") and "Baslangic bakiyesi 20.00$" in sent[-1]
+    assert "SOL: SHORT 0.1 hedef" in sent[-1] and "BTC/ETH: bu sermayede emir yok" in sent[-1]
+    run(ex, tmp_path, D + 62 * 60_000, cfg)  # limit unfilled -> market, then stop
+    assert "GIRIS SOL SHORT 0.1 @ 70" in sent[-1] and "| stop " in sent[-1]
+    with (p / "decisions.jsonl").open("a", encoding="utf-8") as fh:  # next day: no signal -> close
+        fh.write("".join(json.dumps(dict(r, time=cl.iso(D + DAY), z24=0.2)) + "\n" for r in rows))
+    ex.eq = 20.4
+    run(ex, tmp_path, D + DAY + 3 * 60_000, cfg)
+    assert "Dun (2026-10-15): +0.40$ (+2.00%)" in sent[-1] and "kar/zarar +0.50$ | ucret -0.01$" in sent[-1]
+    assert "SOL: sinyal yok" in sent[-1]
+    run(ex, tmp_path, D + DAY + 62 * 60_000, cfg)
+    assert any("CIKIS SOL SHORT 0.1 kapandi" in m for m in sent[-2:])

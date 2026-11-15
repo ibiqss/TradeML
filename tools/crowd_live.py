@@ -122,6 +122,19 @@ class Binance:
         rows = self._call("GET", "/fapi/v2/positionRisk", dict(symbol=f"{s}USDT"), signed=True)
         return sum(float(r["positionAmt"]) for r in rows)
 
+    def entry_price(self, s):
+        rows = self._call("GET", "/fapi/v2/positionRisk", dict(symbol=f"{s}USDT"), signed=True)
+        return next((float(r["entryPrice"]) for r in rows if float(r["positionAmt"])), None)
+
+    def income(self, start, end):
+        """{incomeType: sum} over [start, end) for the three coins (REALIZED_PNL, COMMISSION, FUNDING_FEE, ...); None when unavailable."""
+        out = {}
+        rows = self._call("GET", "/fapi/v1/income", dict(startTime=start, endTime=end - 1, limit=1000), signed=True)
+        for r in rows or []:
+            if r.get("symbol", "")[:-4] in SYMBOLS:
+                out[r["incomeType"]] = out.get(r["incomeType"], 0.0) + float(r["income"])
+        return out
+
     def one_way(self):
         return not self._call("GET", "/fapi/v1/positionSide/dual", signed=True)["dualSidePosition"]
 
@@ -276,6 +289,13 @@ class DryBinance(Binance):
     def position(self, s):
         return self.acct["pos"].get(s, 0.0)
 
+    def entry_price(self, s):
+        return self.acct["entry"].get(s) if self.acct["pos"].get(s) else None
+
+    def income(self, start, end):
+        fees = sum(f["fee"] for f in self.acct["fills"] if iso(start) <= f["at"] < iso(end))
+        return {"COMMISSION": -fees}  # dry fills keep no realised-PnL log: the summary uses the equity change
+
     def one_way(self):
         return True
 
@@ -424,7 +444,7 @@ class Executor:
             if coin_mult is None:
                 return False
         eq = min(equity, self.cfg["equity_cap"]) if self.cfg["equity_cap"] else equity
-        coins, lines = {}, []
+        coins, lines, small = {}, [], []
         for s in SYMBOLS:
             d = dec[s]
             P = float(d["close_at_decision_time"]) if self.cfg["mode"] not in ("testnet", "demo") else self.ex.mark(s)  # demo prices differ
@@ -440,12 +460,40 @@ class Executor:
                 q, why = 0.0, "ROUNDING_TOO_COARSE"
             sg = sigma(self.paper, s, day)
             coins[s] = dict(P=P, w=w, target=q, why=why, sigma=sg, phase="LIMIT", n_limit=0, n_market=0, cid=None, stop_cid=None,
-                            stopped=False, alerted=False)
-            lines.append(f"{s}: hedef {q:+g} (agirlik {w:+.3f}, {abs(q) * P:.0f}$)" + (f" | {why}" if why else ""))
-        self.st.update(day=day, equity_day=eq, coins=coins)
+                            stopped=False, alerted=False, start_pos=self.ex.position(s))
+            z = float(d.get("z24") or 0.0)
+            if q:
+                lines.append(f"{s}: {'LONG' if q > 0 else 'SHORT'} {abs(q):g} hedef (~{abs(q) * P:.2f}$) | z24 {z:+.2f}")
+            elif not w and self.cfg["leg"] in ("F", "G"):
+                lines.append(f"{s}: sinyal yok (|z24| {abs(z):.2f} < {F1_THRESHOLD}), pozisyon yok")
+            elif not w:
+                lines.append(f"{s}: pozisyon yok")
+            else:
+                small.append(s)
+        if small:
+            lines.append(f"{'/'.join(small)}: bu sermayede emir yok (borsa minimum tutari)")
+        summary = self.day_summary(day, equity)
+        self.st.update(day=day, equity_day=eq, equity_open=equity, coins=coins)
         self.event(kind="PLAN", day=iso(day), equity=eq, mult=mult, coins={s: dict(target=c["target"], w=c["w"], why=c["why"]) for s, c in coins.items()})
-        self.say(f"Plan {iso(day)[:10]} | sermaye {eq:.2f}$" + (f" | DVT x{mult:.2f}" if self.cfg["leg"] == "B" else "") + "\n" + "\n".join(lines))
+        self.say("\n".join(summary + [f"Bugun ({iso(day)[:10]}), sermaye {eq:.2f}$" + (f" | DVT x{mult:.2f}" if self.cfg["leg"] in ("B", "G") else "") + ":"] + lines))
         return True
+
+    def day_summary(self, day, equity):
+        """Lines on the previous day: equity change, realised PnL / fees / funding from the exchange's income log, drawdown from the peak."""
+        prev, prev_eq = self.st.get("day"), self.st.get("equity_open")
+        if prev is None or not prev_eq:
+            return [f"Baslangic bakiyesi {equity:.2f}$"]
+        ch = equity - prev_eq
+        peak = self.st.get("peak") or equity
+        out = [f"Dun ({iso(prev)[:10]}): {ch:+.2f}$ ({ch / prev_eq * 100:+.2f}%) | bakiye {equity:.2f}$ | tepeden {(equity / peak - 1) * 100:.1f}%"]
+        try:
+            inc = self.ex.income(prev, day)
+        except Exception:
+            inc = None
+        if inc:
+            out.append("  " + " | ".join(f"{lbl} {inc.get(k, 0.0):+.2f}$" for k, lbl in (("REALIZED_PNL", "kar/zarar"), ("COMMISSION", "ucret"),
+                                                                                       ("FUNDING_FEE", "fonlama")) if k in inc))
+        return out
 
     def order_status(self, s, c):
         if not c["cid"]:
@@ -508,8 +556,32 @@ class Executor:
         self.place_stop(s, c)
         c["held"] = 0.0 if c["stopped"] else self.ex.position(s)
         self.event(kind="SETTLED", symbol=s, position=c["held"], target=c["target"])
+        self.say_position(s, c)
         if abs(c["held"] - c["target"]) >= self.filters[s]["step"] / 2:
             self.say(f"{s}: hedef {c['target']:+g}, tutulan {c['held']:+g}" + (f" ({c['why']})" if c["why"] else ""))
+
+    def say_position(self, s, c):
+        """Entry / exit / flip / resize line once the day's orders are settled (fill price = exchange entry price; exits at about the mark)."""
+        a, b = c.get("start_pos", 0.0) or 0.0, c["held"]
+        side = lambda q: "LONG" if q > 0 else "SHORT"
+        stop = f" | stop {c['stop_trigger']:g}" if c.get("stop_cid") and c.get("stop_trigger") else ""
+        try:
+            px = self.ex.entry_price(s) if b else self.ex.mark(s)
+        except Exception:
+            px = None
+        at = f" @ {px:g}" if px else ""
+        if not a and not b:
+            return
+        if not a:
+            self.say(f"GIRIS {s} {side(b)} {abs(b):g}{at} (~{abs(b) * (px or c['P']):.2f}$){stop}")
+        elif not b:
+            self.say(f"CIKIS {s} {side(a)} {abs(a):g} kapandi" + (f" ~{px:g}" if px else "") + " (sonuc yarinki ozette)")
+        elif (a > 0) != (b > 0):
+            self.say(f"CEVIRME {s} {side(a)} -> {side(b)} {abs(b):g}{at}{stop}")
+        elif abs(a - b) >= self.filters[s]["step"] / 2:
+            self.say(f"BOYUT {s} {side(b)} {abs(a):g} -> {abs(b):g}{stop}")
+        else:
+            self.say(f"DEVAM {s} {side(b)} {abs(b):g}{stop}")
 
     def place_stop(self, s, c):
         for x in self.ex.stops(s):
@@ -539,7 +611,7 @@ class Executor:
             self.event(kind="STOP_REJECTED", symbol=s, trigger=trig, error=str(e))
             self.say(f"{s}: UYARI felaket stopu konamadi ({e}); her saat yeniden denenecek")
             return
-        c["stop_cid"], c["stop_error"] = cid, None
+        c["stop_cid"], c["stop_error"], c["stop_trigger"] = cid, None, trig
         self.event(kind="STOP", symbol=s, trigger=trig, sigma=c["sigma"], cid=cid)
 
     def reconcile(self, s, c):
@@ -553,7 +625,8 @@ class Executor:
             if not any(x["clientAlgoId"] == c["stop_cid"] for x in self.ex.stops(s)):
                 c["stopped"] = True
                 self.event(kind="STOPPED", symbol=s)
-                self.say(f"{s}: felaket stopu tetiklendi, bir sonraki karara kadar duz")
+                self.say(f"STOP {s}: felaket stopu tetiklendi" + (f" (~{c['stop_trigger']:g})" if c.get("stop_trigger") else "")
+                         + ", bir sonraki karara kadar duz")
                 return
         expected = 0.0 if c["stopped"] else c["held"]
         if abs(pos - expected) >= f["step"] / 2 and not c["alerted"]:
@@ -610,7 +683,9 @@ class Executor:
                       day=iso(self.st["day"]) if self.st["day"] is not None else None, coins=self.st["coins"], events=self.events)
         atomic_write(self.dir / "status.json", json.dumps(status, indent=1))
         if self.msgs and self.cfg["telegram"]:
-            telegram(f"TradeBOTU CROWD canli [{self.cfg['mode']}/{self.cfg['leg']}]\n" + "\n".join(self.msgs))
+            name = "CROWD-F1" if self.cfg["leg"] == "F" else f"CROWD bacak {self.cfg['leg']}"
+            head = f"🔴 CANLI {name} (gercek para)" if self.cfg["mode"] == "live" else f"⚪ {self.cfg['mode'].upper()} {name} (gercek emir yok)"
+            telegram(head + "\n" + "\n".join(self.msgs))
         return status
 
 

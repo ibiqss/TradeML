@@ -184,6 +184,14 @@ def frame(st, now_ms):
 def telegram(text):
     """Send via the host's existing bot (TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID from the systemd EnvironmentFile).
     Returns True (sent), False (failed, retry next run) or None (not configured). The token never enters logs or state."""
+    box = os.environ.get("TELEGRAM_OUTBOX")
+    if box:  # paper chain under crowd_paper_runner: collected and sent as one digest per run (2026-11-15)
+        try:
+            with open(box, "a", encoding="utf-8") as fh:
+                fh.write(text.rstrip("\n") + "\n\x1e\n")
+            return True
+        except OSError:
+            return False
     token, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
     if not token or not chat:
         return None
