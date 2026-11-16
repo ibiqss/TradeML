@@ -19,20 +19,27 @@ class Exits:
     trail_sigma: float | None = None
 
 
-def exit_path(o, h, l, c, c0, side, stop=None, take=None, trail=None):
-    """Bars after entry: arrays o, h, l, c; c0 entry price; distances as return fractions. Returns (bar index, exit price, reason)."""
+def exit_path(o, h, l, c, c0, side, stop=None, take=None, trail=None, activate=None, floor=False):
+    """Bars after entry: arrays o, h, l, c; c0 entry price; distances as return fractions. Returns (bar index, exit price, reason).
+    activate (2026-11-16, profit lock): the trailing stop is armed only once a closed bar is at least `activate` in our favour from c0;
+    floor: an armed trailing stop never sits below the entry (a winner is not let turn into a loser). Exit reason LOCK for an armed trail."""
     stop_px = c0 * (1 - side * stop) if stop is not None else None
     take_px = c0 * (1 + side * take) if take is not None else None
-    best = c0
+    best, armed = c0, activate is None
     for k in range(len(c)):
         if stop_px is not None and (l[k] <= stop_px if side > 0 else h[k] >= stop_px):
-            return k, min(o[k], stop_px) if side > 0 else max(o[k], stop_px), "STOP"
+            px = min(o[k], stop_px) if side > 0 else max(o[k], stop_px)
+            return k, px, "LOCK" if activate is not None and armed else "STOP"
         if take_px is not None and (h[k] >= take_px if side > 0 else l[k] <= take_px):
             return k, max(o[k], take_px) if side > 0 else min(o[k], take_px), "TAKE"
         if trail is not None:
             best = max(best, c[k]) if side > 0 else min(best, c[k])
-            lvl = best * (1 - side * trail)
-            stop_px = lvl if stop_px is None else (max(stop_px, lvl) if side > 0 else min(stop_px, lvl))
+            armed = armed or side * (best / c0 - 1) >= activate
+            if armed:
+                lvl = best * (1 - side * trail)
+                if floor:
+                    lvl = max(lvl, c0) if side > 0 else min(lvl, c0)
+                stop_px = lvl if stop_px is None else (max(stop_px, lvl) if side > 0 else min(stop_px, lvl))
     return len(c) - 1, c[-1], "TIME"
 
 
@@ -51,4 +58,4 @@ def distances(x, sig):
 
 def exit_cost(reason, maker, fallback):
     """Cost per unit of notional of closing the position."""
-    return {"STOP": fallback + STOP_SLIP, "TAKE": maker, "TIME": fallback}[reason]
+    return {"STOP": fallback + STOP_SLIP, "LOCK": fallback + STOP_SLIP, "TAKE": maker, "TIME": fallback}[reason]
