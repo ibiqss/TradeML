@@ -39,7 +39,7 @@ if ($FromDotEnv) {  # repo .env (git-ignored): BINANCE_API_KEY / BINANCE_API_SEC
 }
 if ($apiKey -notmatch '^[A-Za-z0-9]{20,128}$' -or $apiSecret -notmatch '^[A-Za-z0-9]{20,128}$') { throw 'key / secret must be letters and digits only' }
 
-$envLive = "CROWD_LIVE_MODE=live`nCROWD_LIVE_CONFIRM=I_ACCEPT_REAL_ORDERS`nCROWD_LIVE_LEG=F`nCROWD_LIVE_SCALE=1.5`nCROWD_LIVE_SYMBOLS=SOL`nCROWD_LIVE_LEVERAGE=1`nCROWD_LIVE_KILL_DD=0.35`nCROWD_LIVE_EQUITY_CAP=$EquityCap`nCROWD_LIVE_DRY_EQUITY=100`nBINANCE_API_KEY=$apiKey`nBINANCE_API_SECRET=$apiSecret`n"
+$envLive = "CROWD_LIVE_MODE=live`nCROWD_LIVE_CONFIRM=I_ACCEPT_REAL_ORDERS`nCROWD_LIVE_LEG=G`nCROWD_LIVE_SCALE=1.5`nCROWD_LIVE_SYMBOLS=SOL`nCROWD_LIVE_LEVERAGE=1`nCROWD_LIVE_KILL_DD=0.35`nCROWD_LIVE_EQUITY_CAP=$EquityCap`nCROWD_LIVE_DRY_EQUITY=100`nBINANCE_API_KEY=$apiKey`nBINANCE_API_SECRET=$apiSecret`n"
 $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($envLive))
 
 $step1 = @"
