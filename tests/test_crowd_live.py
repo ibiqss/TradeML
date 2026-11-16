@@ -421,3 +421,37 @@ def test_symbols_env_is_validated(monkeypatch, tmp_path):
         cl.config(tmp_path)
     monkeypatch.delenv("CROWD_LIVE_SYMBOLS")
     assert cl.config(tmp_path)["symbols"] == ("BTC", "ETH", "SOL")
+
+
+def test_one_x_leverage_sizes_under_capital_and_sets_exchange_leverage(tmp_path, monkeypatch):
+    """2026-11-16 (user: no leverage): CROWD_LIVE_LEVERAGE=1 sizes the SOL position to 97 % of the capped capital, rounded toward zero, so
+    the margin always covers the position; setup sends leverage 1 to the exchange."""
+    for s, px in dict(BTC=65000.0, ETH=1830.0, SOL=72.71).items():
+        monkeypatch.setitem(PRICES, s, px)
+    p = paper(tmp_path, w=dict(BTC=-1.0, ETH=-1.0, SOL=-1.0))
+    rows = [json.loads(x) for x in (p / "decisions.jsonl").read_text(encoding="utf-8").splitlines()]
+    (p / "decisions.jsonl").write_text("".join(json.dumps(dict(r, z24=2.0)) + "\n" for r in rows), encoding="utf-8")
+    ex = Fake(equity=22.9)
+    s = run(ex, tmp_path, D + 3 * 60_000, dict(CFG, leg="F", scale=3.0, equity_cap=20.0, symbols=("SOL",), leverage=1))
+    q = s["coins"]["SOL"]["target"]
+    assert q == pytest.approx(-0.26) and abs(q) * 72.71 <= 20.0  # -19.4 $ / 72.71 = -0.2668 -> -0.26 (18.90 $), never -0.27
+    other = tmp_path / "b"
+    other.mkdir()
+    paper(other, w=dict(BTC=-1.0, ETH=-1.0, SOL=1.0))
+    s2 = run(Fake(equity=19.0), other, D + 3 * 60_000, dict(CFG, leg="A", scale=3.0, equity_cap=20.0, symbols=("SOL",), leverage=1))
+    assert 0 < s2["coins"]["SOL"]["target"] * 72.71 <= 19.0 * 0.97 + 1e-9  # under the cap: long side, still below the capital
+
+    calls = []
+    b = cl.Binance("http://fake", "k", "s")
+    b.leverage = 1
+    b._call = lambda method, path, params=None, signed=False: calls.append((path, (params or {}).get("leverage"))) or {}
+    b.setup("SOL")
+    assert ("/fapi/v1/leverage", 1) in calls
+
+
+def test_leverage_env_is_validated(monkeypatch, tmp_path):
+    monkeypatch.setenv("CROWD_LIVE_LEVERAGE", "1")
+    assert cl.config(tmp_path)["leverage"] == 1
+    monkeypatch.setenv("CROWD_LIVE_LEVERAGE", "20")
+    with pytest.raises(SystemExit):
+        cl.config(tmp_path)

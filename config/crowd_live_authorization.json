@@ -5,7 +5,7 @@
   "strategy": "CROWD-F1 (leg F, |z24| >= 0.75, CROWD_MA200 / 3 per coin)",
   "capital_usd": 20,
   "expected_positions": "2026-11-16 (user): SOL only with the whole 20 USD cap (CROWD_LIVE_SYMBOLS=SOL, CROWD_LIVE_SCALE=3 -> |weight| 1 or 0.5, about 1x notional); BTC / ETH not traded",
-  "required_env": "CROWD_LIVE_MODE=live, CROWD_LIVE_CONFIRM=I_ACCEPT_REAL_ORDERS, CROWD_LIVE_LEG=F, CROWD_LIVE_EQUITY_CAP=20, CROWD_LIVE_SYMBOLS=SOL, CROWD_LIVE_SCALE=3.0",
+  "required_env": "CROWD_LIVE_MODE=live, CROWD_LIVE_CONFIRM=I_ACCEPT_REAL_ORDERS, CROWD_LIVE_LEG=F, CROWD_LIVE_EQUITY_CAP=20, CROWD_LIVE_SYMBOLS=SOL, CROWD_LIVE_SCALE=3.0, CROWD_LIVE_LEVERAGE=1 (user 2026-11-16: no leverage; position sized to 97 % of the capped capital)",
   "approved_by": "user (chat 2026-11-15: 20 USD live start, loss of the 20 USD accepted)",
   "approved_at": "2026-11-15"
 }

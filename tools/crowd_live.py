@@ -40,6 +40,7 @@ BASES = dict(live="https://fapi.binance.com", demo="https://demo-fapi.binance.co
 MAX_LIMIT, MAX_MARKET = 4, 2
 STOP_SIGMA, SIGMA_DAYS = 4.0, 60
 FALLBACK_STOP = 0.15  # stop distance when sigma is missing (4 sigma is ~9-13 %); far inside the 2x isolated liquidation distance
+ONE_X_BUFFER = 0.97  # at CROWD_LIVE_LEVERAGE=1 the position is sized to 97 % of the capital (fee and price drift room)
 MAX_WEIGHT, MAX_PRICE_GAP = 1.0, 0.20  # plan sanity: per-coin |weight| and decision close vs current mark
 LEVERAGE = 2  # exchange setting only; exposure is set by the target weights (sum |w| <= 1 x SCALE)
 THROUGH, MAKER_FEE, TAKER_FEE = 1e-4, 0.00018, 0.00045  # dry-mode fills: research limit-fill rule; real USD-M fees with BNB (2026-10-18)
@@ -76,6 +77,7 @@ class Binance:
 
     def __init__(self, base, key=None, secret=None):
         self.base, self.key, self.secret, self.offset = base, key, secret, 0
+        self.leverage = LEVERAGE  # exchange setting; main() sets it from CROWD_LIVE_LEVERAGE
 
     def _call(self, method, path, params=None, signed=False):
         params = dict(params or {})
@@ -147,7 +149,7 @@ class Binance:
             # already isolated / cannot change while a position is open / Multi-Assets mode allows cross only (2026-11-16 live account)
             if e.code not in (-4046, -4048, -4168):
                 raise
-        self._call("POST", "/fapi/v1/leverage", dict(symbol=f"{s}USDT", leverage=LEVERAGE), signed=True)
+        self._call("POST", "/fapi/v1/leverage", dict(symbol=f"{s}USDT", leverage=self.leverage), signed=True)
 
     def order(self, s, side, qty, kind, cid, price=None, reduce_only=False):
         p = dict(symbol=f"{s}USDT", side=side, type=kind, quantity=f"{qty:.8f}".rstrip("0").rstrip("."), newClientOrderId=cid)
@@ -496,7 +498,11 @@ class Executor:
             if self.cfg["leg"] in ("F", "G") and abs(float(d.get("z24") or 0.0)) < F1_THRESHOLD:
                 w = 0.0
             notional = w * eq
-            q = round_step(notional / P, f[s]["step"]) if notional else 0.0
+            if self.cfg.get("leverage", LEVERAGE) <= 1:  # 1x (no leverage, 2026-11-16): the margin must cover the whole position and the fee,
+                notional *= ONE_X_BUFFER              # so size 3 % under the capital and round the lot down, never up
+                q = round_step(notional / P, f[s]["step"], ROUND_FLOOR if notional > 0 else ROUND_CEILING) if notional else 0.0
+            else:
+                q = round_step(notional / P, f[s]["step"]) if notional else 0.0
             why = "BELOW_ONE_LOT" if notional and not q else None
             if q and (abs(q) * P < f[s]["min_notional"] or abs(q) < f[s]["min_qty"]):
                 q, why = 0.0, "MIN_NOTIONAL"
@@ -759,10 +765,13 @@ def config(code_dir, preflight=False):
     leg = os.environ.get("CROWD_LIVE_LEG", "A")
     if leg not in ("A", "B", "C", "D", "E", "F", "G"):
         raise SystemExit("CROWD_LIVE_LEG must be one of A, B, C, D, E, F, G")
+    leverage = int(os.environ.get("CROWD_LIVE_LEVERAGE", str(LEVERAGE)))
+    if not 1 <= leverage <= 5:
+        raise SystemExit("CROWD_LIVE_LEVERAGE must be 1..5")
     symbols = tuple(x.strip().upper() for x in os.environ.get("CROWD_LIVE_SYMBOLS", ",".join(SYMBOLS)).split(",") if x.strip())
     if not symbols or any(s not in SYMBOLS for s in symbols):
         raise SystemExit(f"CROWD_LIVE_SYMBOLS must be a subset of {','.join(SYMBOLS)}")
-    return dict(mode=mode, leg=leg, symbols=symbols, scale=float(os.environ.get("CROWD_LIVE_SCALE", "1.0")), kill_dd=float(os.environ.get("CROWD_LIVE_KILL_DD", "0.35")),
+    return dict(mode=mode, leg=leg, symbols=symbols, leverage=leverage, scale=float(os.environ.get("CROWD_LIVE_SCALE", "1.0")), kill_dd=float(os.environ.get("CROWD_LIVE_KILL_DD", "0.35")),
                 equity_cap=float(os.environ.get("CROWD_LIVE_EQUITY_CAP", "0") or 0), base=os.environ.get("CROWD_LIVE_BASE_URL", BASES[mode]),
                 dry_equity=float(os.environ.get("CROWD_LIVE_DRY_EQUITY", "100")), telegram=True)
 
@@ -792,6 +801,7 @@ def main():
         if not key or not secret:
             raise SystemExit("BINANCE_API_KEY / BINANCE_API_SECRET missing")
         ex = Binance(cfg["base"], key, secret)
+        ex.leverage = cfg["leverage"]
     if a.preflight:
         ex.sync_time()
         out = dict(mode=cfg["mode"], base=cfg["base"], one_way=ex.one_way(), equity=ex.equity(), filters=ex.filters(),
