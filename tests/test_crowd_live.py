@@ -380,3 +380,44 @@ def test_corrupt_decision_row_places_no_order_and_flattens_after_two_hours(tmp_p
     assert len(ex.log) == n and not s["events"]  # alerted once
     run(ex, tmp_path, D + DAY + 2 * H + 60_000)
     assert all(v == 0 for v in ex.pos.values())
+
+
+def test_sol_only_full_capital_and_multi_assets_setup(tmp_path, monkeypatch):
+    """2026-11-16: live account trades SOL only with the whole 20 USD (CROWD_LIVE_SYMBOLS=SOL, SCALE=3); BTC / ETH stay flat without an order
+    or a message. A Multi-Assets account rejects ISOLATED (-4168): setup goes on and still sets the leverage."""
+    for s, px in dict(BTC=65000.0, ETH=1830.0, SOL=72.71).items():
+        monkeypatch.setitem(PRICES, s, px)
+    p = paper(tmp_path, w=dict(BTC=-1.0, ETH=-1.0, SOL=-1.0))
+    rows = [json.loads(x) for x in (p / "decisions.jsonl").read_text(encoding="utf-8").splitlines()]
+    (p / "decisions.jsonl").write_text("".join(json.dumps(dict(r, z24=2.0)) + "\n" for r in rows), encoding="utf-8")
+    sent = []
+    monkeypatch.setattr(cl, "telegram", lambda text: sent.append(text) or True)
+    ex = Fake(equity=22.9)
+    s = run(ex, tmp_path, D + 3 * 60_000, dict(CFG, mode="live", leg="F", scale=3.0, equity_cap=20.0, symbols=("SOL",), telegram=True))
+    c = s["coins"]
+    assert c["SOL"]["target"] == pytest.approx(-0.28)  # -20 $ / 72.71 = -0.275 -> 0.28 lot (20.36 $)
+    assert c["BTC"]["why"] == c["ETH"]["why"] == "NOT_TRADED" and c["BTC"]["target"] == c["ETH"]["target"] == 0.0
+    assert {o["s"] for o in ex.log} == {"SOL"}
+    assert "BTC" not in sent[-1] and "ETH" not in sent[-1] and "SOL: SHORT 0.28 hedef" in sent[-1]
+
+    calls = []
+
+    def fake_call(method, path, params=None, signed=False):
+        calls.append(path)
+        if path == "/fapi/v1/marginType":
+            raise cl.ApiError(400, -4168, "Unable to adjust to isolated-margin mode under the Multi-Assets mode.")
+        return {}
+    b = cl.Binance("http://fake", "k", "s")
+    b._call = fake_call
+    b.setup("SOL")
+    assert calls == ["/fapi/v1/marginType", "/fapi/v1/leverage"]
+
+
+def test_symbols_env_is_validated(monkeypatch, tmp_path):
+    monkeypatch.setenv("CROWD_LIVE_SYMBOLS", "SOL")
+    assert cl.config(tmp_path)["symbols"] == ("SOL",)
+    monkeypatch.setenv("CROWD_LIVE_SYMBOLS", "SOL,DOGE")
+    with pytest.raises(SystemExit):
+        cl.config(tmp_path)
+    monkeypatch.delenv("CROWD_LIVE_SYMBOLS")
+    assert cl.config(tmp_path)["symbols"] == ("BTC", "ETH", "SOL")

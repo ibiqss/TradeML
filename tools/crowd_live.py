@@ -144,7 +144,8 @@ class Binance:
         try:
             self._call("POST", "/fapi/v1/marginType", dict(symbol=f"{s}USDT", marginType="ISOLATED"), signed=True)
         except ApiError as e:
-            if e.code not in (-4046, -4048):  # already isolated / cannot change while a position is open
+            # already isolated / cannot change while a position is open / Multi-Assets mode allows cross only (2026-11-16 live account)
+            if e.code not in (-4046, -4048, -4168):
                 raise
         self._call("POST", "/fapi/v1/leverage", dict(symbol=f"{s}USDT", leverage=LEVERAGE), signed=True)
 
@@ -486,6 +487,10 @@ class Executor:
         coins, lines, small = {}, [], []
         for s in SYMBOLS:
             d = dec[s]
+            if s not in self.cfg.get("symbols", SYMBOLS):  # CROWD_LIVE_SYMBOLS: coins this account does not trade stay flat, no message
+                coins[s] = dict(P=float(d["close_at_decision_time"]), w=0.0, target=0.0, why="NOT_TRADED", sigma=None, phase="LIMIT", n_limit=0,
+                                n_market=0, cid=None, stop_cid=None, stopped=False, alerted=False, start_pos=self.ex.position(s))
+                continue
             P = float(d["close_at_decision_time"]) if self.cfg["mode"] not in ("testnet", "demo") else self.ex.mark(s)  # demo prices differ
             w = d["CROWD_MA200"] / 3 * mult * (coin_mult[s] if coin_mult else 1.0) * self.cfg["scale"]
             if self.cfg["leg"] in ("F", "G") and abs(float(d.get("z24") or 0.0)) < F1_THRESHOLD:
@@ -714,7 +719,7 @@ class Executor:
                         self.st["day"] = day
                         self.st["coins"] = {}
                 return self.finish(equity)
-            for s in SYMBOLS:
+            for s in self.cfg.get("symbols", SYMBOLS):
                 try:
                     self.ex.setup(s)
                 except ApiError as e:
@@ -754,7 +759,10 @@ def config(code_dir, preflight=False):
     leg = os.environ.get("CROWD_LIVE_LEG", "A")
     if leg not in ("A", "B", "C", "D", "E", "F", "G"):
         raise SystemExit("CROWD_LIVE_LEG must be one of A, B, C, D, E, F, G")
-    return dict(mode=mode, leg=leg, scale=float(os.environ.get("CROWD_LIVE_SCALE", "1.0")), kill_dd=float(os.environ.get("CROWD_LIVE_KILL_DD", "0.35")),
+    symbols = tuple(x.strip().upper() for x in os.environ.get("CROWD_LIVE_SYMBOLS", ",".join(SYMBOLS)).split(",") if x.strip())
+    if not symbols or any(s not in SYMBOLS for s in symbols):
+        raise SystemExit(f"CROWD_LIVE_SYMBOLS must be a subset of {','.join(SYMBOLS)}")
+    return dict(mode=mode, leg=leg, symbols=symbols, scale=float(os.environ.get("CROWD_LIVE_SCALE", "1.0")), kill_dd=float(os.environ.get("CROWD_LIVE_KILL_DD", "0.35")),
                 equity_cap=float(os.environ.get("CROWD_LIVE_EQUITY_CAP", "0") or 0), base=os.environ.get("CROWD_LIVE_BASE_URL", BASES[mode]),
                 dry_equity=float(os.environ.get("CROWD_LIVE_DRY_EQUITY", "100")), telegram=True)
 

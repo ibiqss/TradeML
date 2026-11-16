@@ -4,8 +4,8 @@
   "scope": "tools/crowd_live.py only (systemd tradebot-crowd-live); config/pipeline_freeze.json stays frozen for the retired live_trading runtime and shadow signals",
   "strategy": "CROWD-F1 (leg F, |z24| >= 0.75, CROWD_MA200 / 3 per coin)",
   "capital_usd": 20,
-  "expected_positions": "SOL only at 20 USD: BTC rounds to zero, ETH is under its 20 USD minimum notional; SOL goes quiet below ~15-16 USD equity (5 USD minimum)",
-  "required_env": "CROWD_LIVE_MODE=live, CROWD_LIVE_CONFIRM=I_ACCEPT_REAL_ORDERS, CROWD_LIVE_LEG=F, CROWD_LIVE_EQUITY_CAP=20 (set by the operator with deploy/enable_crowd_live.ps1)",
+  "expected_positions": "2026-11-16 (user): SOL only with the whole 20 USD cap (CROWD_LIVE_SYMBOLS=SOL, CROWD_LIVE_SCALE=3 -> |weight| 1 or 0.5, about 1x notional); BTC / ETH not traded",
+  "required_env": "CROWD_LIVE_MODE=live, CROWD_LIVE_CONFIRM=I_ACCEPT_REAL_ORDERS, CROWD_LIVE_LEG=F, CROWD_LIVE_EQUITY_CAP=20, CROWD_LIVE_SYMBOLS=SOL, CROWD_LIVE_SCALE=3.0",
   "approved_by": "user (chat 2026-11-15: 20 USD live start, loss of the 20 USD accepted)",
   "approved_at": "2026-11-15"
 }
