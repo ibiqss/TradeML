@@ -613,3 +613,24 @@ def test_reads_are_retried_once_orders_never(monkeypatch):
     with pytest.raises(urllib.error.URLError):
         b._call("POST", "/fapi/v1/order", dict(symbol="SOLUSDT"), signed=True)
     assert calls == ["POST"]
+
+
+def test_network_error_while_putting_back_a_stop_is_retried(tmp_path, monkeypatch):
+    import urllib.error
+    sent = []
+    monkeypatch.setattr(cl, "telegram", lambda text: sent.append(text) or True)
+    monkeypatch.setitem(PRICES, "SOL", 72.0)
+    paper(tmp_path)
+    live_like_state(tmp_path)
+    ex = Fake(equity=22.7)
+    ex.pos["SOL"] = -0.14
+    ok = ex.place_stop
+
+    def blip(*a, **k):
+        raise urllib.error.URLError("timeout")
+    ex.place_stop = blip
+    s = run(ex, tmp_path, D + 6 * H, dict(CFG, mode="live", leg="G", telegram=True))
+    assert s["coins"]["SOL"]["stop_error"] and "konamadi" in sent[-1] and not ex.algo
+    ex.place_stop = ok
+    s = run(ex, tmp_path, D + 6 * H + 15 * 60_000, dict(CFG, mode="live", leg="G", telegram=True))
+    assert len(ex.algo) == 1 and not s["coins"]["SOL"]["stop_error"] and not ex.log

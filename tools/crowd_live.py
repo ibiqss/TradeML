@@ -799,6 +799,8 @@ class Executor:
         return out
 
     def reconcile(self, s, c):
+        if c.get("dms"):  # a dead-man countdown that failed to switch off at settle
+            self.dead_man(s, c, False)
         pos = self.ex.position(s)
         f = self.filters[s]
         if c.get("stop_error") and pos and not c["stopped"] and c.get("n_stop", 0) < STOP_RETRIES:
@@ -826,14 +828,20 @@ class Executor:
             return
         if not c["stopped"] and held and abs(pos - held) < f["step"] / 2 and c.get("stop_cid") and not c.get("stop_error"):
             try:  # the position is open but its exchange stop is gone (cancelled by hand or by Binance): put it back
-                if not any(x["clientAlgoId"] == c["stop_cid"] for x in self.ex.stops(s)):
-                    self.event(kind="STOP_MISSING", symbol=s, cid=c["stop_cid"])
-                    self.place_stop(s, c)
-                    if not c["stopped"]:
-                        self.say(f"{s}: UYARI felaket stopu borsada yoktu, " + ("konamadi, her calismada denenecek" if c.get("stop_error")
-                                                                                 else f"yeniden kondu ({c['stop_trigger']:g})"))
-            except Exception as e:
+                present = any(x["clientAlgoId"] == c["stop_cid"] for x in self.ex.stops(s))
+            except Exception as e:  # unknown: checked again on the next run
                 self.event(kind="STOP_CHECK_ERROR", symbol=s, error=str(e))
+                present = True
+            if not present:
+                self.event(kind="STOP_MISSING", symbol=s, cid=c["stop_cid"])
+                try:
+                    self.place_stop(s, c)
+                except Exception as e:  # network error: stop_error makes the retry branch above try again on every run
+                    c["stop_error"] = str(e)
+                    self.event(kind="STOP_REJECTED", symbol=s, error=str(e))
+                if not c["stopped"]:
+                    self.say(f"{s}: UYARI felaket stopu borsada yoktu, " + ("konamadi, her calismada (15 dk) denenecek" if c.get("stop_error")
+                                                                             else f"yeniden kondu ({c['stop_trigger']:g})"))
         expected = 0.0 if c["stopped"] else c["held"]
         if abs(pos - expected) >= f["step"] / 2 and not c["alerted"]:
             c["alerted"] = True
