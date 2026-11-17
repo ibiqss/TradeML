@@ -30,7 +30,7 @@ def report(live, paper, leg="A"):
     plans = {e["day"][:10]: e for e in ev if e["kind"] == "PLAN"}
     fills = {}
     for e in ev:
-        if e["kind"] in ("LIMIT", "MARKET", "STOPPED", "STOP_AT_PLACEMENT", "FLATTEN"):  # orders and stop triggers (not stop placements)
+        if e["kind"] in ("LIMIT", "MARKET", "STOPPED", "STOP_AT_PLACEMENT", "FLATTEN", "CLOSED_MANUAL", "CLOSED_FORCED", "CLOSED_UNKNOWN"):  # orders, stop triggers, outside closes
             fills.setdefault(e["at"][:10], []).append(f"{e.get('symbol', '')}:{e['kind']}")
     dry = json.loads((live / "dry_account.json").read_text(encoding="utf-8")) if (live / "dry_account.json").exists() else {}
     fees = {}

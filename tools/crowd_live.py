@@ -10,6 +10,9 @@ Execution per day D (decision at 00:00 UTC):
   first run >= D+60 min : cancel the limit, MARKET for the rest (at most MAX_MARKET), then the disaster stop.
   disaster stop : exchange-side STOP_MARKET closePosition (Algo Service, MARK_PRICE) at decision close -/+ 4 x sigma(60 daily returns);
                   a stopped coin stays flat until the next decision.
+  while a limit rests and the coin has no stop: countdownCancelAll dead-man switch (DEAD_MAN_MS), off at settle.
+  every run after settle: a position closed outside the executor is reported from userTrades / the stop's algo record (STOP, Binance app,
+                  liquidation or unknown) and the coin stays flat; an open position whose exchange stop vanished gets it back.
   outside the window the executor never trades except: kill-switch (equity <= peak x (1 - KILL_DD) or STATE/KILL file) -> flatten,
   cancel everything, stay flat; missing decisions by D+2h -> flatten (fail closed).
 Legs (CROWD_LIVE_LEG): A, B (A x DVT), F (A only when |z24| >= 0.75, CROWD-F1), or C, D, E (A x the leg's per-coin multiplier from STATE_PAPER/ext/ext.json).
@@ -45,6 +48,9 @@ MAX_WEIGHT, MAX_PRICE_GAP = 1.0, 0.20  # plan sanity: per-coin |weight| and deci
 LEVERAGE = 2  # exchange setting only; exposure is set by the target weights (sum |w| <= 1 x SCALE)
 THROUGH, MAKER_FEE, TAKER_FEE = 1e-4, 0.00018, 0.00045  # dry-mode fills: research limit-fill rule; real USD-M fees with BNB (2026-10-18)
 F1_THRESHOLD = 0.75  # leg F (CROWD-F1): trade only when |z24| >= 0.75, as tools/crowd_paper_legs.py
+DEAD_MAN_MS = 20 * 60_000  # countdownCancelAll while a limit rests; runs every 5 min in the order hour refresh it
+STOP_RETRIES = 100  # stop placement retries (one per run; runs every 15 min outside the order hour since 2026-11-17)
+APP_PREFIXES = ("ios", "android", "web", "electron", "mac", "win", "app")  # clientOrderId prefixes of orders from the Binance apps
 
 
 class ApiError(Exception):
@@ -79,7 +85,7 @@ class Binance:
         self.base, self.key, self.secret, self.offset = base, key, secret, 0
         self.leverage = LEVERAGE  # exchange setting; main() sets it from CROWD_LIVE_LEVERAGE
 
-    def _call(self, method, path, params=None, signed=False):
+    def _request(self, method, path, params, signed):
         params = dict(params or {})
         if signed:
             params["timestamp"] = int(time.time() * 1000) + self.offset
@@ -87,17 +93,25 @@ class Binance:
         qs = urllib.parse.urlencode(params)
         if signed:
             qs += "&signature=" + hmac.new(self.secret.encode(), qs.encode(), hashlib.sha256).hexdigest()
-        req = urllib.request.Request(self.base + path + ("?" + qs if qs else ""), method=method,
-                                     headers={"User-Agent": "tradebotu-crowd-live", **({"X-MBX-APIKEY": self.key} if signed else {})})
-        try:
-            with urllib.request.urlopen(req, timeout=20) as r:
-                return json.loads(r.read())
-        except urllib.error.HTTPError as e:
+        return urllib.request.Request(self.base + path + ("?" + qs if qs else ""), method=method,
+                                      headers={"User-Agent": "tradebotu-crowd-live", **({"X-MBX-APIKEY": self.key} if signed else {})})
+
+    def _call(self, method, path, params=None, signed=False):
+        tries = 2 if method == "GET" else 1  # a network blip on a read is retried once (freshly signed); orders are never resent
+        for i in range(tries):
             try:
-                b = json.loads(e.read())
-            except Exception:
-                b = {}
-            raise ApiError(e.code, b.get("code"), b.get("msg")) from None
+                with urllib.request.urlopen(self._request(method, path, params, signed), timeout=20) as r:
+                    return json.loads(r.read())
+            except urllib.error.HTTPError as e:
+                try:
+                    b = json.loads(e.read())
+                except Exception:
+                    b = {}
+                raise ApiError(e.code, b.get("code"), b.get("msg")) from None
+            except (urllib.error.URLError, TimeoutError, ConnectionError):
+                if i + 1 == tries:
+                    raise
+                time.sleep(2)
 
     def sync_time(self):
         self.offset = int(self._call("GET", "/fapi/v1/time")["serverTime"]) - int(time.time() * 1000)
@@ -205,6 +219,36 @@ class Binance:
             if e.code not in (-2011, -2013):
                 raise
 
+    # ---- reporting and safety extras (2026-11-17); none of them places an order
+    def algo_status(self, s, cid):
+        """The stop's algo order record (algoStatus, triggerTime, actualOrderId, ...), None when unknown. Checked on the live account
+        2026-11-17: a stop removed by Binance after a manual close reads algoStatus EXPIRED, triggerTime 0, actualOrderId ''."""
+        try:
+            return self._call("GET", "/fapi/v1/algoOrder", dict(clientAlgoId=cid), signed=True)
+        except ApiError as e:
+            if e.code in (-2011, -2013):
+                return None
+            raise
+
+    def trades(self, s, start):
+        """Own fills on the symbol since start (userTrades: price, qty, side, realizedPnl, commission, orderId)."""
+        return self._call("GET", "/fapi/v1/userTrades", dict(symbol=f"{s}USDT", startTime=start, limit=100), signed=True) or []
+
+    def order_cid(self, s, order_id):
+        """clientOrderId of an order: ours start with c (cl / cm / cx / ck), the Binance app's with ios_ / android_ / web_,
+        exchange liquidations with autoclose- / adl_autoclose."""
+        return self._call("GET", "/fapi/v1/order", dict(symbol=f"{s}USDT", orderId=order_id), signed=True).get("clientOrderId", "")
+
+    def countdown(self, s, ms):
+        """Dead-man switch: Binance cancels the symbol's open (non-algo) orders when not refreshed within ms; 0 disarms it."""
+        self._call("POST", "/fapi/v1/countdownCancelAll", dict(symbol=f"{s}USDT", countdownTime=int(ms)), signed=True)
+
+    def fee_info(self, s):
+        c = self._call("GET", "/fapi/v1/commissionRate", dict(symbol=f"{s}USDT"), signed=True)
+        burn = self._call("GET", "/fapi/v1/feeBurn", signed=True).get("feeBurn")
+        bnb = sum(float(a["walletBalance"]) for a in self._call("GET", "/fapi/v2/account", signed=True)["assets"] if a["asset"] == "BNB")
+        return dict(maker=float(c["makerCommissionRate"]), taker=float(c["takerCommissionRate"]), bnb_fee_burn=burn, bnb_balance=bnb)
+
 
 class DryBinance(Binance):
     """Simulated account on public Binance data (STATE/dry_account.json), close to what the paper legs assume (2026-10-23 audit U3):
@@ -289,6 +333,7 @@ class DryBinance(Binance):
                     if (x["side"] == "SELL" and pos > 0 and lo <= x["triggerPrice"]) or (x["side"] == "BUY" and pos < 0 and hi >= x["triggerPrice"]):
                         self._fill(s, "SELL" if pos > 0 else "BUY", abs(pos), x["triggerPrice"], TAKER_FEE, "STOP", cid)
                         a["stops"].pop(cid)
+                        a.setdefault("fired", {})[cid] = ot
                         pos = 0.0
         a["last_tick"] = t1
         self._save()
@@ -350,6 +395,25 @@ class DryBinance(Binance):
     def cancel_stop(self, s, cid):
         self.acct["stops"].pop(cid, None)
         self._save()
+
+    def algo_status(self, s, cid):
+        t = self.acct.get("fired", {}).get(cid)
+        if t is not None:
+            return dict(clientAlgoId=cid, algoStatus="FINISHED", triggerTime=t, actualOrderId=f"dry-{cid}")
+        return dict(clientAlgoId=cid, algoStatus="NEW", triggerTime=0, actualOrderId="") if cid in self.acct["stops"] else None
+
+    def trades(self, s, start):
+        return [dict(symbol=f"{s}USDT", side=f["side"], price=str(f["price"]), qty=str(f["qty"]), realizedPnl="0", commission=str(f["fee"]),
+                     orderId=f["cid"], clientOrderId=f["cid"], time=f["at"]) for f in self.acct["fills"] if f["symbol"] == s and f["at"] >= iso(start)]
+
+    def order_cid(self, s, order_id):
+        return str(order_id)
+
+    def countdown(self, s, ms):
+        pass
+
+    def fee_info(self, s):
+        return dict(maker=MAKER_FEE, taker=TAKER_FEE, bnb_fee_burn=None, bnb_balance=0.0)
 
 
 def telegram(text):
@@ -551,10 +615,31 @@ class Executor:
         o = self.ex.get_order(s, c["cid"])
         return None if o is None else o.get("status")
 
+    def dead_man(self, s, c, arm):
+        """countdownCancelAll while a limit order rests: if the executor stops running, Binance cancels the resting order instead of
+        letting it fill unwatched (the exchange stop is only placed at settle). Armed only when this account has no open stop on the
+        coin, so a cancel-all can never touch a protective stop; disarmed before the stop is placed. Failures are alerts, never blocking."""
+        if arm and not c.get("dms"):
+            try:
+                if self.ex.stops(s):
+                    return
+            except Exception:
+                return
+        if not arm and not c.get("dms"):
+            return
+        try:
+            self.ex.countdown(s, DEAD_MAN_MS if arm else 0)
+            c["dms"] = arm
+        except Exception as e:
+            self.event(kind="DEAD_MAN_ERROR", symbol=s, arm=arm, error=str(e))
+            if not arm:
+                self.say(f"{s}: UYARI olu adam sayaci kapatilamadi ({e}); acik emir yok, stop yeniden kontrol edilecek")
+
     def step_limit(self, s, c):
         f = self.filters[s]
         st = self.order_status(s, c)
         if st in ("NEW", "PARTIALLY_FILLED"):
+            self.dead_man(s, c, True)  # heartbeat: the countdown is refreshed on every run while the order rests
             return
         pos = self.ex.position(s)
         delta = round_step(c["target"] - pos, f["step"])
@@ -576,6 +661,7 @@ class Executor:
         try:
             self.ex.order(s, side, qty, "LIMIT", c["cid"], price=px, reduce_only=reduce)
             self.event(kind="LIMIT", symbol=s, side=side, qty=qty, price=px, reduce_only=reduce, cid=c["cid"])
+            self.dead_man(s, c, True)
         except ApiError as e:
             self.event(kind="LIMIT_REJECTED", symbol=s, cid=c["cid"], error=str(e))
 
@@ -603,8 +689,10 @@ class Executor:
 
     def settle(self, s, c):
         c["phase"], c["cid"] = "SETTLED", None
+        self.dead_man(s, c, False)  # off before the stop exists
         self.place_stop(s, c)
         c["held"] = 0.0 if c["stopped"] else self.ex.position(s)
+        c["settled_at"] = self.now
         self.event(kind="SETTLED", symbol=s, position=c["held"], target=c["target"])
         self.say_position(s, c)
         if abs(c["held"] - c["target"]) >= self.filters[s]["step"] / 2:
@@ -623,7 +711,8 @@ class Executor:
         if not a and not b:
             return
         if not a:
-            self.say(f"GIRIS {s} {side(b)} {abs(b):g}{at} (~{abs(b) * (px or c['P']):.2f}$){stop}")
+            how = "piyasa emri" if c.get("n_market") else "limit, maker"
+            self.say(f"GIRIS {s} {side(b)} {abs(b):g}{at} (~{abs(b) * (px or c['P']):.2f}$, {how}){stop}")
         elif not b:
             self.say(f"CIKIS {s} {side(a)} {abs(a):g} kapandi" + (f" ~{px:g}" if px else "") + " (sonuc yarinki ozette)")
         elif (a > 0) != (b > 0):
@@ -660,7 +749,7 @@ class Executor:
                 c["n_stop"] = c.get("n_stop", 0) + 1
                 c["stop_error"] = str(e)
                 self.event(kind="STOP_CLOSE_REJECTED", symbol=s, trigger=trig, mark=mk, error=str(e))
-                self.say(f"{s}: UYARI fiyat stopun otesinde ama kapatma emri reddedildi ({e}); her saat yeniden denenecek")
+                self.say(f"{s}: UYARI fiyat stopun otesinde ama kapatma emri reddedildi ({e}); her calismada (15 dk) yeniden denenecek")
                 return
             c["stopped"], c["stop_error"] = True, None
             self.event(kind="STOP_AT_PLACEMENT", symbol=s, trigger=trig, mark=mk)
@@ -673,25 +762,78 @@ class Executor:
         except ApiError as e:  # position stays open without a stop: alert, retried on every later run
             c["stop_error"] = str(e)
             self.event(kind="STOP_REJECTED", symbol=s, trigger=trig, error=str(e))
-            self.say(f"{s}: UYARI felaket stopu konamadi ({e}); her saat yeniden denenecek")
+            self.say(f"{s}: UYARI felaket stopu konamadi ({e}); her calismada (15 dk) yeniden denenecek")
             return
         c["stop_cid"], c["stop_error"], c["stop_trigger"] = cid, None, trig
         self.event(kind="STOP", symbol=s, trigger=trig, sigma=c["sigma"], cid=cid)
 
+    def closure(self, s, c):
+        """Why a held position is gone (reporting only; the executor stays flat until the next decision whatever the answer).
+        STOP only when the stop's algo record shows a trigger (triggerTime / actualOrderId); otherwise the closing fill's order id says
+        who closed it (APP_PREFIXES = Binance app, autoclose / adl = exchange). Anything unclear is UNKNOWN, never STOP."""
+        out = dict(kind="UNKNOWN")
+        try:
+            a = self.ex.algo_status(s, c["stop_cid"]) if c.get("stop_cid") else None
+            if a and (int(a.get("triggerTime") or 0) > 0 or a.get("actualOrderId")):
+                out["kind"] = "STOP"
+        except Exception as e:
+            out["algo_error"] = str(e)
+        try:
+            side = "BUY" if c["held"] < 0 else "SELL"
+            fills = [t for t in self.ex.trades(s, c.get("settled_at") or self.st["day"]) if t.get("side") == side]
+            if fills:
+                q = sum(float(t["qty"]) for t in fills)
+                out.update(px=sum(float(t["price"]) * float(t["qty"]) for t in fills) / q, pnl=sum(float(t.get("realizedPnl") or 0) for t in fills),
+                           fee=sum(float(t.get("commission") or 0) for t in fills))
+                cid = fills[-1].get("clientOrderId") or self.ex.order_cid(s, fills[-1]["orderId"])
+                out["order"] = cid
+                if out["kind"] != "STOP":
+                    low = cid.lower()
+                    app = next((p for p in APP_PREFIXES if low.startswith(p + "_")), None)
+                    if app:
+                        out.update(kind="MANUAL", app=app)
+                    elif "autoclose" in low or low.startswith("adl"):
+                        out["kind"] = "FORCED"
+        except Exception as e:
+            out["trades_error"] = str(e)
+        return out
+
     def reconcile(self, s, c):
         pos = self.ex.position(s)
         f = self.filters[s]
-        if c.get("stop_error") and pos and not c["stopped"] and c.get("n_stop", 0) < 30:
+        if c.get("stop_error") and pos and not c["stopped"] and c.get("n_stop", 0) < STOP_RETRIES:
             self.place_stop(s, c)
             if c.get("stop_error"):
                 return
-        if c["stop_cid"] and not c["stopped"] and pos == 0 and c["held"] != 0:
-            if not any(x["clientAlgoId"] == c["stop_cid"] for x in self.ex.stops(s)):
-                c["stopped"] = True
-                self.event(kind="STOPPED", symbol=s)
-                self.say(f"STOP {s}: felaket stopu tetiklendi" + (f" (~{c['stop_trigger']:g})" if c.get("stop_trigger") else "")
-                         + ", bir sonraki karara kadar duz")
-                return
+        held = c.get("held") or 0.0
+        if not c["stopped"] and held and abs(pos) < f["step"] / 2:  # closed outside the executor: stop, Binance app, liquidation
+            c["stopped"] = True
+            try:  # a closePosition stop left with nothing to protect
+                if c.get("stop_cid") and any(x["clientAlgoId"] == c["stop_cid"] for x in self.ex.stops(s)):
+                    self.ex.cancel_stop(s, c["stop_cid"])
+            except Exception as e:
+                self.event(kind="STOP_CANCEL_ERROR", symbol=s, error=str(e))
+            info = self.closure(s, c)
+            self.event(kind={"STOP": "STOPPED", "MANUAL": "CLOSED_MANUAL", "FORCED": "CLOSED_FORCED"}.get(info["kind"], "CLOSED_UNKNOWN"),
+                       symbol=s, **{k: v for k, v in info.items() if k != "kind"})
+            res = ""
+            if "px" in info:
+                res = f" @ {info['px']:g} | kar/zarar {info['pnl']:+.2f}$ | ucret {-info['fee']:+.3f}$"
+            text = {"STOP": f"STOP {s}: felaket stopu tetiklendi" + (res or (f" (~{c['stop_trigger']:g})" if c.get("stop_trigger") else "")),
+                    "MANUAL": f"{s}: pozisyon elle kapatildi ({info.get('app')}){res}",
+                    "FORCED": f"UYARI {s}: pozisyonu borsa zorla kapatti (tasfiye / ADL){res}"}.get(info["kind"], f"{s}: pozisyon kapandi, sebep belirlenemedi{res}")
+            self.say(text + "; bir sonraki karara kadar duz")
+            return
+        if not c["stopped"] and held and abs(pos - held) < f["step"] / 2 and c.get("stop_cid") and not c.get("stop_error"):
+            try:  # the position is open but its exchange stop is gone (cancelled by hand or by Binance): put it back
+                if not any(x["clientAlgoId"] == c["stop_cid"] for x in self.ex.stops(s)):
+                    self.event(kind="STOP_MISSING", symbol=s, cid=c["stop_cid"])
+                    self.place_stop(s, c)
+                    if not c["stopped"]:
+                        self.say(f"{s}: UYARI felaket stopu borsada yoktu, " + ("konamadi, her calismada denenecek" if c.get("stop_error")
+                                                                                 else f"yeniden kondu ({c['stop_trigger']:g})"))
+            except Exception as e:
+                self.event(kind="STOP_CHECK_ERROR", symbol=s, error=str(e))
         expected = 0.0 if c["stopped"] else c["held"]
         if abs(pos - expected) >= f["step"] / 2 and not c["alerted"]:
             c["alerted"] = True
@@ -806,6 +948,10 @@ def main():
         ex.sync_time()
         out = dict(mode=cfg["mode"], base=cfg["base"], one_way=ex.one_way(), equity=ex.equity(), filters=ex.filters(),
                    positions={s: ex.position(s) for s in SYMBOLS}, open_stops={s: len(ex.stops(s)) for s in SYMBOLS})
+        try:  # BNB fee discount only applies with fee burn on and BNB in the futures wallet
+            out["fees"] = {s: ex.fee_info(s) for s in cfg["symbols"]}
+        except Exception as e:
+            out["fees"] = f"unavailable: {e}"
         print(json.dumps(out, indent=1))
         return
     st = Executor(ex, state, Path(a.paper_state), cfg, a.now_ms or int(time.time() * 1000)).run()

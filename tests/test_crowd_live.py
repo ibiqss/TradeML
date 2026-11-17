@@ -88,6 +88,26 @@ class Fake(cl.Binance):
 
     def cancel_stop(self, s, cid):
         self.algo.pop(cid, None)
+        self.cancelled = (self.cancelled or []) + [cid]
+
+    cancelled = None
+
+    # 2026-11-17 extras: stop records, fills, dead-man switch
+    fired, fills, countdowns = None, None, None
+
+    def algo_status(self, s, cid):
+        if cid in (self.fired or set()):
+            return dict(clientAlgoId=cid, algoStatus="FINISHED", triggerTime=1, actualOrderId="99")
+        return dict(clientAlgoId=cid, algoStatus="NEW" if cid in self.algo else "EXPIRED", triggerTime=0, actualOrderId="")
+
+    def trades(self, s, start):
+        return [t for t in (self.fills or []) if t["symbol"] == f"{s}USDT"]
+
+    def order_cid(self, s, order_id):
+        return {t["orderId"]: t["cid"] for t in self.fills or []}[order_id]
+
+    def countdown(self, s, ms):
+        self.countdowns = (self.countdowns or []) + [(s, ms)]
 
 
 def paper(tmp, day=D, w=dict(BTC=1.0, ETH=-1.0, SOL=0.5)):
@@ -455,3 +475,141 @@ def test_leverage_env_is_validated(monkeypatch, tmp_path):
     monkeypatch.setenv("CROWD_LIVE_LEVERAGE", "20")
     with pytest.raises(SystemExit):
         cl.config(tmp_path)
+
+
+# ---- 2026-11-17: outside closes, stop guard, dead-man switch, old state on deploy
+
+def live_like_state(tmp, held=-0.14, stop_cid="cs1117SOL1"):
+    """state.json as it was on the server when this code was deployed (no settled_at / dms keys)."""
+    st = tmp / "live"
+    st.mkdir(exist_ok=True)
+    coin = lambda P, tgt, why, cid=None, h=0.0: dict(P=P, w=0.0, target=tgt, why=why, sigma=0.03, phase="SETTLED", n_limit=0, n_market=0, cid=None,  # noqa: E731
+                                                     stop_cid=cid, stopped=False, alerted=False, start_pos=0.0, held=h)
+    s = dict(day=D, peak=23.0, killed=False, notes=[], equity_day=20.0, equity_open=22.9,
+             coins=dict(BTC=coin(65000.0, 0.0, "NOT_TRADED"), ETH=coin(1830.0, 0.0, "NOT_TRADED"),
+                        SOL=dict(coin(71.52, held, None, stop_cid, held), n_limit=1, n_stop=1, stop_error=None, stop_trigger=80.44, w=-0.54)))
+    (st / "state.json").write_text(json.dumps(s), encoding="utf-8")
+
+
+def test_deploy_over_open_position_does_nothing(tmp_path, monkeypatch):
+    sent = []
+    monkeypatch.setattr(cl, "telegram", lambda text: sent.append(text) or True)
+    paper(tmp_path)
+    live_like_state(tmp_path)
+    ex = Fake(equity=22.7)
+    ex.pos["SOL"] = -0.14
+    ex.algo["cs1117SOL1"] = dict(s="SOL", side="BUY", trigger=80.44)
+    for t in (D + 5 * H + 2 * 60_000, D + 5 * H + 17 * 60_000):
+        s = run(ex, tmp_path, t, dict(CFG, mode="live", leg="G", telegram=True))
+    assert not ex.log and not ex.cancelled and not ex.countdowns and not sent
+    assert "cs1117SOL1" in ex.algo and not s["coins"]["SOL"]["stopped"]
+
+
+def test_manual_close_in_binance_app_is_reported_as_manual(tmp_path, monkeypatch):
+    sent = []
+    monkeypatch.setattr(cl, "telegram", lambda text: sent.append(text) or True)
+    paper(tmp_path)
+    live_like_state(tmp_path, held=-0.09, stop_cid="cs1116SOL1")
+    ex = Fake(equity=22.9)  # 2026-11-16 live: closed from the iOS app at 71.17, Binance expired the stop
+    ex.fills = [dict(symbol="SOLUSDT", side="SELL", price="71.71", qty="0.09", realizedPnl="0", commission="0.0032", orderId=1, cid="cm1116SOL1"),
+                dict(symbol="SOLUSDT", side="BUY", price="71.17", qty="0.09", realizedPnl="0.0486", commission="0.0032", orderId=2,
+                     cid="ios_z5foux07jKtpw0FiyZ4L")]
+    s = run(ex, tmp_path, D + 17 * H + 2 * 60_000, dict(CFG, mode="live", leg="G", telegram=True))
+    assert s["coins"]["SOL"]["stopped"] and not ex.log
+    ev = [e for e in s["events"] if e["kind"] == "CLOSED_MANUAL"]
+    assert ev and ev[0]["app"] == "ios" and ev[0]["pnl"] == pytest.approx(0.0486)
+    assert "SOL: pozisyon elle kapatildi (ios) @ 71.17 | kar/zarar +0.05$" in sent[-1] and "felaket" not in sent[-1]
+    s = run(ex, tmp_path, D + 17 * H + 17 * 60_000, dict(CFG, mode="live", leg="G", telegram=True))
+    assert len(sent) == 1 and not ex.log  # reported once, then quiet and flat
+
+
+def test_triggered_stop_reports_fill_and_leftover_stop_is_cancelled(tmp_path, monkeypatch):
+    sent = []
+    monkeypatch.setattr(cl, "telegram", lambda text: sent.append(text) or True)
+    paper(tmp_path)
+    live_like_state(tmp_path)
+    ex = Fake(equity=21.0)
+    ex.fired = {"cs1117SOL1"}
+    ex.fills = [dict(symbol="SOLUSDT", side="BUY", price="80.5", qty="0.14", realizedPnl="-1.25", commission="0.0056", orderId=7, cid="x")]
+    s = run(ex, tmp_path, D + 9 * H + 2 * 60_000, dict(CFG, mode="live", leg="G", telegram=True))
+    assert any(e["kind"] == "STOPPED" for e in s["events"]) and "STOP SOL: felaket stopu tetiklendi @ 80.5 | kar/zarar -1.25$" in sent[-1]
+    live_like_state(tmp_path)  # same, but the stop record shows no trigger and the fill's order is unknown: neutral wording, never STOP
+    ex2 = Fake(equity=21.0)
+    ex2.algo["cs1117SOL1"] = dict(s="SOL", side="BUY", trigger=80.44)  # Binance left the closePosition stop: it is cancelled
+    ex2.fills = [dict(symbol="SOLUSDT", side="BUY", price="75", qty="0.14", realizedPnl="-0.5", commission="0.005", orderId=8, cid="zz123")]
+    s = run(ex2, tmp_path, D + 9 * H + 2 * 60_000, dict(CFG, mode="live", leg="G", telegram=True))
+    assert "sebep belirlenemedi" in sent[-1] and "STOP" not in sent[-1] and ex2.cancelled == ["cs1117SOL1"] and not ex2.log
+
+
+def test_closure_lookup_errors_never_block(tmp_path):
+    paper(tmp_path)
+    live_like_state(tmp_path)
+    ex = Fake(equity=21.0)
+
+    def boom(*a, **k):
+        raise cl.ApiError(500, -1000, "down")
+    ex.algo_status = ex.trades = boom
+    s = run(ex, tmp_path, D + 9 * H, dict(CFG, mode="live", leg="G"))
+    assert s["coins"]["SOL"]["stopped"] and any(e["kind"] == "CLOSED_UNKNOWN" for e in s["events"])
+
+
+def test_missing_stop_on_open_position_is_put_back(tmp_path, monkeypatch):
+    sent = []
+    monkeypatch.setattr(cl, "telegram", lambda text: sent.append(text) or True)
+    monkeypatch.setitem(PRICES, "SOL", 72.0)
+    paper(tmp_path)
+    live_like_state(tmp_path)
+    ex = Fake(equity=22.7)
+    ex.pos["SOL"] = -0.14  # position open, stop cancelled by hand
+    s = run(ex, tmp_path, D + 6 * H, dict(CFG, mode="live", leg="G", telegram=True))
+    assert len([v for v in ex.algo.values() if v["s"] == "SOL"]) == 1 and not ex.log
+    assert any(e["kind"] == "STOP_MISSING" for e in s["events"]) and "felaket stopu borsada yoktu, yeniden kondu" in sent[-1]
+
+
+def test_dead_man_switch_only_without_a_stop_and_off_at_settle(tmp_path):
+    paper(tmp_path)
+    ex = Fake()
+    run(ex, tmp_path, D + 3 * 60_000)  # new day, no positions, no stops: armed on every coin with a limit
+    run(ex, tmp_path, D + 8 * 60_000)  # heartbeat
+    armed = [x for x in ex.countdowns if x[1] == cl.DEAD_MAN_MS]
+    assert {s for s, _ in armed} == {"ETH", "SOL"} and len(armed) == 4  # BTC is under its minimum: no limit, no countdown
+    run(ex, tmp_path, D + 62 * 60_000)  # fallback -> settle: off, then stops
+    assert sorted(x for x in ex.countdowns if x[1] == 0) == [("ETH", 0), ("SOL", 0)]
+    ex2 = Fake()  # a coin that already has an exchange stop (position carried over) is never armed
+    other = tmp_path / "b"
+    other.mkdir()
+    paper(other)
+    ex2.pos["SOL"], ex2.algo["csold"] = 1.0, dict(s="SOL", side="SELL", trigger=150.0)
+    run(ex2, other, D + 3 * 60_000)
+    assert "SOL" not in {s for s, _ in ex2.countdowns or []}
+
+
+def test_dry_account_reports_its_own_stop(tmp_path):
+    d = cl.DryBinance("http://x", tmp_path / "a.json", 100.0, D)
+    d.acct["stops"]["cs1"] = dict(symbol="SOL", side="SELL", triggerPrice=90.0, placed=D)
+    assert d.algo_status("SOL", "cs1")["triggerTime"] == 0
+    d.acct["stops"].pop("cs1")
+    d.acct["fired"] = {"cs1": D + 60_000}
+    a = d.algo_status("SOL", "cs1")
+    assert a["triggerTime"] and a["actualOrderId"]
+    d.countdown("SOL", 1000)  # no network in dry mode
+    assert d.fee_info("SOL")["maker"] == cl.MAKER_FEE
+
+
+def test_reads_are_retried_once_orders_never(monkeypatch):
+    import urllib.error
+    calls = []
+
+    def flaky(req, timeout):
+        calls.append(req.get_method())
+        raise urllib.error.URLError("blip")
+    monkeypatch.setattr(cl.urllib.request, "urlopen", flaky)
+    monkeypatch.setattr(cl.time, "sleep", lambda s: None)
+    b = cl.Binance("http://fake", "k", "s")
+    with pytest.raises(urllib.error.URLError):
+        b._call("GET", "/fapi/v1/time")
+    assert calls == ["GET", "GET"]
+    calls.clear()
+    with pytest.raises(urllib.error.URLError):
+        b._call("POST", "/fapi/v1/order", dict(symbol="SOLUSDT"), signed=True)
+    assert calls == ["POST"]
