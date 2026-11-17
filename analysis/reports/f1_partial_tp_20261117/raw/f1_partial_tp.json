@@ -1,0 +1,785 @@
+{
+ "schema_version": "f1_partial_tp_v1",
+ "plan": "analysis/reports/f1_partial_tp_20261117/PLAN_f1_partial_tp.md",
+ "variants": {
+  "TP_EP_3": {
+   "rule": {
+    "scope": "episode",
+    "unit": "sigma",
+    "levels": [
+     [
+      1.0,
+      0.3333333333333333
+     ],
+     [
+      2.0,
+      0.3333333333333333
+     ]
+    ]
+   },
+   "fills": 511,
+   "periods": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 257.89,
+     "sharpe": 2.03,
+     "max_dd_pct": -14.48,
+     "calmar": 2.86,
+     "worst_day_pct": -4.25,
+     "worst_month_pct": -6.25
+    },
+    "half1": {
+     "days": 671,
+     "total_pct": 181.64,
+     "sharpe": 2.87,
+     "max_dd_pct": -8.14,
+     "calmar": 9.29,
+     "worst_day_pct": -4.07,
+     "worst_month_pct": -3.38
+    },
+    "half2": {
+     "days": 670,
+     "total_pct": 27.07,
+     "sharpe": 0.95,
+     "max_dd_pct": -14.48,
+     "calmar": 0.96,
+     "worst_day_pct": -4.25,
+     "worst_month_pct": -6.25
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 24.6,
+     "sharpe": 1.33,
+     "max_dd_pct": -12.81,
+     "calmar": 2.03,
+     "worst_day_pct": -6.04,
+     "worst_month_pct": -5.57
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 0.74,
+     "sharpe": 0.31,
+     "max_dd_pct": -4.46,
+     "calmar": 0.66,
+     "worst_day_pct": -2.26,
+     "worst_month_pct": -1.72
+    }
+   },
+   "sharpe_gain": {
+    "selection": 0.19,
+    "half1": 0.309,
+    "half2": 0.075,
+    "test": -0.31,
+    "last3m": -1.276
+   },
+   "paired": {
+    "net_pct_points": {
+     "gain": -99.84934985480318,
+     "ci90": [
+      -164.75222171010694,
+      -38.793672836652426
+     ],
+     "p_gain_le_0": 0.9985
+    },
+    "sharpe": {
+     "gain": 0.08485795037120125,
+     "ci90": [
+      -0.22098757789752485,
+      0.41734198225218333
+     ],
+     "p_gain_le_0": 0.3275
+    }
+   },
+   "delta_points_by_coin": {
+    "BTC": {
+     "selection": -15.02,
+     "half1": -10.29,
+     "half2": -4.74,
+     "test": -5.83,
+     "last3m": -2.29
+    },
+    "ETH": {
+     "selection": -25.41,
+     "half1": -10.09,
+     "half2": -15.32,
+     "test": -8.16,
+     "last3m": 0.57
+    },
+    "SOL": {
+     "selection": -31.99,
+     "half1": -39.04,
+     "half2": 7.04,
+     "test": -13.43,
+     "last3m": -5.95
+    }
+   },
+   "q": 0.655,
+   "status": "RED",
+   "gates": {
+    "paired": false,
+    "bh": false,
+    "periods": false
+   },
+   "trio_with_variant": [
+    2.49,
+    1.71
+   ]
+  },
+  "TP_EP_H1": {
+   "rule": {
+    "scope": "episode",
+    "unit": "sigma",
+    "levels": [
+     [
+      1.0,
+      0.5
+     ]
+    ]
+   },
+   "fills": 307,
+   "periods": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 289.84,
+     "sharpe": 2.02,
+     "max_dd_pct": -15.46,
+     "calmar": 2.9,
+     "worst_day_pct": -3.91,
+     "worst_month_pct": -6.33
+    },
+    "half1": {
+     "days": 671,
+     "total_pct": 203.67,
+     "sharpe": 2.84,
+     "max_dd_pct": -10.78,
+     "calmar": 7.7,
+     "worst_day_pct": -3.91,
+     "worst_month_pct": -3.8
+    },
+    "half2": {
+     "days": 670,
+     "total_pct": 28.38,
+     "sharpe": 0.94,
+     "max_dd_pct": -15.46,
+     "calmar": 0.94,
+     "worst_day_pct": -3.63,
+     "worst_month_pct": -6.33
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 26.02,
+     "sharpe": 1.28,
+     "max_dd_pct": -14.92,
+     "calmar": 1.85,
+     "worst_day_pct": -6.04,
+     "worst_month_pct": -4.68
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 1.95,
+     "sharpe": 0.63,
+     "max_dd_pct": -4.35,
+     "calmar": 1.83,
+     "worst_day_pct": -2.26,
+     "worst_month_pct": -1.82
+    }
+   },
+   "sharpe_gain": {
+    "selection": 0.179,
+    "half1": 0.28,
+    "half2": 0.068,
+    "test": -0.356,
+    "last3m": -0.951
+   },
+   "paired": {
+    "net_pct_points": {
+     "gain": -88.92391877168507,
+     "ci90": [
+      -141.3781277816993,
+      -39.33734546622805
+     ],
+     "p_gain_le_0": 0.9995
+    },
+    "sharpe": {
+     "gain": 0.06329097868226041,
+     "ci90": [
+      -0.1536809241657236,
+      0.30558641380243934
+     ],
+     "p_gain_le_0": 0.32
+    }
+   },
+   "delta_points_by_coin": {
+    "BTC": {
+     "selection": -16.13,
+     "half1": -10.07,
+     "half2": -6.06,
+     "test": -5.33,
+     "last3m": -2.07
+    },
+    "ETH": {
+     "selection": -17.94,
+     "half1": -6.0,
+     "half2": -11.94,
+     "test": -7.89,
+     "last3m": 0.72
+    },
+    "SOL": {
+     "selection": -28.9,
+     "half1": -35.15,
+     "half2": 6.24,
+     "test": -12.74,
+     "last3m": -5.06
+    }
+   },
+   "q": 0.655,
+   "status": "RED",
+   "gates": {
+    "paired": false,
+    "bh": false,
+    "periods": false
+   },
+   "trio_with_variant": [
+    2.44,
+    1.67
+   ]
+  },
+  "TP_EP_H2": {
+   "rule": {
+    "scope": "episode",
+    "unit": "sigma",
+    "levels": [
+     [
+      2.0,
+      0.5
+     ]
+    ]
+   },
+   "fills": 204,
+   "periods": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 354.18,
+     "sharpe": 1.98,
+     "max_dd_pct": -16.62,
+     "calmar": 3.07,
+     "worst_day_pct": -5.59,
+     "worst_month_pct": -7.97
+    },
+    "half1": {
+     "days": 671,
+     "total_pct": 242.44,
+     "sharpe": 2.79,
+     "max_dd_pct": -9.45,
+     "calmar": 10.08,
+     "worst_day_pct": -4.53,
+     "worst_month_pct": -3.97
+    },
+    "half2": {
+     "days": 670,
+     "total_pct": 32.63,
+     "sharpe": 0.94,
+     "max_dd_pct": -16.62,
+     "calmar": 1.0,
+     "worst_day_pct": -5.59,
+     "worst_month_pct": -7.97
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 39.7,
+     "sharpe": 1.65,
+     "max_dd_pct": -14.45,
+     "calmar": 2.92,
+     "worst_day_pct": -6.04,
+     "worst_month_pct": -4.9
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 3.28,
+     "sharpe": 0.96,
+     "max_dd_pct": -4.68,
+     "calmar": 2.92,
+     "worst_day_pct": -2.26,
+     "worst_month_pct": -1.63
+    }
+   },
+   "sharpe_gain": {
+    "selection": 0.145,
+    "half1": 0.227,
+    "half2": 0.066,
+    "test": 0.014,
+    "last3m": -0.62
+   },
+   "paired": {
+    "net_pct_points": {
+     "gain": -60.850106010519745,
+     "ci90": [
+      -106.1629855834093,
+      -19.357791221339586
+     ],
+     "p_gain_le_0": 0.9955
+    },
+    "sharpe": {
+     "gain": 0.1187258402441409,
+     "ci90": [
+      -0.09673487402301889,
+      0.3298302832248637
+     ],
+     "p_gain_le_0": 0.1785
+    }
+   },
+   "delta_points_by_coin": {
+    "BTC": {
+     "selection": -6.4,
+     "half1": -5.36,
+     "half2": -1.04,
+     "test": -3.42,
+     "last3m": -1.37
+    },
+    "ETH": {
+     "selection": -20.17,
+     "half1": -9.13,
+     "half2": -11.04,
+     "test": -4.35,
+     "last3m": 0.14
+    },
+    "SOL": {
+     "selection": -19.09,
+     "half1": -23.41,
+     "half2": 4.32,
+     "test": -7.41,
+     "last3m": -3.87
+    }
+   },
+   "q": 0.655,
+   "status": "RED",
+   "gates": {
+    "paired": false,
+    "bh": false,
+    "periods": true
+   },
+   "trio_with_variant": [
+    2.44,
+    1.88
+   ]
+  },
+  "TP_EP_3_PCT": {
+   "rule": {
+    "scope": "episode",
+    "unit": "pct",
+    "levels": [
+     [
+      0.02,
+      0.3333333333333333
+     ],
+     [
+      0.04,
+      0.3333333333333333
+     ]
+    ]
+   },
+   "fills": 664,
+   "periods": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 184.0,
+     "sharpe": 1.91,
+     "max_dd_pct": -14.42,
+     "calmar": 2.28,
+     "worst_day_pct": -5.61,
+     "worst_month_pct": -6.43
+    },
+    "half1": {
+     "days": 671,
+     "total_pct": 134.23,
+     "sharpe": 2.72,
+     "max_dd_pct": -8.63,
+     "calmar": 6.83,
+     "worst_day_pct": -5.61,
+     "worst_month_pct": -3.05
+    },
+    "half2": {
+     "days": 670,
+     "total_pct": 21.24,
+     "sharpe": 0.87,
+     "max_dd_pct": -14.42,
+     "calmar": 0.77,
+     "worst_day_pct": -3.63,
+     "worst_month_pct": -6.43
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 21.12,
+     "sharpe": 1.27,
+     "max_dd_pct": -11.62,
+     "calmar": 1.92,
+     "worst_day_pct": -4.86,
+     "worst_month_pct": -4.84
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 1.24,
+     "sharpe": 0.48,
+     "max_dd_pct": -4.46,
+     "calmar": 1.12,
+     "worst_day_pct": -1.85,
+     "worst_month_pct": -1.32
+    }
+   },
+   "sharpe_gain": {
+    "selection": 0.069,
+    "half1": 0.157,
+    "half2": -0.002,
+    "test": -0.372,
+    "last3m": -1.096
+   },
+   "paired": {
+    "net_pct_points": {
+     "gain": -127.54939928784029,
+     "ci90": [
+      -198.60878842685787,
+      -59.98860248382387
+     ],
+     "p_gain_le_0": 1.0
+    },
+    "sharpe": {
+     "gain": -0.029773598981438276,
+     "ci90": [
+      -0.3306545644464487,
+      0.32301466302508325
+     ],
+     "p_gain_le_0": 0.5595
+    }
+   },
+   "delta_points_by_coin": {
+    "BTC": {
+     "selection": -18.56,
+     "half1": -12.74,
+     "half2": -5.82,
+     "test": -6.11,
+     "last3m": -2.38
+    },
+    "ETH": {
+     "selection": -26.98,
+     "half1": -13.4,
+     "half2": -13.58,
+     "test": -7.86,
+     "last3m": 1.48
+    },
+    "SOL": {
+     "selection": -51.47,
+     "half1": -52.67,
+     "half2": 1.21,
+     "test": -16.57,
+     "last3m": -6.28
+    }
+   },
+   "q": 0.6985,
+   "status": "RED",
+   "gates": {
+    "paired": false,
+    "bh": false,
+    "periods": false
+   },
+   "trio_with_variant": [
+    2.39,
+    1.66
+   ]
+  },
+  "TP_DAY_3": {
+   "rule": {
+    "scope": "day",
+    "unit": "sigma",
+    "levels": [
+     [
+      1.0,
+      0.3333333333333333
+     ],
+     [
+      2.0,
+      0.3333333333333333
+     ]
+    ]
+   },
+   "fills": 1161,
+   "periods": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 379.35,
+     "sharpe": 1.8,
+     "max_dd_pct": -19.83,
+     "calmar": 2.68,
+     "worst_day_pct": -6.44,
+     "worst_month_pct": -8.7
+    },
+    "half1": {
+     "days": 671,
+     "total_pct": 251.0,
+     "sharpe": 2.54,
+     "max_dd_pct": -11.63,
+     "calmar": 8.42,
+     "worst_day_pct": -6.44,
+     "worst_month_pct": -3.07
+    },
+    "half2": {
+     "days": 670,
+     "total_pct": 36.57,
+     "sharpe": 0.88,
+     "max_dd_pct": -19.83,
+     "calmar": 0.93,
+     "worst_day_pct": -5.39,
+     "worst_month_pct": -8.7
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 42.29,
+     "sharpe": 1.5,
+     "max_dd_pct": -16.93,
+     "calmar": 2.65,
+     "worst_day_pct": -6.04,
+     "worst_month_pct": -4.91
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 3.06,
+     "sharpe": 0.77,
+     "max_dd_pct": -5.23,
+     "calmar": 2.43,
+     "worst_day_pct": -2.65,
+     "worst_month_pct": -1.86
+    }
+   },
+   "sharpe_gain": {
+    "selection": -0.042,
+    "half1": -0.018,
+    "half2": 0.003,
+    "test": -0.135,
+    "last3m": -0.815
+   },
+   "paired": {
+    "net_pct_points": {
+     "gain": -49.44437476371649,
+     "ci90": [
+      -91.9327519195129,
+      -12.719207182751399
+     ],
+     "p_gain_le_0": 0.9925
+    },
+    "sharpe": {
+     "gain": -0.061624725580808004,
+     "ci90": [
+      -0.2344764966917659,
+      0.11908053399170354
+     ],
+     "p_gain_le_0": 0.6985
+    }
+   },
+   "delta_points_by_coin": {
+    "BTC": {
+     "selection": -10.82,
+     "half1": -5.07,
+     "half2": -5.75,
+     "test": -2.6,
+     "last3m": -2.07
+    },
+    "ETH": {
+     "selection": -10.05,
+     "half1": -4.32,
+     "half2": -5.73,
+     "test": -2.93,
+     "last3m": -0.11
+    },
+    "SOL": {
+     "selection": -16.23,
+     "half1": -24.37,
+     "half2": 8.14,
+     "test": -6.82,
+     "last3m": -3.0
+    }
+   },
+   "q": 0.6985,
+   "status": "RED",
+   "gates": {
+    "paired": false,
+    "bh": false,
+    "periods": false
+   },
+   "trio_with_variant": [
+    2.33,
+    1.76
+   ]
+  },
+  "TP_DAY_H1": {
+   "rule": {
+    "scope": "day",
+    "unit": "sigma",
+    "levels": [
+     [
+      1.0,
+      0.5
+     ]
+    ]
+   },
+   "fills": 873,
+   "periods": {
+    "selection": {
+     "days": 1341,
+     "total_pct": 377.38,
+     "sharpe": 1.8,
+     "max_dd_pct": -19.76,
+     "calmar": 2.68,
+     "worst_day_pct": -5.69,
+     "worst_month_pct": -8.37
+    },
+    "half1": {
+     "days": 671,
+     "total_pct": 265.46,
+     "sharpe": 2.61,
+     "max_dd_pct": -11.93,
+     "calmar": 8.59,
+     "worst_day_pct": -5.69,
+     "worst_month_pct": -2.96
+    },
+    "half2": {
+     "days": 670,
+     "total_pct": 30.62,
+     "sharpe": 0.78,
+     "max_dd_pct": -19.76,
+     "calmar": 0.79,
+     "worst_day_pct": -5.45,
+     "worst_month_pct": -8.37
+    },
+    "test": {
+     "days": 347,
+     "total_pct": 40.97,
+     "sharpe": 1.5,
+     "max_dd_pct": -15.35,
+     "calmar": 2.83,
+     "worst_day_pct": -6.04,
+     "worst_month_pct": -3.14
+    },
+    "last3m": {
+     "days": 92,
+     "total_pct": 2.57,
+     "sharpe": 0.66,
+     "max_dd_pct": -5.23,
+     "calmar": 2.02,
+     "worst_day_pct": -2.65,
+     "worst_month_pct": -1.98
+    }
+   },
+   "sharpe_gain": {
+    "selection": -0.039,
+    "half1": 0.047,
+    "half2": -0.094,
+    "test": -0.137,
+    "last3m": -0.919
+   },
+   "paired": {
+    "net_pct_points": {
+     "gain": -51.1223219079161,
+     "ci90": [
+      -88.20586481099296,
+      -17.89428818893285
+     ],
+     "p_gain_le_0": 0.998
+    },
+    "sharpe": {
+     "gain": -0.05824439269604098,
+     "ci90": [
+      -0.22215063374819055,
+      0.12682281845599158
+     ],
+     "p_gain_le_0": 0.6875
+    }
+   },
+   "delta_points_by_coin": {
+    "BTC": {
+     "selection": -14.24,
+     "half1": -5.49,
+     "half2": -8.75,
+     "test": -1.93,
+     "last3m": -1.72
+    },
+    "ETH": {
+     "selection": -11.53,
+     "half1": -3.58,
+     "half2": -7.95,
+     "test": -3.22,
+     "last3m": -0.22
+    },
+    "SOL": {
+     "selection": -11.89,
+     "half1": -20.6,
+     "half2": 8.71,
+     "test": -8.31,
+     "last3m": -3.73
+    }
+   },
+   "q": 0.6985,
+   "status": "RED",
+   "gates": {
+    "paired": false,
+    "bh": false,
+    "periods": false
+   },
+   "trio_with_variant": [
+    2.33,
+    1.76
+   ]
+  }
+ },
+ "F1": {
+  "periods": {
+   "selection": {
+    "days": 1341,
+    "total_pct": 563.48,
+    "sharpe": 1.84,
+    "max_dd_pct": -22.12,
+    "calmar": 3.05,
+    "worst_day_pct": -5.66,
+    "worst_month_pct": -9.36
+   },
+   "half1": {
+    "days": 671,
+    "total_pct": 374.05,
+    "sharpe": 2.56,
+    "max_dd_pct": -15.88,
+    "calmar": 8.38,
+    "worst_day_pct": -5.66,
+    "worst_month_pct": -5.39
+   },
+   "half2": {
+    "days": 670,
+    "total_pct": 39.96,
+    "sharpe": 0.87,
+    "max_dd_pct": -22.12,
+    "calmar": 0.91,
+    "worst_day_pct": -5.34,
+    "worst_month_pct": -9.36
+   },
+   "test": {
+    "days": 347,
+    "total_pct": 58.53,
+    "sharpe": 1.64,
+    "max_dd_pct": -20.18,
+    "calmar": 3.09,
+    "worst_day_pct": -6.74,
+    "worst_month_pct": -3.52
+   },
+   "last3m": {
+    "days": 92,
+    "total_pct": 8.33,
+    "sharpe": 1.58,
+    "max_dd_pct": -5.03,
+    "calmar": 7.43,
+    "worst_day_pct": -2.63,
+    "worst_month_pct": -1.74
+   }
+  },
+  "trio": [
+   2.31,
+   1.86
+  ]
+ }
+}
