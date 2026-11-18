@@ -745,3 +745,14 @@ def test_pending_order_from_yesterday_cannot_be_replaced_with_new_plan(tmp_path)
     result = run(ex, tmp_path, D + DAY + 180_000, cfg)
     assert result["killed"] and result["flat_verified"] and len(ex.log) == 1
     assert not ex.open_orders("SOL")
+
+
+def test_filled_exit_removes_old_protection_and_disarms(tmp_path):
+    paper(tmp_path, w=dict(BTC=0, ETH=0, SOL=0))
+    ex = Fake()
+    ex.pos["SOL"] = 0.10
+    ex.place_stop("SOL", "SELL", 180, "csold")
+    ex.fill_limits = True
+    result = run(ex, tmp_path, D + 180_000, dict(CFG, symbols=("SOL",)))
+    assert ex.log[0]["reduce_only"] and not ex.stops("SOL")
+    assert result["coins"]["SOL"]["held"] == 0 and result["coins"]["SOL"]["phase"] == "SETTLED"

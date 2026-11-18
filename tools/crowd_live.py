@@ -778,18 +778,17 @@ class Executor:
         """Protect the observed fill immediately. Do not let a partial remainder reopen a stopped position."""
         try:
             pos = self.ex.position(s)
+            if not pos and c.get("opening_order"):
+                raise ValueError("filled entry with no confirmed position")
+            self.dead_man(s, c, False)
+            if c.get("dms"):
+                raise ValueError("exchange cancellation countdown still active")
+            self.place_stop(s, c)  # a completed close also clears the previous position's stop
+            if c.get("stop_error"):
+                raise ValueError(c["stop_error"])
             if not pos and status == "FILLED" and c.get("opening_order") is False and c["target"]:
                 c.update(cid=None, phase="LIMIT")
                 return False
-            if not pos and c.get("opening_order"):
-                raise ValueError("filled entry with no confirmed position")
-            if pos:
-                self.dead_man(s, c, False)
-                if c.get("dms"):
-                    raise ValueError("exchange cancellation countdown still active")
-                self.place_stop(s, c)
-                if c.get("stop_error"):
-                    raise ValueError(c["stop_error"])
             if status == "PARTIALLY_FILLED":
                 self.cancel_confirmed(s, c["cid"])
                 self.event(kind="PARTIAL_REMAINDER_CANCELED", symbol=s, cid=c["cid"])
@@ -1063,6 +1062,7 @@ class Executor:
         equity = self.ex.equity()
         if not math.isfinite(equity):
             raise ValueError("invalid exchange equity")
+        self.record_equity(equity)
         self.st["peak"] = max(self.st["peak"] or equity, equity)
         if equity <= self.st["peak"] * (1 - self.cfg["kill_dd"]):
             self.kill(f"kill-switch: sermaye {equity:.2f}$, tepe {self.st['peak']:.2f}$")
@@ -1096,7 +1096,9 @@ class Executor:
             except Exception as e:
                 self.event(kind="TIME_SYNC_ERROR", error=str(e))
             self.kill("kill-switch aktif")
-            return self.finish(self.ex.equity())
+            equity = self.ex.equity()
+            self.record_equity(equity)
+            return self.finish(equity)
         self.ex.sync_time()
         equity = self.check_equity()
         if self.st["killed"]:
@@ -1145,10 +1147,13 @@ class Executor:
                 self.save()
         return self.finish(equity)
 
+    def record_equity(self, equity):
+        at = int(time.time() * 1000) + self.ex.offset if self.real_clock else self.now
+        with (self.dir / "equity.jsonl").open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(dict(at=iso(at), equity=round(equity, 6), day=iso(at // DAY * DAY))) + "\n")
+
     def finish(self, equity):
         self.save()
-        with (self.dir / "equity.jsonl").open("a", encoding="utf-8") as fh:  # per-run equity for the paper vs live report
-            fh.write(json.dumps(dict(at=iso(self.now), equity=round(equity, 6), day=iso(self.st["day"]) if self.st["day"] is not None else None)) + "\n")
         status = dict(now=iso(self.now), mode=self.cfg["mode"], leg=self.cfg["leg"], equity=equity, peak=self.st["peak"], killed=self.st["killed"], flat_verified=self.st.get("flat_verified"),
                       day=iso(self.st["day"]) if self.st["day"] is not None else None, coins=self.st["coins"], events=self.events)
         atomic_write(self.dir / "status.json", json.dumps(status, indent=1))
