@@ -1,0 +1,29 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL",
+  "proposal_id": "f1_frozen_crowd_attribution_v1",
+  "created_date": "2026-11-18",
+  "title": "Does F earn its net return on new crowd information or on persistence of a previously visible imbalance?",
+  "scope": "BTCUSDT, ETHUSDT and SOLUSDT. Each is the original F1 coin sleeve at its original one-third portfolio allocation. One descriptive comparison on previously inspected history. No threshold or asset selection.",
+  "hypothesis": "Episodes which would have triggered even with yesterday's crowd ratio frozen contribute negative aggregate net PnL. The competing explanation is that sustained crowding itself earns a positive contribution.",
+  "reference": {
+    "ledger": "analysis/reports/crowd_f1_price_rejection_20261110/results/daily_ledger.json",
+    "sha256": "185a10af071c0cfc768143689cc62047cd6827c2c65c018f2063a1b2671c2c5b",
+    "records": "Use only the base records, their original episode boundaries and their baseline gross price attribution. Ignore the other study's price rejection verdict and overlay.",
+    "source": "data/snapshots/refresh_20261014, tools/crowd_context_all.py::ctx_frame and tools/research_core.py::crowd_targets",
+    "related_research": "analysis/reports/mechanism_20261109/RESULTS_mechanism.md studied the rolling normalization's share of changes in z. The present question concerns the smoothed threshold on entry and its recorded subsequent cashflows."
+  },
+  "label": {
+    "unit": "The first 00:00 UTC of each uninterrupted nonzero signed F target, including reversals. Label once, preserving all subsequent same-sign size adjustments.",
+    "construction": "At entry t copy the last hourly Binance global account long/short ratio known at t minus 24h into all 24 hourly slots ending at t. The frozen scenario assumes the same observable level is reported each hour. Earlier raw values remain actual. Historical nominal availability is create_time plus 5 minutes with a 2h maximum as-of age.",
+    "test": "Recompute the existing 2160h rolling mean and sample standard deviation (minimum 720) and the 24h average of hourly z-scores (minimum 12). Label persistent if minus F side times hypothetical z24 is at least 0.75. Otherwise label new-information-dependent. Unavailable anchor or invalid statistic is unknown. The label does not measure actual participant flows.",
+    "verification": "Run the same calculation with the true 24 observations and check against the stored-source F z24 at every entry. Check reconstructed directions and episode boundaries against the historical ledger."
+  },
+  "attribution": {
+    "period": "Cashflow dates 2022-03-01 to 2026-10-10 inclusive, the full common registered baseline ledger. Calendar splits start on 2024-01-01 and 2025-11-01. Include reference cashflows from carry-in episodes, disclose boundary episodes and missing labels. Clip at the boundary with no fabricated close.",
+    "method": "Decompose existing daily base cashflows. The price and funding increment at 00:00 belongs to yesterday's position. Daytime price and funding belong to today's. Maker/fallback fees and signed slippage on a resize belong to the same episode. For a flip, allocate recorded trade costs to the closing and opening quantities proportionally. Allocate simple opens and closes wholly to the episode involved. Reconcile net daily and gross per episode with the archived original. No new orders or simulated fills.",
+    "metric": "Additive net percentage points on fixed reference portfolio notional including recorded funding, fees and slippage. Report counts, exposure to persistent episodes and net for each coin, pooled portfolio and the three time slices. Report per-episode averages separately from totals. Carry-in and terminal partials contribute only inside the cashflow window.",
+    "uncertainty": "Run tools/research_eval.py::overlay_paired_gain on identical calendar dates comparing total baseline with the remainder after subtracting the persistent contribution. The primary statistic is the gain in additive net. 2000 stationary bootstrap draws, average block 10 days, seed 7, joint calendar across coins.",
+    "interpretation": "Support for omitting persistent entries requires a positive pooled net difference, nonnegative difference in each of the three time slices and bootstrap non-improvement share at most 0.10. Otherwise the data do not support the proposed omission. Per-coin differences are descriptive. This comparison does not establish an independent edge, executable variant, admission, or prospective validity.",
+    "trial_budget": 1
+  }
+}
