@@ -152,7 +152,8 @@ def test_live_vs_paper_report_lines_up_days_and_explains_differences(tmp_path):
         dict(kind="LIMIT", at="2026-10-15T00:03:00Z", symbol="SOL"))), encoding="utf-8")
     r = lvp.report(lv, p, "A")["days"]
     assert r[0]["day"] == "2026-10-15" and r[0]["paper_net_pct"] == 0.4 and r[0]["live_ret_pct"] == 0.5
-    assert r[0]["coins"]["BTC"]["why"] == "BELOW_ONE_LOT" and r[0]["fills"] == ["SOL:LIMIT"]
+    assert r[0]["coins"]["BTC"]["why"] == "BELOW_ONE_LOT" and r[0]["order_events"] == ["SOL:LIMIT"]
+    assert r[0]["fills"] is None and r[0]["fees"] is None
     assert r[1]["paper_net_pct"] is None and r[1]["live_ret_pct"] is None
 
 

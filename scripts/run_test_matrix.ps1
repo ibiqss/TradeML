@@ -40,6 +40,7 @@ $suites = @{
     all = @("tests")
 }
 
+$suites.production += @("tests/test_crowd_exchange_journal.py")
 $suites.research += @("tests/test_registered_trial_reporting.py")
 $suites.research += @("tests/test_execution_assumptions.py")
 $suites.runtime += @("tests/test_execution_assumptions.py")

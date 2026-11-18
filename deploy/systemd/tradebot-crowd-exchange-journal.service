@@ -1,0 +1,19 @@
+[Unit]
+Description=Record SOLUSDT exchange fills, funding, orders and position observations
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=tradebot
+Group=tradebot
+EnvironmentFile=/etc/tradebot/crowd_live.env
+ExecStart=/usr/bin/python3 -B /opt/tradebot/crowd-live/crowd_exchange_journal.py --out /var/lib/tradebot/crowd_live/exchange_journal --since 2026-11-15T08:27:17Z
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/tradebot/crowd_live/exchange_journal
+TimeoutStartSec=240
+Nice=10
