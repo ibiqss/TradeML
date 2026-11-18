@@ -1,0 +1,45 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL_ADDENDUM",
+  "parent_proposal_id": "f1_prior_day_direction_forward_v1",
+  "recorded_on": "2026-11-18",
+  "title": "F yönüne önceden gitmiş fiyat ile henüz gitmemiş fiyatın karşılaştırılması",
+  "question": "BTC, ETH ve SOL'de F yeni bir pozisyon açtığında, önceki günün fiyat hareketi ertesi günün yönünü ayırt etmeye yardım ediyor mu?",
+  "groups": {
+    "A": "Girişten önceki 24 saatte fiyat F yönüne ters gitti veya yatay kaldı.",
+    "B": "Girişten önceki 24 saatte fiyat F yönünde gitti.",
+    "hit": "Girişten sonraki 24 saatin kapanışı F yönünde. F pasifken karşılaştırma yönü, kalabalık z24 değerinin ters işaretidir."
+  },
+  "historical_basis": {
+    "decision_dates_utc_inclusive": ["2022-03-01", "2026-10-10"],
+    "raw_counts": {
+      "F_entries": {"A": {"hits": 101, "total": 157}, "B": {"hits": 206, "total": 417}},
+      "F_inactive": {"A": {"hits": 552, "total": 1115}, "B": {"hits": 545, "total": 1164}}
+    },
+    "coin_and_side_standardized": {
+      "unit": "A eksi B yön isabeti farkı, yüzde puan",
+      "F_entries": 14.753,
+      "F_inactive": 2.739,
+      "entries_minus_inactive": 12.013,
+      "entries_minus_inactive_90pct_interval": [3.326, 20.822],
+      "entries_minus_inactive_by_coin": {"BTC": 7.702, "ETH": 15.453, "SOL": 12.228},
+      "entries_minus_inactive_by_period": {"half1": 15.759, "half2": 10.151, "seen_test": 6.368}
+    },
+    "full_episode_net_contribution": {
+      "unit": "Arşivdeki F pozisyonunun gözlenen ömrü boyunca sabit referans sermayeye net katkı, yüzde puan. Her coinin payı üçte birdir.",
+      "A": 56.72,
+      "B": 200.38
+    }
+  },
+  "existing_paper_log": {
+    "record_dates_utc_inclusive": ["2026-10-14", "2026-11-18"],
+    "decision_rows": 108,
+    "eligible_new_F_entries": {"A": {"hits": 2, "total": 5}, "B": {"hits": 2, "total": 5}},
+    "note": "Bu 10 giriş öneriden önce kaydedildi. İleri testin örneklemi 19 Kasım 2026 kararlarıyla başlar."
+  },
+  "interpretation": "Geçmişte ilk gün yön isabeti A grubunda yüksekti. Pasif günlerle kıyaslanınca fark üç tarih diliminde de pozitifti ve zamanla küçüldü. Ayrım geçmiş sonuçlar görüldükten sonra fark edildi. İlk paper örneğinde iki grubun isabeti eşitti. B grubu tarihsel toplam net katkının yaklaşık %78'ini sağladı. Bulguyu ileriye dönük sınama gerekçesi olarak kaydediyoruz.",
+  "references": {
+    "fixed_forward_proposal": "e574577c:analysis/strategy_factory/ideas/mechanism_proposals/f1_prior_day_direction_forward_v1.json",
+    "historical_and_paper_audit_method_and_input_hashes": "424b8730:analysis/strategy_factory/ideas/mechanism_proposals/f1_prior_day_direction_audit_v1.json",
+    "baseline_book": "analysis/reports/crowd_f1_price_rejection_20261110/results/daily_ledger.json"
+  }
+}
