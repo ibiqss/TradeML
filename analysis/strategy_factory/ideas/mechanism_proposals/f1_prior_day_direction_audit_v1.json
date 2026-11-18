@@ -1,0 +1,20 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL",
+  "proposal_id": "f1_prior_day_direction_audit_v1",
+  "created_date": "2026-11-18",
+  "purpose": "Audit the already discovered 101/157 versus 206/417 F1 direction split. Reuse its exact definitions for a historical passive-day control, attribution of the original F book, and a separate descriptive count from the existing pre-proposal paper recorder. No candidate selection, fit, threshold search or new trading backtest.",
+  "parent": "e574577c analysis/strategy_factory/ideas/mechanism_proposals/f1_prior_day_direction_forward_v1.json",
+  "inputs": {
+    "history": "Same three symbols, 574 source entries, price snapshots, daily outcome R and input hashes as c8e84c20 analysis/strategy_factory/ideas/mechanism_proposals/f1_entry_flow_price_direction_v1.json. Historical decision window 2022-03-01 to 2026-10-10 inclusive; 24h outcomes can mature the following midnight.",
+    "controls": "analysis/reports/f1_cushion_20261112/raw/coin_days.csv, SHA256 a79d657109b4df8a6a9d8bbb23d5e15d0d4f83cbacf994a575a4b8d26e025602. Use unique flat coin-days, pseudo-side from the recorded prior study (minus sign of z24). Verify against canonical targets and closes. Any source omissions are counted.",
+    "paper": "Original crowd_paper/decisions.jsonl for 2026-10-14 through 2026-11-18 UTC. The last date supplies outcome only. 108 rows. SHA256 51a272a863cbde464b9a7434cd12be337a06ce1b01e1432aa18d77808ad2338f of compact JSON array sorted by time then symbol, UTF-8, JSON.stringify of the projection in the field order symbol,time,z24,CROWD_MA200,close_at_decision_time,inputs_complete,decided_at."
+  },
+  "procedure": {
+    "definition": "Use the parent proposal's F entry, passive control, A, B and binary close-to-close outcome. Retain equal prior closes in A. Reconcile all original hits. Exclude missing/invalid observed prices. History uses nominally available closed bars.",
+    "historical_comparison": "Per coin and F side, on common support, compare A minus B rates for entries and passive days. Weight strata by their share of all F entries, also for passive rates. Primary diagnostic is the difference of these two contrasts. Report counts, 90 percent marginal intervals using the parent's 2000 joint stationary calendar bootstraps (mean block 10 days, seed 20261119) and point estimates by coin and the three frozen research_core time slices. Subsets use their own F-entry weights. Do not use the historical intervals for prospective acceptance.",
+    "economic_context": "Classify the entire archived baseline F episode by the sign of the previous 24h price move at entry. Allocate original gross, funding and recorded costs over its available lifetime using the method frozen in 7fd864a5 f1_frozen_crowd_attribution_v1.json. Reconcile every episode's archived gross and daily net for each coin. Show each group's aggregate additive net points at the original one-third allocation. Separately report each group's mean first-day gross directional return. Aggregate net of a group is reference-capital attribution, not an execution forecast.",
+    "paper_descriptive_check": "Reproduce F from the logged CROWD_MA200 sign and |recorded z24| >= 0.75, as in crowd_paper_legs. Use UTC-consecutive current and previous decisions, both complete and recorded between 0 and 60 minutes inclusive after nominal midnight; use an observed valid nominal midnight close for the next-day outcome. First day lacks the previous decision and is ineligible. Report all eligible entries independently of group size, signed direction hits per A and B, dates and any exclusions, as well as available passive counts. No stabilization through pooling with discovery. This period predates the proposal and was used for other studies.",
+    "interpretation": "If the historical incremental contrast weakens, changes sign across slices, or the small paper sample disagrees, disclose it. Original 2026-11-19 to 2027-11-18 prospective comparison, observation status and decision criteria remain those of its own plan."
+  },
+  "trial_budget": "One descriptive audit of fixed groups; no deployable rule or observation permission."
+}
