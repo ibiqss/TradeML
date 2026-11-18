@@ -71,8 +71,17 @@ class Fake(cl.Binance):
         return self.orders.get(cid)
 
     def cancel(self, s, cid):
-        if cid in self.orders and self.orders[cid]["status"] == "NEW":
+        if cid in self.orders and self.orders[cid]["status"] in ("NEW", "PARTIALLY_FILLED"):
             self.orders[cid]["status"] = "CANCELED"
+
+    def open_orders(self, s, algo=False):
+        if algo:
+            return self.stops(s)
+        return [dict(o, clientOrderId=k) for k, o in self.orders.items() if o["s"] == s and o["status"] in ("NEW", "PARTIALLY_FILLED")]
+
+    def cancel_regular(self, s):
+        for o in self.open_orders(s):
+            self.cancel(s, o["clientOrderId"])
 
     def cancel_all(self, s):
         for o in self.orders.values():
@@ -84,7 +93,8 @@ class Fake(cl.Binance):
         return [dict(clientAlgoId=k, **v) for k, v in self.algo.items() if v["s"] == s]
 
     def place_stop(self, s, side, trigger, cid):
-        self.algo[cid] = dict(s=s, side=side, trigger=trigger)
+        self.algo[cid] = dict(s=s, side=side, trigger=trigger, triggerPrice=str(trigger), algoStatus="NEW",
+                              orderType="STOP_MARKET", closePosition=True, workingType="MARK_PRICE")
 
     def cancel_stop(self, s, cid):
         self.algo.pop(cid, None)
@@ -245,7 +255,16 @@ def test_live_mode_is_locked(tmp_path, monkeypatch):
     with pytest.raises(SystemExit):
         cl.config(tmp_path)
     (tmp_path / "live_allowed.json").write_text(json.dumps(dict(allow_live_orders=True)))
+    with pytest.raises(SystemExit):
+        cl.config(tmp_path)
+    profile = json.loads((Path(cl.__file__).resolve().parents[1] / "config/crowd_live_authorization.json").read_text())["live_profile"]
+    (tmp_path / "live_allowed.json").write_text(json.dumps(dict(allow_live_orders=True, live_profile=profile)))
+    for k, v in profile.items():
+        monkeypatch.setenv("CROWD_LIVE_" + k.upper(), ",".join(v) if k == "symbols" else str(v))
     assert cl.config(tmp_path)["mode"] == "live"
+    monkeypatch.setenv("CROWD_LIVE_SYMBOLS", "BTC,SOL")
+    with pytest.raises(SystemExit):
+        cl.config(tmp_path)
 
 
 def test_equity_cap_limits_size(tmp_path):
@@ -256,7 +275,7 @@ def test_equity_cap_limits_size(tmp_path):
     assert s["coins"]["ETH"]["target"] == pytest.approx(-0.025)
 
 
-def test_rejected_stop_alerts_and_is_retried(tmp_path):
+def test_rejected_stop_after_fill_latches_and_flattens(tmp_path):
     paper(tmp_path)
     ex = Fake()
     ok = ex.place_stop
@@ -266,11 +285,11 @@ def test_rejected_stop_alerts_and_is_retried(tmp_path):
     ex.place_stop = boom
     run(ex, tmp_path, D + 3 * 60_000)
     s = run(ex, tmp_path, D + 62 * 60_000)
-    assert not ex.algo and s["coins"]["SOL"]["stop_error"]
+    assert s["killed"] and s["flat_verified"] and not ex.algo and not any(ex.pos.values())
     assert any(e["kind"] == "STOP_REJECTED" for e in s["events"])
     ex.place_stop = ok
     s = run(ex, tmp_path, D + 3 * H)
-    assert {v["s"] for v in ex.algo.values()} == {"ETH", "SOL"} and not s["coins"]["SOL"]["stop_error"]
+    assert not ex.algo and not any(ex.pos.values()) and s["killed"]
 
 
 def test_preflight_bypasses_live_lock_only(tmp_path, monkeypatch):
@@ -295,6 +314,7 @@ def test_twenty_dollar_f1_account_trades_sol_only(tmp_path, monkeypatch):
     assert c["BTC"]["target"] == 0.0 and c["ETH"]["target"] == 0.0 and c["ETH"]["why"] == "MIN_NOTIONAL"
     assert c["SOL"]["target"] == pytest.approx(-0.10)  # -6.67 $ / 70 -> 0.0952 -> 0.10 lot (7 $ >= 5 $ minimum)
     assert {o["s"] for o in ex.log} == {"SOL"}
+    run(ex, tmp_path, D + 62 * 60_000, dict(CFG, leg="F", equity_cap=20.0))
     ex.eq = 15.0  # after a 25 % loss SOL falls under its 5 USD minimum (0.07 x 70 = 4.9 $): the account goes quiet before the 35 % kill
     with (p / "decisions.jsonl").open("a", encoding="utf-8") as fh:
         fh.write("".join(json.dumps(dict(r, time=cl.iso(D + DAY), z24=2.3)) + "\n" for r in rows))
@@ -334,23 +354,24 @@ def test_flatten_survives_an_error_on_one_coin_and_retries(tmp_path):
     run(ex, tmp_path, D + 3 * 60_000)
     run(ex, tmp_path, D + 62 * 60_000)
     assert ex.pos["ETH"] and ex.pos["SOL"]
-    cancel_all, order = ex.cancel_all, ex.order
+    ex.orders["rest"] = dict(s="BTC", status="NEW")
+    cancel_regular, order = ex.cancel_regular, ex.order
 
     def bad_cancel(s):
         if s == "BTC":
             raise cl.ApiError(400, -9999, "unexpected")
-        cancel_all(s)
+        cancel_regular(s)
 
     def bad_order(s, *a, **k):
         if s == "ETH":
             raise cl.ApiError(400, -9999, "unexpected")
         return order(s, *a, **k)
-    ex.cancel_all, ex.order = bad_cancel, bad_order
+    ex.cancel_regular, ex.order = bad_cancel, bad_order
     ex.eq = 60.0
     s = run(ex, tmp_path, D + 5 * H)
     assert s["killed"] and ex.pos["SOL"] == 0 and ex.pos["ETH"] != 0
     assert {e["kind"] for e in s["events"]} >= {"FLATTEN_CANCEL_ERROR", "FLATTEN_ERROR", "FLATTEN"}
-    ex.cancel_all, ex.order = cancel_all, order
+    ex.cancel_regular, ex.order = cancel_regular, order
     run(ex, tmp_path, D + 6 * H)  # killed + position found -> closed on the next run
     assert all(v == 0 for v in ex.pos.values())
 
@@ -426,7 +447,7 @@ def test_sol_only_full_capital_and_multi_assets_setup(tmp_path, monkeypatch):
         calls.append(path)
         if path == "/fapi/v1/marginType":
             raise cl.ApiError(400, -4168, "Unable to adjust to isolated-margin mode under the Multi-Assets mode.")
-        return {}
+        return {"symbol": "SOLUSDT", "leverage": cl.LEVERAGE}
     b = cl.Binance("http://fake", "k", "s")
     b._call = fake_call
     b.setup("SOL")
@@ -464,7 +485,7 @@ def test_one_x_leverage_sizes_under_capital_and_sets_exchange_leverage(tmp_path,
     calls = []
     b = cl.Binance("http://fake", "k", "s")
     b.leverage = 1
-    b._call = lambda method, path, params=None, signed=False: calls.append((path, (params or {}).get("leverage"))) or {}
+    b._call = lambda method, path, params=None, signed=False: calls.append((path, (params or {}).get("leverage"))) or {"symbol": "SOLUSDT", "leverage": 1}
     b.setup("SOL")
     assert ("/fapi/v1/leverage", 1) in calls
 
@@ -615,7 +636,7 @@ def test_reads_are_retried_once_orders_never(monkeypatch):
     assert calls == ["POST"]
 
 
-def test_network_error_while_putting_back_a_stop_is_retried(tmp_path, monkeypatch):
+def test_network_error_while_putting_back_a_missing_stop_flattens(tmp_path, monkeypatch):
     import urllib.error
     sent = []
     monkeypatch.setattr(cl, "telegram", lambda text: sent.append(text) or True)
@@ -633,4 +654,94 @@ def test_network_error_while_putting_back_a_stop_is_retried(tmp_path, monkeypatc
     assert s["coins"]["SOL"]["stop_error"] and "konamadi" in sent[-1] and not ex.algo
     ex.place_stop = ok
     s = run(ex, tmp_path, D + 6 * H + 15 * 60_000, dict(CFG, mode="live", leg="G", telegram=True))
-    assert len(ex.algo) == 1 and not s["coins"]["SOL"]["stop_error"] and not ex.log
+    assert s["killed"] and s["flat_verified"] and ex.pos["SOL"] == 0 and ex.log[-1]["reduce_only"]
+
+
+def test_partial_fill_is_protected_in_the_watcher_before_cancel(tmp_path, monkeypatch):
+    p = paper(tmp_path)
+    decisions = p / "decisions.jsonl"
+    decisions.write_text("\n".join(json.dumps(dict(json.loads(x), inputs_complete=True, decided_at=cl.iso(D + 60_000)))
+                                   for x in decisions.read_text().splitlines()))
+    ex = Fake()
+    base = D + 180_000
+    ticks = []
+    def sleep(seconds):
+        assert not ticks and seconds == 1
+        ticks.append(seconds)
+        order = next(iter(ex.orders.values()))
+        order.update(status="PARTIALLY_FILLED", executedQty="0.03")
+        ex._fill("SOL", "BUY", 0.03)
+    def cancel(s, cid):
+        assert ex.stops(s)[0]["closePosition"] and ex.stops(s)[0]["side"] == "SELL"
+        ex.orders[cid]["status"] = "CANCELED"
+    monkeypatch.setattr(cl.time, "sleep", sleep)
+    monkeypatch.setattr(cl.time, "time", lambda: base / 1000 + len(ticks))
+    ex.cancel = cancel
+    st = tmp_path / "live"
+    st.mkdir()
+    status = cl.Executor(ex, st, tmp_path / "paper", dict(CFG, symbols=("SOL",)), base).run(watch=True)
+    assert len(ticks) == 1 and len(ex.log) == 1 and status["coins"]["SOL"]["held"] == 0.03
+    assert not status["killed"] and not ex.open_orders("SOL") and len(ex.algo) == 1
+    assert status["coins"]["SOL"]["settled_at"] == base + 1000
+
+
+def test_missing_leverage_confirmation_blocks_entries_and_permits_reduction(tmp_path):
+    paper(tmp_path)
+    ex = Fake()
+    ex.pos["ETH"] = 0.01
+    def bad_setup(s):
+        raise ValueError("missing leverage ack")
+    ex.setup = bad_setup
+    status = run(ex, tmp_path, D + 180_000)
+    assert status["coins"]["SOL"]["why"] == "SETUP_ERROR"
+    assert len(ex.log) == 1 and ex.log[0]["s"] == "ETH" and ex.log[0]["reduce_only"]
+    client = cl.Binance("http://fake")
+    client._call = lambda *args, **kwargs: {"symbol": "SOLUSDT", "leverage": 5}
+    with pytest.raises(ValueError, match="leverage"):
+        client.setup("SOL")
+
+
+@pytest.mark.parametrize("halt", ["stale", "kill"])
+def test_sol_cleanup_does_not_touch_other_symbols_and_checks_flat_orders(tmp_path, halt):
+    paper(tmp_path)
+    ex = Fake()
+    ex.pos["ETH"] = 5
+    ex.orders["btc"] = dict(s="BTC", status="NEW")
+    ex.orders["sol"] = dict(s="SOL", status="NEW")
+    st = tmp_path / "live"
+    st.mkdir()
+    if halt == "kill":
+        (st / "KILL").touch()
+        ex.cancel_regular = lambda s: None
+        result = run(ex, tmp_path, D + 13 * H, dict(CFG, symbols=("SOL",)))
+        assert result["killed"] and not result["flat_verified"]
+        ex.cancel_regular = Fake.cancel_regular.__get__(ex)
+    run(ex, tmp_path, D + 13 * H, dict(CFG, symbols=("SOL",)))
+    assert not ex.log and not ex.open_orders("SOL") and ex.open_orders("BTC") and ex.pos["ETH"] == 5
+
+
+def test_market_ack_reconciled_after_restart_without_resubmitting(tmp_path):
+    paper(tmp_path)
+    ex = Fake()
+    cfg = dict(CFG, symbols=("SOL",))
+    run(ex, tmp_path, D + 180_000, cfg)
+    real_order = ex.order
+    def no_result(*args, **kwargs):
+        real_order(*args, **kwargs)
+        return {"status": "NEW"}
+    ex.order = no_result
+    first = run(ex, tmp_path, D + H, cfg)
+    assert first["coins"]["SOL"]["phase"] == "MARKET_PENDING"
+    second = run(ex, tmp_path, D + H + 1000, cfg)
+    assert second["coins"]["SOL"]["phase"] == "SETTLED" and ex.stops("SOL") and len(ex.log) == 2
+
+
+def test_pending_order_from_yesterday_cannot_be_replaced_with_new_plan(tmp_path):
+    paper(tmp_path)
+    ex = Fake()
+    cfg = dict(CFG, symbols=("SOL",))
+    run(ex, tmp_path, D + 180_000, cfg)
+    paper(tmp_path, D + DAY)
+    result = run(ex, tmp_path, D + DAY + 180_000, cfg)
+    assert result["killed"] and result["flat_verified"] and len(ex.log) == 1
+    assert not ex.open_orders("SOL")

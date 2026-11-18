@@ -12,6 +12,24 @@ import crowd_live as cl  # noqa: E402
 from test_crowd_live import CFG, FILTERS, PRICES, D, H, paper, run  # noqa: E402
 
 
+def test_paired_sol_requires_both_on_time_plans_and_complete_rows(tmp_path):
+    from live_vs_paper import paired_sol
+    ledger = {}
+    for leg in ("F", "G"):
+        account = tmp_path / (leg + "_200")
+        account.mkdir()
+        days = [f"2026-11-{d:02d}" for d in range(14, 19)]
+        events = [dict(kind="PLAN", day=d + "T00:00:00Z",
+                       at=d + ("T09:18:32Z" if leg == "G" and i in (0, 3) else "T00:03:00Z")) for i, d in enumerate(days)]
+        (account / "events.jsonl").write_text("\n".join(map(json.dumps, events)))
+        ledger[leg] = [dict(symbol="SOL", time=d + "T00:00:00Z", status="PENDING" if i == 4 else "DONE",
+                            net_pct=[100, -10, 10, 100, None][i]) for i, d in enumerate(days)]
+    result = paired_sol({"ledger": ledger}, tmp_path)
+    assert [d["day"] for d in result["days"]] == days[1:3]
+    assert result["missing_timely_plan"] == [days[3]]
+    assert result["metrics"]["G"] == {"net_pct": -1.0, "max_dd_pct": 10.0}
+
+
 class Sim(cl.DryBinance):
     """DryBinance with scripted public data: bars[s] = [(open_ms, high, low)], funding[s] = [(time, rate, mark)], marks[s] = price."""
 

@@ -9,6 +9,7 @@ User=tradebot
 Group=tradebot
 EnvironmentFile=/etc/tradebot/crowd_live.env
 ExecStart=/usr/bin/python3 -B /opt/tradebot/crowd-live/crowd_exchange_journal.py --out /var/lib/tradebot/crowd_live/exchange_journal --since 2026-11-15T08:27:17Z
+ExecStartPost=/usr/bin/python3 -B /opt/tradebot/crowd-live/live_vs_paper.py --live /var/lib/tradebot/crowd_live --paper /var/lib/tradebot/crowd_paper --leg G --output /var/lib/tradebot/crowd_live/exchange_journal/live_vs_paper.json
 UMask=0027
 NoNewPrivileges=true
 PrivateTmp=true

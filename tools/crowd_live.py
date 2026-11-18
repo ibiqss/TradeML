@@ -7,7 +7,8 @@ Follows the paper recorder's decisions (STATE_PAPER/decisions.jsonl, read-only),
 Execution per day D (decision at 00:00 UTC):
   D .. D+60 min : post-only (GTX) limit at the decision close (or better: buy min(P, bid), sell max(P, ask)); a sign flip first closes with
                   reduceOnly, then opens. Re-posted if expired; at most MAX_LIMIT limit orders per coin per day.
-  first run >= D+60 min : cancel the limit, MARKET for the rest (at most MAX_MARKET), then the disaster stop.
+  At D+60 min cancel an unfilled limit, verify cancellation, and use MARKET within the entry window.
+  A real resting order is checked every second. Protect the first fill, cancel a partial remainder, and settle the actual size.
   disaster stop : exchange-side STOP_MARKET closePosition (Algo Service, MARK_PRICE) at decision close -/+ 4 x sigma(60 daily returns);
                   a stopped coin stays flat until the next decision.
   while a limit rests and the coin has no stop: countdownCancelAll dead-man switch (DEAD_MAN_MS), off at settle.
@@ -49,7 +50,7 @@ LEVERAGE = 2  # exchange setting only; exposure is set by the target weights (su
 THROUGH, MAKER_FEE, TAKER_FEE = 1e-4, 0.00018, 0.00045  # dry-mode fills: research limit-fill rule; real USD-M fees with BNB (2026-10-18)
 F1_THRESHOLD = 0.75  # leg F (CROWD-F1): trade only when |z24| >= 0.75, as tools/crowd_paper_legs.py
 DEAD_MAN_MS = 20 * 60_000  # countdownCancelAll while a limit rests; runs every 5 min in the order hour refresh it
-STOP_RETRIES = 100  # stop placement retries (one per run; runs every 15 min outside the order hour since 2026-11-17)
+FILL_POLL_SECONDS = 1
 APP_PREFIXES = ("ios", "android", "web", "electron", "mac", "win", "app")  # clientOrderId prefixes of orders from the Binance apps
 
 
@@ -138,7 +139,12 @@ class Binance:
 
     def position(self, s):
         rows = self._call("GET", "/fapi/v2/positionRisk", dict(symbol=f"{s}USDT"), signed=True)
-        return sum(float(r["positionAmt"]) for r in rows)
+        if len(rows) != 1 or rows[0].get("symbol") != f"{s}USDT" or rows[0].get("positionSide") != "BOTH":
+            raise ValueError(f"{s}: no confirmed one-way position")
+        qty = float(rows[0]["positionAmt"])
+        if not math.isfinite(qty):
+            raise ValueError(f"{s}: invalid position quantity")
+        return qty
 
     def entry_price(self, s):
         rows = self._call("GET", "/fapi/v2/positionRisk", dict(symbol=f"{s}USDT"), signed=True)
@@ -157,18 +163,24 @@ class Binance:
         return not self._call("GET", "/fapi/v1/positionSide/dual", signed=True)["dualSidePosition"]
 
     def setup(self, s):
+        # Avoid changing margin mode around an existing stop or position. The account
+        # can operate in cross margin; the configured exchange leverage is mandatory.
         try:
             self._call("POST", "/fapi/v1/marginType", dict(symbol=f"{s}USDT", marginType="ISOLATED"), signed=True)
         except ApiError as e:
             # already isolated / cannot change while a position is open / Multi-Assets mode allows cross only (2026-11-16 live account)
-            if e.code not in (-4046, -4048, -4168):
+            if e.code not in (-4046, -4048, -4067, -4168):
                 raise
-        self._call("POST", "/fapi/v1/leverage", dict(symbol=f"{s}USDT", leverage=self.leverage), signed=True)
+        response = self._call("POST", "/fapi/v1/leverage", dict(symbol=f"{s}USDT", leverage=self.leverage), signed=True)
+        if response.get("symbol") != f"{s}USDT" or int(response.get("leverage") or 0) != self.leverage:
+            raise ValueError(f"{s}: exchange leverage not confirmed")
 
     def order(self, s, side, qty, kind, cid, price=None, reduce_only=False):
         p = dict(symbol=f"{s}USDT", side=side, type=kind, quantity=f"{qty:.8f}".rstrip("0").rstrip("."), newClientOrderId=cid)
         if kind == "LIMIT":
             p.update(timeInForce="GTX", price=f"{price:.8f}".rstrip("0").rstrip("."))
+        else:
+            p["newOrderRespType"] = "RESULT"
         if reduce_only:
             p["reduceOnly"] = "true"
         return self._call("POST", "/fapi/v1/order", p, signed=True)
@@ -203,8 +215,18 @@ class Binance:
         if err:
             raise err
 
+    def open_orders(self, s, algo=False):
+        path = "/fapi/v1/openAlgoOrders" if algo else "/fapi/v1/openOrders"
+        rows = self._call("GET", path, dict(symbol=f"{s}USDT"), signed=True)
+        if not isinstance(rows, list) or any(r.get("symbol") != f"{s}USDT" for r in rows):
+            raise ValueError(f"{s}: invalid open order response")
+        return rows
+
+    def cancel_regular(self, s):
+        self._call("DELETE", "/fapi/v1/allOpenOrders", dict(symbol=f"{s}USDT"), signed=True)
+
     def stops(self, s):
-        return [x for x in self._call("GET", "/fapi/v1/openAlgoOrders", dict(symbol=f"{s}USDT"), signed=True) or []
+        return [x for x in self.open_orders(s, algo=True)
                 if str(x.get("clientAlgoId", "")).startswith("cs")]
 
     def place_stop(self, s, side, trigger, cid):
@@ -388,8 +410,19 @@ class DryBinance(Binance):
     def stops(self, s):
         return [dict(clientAlgoId=k, **v) for k, v in self.acct["stops"].items() if v["symbol"] == s]
 
+    def open_orders(self, s, algo=False):
+        if algo:
+            return self.stops(s)
+        return [dict(o, clientOrderId=cid) for cid, o in self.acct["orders"].items() if o["symbol"] == s and o["status"] == "NEW"]
+
+    def cancel_regular(self, s):
+        for cid, o in self.acct["orders"].items():
+            if o["symbol"] == s and o["status"] == "NEW":
+                self.cancel(s, cid)
+
     def place_stop(self, s, side, trigger, cid):
-        self.acct["stops"][cid] = dict(symbol=s, side=side, triggerPrice=trigger, placed=self.now)
+        self.acct["stops"][cid] = dict(symbol=s, side=side, triggerPrice=trigger, placed=self.now,
+                                      closePosition=True, algoStatus="NEW", orderType="STOP_MARKET", workingType="MARK_PRICE")
         self._save()
 
     def cancel_stop(self, s, cid):
@@ -480,15 +513,17 @@ def ext_mult(paper, day_ms, leg):
 class Executor:
     def __init__(self, ex, state_dir, paper_dir, cfg, now_ms):
         self.ex, self.dir, self.paper, self.cfg, self.now = ex, state_dir, paper_dir, cfg, now_ms
+        self.symbols = cfg.get("symbols", SYMBOLS)
         p = state_dir / "state.json"
         self.st = json.loads(p.read_text(encoding="utf-8")) if p.exists() else dict(day=None, peak=None, killed=False, coins={}, notes=[])
-        self.msgs, self.events = [], []
+        self.msgs, self.events, self.real_clock = [], [], False
 
     def save(self):
         atomic_write(self.dir / "state.json", json.dumps(self.st, indent=1))
 
     def event(self, **kw):
-        kw["at"] = iso(self.now)
+        at_ms = int(time.time() * 1000) + self.ex.offset if self.real_clock else self.now
+        kw.update(at=iso(at_ms), at_ms=at_ms)
         self.events.append(kw)
         with (self.dir / "events.jsonl").open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(kw) + "\n")
@@ -497,12 +532,14 @@ class Executor:
         self.msgs.append(text)
 
     def flatten(self, why):
-        """Closes every coin; an error on one coin (cancel or close) never stops the others. True when every coin was handled."""
+        """Only declare flat after exchange readback of positions and both order books."""
         failed = []
-        for s in SYMBOLS:
+        for s in self.symbols:
             try:
-                self.ex.cancel_all(s)
-            except Exception as e:  # the position is still closed below; a leftover closePosition stop cannot open anything
+                if self.ex.open_orders(s):
+                    self.ex.cancel_regular(s)
+            except Exception as e:
+                failed.append(s)
                 self.event(kind="FLATTEN_CANCEL_ERROR", symbol=s, error=str(e))
             try:
                 pos = self.ex.position(s)
@@ -510,13 +547,23 @@ class Executor:
                     cid = f"ck{self.now // 1000}{s}"
                     self.ex.order(s, "SELL" if pos > 0 else "BUY", abs(pos), "MARKET", cid, reduce_only=True)
                     self.event(kind="FLATTEN", symbol=s, qty=-pos, why=why, cid=cid)
+                if self.ex.position(s):
+                    raise ValueError("position still open")
+                if self.ex.open_orders(s):
+                    raise ValueError("regular orders still open")
+                if self.ex.open_orders(s, algo=True):
+                    self.ex.cancel_all(s)
+                if self.ex.open_orders(s) or self.ex.open_orders(s, algo=True) or self.ex.position(s):
+                    raise ValueError("exchange still shows orders or exposure")
             except Exception as e:
-                failed.append(s)
+                if s not in failed:
+                    failed.append(s)
                 self.event(kind="FLATTEN_ERROR", symbol=s, error=str(e))
         if failed:
             self.say(f"UYARI {'/'.join(failed)} kapatilamadi ({why}); bir sonraki calismada yeniden denenecek")
-        else:
+        elif not self.st.get("flat_verified"):
             self.say(f"Tum pozisyonlar kapatildi: {why}")
+        self.st["flat_verified"] = not failed
         return not failed
 
     def new_day(self, day, dec, equity):
@@ -532,14 +579,20 @@ class Executor:
             if coin_mult is None:
                 return False
         bad = []  # a corrupt decision row must not size an order: signal in [-1, 1], weight <= MAX_WEIGHT, price near the mark
-        for s in SYMBOLS:
+        for s in self.symbols:
             try:
                 sig, P0, mk = float(dec[s]["CROWD_MA200"]), float(dec[s]["close_at_decision_time"]), self.ex.mark(s)
+                if self.cfg["leg"] in ("F", "G") and not math.isfinite(float(dec[s]["z24"])):
+                    raise ValueError("invalid z24")
             except (KeyError, TypeError, ValueError):
                 bad.append(f"{s} eksik / bozuk alan")
                 continue
             w0 = sig / 3 * mult * (coin_mult[s] if coin_mult else 1.0) * self.cfg["scale"]
-            if not abs(sig) <= 1.0 or not abs(w0) <= MAX_WEIGHT:
+            if (self.real_clock and (dec[s].get("inputs_complete") is not True or not dec[s].get("decided_at"))
+                    or dec[s].get("inputs_complete") is False or dec[s].get("decided_at") and
+                    not iso(day) <= dec[s]["decided_at"] <= iso(min(self.now, day + H))):
+                bad.append(f"{s} karar gec veya eksik")
+            elif not abs(sig) <= 1.0 or not abs(w0) <= MAX_WEIGHT:
                 bad.append(f"{s} sinyal {sig:g} agirlik {w0:g}")
             elif self.cfg["mode"] not in ("testnet", "demo") and not (P0 > 0 and abs(P0 / mk - 1) <= MAX_PRICE_GAP):
                 bad.append(f"{s} karar fiyati {P0:g} guncel fiyat {mk:g}")
@@ -555,7 +608,7 @@ class Executor:
             d = dec[s]
             if s not in self.cfg.get("symbols", SYMBOLS):  # CROWD_LIVE_SYMBOLS: coins this account does not trade stay flat, no message
                 coins[s] = dict(P=float(d["close_at_decision_time"]), w=0.0, target=0.0, why="NOT_TRADED", sigma=None, phase="LIMIT", n_limit=0,
-                                n_market=0, cid=None, stop_cid=None, stopped=False, alerted=False, start_pos=self.ex.position(s))
+                                n_market=0, cid=None, stop_cid=None, stopped=False, alerted=False, start_pos=None)
                 continue
             P = float(d["close_at_decision_time"]) if self.cfg["mode"] not in ("testnet", "demo") else self.ex.mark(s)  # demo prices differ
             w = d["CROWD_MA200"] / 3 * mult * (coin_mult[s] if coin_mult else 1.0) * self.cfg["scale"]
@@ -609,16 +662,8 @@ class Executor:
                                                                                        ("FUNDING_FEE", "fonlama")) if k in inc))
         return out
 
-    def order_status(self, s, c):
-        if not c["cid"]:
-            return None
-        o = self.ex.get_order(s, c["cid"])
-        return None if o is None else o.get("status")
-
     def dead_man(self, s, c, arm):
-        """countdownCancelAll while a limit order rests: if the executor stops running, Binance cancels the resting order instead of
-        letting it fill unwatched (the exchange stop is only placed at settle). Armed only when this account has no open stop on the
-        coin, so a cancel-all can never touch a protective stop; disarmed before the stop is placed. Failures are alerts, never blocking."""
+        """Arm for an unprotected resting limit. Disarm before placing the exchange stop on a fill."""
         if arm and not c.get("dms"):
             try:
                 if self.ex.stops(s):
@@ -628,6 +673,10 @@ class Executor:
         if not arm and not c.get("dms"):
             return
         try:
+            if arm and not c.get("dms"):
+                # A timeout can hide a successful arm. Recovery must disarm before adding a stop.
+                c["dms"] = True
+                self.save()
             self.ex.countdown(s, DEAD_MAN_MS if arm else 0)
             c["dms"] = arm
         except Exception as e:
@@ -637,10 +686,20 @@ class Executor:
 
     def step_limit(self, s, c):
         f = self.filters[s]
-        st = self.order_status(s, c)
-        if st in ("NEW", "PARTIALLY_FILLED"):
-            self.dead_man(s, c, True)  # heartbeat: the countdown is refreshed on every run while the order rests
-            return
+        if c["cid"]:
+            o = self.ex.get_order(s, c["cid"])
+            if o is None:
+                return self.protection_failure(s, "submitted limit has unknown exchange status")
+            if self.process_fill(s, c, o):
+                return
+            if o["status"] == "NEW":
+                if self.now - c.get("last_countdown", 0) >= 60_000:
+                    self.dead_man(s, c, True)
+                    c["last_countdown"] = self.now
+                return
+            if o["status"] not in ("CANCELED", "EXPIRED", "EXPIRED_IN_MATCH", "REJECTED", "FILLED"):
+                return self.protection_failure(s, "unexpected limit order status")
+            c["cid"] = None
         pos = self.ex.position(s)
         delta = round_step(c["target"] - pos, f["step"])
         if abs(delta) < f["step"] / 2:
@@ -654,44 +713,159 @@ class Executor:
             self.event(kind="SKIP_MIN_NOTIONAL", symbol=s, qty=qty)
             return self.settle(s, c)
         bid, ask = self.ex.book(s)
+        if not reduce and not self.entry_allowed(s, c):
+            if not self.st["killed"]:
+                self.settle(s, c)
+            return
         px = round_step(min(c["P"], bid), f["tick"], ROUND_FLOOR) if side == "BUY" else round_step(max(c["P"], ask), f["tick"], ROUND_CEILING)
         c["n_limit"] += 1
         c["cid"] = f"cl{iso(self.st['day'])[5:10].replace('-', '')}{s}{c['n_limit']}"
+        c["opening_order"] = not reduce
         self.save()  # the client id is durable before the request
         try:
-            self.ex.order(s, side, qty, "LIMIT", c["cid"], price=px, reduce_only=reduce)
+            reply = self.ex.order(s, side, qty, "LIMIT", c["cid"], price=px, reduce_only=reduce)
             self.event(kind="LIMIT", symbol=s, side=side, qty=qty, price=px, reduce_only=reduce, cid=c["cid"])
-            self.dead_man(s, c, True)
+            if reply.get("status") in ("FILLED", "PARTIALLY_FILLED"):
+                self.process_fill(s, c, reply)
+            else:
+                self.dead_man(s, c, True)
+                c["last_countdown"] = self.now
         except ApiError as e:
             self.event(kind="LIMIT_REJECTED", symbol=s, cid=c["cid"], error=str(e))
+            if e.code == -5022:  # post-only rejection, no execution
+                c["cid"] = None
+
+    def entry_allowed(self, s, c):
+        if self.real_clock:
+            self.now = int(time.time() * 1000) + self.ex.offset
+        if (self.dir / "KILL").exists():
+            self.kill("KILL dosyasi")
+            return False
+        if self.now >= self.st["day"] + 2 * H:
+            c["why"] = "ENTRY_WINDOW_CLOSED"
+            return False
+        try:
+            self.ex.setup(s)
+        except Exception as e:
+            c["why"] = "SETUP_ERROR"
+            self.event(kind="SETUP_ERROR", symbol=s, error=str(e))
+            self.say(f"{s}: kaldirac dogrulanamadi, yeni giris engellendi")
+            return False
+        if self.real_clock:
+            self.now = int(time.time() * 1000) + self.ex.offset
+            if (self.dir / "KILL").exists():
+                self.kill("KILL dosyasi")
+                return False
+            if self.now >= self.st["day"] + 2 * H:
+                c["why"] = "ENTRY_WINDOW_CLOSED"
+                return False
+        return True
+
+    def cancel_confirmed(self, s, cid):
+        self.ex.cancel(s, cid)
+        if any(o["clientOrderId"] == cid for o in self.ex.open_orders(s)):
+            raise ValueError(f"{s}: remainder still open")
+
+    def process_fill(self, s, c, order):
+        status = order["status"]
+        if status in ("PARTIALLY_FILLED", "FILLED") or float(order.get("executedQty") or 0):
+            self.event(kind="FILL_OBSERVED", symbol=s, cid=c["cid"], status=status, executed_qty=order.get("executedQty"),
+                       exchange_update_ms=order.get("updateTime"))
+            return self.filled_order(s, c, status)
+        return False
+
+    def filled_order(self, s, c, status):
+        """Protect the observed fill immediately. Do not let a partial remainder reopen a stopped position."""
+        try:
+            pos = self.ex.position(s)
+            if not pos and status == "FILLED" and c.get("opening_order") is False and c["target"]:
+                c.update(cid=None, phase="LIMIT")
+                return False
+            if not pos and c.get("opening_order"):
+                raise ValueError("filled entry with no confirmed position")
+            if pos:
+                self.dead_man(s, c, False)
+                if c.get("dms"):
+                    raise ValueError("exchange cancellation countdown still active")
+                self.place_stop(s, c)
+                if c.get("stop_error"):
+                    raise ValueError(c["stop_error"])
+            if status == "PARTIALLY_FILLED":
+                self.cancel_confirmed(s, c["cid"])
+                self.event(kind="PARTIAL_REMAINDER_CANCELED", symbol=s, cid=c["cid"])
+            self.settle(s, c, protected=True)
+        except Exception as e:
+            self.protection_failure(s, e)
+        return True
+
+    def protection_failure(self, s, error):
+        self.st["killed"] = True
+        self.save()
+        self.event(kind="PROTECTION_FAILURE", symbol=s, error=str(error))
+        self.say(f"{s}: dolum korumasi dogrulanamadi, acil durdurma")
+        self.flatten("dolum korumasi dogrulanamadi")
 
     def step_fallback(self, s, c):
         f = self.filters[s]
         if c["cid"]:
-            self.ex.cancel(s, c["cid"])
+            order = self.ex.get_order(s, c["cid"])
+            if order is None:
+                return self.protection_failure(s, "fallback could not reconcile original order")
+            if self.process_fill(s, c, order):
+                return
+            if c["cid"]:
+                self.cancel_confirmed(s, c["cid"])
+                order = self.ex.get_order(s, c["cid"])
+                if order is None or order["status"] not in ("FILLED", "CANCELED", "EXPIRED", "EXPIRED_IN_MATCH", "REJECTED"):
+                    return self.protection_failure(s, "fallback could not confirm terminal limit status")
+                if self.process_fill(s, c, order):
+                    return
+                c["cid"] = None
         pos = self.ex.position(s)
         delta = round_step(c["target"] - pos, f["mkt_step"])
         if abs(delta) >= f["mkt_step"] / 2 and c["n_market"] < MAX_MARKET:
-            reduce = pos != 0 and abs(c["target"]) < abs(pos) and (c["target"] == 0 or (c["target"] > 0) == (pos > 0))
+            flip = pos * c["target"] < 0
+            reduce = pos != 0 and (flip or abs(c["target"]) < abs(pos))
+            if flip:
+                delta = -pos
+            if not reduce and not self.entry_allowed(s, c):
+                if not self.st["killed"]:
+                    self.settle(s, c)
+                return
             if reduce or abs(delta) * c["P"] >= f["min_notional"]:
                 c["n_market"] += 1
                 cid = f"cm{iso(self.st['day'])[5:10].replace('-', '')}{s}{c['n_market']}"
+                c.update(cid=cid, phase="MARKET_PENDING", opening_order=not reduce)
                 self.save()
                 try:
-                    self.ex.order(s, "BUY" if delta > 0 else "SELL", abs(delta), "MARKET", cid, reduce_only=reduce)
+                    reply = self.ex.order(s, "BUY" if delta > 0 else "SELL", abs(delta), "MARKET", cid, reduce_only=reduce)
                     self.event(kind="MARKET", symbol=s, qty=delta, reduce_only=reduce, cid=cid)
                     self.say(f"{s}: limit 60 dk icinde dolmadi, piyasa emri {delta:+g}")
                 except ApiError as e:
                     self.event(kind="MARKET_REJECTED", symbol=s, cid=cid, error=str(e))
                     self.say(f"{s}: piyasa emri reddedildi: {e}")
                     return
+                if reply.get("status") in ("FILLED", "PARTIALLY_FILLED"):
+                    if not self.process_fill(s, c, reply):
+                        c["phase"] = "LIMIT"
+                return
         self.settle(s, c)
 
-    def settle(self, s, c):
+    def settle(self, s, c, protected=False):
+        if not protected:
+            self.dead_man(s, c, False)
+            try:
+                if c.get("dms") and self.ex.position(s):
+                    raise ValueError("exchange cancellation countdown still active")
+                self.place_stop(s, c)
+                if c.get("stop_error"):
+                    raise ValueError(c["stop_error"])
+            except Exception as e:
+                return self.protection_failure(s, e)
+        c["held"] = self.ex.position(s)
+        if c["held"] and (c["stopped"] or not c.get("stop_cid")):
+            return self.protection_failure(s, "settlement found unprotected exposure")
         c["phase"], c["cid"] = "SETTLED", None
-        self.dead_man(s, c, False)  # off before the stop exists
-        self.place_stop(s, c)
-        c["held"] = 0.0 if c["stopped"] else self.ex.position(s)
         c["settled_at"] = self.now
         self.event(kind="SETTLED", symbol=s, position=c["held"], target=c["target"])
         self.say_position(s, c)
@@ -723,11 +897,12 @@ class Executor:
             self.say(f"DEVAM {s} {side(b)} {abs(b):g}{stop}")
 
     def place_stop(self, s, c):
-        for x in self.ex.stops(s):
-            self.ex.cancel_stop(s, x["clientAlgoId"])
+        existing = self.ex.stops(s)
         pos = self.ex.position(s)
-        c["stop_cid"] = None
         if not pos:
+            for x in existing:
+                self.ex.cancel_stop(s, x["clientAlgoId"])
+            c.update(stop_cid=None, stop_error=None)
             return
         c["sigma"] = c["sigma"] or sigma(self.paper, s, self.st["day"])  # the paper store may have caught up since the plan
         if c["sigma"]:
@@ -740,11 +915,22 @@ class Executor:
                 self.say(f"{s}: UYARI sigma yok, felaket stopu yedek mesafeyle (%{k * 100:.0f}) konuyor")
         tick = self.filters[s]["tick"]
         trig = round_step(c["P"] * (1 - k), tick, ROUND_FLOOR) if pos > 0 else round_step(c["P"] * (1 + k), tick, ROUND_CEILING)
+        side = "SELL" if pos > 0 else "BUY"
+        def matches(x):
+            return (x.get("side") == side and x.get("algoStatus") == "NEW" and x.get("orderType") == "STOP_MARKET"
+                    and x.get("workingType") == "MARK_PRICE" and str(x.get("closePosition")).lower() == "true"
+                    and float(x["triggerPrice"]) == trig)
+        for x in existing:
+            if matches(x):
+                c.update(stop_cid=x["clientAlgoId"], stop_trigger=trig, stop_error=None)
+                return
         mk = self.ex.mark(s)
         if (pos > 0 and mk <= trig) or (pos < 0 and mk >= trig):
             try:
                 self.ex.order(s, "SELL" if pos > 0 else "BUY", abs(pos), "MARKET", f"cx{iso(self.st['day'])[5:10].replace('-', '')}{s}{c.get('n_stop', 0) + 1}",
                               reduce_only=True)
+                if self.ex.position(s):
+                    raise ValueError("stop close has not flattened the position")
             except ApiError as e:  # still open and beyond the stop: alert, retried on every later run
                 c["n_stop"] = c.get("n_stop", 0) + 1
                 c["stop_error"] = str(e)
@@ -752,17 +938,34 @@ class Executor:
                 self.say(f"{s}: UYARI fiyat stopun otesinde ama kapatma emri reddedildi ({e}); her calismada (15 dk) yeniden denenecek")
                 return
             c["stopped"], c["stop_error"] = True, None
+            for x in existing:
+                self.ex.cancel_stop(s, x["clientAlgoId"])
+            c["stop_cid"] = None
             self.event(kind="STOP_AT_PLACEMENT", symbol=s, trigger=trig, mark=mk)
             self.say(f"{s}: fiyat felaket stopunun otesinde, pozisyon kapatildi")
             return
         cid = f"cs{iso(self.st['day'])[5:10].replace('-', '')}{s}{c.get('n_stop', 0) + 1}"
         c["n_stop"] = c.get("n_stop", 0) + 1
+        self.save()
         try:
-            self.ex.place_stop(s, "SELL" if pos > 0 else "BUY", trig, cid)
-        except ApiError as e:  # position stays open without a stop: alert, retried on every later run
+            try:
+                self.ex.place_stop(s, side, trig, cid)
+            except ApiError as e:
+                if e.code != -4130 or not existing:
+                    raise
+                # Binance can disallow two closePosition stops on the same side.
+                for x in existing:
+                    self.ex.cancel_stop(s, x["clientAlgoId"])
+                existing = []
+                self.ex.place_stop(s, side, trig, cid)
+            if not any(x["clientAlgoId"] == cid and matches(x) for x in self.ex.stops(s)):
+                raise ValueError("exchange did not confirm protective stop")
+            for x in existing:
+                self.ex.cancel_stop(s, x["clientAlgoId"])
+        except Exception as e:
             c["stop_error"] = str(e)
             self.event(kind="STOP_REJECTED", symbol=s, trigger=trig, error=str(e))
-            self.say(f"{s}: UYARI felaket stopu konamadi ({e}); her calismada (15 dk) yeniden denenecek")
+            self.say(f"{s}: UYARI felaket stopu dogrulanamadi ({e})")
             return
         c["stop_cid"], c["stop_error"], c["stop_trigger"] = cid, None, trig
         self.event(kind="STOP", symbol=s, trigger=trig, sigma=c["sigma"], cid=cid)
@@ -803,10 +1006,10 @@ class Executor:
             self.dead_man(s, c, False)
         pos = self.ex.position(s)
         f = self.filters[s]
-        if c.get("stop_error") and pos and not c["stopped"] and c.get("n_stop", 0) < STOP_RETRIES:
+        if c.get("stop_error") and pos and not c["stopped"]:
             self.place_stop(s, c)
             if c.get("stop_error"):
-                return
+                return self.protection_failure(s, c["stop_error"])
         held = c.get("held") or 0.0
         if not c["stopped"] and held and abs(pos) < f["step"] / 2:  # closed outside the executor: stop, Binance app, liquidation
             c["stopped"] = True
@@ -840,60 +1043,113 @@ class Executor:
                     c["stop_error"] = str(e)
                     self.event(kind="STOP_REJECTED", symbol=s, error=str(e))
                 if not c["stopped"]:
-                    self.say(f"{s}: UYARI felaket stopu borsada yoktu, " + ("konamadi, her calismada (15 dk) denenecek" if c.get("stop_error")
+                    self.say(f"{s}: UYARI felaket stopu borsada yoktu, " + ("konamadi" if c.get("stop_error")
                                                                              else f"yeniden kondu ({c['stop_trigger']:g})"))
+                if c.get("stop_error"):
+                    return self.protection_failure(s, c["stop_error"])
         expected = 0.0 if c["stopped"] else c["held"]
         if abs(pos - expected) >= f["step"] / 2 and not c["alerted"]:
             c["alerted"] = True
             self.event(kind="MISMATCH", symbol=s, position=pos, expected=expected)
             self.say(f"{s}: UYARI borsadaki pozisyon {pos:+g} != beklenen {expected:+g} (otomatik islem yapilmadi)")
 
-    def run(self):
+    def kill(self, reason):
+        self.st["killed"] = True
+        self.save()
+        self.flatten(reason)
+        self.save()
+
+    def check_equity(self):
+        equity = self.ex.equity()
+        if not math.isfinite(equity):
+            raise ValueError("invalid exchange equity")
+        self.st["peak"] = max(self.st["peak"] or equity, equity)
+        if equity <= self.st["peak"] * (1 - self.cfg["kill_dd"]):
+            self.kill(f"kill-switch: sermaye {equity:.2f}$, tepe {self.st['peak']:.2f}$")
+        return equity
+
+    def advance(self, s, c):
+        if c["phase"] == "MARKET_PENDING":
+            order = self.ex.get_order(s, c["cid"])
+            if order and self.process_fill(s, c, order):
+                return
+            if not c["cid"]:  # confirmed reduce-only fill completed the first half of a reversal
+                return
+            if order and order["status"] == "NEW" and self.now < self.st["day"] + 2 * H:
+                return
+            self.protection_failure(s, "unconfirmed market execution")
+        elif c["phase"] == "LIMIT":
+            if self.now >= self.st["day"] + H:
+                self.step_fallback(s, c)
+            else:
+                self.step_limit(s, c)
+        elif c["phase"] == "SETTLED":
+            self.reconcile(s, c)
+
+    def run(self, watch=False):
+        self.real_clock = watch
+        if (self.dir / "KILL").exists() or self.st["killed"]:
+            self.st["killed"] = True
+            self.save()
+            try:
+                self.ex.sync_time()
+            except Exception as e:
+                self.event(kind="TIME_SYNC_ERROR", error=str(e))
+            self.kill("kill-switch aktif")
+            return self.finish(self.ex.equity())
         self.ex.sync_time()
+        equity = self.check_equity()
+        if self.st["killed"]:
+            return self.finish(equity)
         if not self.ex.one_way():
             raise SystemExit("hedge mode is not supported: switch the account to one-way mode")
         self.filters = self.ex.filters()
-        equity = self.ex.equity()
-        self.st["peak"] = max(self.st["peak"] or equity, equity)
-        kill_file = (self.dir / "KILL").exists()
-        if not self.st["killed"] and (kill_file or equity <= self.st["peak"] * (1 - self.cfg["kill_dd"])):
-            self.st["killed"] = True
-            self.save()
-            self.flatten("KILL dosyasi" if kill_file else f"kill-switch: sermaye {equity:.2f}$ <= tepe {self.st['peak']:.2f}$ x {1 - self.cfg['kill_dd']:.2f}")
-        if self.st["killed"]:
-            for s in SYMBOLS:
-                if self.ex.position(s):
-                    self.flatten("kill-switch aktif, pozisyon bulundu")
-                    break
-            return self.finish(equity)
         day = self.now // DAY * DAY
         if self.st["day"] != day:
+            if any(c.get("cid") for s, c in self.st["coins"].items() if s in self.symbols):
+                self.kill("onceki gunden sonuclanmamis emir")
+                return self.finish(equity)
+            if self.now >= day + 2 * H:
+                if self.flatten(f"{iso(day)[:10]} giris penceresi kapali"):
+                    self.st.update(day=day, coins={})
+                return self.finish(equity)
             dec = decisions_for(self.paper, day)
             if not dec or not self.new_day(day, dec, equity):
-                if self.now >= day + 2 * H and any(self.ex.position(s) for s in SYMBOLS):
-                    if self.flatten(f"{iso(day)[:10]} karari 02:00'ye kadar yok"):  # a failed close is retried on the next run
-                        self.st["day"] = day
-                        self.st["coins"] = {}
                 return self.finish(equity)
-            for s in self.cfg.get("symbols", SYMBOLS):
-                try:
-                    self.ex.setup(s)
-                except ApiError as e:
-                    self.event(kind="SETUP_ERROR", symbol=s, error=str(e))
         for s, c in self.st["coins"].items():
-            if c["phase"] == "LIMIT" and self.now >= day + H:
-                self.step_fallback(s, c)
-            elif c["phase"] == "LIMIT":
-                self.step_limit(s, c)
-            elif c["phase"] == "SETTLED":
-                self.reconcile(s, c)
+            if s in self.symbols and not self.st["killed"]:
+                self.advance(s, c)
+                self.save()
+        last_equity = self.now
+        while watch and not self.st["killed"]:
+            pending = [(s, c) for s, c in self.st["coins"].items() if s in self.symbols and
+                       (c["phase"] == "MARKET_PENDING" or c["phase"] == "LIMIT" and (c.get("cid") or c["n_limit"] < MAX_LIMIT))]
+            if not pending:
+                break
+            time.sleep(FILL_POLL_SECONDS)
+            self.now = int(time.time() * 1000) + self.ex.offset
+            if (self.dir / "KILL").exists():
+                self.kill("KILL dosyasi")
+                break
+            if self.now - last_equity >= 60_000:
+                equity = self.check_equity()
+                last_equity = self.now
+                if self.st["killed"]:
+                    break
+            for s, c in pending:
+                self.advance(s, c)
+                if self.st["killed"]:
+                    break
+            # Order IDs are persisted before submission. Persist the completed transition, too.
+            if any(c["phase"] == "SETTLED" for _, c in pending):
+                self.save()
         return self.finish(equity)
 
     def finish(self, equity):
         self.save()
         with (self.dir / "equity.jsonl").open("a", encoding="utf-8") as fh:  # per-run equity for the paper vs live report
             fh.write(json.dumps(dict(at=iso(self.now), equity=round(equity, 6), day=iso(self.st["day"]) if self.st["day"] is not None else None)) + "\n")
-        status = dict(now=iso(self.now), mode=self.cfg["mode"], leg=self.cfg["leg"], equity=equity, peak=self.st["peak"], killed=self.st["killed"],
+        status = dict(now=iso(self.now), mode=self.cfg["mode"], leg=self.cfg["leg"], equity=equity, peak=self.st["peak"], killed=self.st["killed"], flat_verified=self.st.get("flat_verified"),
                       day=iso(self.st["day"]) if self.st["day"] is not None else None, coins=self.st["coins"], events=self.events)
         atomic_write(self.dir / "status.json", json.dumps(status, indent=1))
         if self.msgs and self.cfg["telegram"]:
@@ -909,9 +1165,9 @@ def config(code_dir, preflight=False):
         raise SystemExit(f"unknown CROWD_LIVE_MODE {mode}")
     if mode == "live" and not preflight:  # preflight places no orders
         allowed = code_dir / "live_allowed.json"
-        if os.environ.get("CROWD_LIVE_CONFIRM") != "I_ACCEPT_REAL_ORDERS" or not allowed.exists() or \
-                not json.loads(allowed.read_text(encoding="utf-8")).get("allow_live_orders"):
-            raise SystemExit("live mode is locked: needs CROWD_LIVE_CONFIRM and live_allowed.json from an unfrozen pipeline_freeze.json")
+        auth = json.loads(allowed.read_text(encoding="utf-8")) if allowed.exists() else {}
+        if os.environ.get("CROWD_LIVE_CONFIRM") != "I_ACCEPT_REAL_ORDERS" or auth.get("allow_live_orders") is not True:
+            raise SystemExit("live mode is locked: missing confirmation or CROWD live authorization")
     leg = os.environ.get("CROWD_LIVE_LEG", "A")
     if leg not in ("A", "B", "C", "D", "E", "F", "G"):
         raise SystemExit("CROWD_LIVE_LEG must be one of A, B, C, D, E, F, G")
@@ -921,9 +1177,15 @@ def config(code_dir, preflight=False):
     symbols = tuple(x.strip().upper() for x in os.environ.get("CROWD_LIVE_SYMBOLS", ",".join(SYMBOLS)).split(",") if x.strip())
     if not symbols or any(s not in SYMBOLS for s in symbols):
         raise SystemExit(f"CROWD_LIVE_SYMBOLS must be a subset of {','.join(SYMBOLS)}")
-    return dict(mode=mode, leg=leg, symbols=symbols, leverage=leverage, scale=float(os.environ.get("CROWD_LIVE_SCALE", "1.0")), kill_dd=float(os.environ.get("CROWD_LIVE_KILL_DD", "0.35")),
+    cfg = dict(mode=mode, leg=leg, symbols=symbols, leverage=leverage, scale=float(os.environ.get("CROWD_LIVE_SCALE", "1.0")), kill_dd=float(os.environ.get("CROWD_LIVE_KILL_DD", "0.35")),
                 equity_cap=float(os.environ.get("CROWD_LIVE_EQUITY_CAP", "0") or 0), base=os.environ.get("CROWD_LIVE_BASE_URL", BASES[mode]),
                 dry_equity=float(os.environ.get("CROWD_LIVE_DRY_EQUITY", "100")), telegram=True)
+    if mode == "live" and not preflight:
+        profile = {k: cfg[k] for k in ("leg", "scale", "leverage", "kill_dd", "equity_cap")}
+        profile["symbols"] = list(symbols)
+        if profile != auth.get("live_profile") or cfg["base"] != BASES["live"]:
+            raise SystemExit("live runtime settings differ from the approved CROWD profile")
+    return cfg
 
 
 def main():
@@ -962,10 +1224,14 @@ def main():
             out["fees"] = f"unavailable: {e}"
         print(json.dumps(out, indent=1))
         return
-    st = Executor(ex, state, Path(a.paper_state), cfg, a.now_ms or int(time.time() * 1000)).run()
+    if cfg["mode"] != "dry" and a.now_ms is not None:
+        raise SystemExit("--now-ms is for simulated execution only")
+    st = Executor(ex, state, Path(a.paper_state), cfg, a.now_ms or int(time.time() * 1000)).run(watch=cfg["mode"] != "dry")
     print(json.dumps(dict(now=st["now"], mode=st["mode"], leg=st["leg"], equity=st["equity"], killed=st["killed"], day=st["day"],
                           coins={s: dict(target=c["target"], phase=c["phase"], why=c["why"]) for s, c in st["coins"].items()},
                           events=[e["kind"] for e in st["events"]])))
+    if st["killed"] and not st["flat_verified"]:
+        raise SystemExit("kill-switch cleanup not confirmed")
 
 
 if __name__ == "__main__":

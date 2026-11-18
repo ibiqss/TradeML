@@ -18,6 +18,47 @@ def rows(p):
     return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()] if p.exists() else []
 
 
+def paired_sol(legs, fleet):
+    """SOL contributions in the existing paper ledger. Require timely F and G plans for each forward day."""
+    plans, nets = {}, {}
+    for leg in ("F", "G"):
+        plans[leg] = {}
+        for e in rows(fleet / f"{leg}_200" / "events.jsonl"):
+            if e.get("kind") == "PLAN":
+                d, at = e["day"][:10], e["at"]
+                plans[leg][d] = min(at, plans[leg].get(d, at))
+        nets[leg] = {}
+        for r in legs.get("ledger", {}).get(leg, []):
+            if r["symbol"] == "SOL" and r["status"] == "DONE":
+                d = r["time"][:10]
+                if d in nets[leg]:
+                    raise ValueError(f"duplicate SOL {leg} ledger row on {d}")
+                nets[leg][d] = r["net_pct"]
+    first_plan = {k: min(p.values(), default=None) for k, p in plans.items()}
+    cutoff = max(first_plan.values()) if all(first_plan.values()) else None
+    common = sorted(nets["F"].keys() & nets["G"].keys())
+    days, skipped = [], []
+    for d in common:
+        start = d + "T00:00:00Z"
+        if not cutoff or start <= cutoff:
+            continue
+        if not all(start <= plans[k].get(d, "") <= d + "T01:00:00Z" for k in plans):
+            skipped.append(d)
+            continue
+        days.append(dict(day=d, F=nets["F"][d], G=nets["G"][d]))
+    metrics = {}
+    for k in plans:
+        equity = peak = 1.0
+        dd = 0.0
+        for r in days:
+            equity *= 1 + r[k] / 100
+            peak = max(peak, equity)
+            dd = max(dd, 1 - equity / peak)
+        metrics[k] = dict(net_pct=round(100 * (equity - 1), 4), max_dd_pct=round(100 * dd, 4)) if days else None
+    return dict(first_plan=first_plan, paired_done_days=len(common), days=days, missing_timely_plan=skipped,
+                unpaired_done_days=sorted(nets["F"].keys() ^ nets["G"].keys()), metrics=metrics)
+
+
 def report(live, paper, leg="A"):
     legs = json.loads((paper / "legs" / "legs.json").read_text(encoding="utf-8")) if (paper / "legs" / "legs.json").exists() else {"days": [], "ledger": {}}
     pday = {r["time"][:10]: r for r in legs.get("days", [])}
@@ -105,7 +146,7 @@ def report(live, paper, leg="A"):
                         funding_by_asset=None if funding is None else {k: str(v) for k, v in funding.items()},
                         exchange_coverage=coverage, order_events=order_events.get(d, []), fills=fills,
                         executions=executions, coins=coins))
-    return dict(schema_version="live_vs_paper_v2", leg=leg, days=out)
+    return dict(schema_version="live_vs_paper_v2", leg=leg, days=out, sol_fg=paired_sol(legs, live / "fleet"))
 
 
 def main():
@@ -113,16 +154,20 @@ def main():
     ap.add_argument("--live", required=True)
     ap.add_argument("--paper", required=True)
     ap.add_argument("--leg", default="A")
+    ap.add_argument("--output", type=Path, help="write the JSON report at this path and print the paired SOL summary")
     a = ap.parse_args()
     res = report(Path(a.live), Path(a.paper), a.leg)
-    for r in res["days"]:
+    for r in ([] if a.output else res["days"]):
         diff = [f"{s} paper {c['paper_w']} / canli {c['live_w']} hedef {c['target']}" + (f" ({c['why']})" if c["why"] else "")
                 for s, c in r["coins"].items() if c["paper_w"] is not None and c["live_w"] is not None and (abs(c["paper_w"] - c["live_w"]) > 1e-9 or c["why"])]
         fills = "kayit yok" if r["fills"] is None else (" ".join(r["fills"]) or "0")
         print(f"{r['day']}  paper {r['paper_net_pct']}%  canli {r['live_ret_pct']}%  ucret {r['fees_by_asset']}  dolum {fills}  {' | '.join(diff)}")
-    tmp = Path(a.live) / "live_vs_paper.json.tmp"
+    dest = a.output or Path(a.live) / "live_vs_paper.json"
+    tmp = dest.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(res, indent=1), encoding="utf-8")
-    tmp.replace(Path(a.live) / "live_vs_paper.json")
+    tmp.replace(dest)
+    if a.output:
+        print(json.dumps(dict(sol_fg_days=len(res["sol_fg"]["days"]), **res["sol_fg"]["metrics"])))
 
 
 if __name__ == "__main__":

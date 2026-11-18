@@ -1,49 +1,114 @@
-# Installs/updates the CROWD live executor on the shadow host. Never writes API keys: /etc/tradebot/crowd_live.env is created once with
-# CROWD_LIVE_MODE=dry (no orders) and is edited by the operator only (testnet/live keys, mode). live_allowed.json mirrors
-# config/pipeline_freeze.json allow_live_orders, or config/crowd_live_authorization.json (CROWD only, 2026-11-15); live mode refuses to start unless it is true.
+# Install a fresh dry executor, or update a settled live installation under the executor lock.
+[CmdletBinding()]
+param([switch]$UpdateOnly)
 $ErrorActionPreference = 'Stop'
-$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$key = 'C:\Users\ibiş\Desktop\SSH\tradebot-shadow-20260907'
+$repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $target = 'ubuntu@129.159.25.138'
-$sshArgs = @('-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=15', '-i', $key)
-$freeze = Get-Content (Join-Path $repoRoot 'config\pipeline_freeze.json') -Raw | ConvertFrom-Json
-# 2026-11-15: CROWD-only live authorization; pipeline_freeze.json stays frozen for the retired live_trading runtime.
-$authPath = Join-Path $repoRoot 'config\crowd_live_authorization.json'
-$auth = if (Test-Path $authPath) { Get-Content $authPath -Raw | ConvertFrom-Json } else { $null }
-$allowLive = [bool]$freeze.allow_live_orders -or ($auth -and $auth.allow_live_orders -eq $true)
-$source = if ($auth -and $auth.allow_live_orders -eq $true) { 'config/crowd_live_authorization.json' } else { 'config/pipeline_freeze.json' }
-$allowed = Join-Path $env:TEMP 'live_allowed.json'
-@{ allow_live_orders = $allowLive; source = $source; freeze_status = $freeze.status; approved_at = $(if ($auth) { $auth.approved_at } else { $null }) } | ConvertTo-Json | Set-Content $allowed -NoNewline
-$files = @((Join-Path $repoRoot 'tools\crowd_live.py'), (Join-Path $repoRoot 'tools\live_vs_paper.py'), (Join-Path $repoRoot 'deploy\systemd\tradebot-unit-alert@.service'), $allowed, (Join-Path $repoRoot 'deploy\systemd\tradebot-crowd-live.service'), (Join-Path $repoRoot 'deploy\systemd\tradebot-crowd-live.timer'))
-& scp.exe @sshArgs -P 48222 @files "${target}:/tmp/"
+$key = 'C:\Users\ibiş\Desktop\SSH\tradebot-shadow-20260907'
+$options = @('-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ConnectTimeout=15','-i',$key)
+$ssh = $options + @('-p','48222',$target)
+$mapping = [ordered]@{
+    'config/crowd_live_authorization.json' = '/opt/tradebot/crowd-live/live_allowed.json'
+    'tools/live_vs_paper.py' = '/opt/tradebot/crowd-live/live_vs_paper.py'
+    'deploy/systemd/tradebot-crowd-live.service' = '/etc/systemd/system/tradebot-crowd-live.service'
+    'tools/crowd_live.py' = '/opt/tradebot/crowd-live/crowd_live.py'
+}
+if ($UpdateOnly) {
+    $mapping['deploy/systemd/tradebot-crowd-exchange-journal.service'] = '/etc/systemd/system/tradebot-crowd-exchange-journal.service'
+} else {
+    $mapping['deploy/systemd/tradebot-crowd-live.timer'] = '/etc/systemd/system/tradebot-crowd-live.timer'
+    $mapping['deploy/systemd/tradebot-unit-alert@.service'] = '/etc/systemd/system/tradebot-unit-alert@.service'
+}
+$stage = & ssh.exe @ssh 'mktemp -d /tmp/crowd-update.XXXXXXXX'
+if ($LASTEXITCODE -ne 0 -or $stage -notmatch '^/tmp/crowd-update\.[a-zA-Z0-9]{8}$') { throw 'Upload directory unavailable.' }
+$files = @($mapping.Keys | ForEach-Object { Join-Path $repo $_ })
+& scp.exe @options -P 48222 @files "${target}:$stage/"
 if ($LASTEXITCODE -ne 0) { throw 'Upload failed.' }
-$remote = @"
-set -e
-sudo -n install -d -o root -g root -m 755 /opt/tradebot/crowd-live
-sudo -n install -o root -g root -m 644 /tmp/crowd_live.py /tmp/live_vs_paper.py /tmp/live_allowed.json /opt/tradebot/crowd-live/
-sudo -n install -d -o tradebot -g tradebot -m 750 /var/lib/tradebot/crowd_live
-if ! sudo -n test -e /etc/tradebot/crowd_live.env; then
-  printf 'CROWD_LIVE_MODE=dry\nCROWD_LIVE_LEG=A\nCROWD_LIVE_SCALE=1.0\nCROWD_LIVE_KILL_DD=0.35\nCROWD_LIVE_EQUITY_CAP=0\nCROWD_LIVE_DRY_EQUITY=100\n# testnet/live: BINANCE_API_KEY=... BINANCE_API_SECRET=... (operator only)\n' | sudo -n tee /etc/tradebot/crowd_live.env >/dev/null
-  sudo -n chown root:tradebot /etc/tradebot/crowd_live.env
-  sudo -n chmod 640 /etc/tradebot/crowd_live.env
-fi
-sudo -n install -o root -g root -m 644 /tmp/tradebot-crowd-live.service /tmp/tradebot-crowd-live.timer /tmp/tradebot-unit-alert@.service /etc/systemd/system/
-rm -f /tmp/crowd_live.py /tmp/live_vs_paper.py /tmp/tradebot-unit-alert@.service /tmp/live_allowed.json /tmp/tradebot-crowd-live.service /tmp/tradebot-crowd-live.timer
-sudo -n systemctl daemon-reload
-sudo -n systemctl enable --now tradebot-crowd-live.timer
-sudo -n systemctl start tradebot-crowd-live.service || true
-systemctl show tradebot-crowd-live.service -p Result
-sudo -n grep -v -i -E 'KEY|SECRET' /etc/tradebot/crowd_live.env
-sudo -n -u tradebot tail -c 700 /var/lib/tradebot/crowd_live/status.json
-systemctl list-timers --no-pager | grep crowd
-"@
-& ssh.exe @sshArgs -p 48222 $target $remote.Replace("`r", "")
-if ($LASTEXITCODE -ne 0) { throw 'Remote install failed.' }
-
-# Record the deployment: server sha256 must equal the local sources (deploy/deployments.jsonl)
-$pairs = @('tools/crowd_live.py=/opt/tradebot/crowd-live/crowd_live.py', 'tools/live_vs_paper.py=/opt/tradebot/crowd-live/live_vs_paper.py',
-           'deploy/systemd/tradebot-crowd-live.service=/etc/systemd/system/tradebot-crowd-live.service',
-           'deploy/systemd/tradebot-crowd-live.timer=/etc/systemd/system/tradebot-crowd-live.timer',
-           'deploy/systemd/tradebot-unit-alert@.service=/etc/systemd/system/tradebot-unit-alert@.service')
-& (Join-Path $repoRoot '.venv\Scripts\python.exe') (Join-Path $repoRoot 'tools\record_deployment.py') crowd-live @pairs
-if ($LASTEXITCODE -ne 0) { throw 'deployment record: server files differ from the local sources' }
+$remote = @('set -eu', "cd '$stage'")
+if ($UpdateOnly) {
+    $remote += @'
+systemctl is-active --quiet tradebot-crowd-live.timer
+test "$(systemctl show -p ActiveState --value tradebot-crowd-live.service)" = inactive
+runuser -u tradebot -- python3 -I -B - <<'PY'
+import json, sys, time
+from pathlib import Path
+sys.path.insert(0, "/opt/tradebot/crowd-live")
+from crowd_live import Binance
+state = Path("/var/lib/tradebot/crowd_live")
+old = json.loads((state / "state.json").read_text())
+assert old["day"] == int(time.time() // 86400) * 86400000 and 2 <= time.gmtime().tm_hour < 23
+assert not old["killed"] and not (state / "KILL").exists()
+coin = old["coins"]["SOL"]
+assert coin["phase"] == "SETTLED" and not coin["cid"]
+env = dict(line.split("=",1) for line in Path("/etc/tradebot/crowd_live.env").read_text().splitlines() if "=" in line and not line.startswith("#"))
+assert env["CROWD_LIVE_MODE"] == "live" and env["CROWD_LIVE_SYMBOLS"] == "SOL"
+api = Binance("https://fapi.binance.com", env["BINANCE_API_KEY"], env["BINANCE_API_SECRET"])
+api.sync_time()
+qty = api.position("SOL")
+assert qty == (0 if coin["stopped"] else coin["held"])
+assert api._call("GET","/fapi/v1/openOrders",{"symbol":"SOLUSDT"},signed=True) == []
+if qty:
+    assert any(x["clientAlgoId"] == coin["stop_cid"] and x["algoStatus"] == "NEW"
+               and x["side"] == ("BUY" if qty < 0 else "SELL") and x["orderType"] == "STOP_MARKET"
+               and x["workingType"] == "MARK_PRICE" and str(x["closePosition"]).lower() == "true"
+               and float(x["triggerPrice"]) == coin["stop_trigger"] for x in api.stops("SOL"))
+print("Settled SOL position and exchange orders verified:", qty)
+PY
+'@
+    $records = Get-Content (Join-Path $repo 'deploy/deployments.jsonl') | ForEach-Object { $_ | ConvertFrom-Json }
+} else {
+    $remote += @'
+test ! -e /opt/tradebot/crowd-live/crowd_live.py
+test ! -e /etc/tradebot/crowd_live.env
+install -d -o root -g root -m 755 /opt/tradebot/crowd-live
+install -d -o tradebot -g tradebot -m 750 /var/lib/tradebot/crowd_live
+install -o root -g tradebot -m 640 /dev/null /etc/tradebot/crowd_live.env
+echo CROWD_LIVE_MODE=dry > /etc/tradebot/crowd_live.env
+'@
+}
+foreach ($pair in $mapping.GetEnumerator()) {
+    $name = Split-Path $pair.Key -Leaf
+    $dest = $pair.Value
+    $sha = (Get-FileHash (Join-Path $repo $pair.Key)).Hash.ToLowerInvariant()
+    $remote += "echo '$sha  $name' | sha256sum -c -"
+    if ($UpdateOnly) {
+        $prev = @($records | Where-Object { $_.all_match -and $_.files.PSObject.Properties[$dest] })[-1]
+        if ($prev) {
+            $oldHash = $prev.files.PSObject.Properties[$dest].Value.server
+            if ($oldHash -notmatch '^[a-f0-9]{64}$') { throw "Missing hash for $dest" }
+            $remote += "echo '$oldHash  $dest' | sha256sum -c - || echo '$sha  $dest' | sha256sum -c -"
+        } elseif ($name -ne 'crowd_live_authorization.json') { throw "Missing receipt for $dest" }
+    }
+    $remote += "install -o root -g root -m 644 '$name' '$dest.next'"
+    $remote += "echo '$sha  $dest.next' | sha256sum -c -"
+}
+if ($UpdateOnly) {
+    $remote += @'
+# Verify the new executable accepts the current operator settings without dispatching any orders.
+runuser -u tradebot -- python3 -I -B - <<'PY'
+import os, runpy
+from pathlib import Path
+import tempfile
+root = Path("/opt/tradebot/crowd-live")
+settings = Path("/etc/tradebot/crowd_live.env").read_text().splitlines()
+os.environ.update(line.split("=",1) for line in settings if line.startswith("CROWD_LIVE_") and "=" in line)
+module = runpy.run_path(str(root / "crowd_live.py.next"))
+with tempfile.TemporaryDirectory() as tmp:
+    cfgdir = Path(tmp)
+    (cfgdir / "live_allowed.json").write_bytes((root / "live_allowed.json.next").read_bytes())
+    assert module["config"](cfgdir)["mode"] == "live"
+PY
+'@
+}
+foreach ($dest in $mapping.Values) { $remote += "mv -fT '$dest.next' '$dest'" }
+$remote += 'systemctl daemon-reload'
+if (-not $UpdateOnly) { $remote += 'systemctl enable --now tradebot-crowd-live.timer' }
+$remote += 'systemctl is-active tradebot-crowd-live.timer'
+foreach ($f in $files) { $remote += "unlink '$(Split-Path $f -Leaf)'" }
+$remote += @('cd /', "rmdir '$stage'")
+$runner = if ($UpdateOnly) { 'sudo -n flock -n /var/lib/tradebot/crowd_live/.lock bash -s' } else { 'sudo -n bash -s' }
+(($remote -join "`n").Replace("`r","") + "`n# end") | & ssh.exe @ssh $runner
+if ($LASTEXITCODE -ne 0) { throw 'Remote safety check or installation failed.' }
+$pairs = @($mapping.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" })
+& (Join-Path $repo '.venv/Scripts/python.exe') (Join-Path $repo 'tools/record_deployment.py') crowd-live @pairs
+if ($LASTEXITCODE -ne 0) { throw 'Deployment hash verification failed.' }

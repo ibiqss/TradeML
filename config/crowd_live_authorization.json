@@ -4,6 +4,7 @@
   "scope": "tools/crowd_live.py only (systemd tradebot-crowd-live); config/pipeline_freeze.json stays frozen for the retired live_trading runtime and shadow signals",
   "strategy": "2026-11-16 (user): leg G = CROWD-F1 (|z24| >= 0.75) x DVT60 volatility multiplier clip(0.25, 2) from the paper legs; earlier leg F",
   "capital_usd": 20,
+  "live_profile": {"leg": "G", "symbols": ["SOL"], "leverage": 1, "scale": 1.5, "equity_cap": 20, "kill_dd": 0.35},
   "expected_positions": "2026-11-16 (user, final): SOL only, half size, no leverage: CROWD_LIVE_SYMBOLS=SOL, CROWD_LIVE_SCALE=1.5, CROWD_LIVE_LEVERAGE=1 -> about 9.5 USD (0.13 SOL at 72.7) on full-signal days; half-signal (against the 200-day trend) days fall under the 5 USD minimum and are not traded",
   "required_env": "CROWD_LIVE_MODE=live, CROWD_LIVE_CONFIRM=I_ACCEPT_REAL_ORDERS, CROWD_LIVE_LEG=G, CROWD_LIVE_EQUITY_CAP=20, CROWD_LIVE_SYMBOLS=SOL, CROWD_LIVE_SCALE=1.5, CROWD_LIVE_LEVERAGE=1",
   "approved_by": "user (chat 2026-11-15: 20 USD live start, loss of the 20 USD accepted)",
