@@ -1,0 +1,28 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL",
+  "proposal_id": "f1_entry_flow_price_direction_v1",
+  "created_date": "2026-11-18",
+  "question": "At an existing BTC, ETH or SOL F1 entry, does price moving in F's direction despite net aggressive volume in the opposite direction identify a higher frequency of F-direction closes 24 hours later?",
+  "scope": "Descriptive study of recorded F1 entries, one contrast, no fitted parameter, trading rule, or simulated order. History has been inspected before. This only measures the observable signed flow, which cannot identify the aggressive traders or the cause of a move.",
+  "inputs": {
+    "entries": "analysis/reports/crowd_f1_price_rejection_20261110/results/daily_ledger.json; daily_cashflows.episode_rows, original start, coin and side only; SHA256 185a10af071c0cfc768143689cc62047cd6827c2c65c018f2063a1b2671c2c5b",
+    "outcome_reference": "analysis/reports/f1_win_anatomy_20261112/raw/coin_days.csv; t, coin, side, active, R only; SHA256 b0000203cc24daa6d19fd94db01688b3c418b480b334d263ed39863c026376d4",
+    "bars": "data/snapshots/refresh_20261014/historical/{BTC,ETH,SOL}USDT_1h.parquet",
+    "bar_sha256_in_order": ["ca552a13814522ace457106d363f2dd4351d1be5978bc0050f8482765e4d0625", "8ea498c501e8167120919e01ff657c9bb66b62790787dc116ee61ba90430fc71", "752a9152385aef271d368e9394e8b9c0a7583188cf97d6c0a4a37a6613b0ba74"],
+    "related_work": ["analysis/strategy_factory/ideas/three_directions_20261014/PLAN.md", "analysis/reports/market_story_20261018/PLAN_market_story.md", "analysis/reports/f1_cushion_20261112/PLAN_f1_cushion.md"]
+  },
+  "clock": "At 00:00 UTC of each new signed F episode (flat-to-position or reversal), from 2022-03-01 through 2026-10-10 inclusive. One observation per entry. The following midnight is outcome-only. Use nominal exchange bar close timestamps (open timestamp plus one hour). Require every one of the previous 24 hourly bars, valid volumes, finite positive endpoint prices and a complete price outcome. Do not backfill missing data. Report coverage.",
+  "labels": {
+    "price": "s is the recorded F side, +1 long or -1 short. P=s*(close(t)/close(t-24h)-1). Main comparison only among entries with P>0.",
+    "flow": "B=sum(taker_buy_volume) and V=sum(volume) over hourly closes in (t-24h,t]. Q=s*(2*B/V-1). A: P>0 and Q<0, aggressive flow opposed the observed move. B: P>0 and Q>0, aggressive flow backed the observed move. Zero flow is separate. P<=0 is outside the contrast and remains in the overall reference.",
+    "scale": "For stratification use the standard deviation (ddof=1) of the previous 30 daily close-to-close returns ending at t-24h; at least 20 valid past returns. Classify magnitude of P as below one such daily standard deviation or at least one. No tuning.",
+    "target": "Y=1 if s*(close(t+24h)/close(t)-1)>0, else zero. Verify the signed return against the archived active coin-day R and the direction against its stored side. Gross price movement, with no claim about an executable net return."
+  },
+  "comparison": {
+    "primary": "A hit rate minus B hit rate in percentage points, standardized to A's distribution of coin, F side and magnitude bucket. Use strata represented by both groups. Report A support; also show raw counts and rates, all-entry reference and paired-group gross signed mean returns as descriptive context.",
+    "uncertainty": "Draw 2000 joint stationary calendar bootstraps using tools/gate_reeval.py::blocks with mean block length 10 days and numpy default_rng(20261118). Resample the complete daily calendar and all its coins together. Recalculate A weights. Discard a draw if any original common-support stratum loses either arm; report valid draw count. Percentile 90% interval.",
+    "checks": "Report standardized direction of the contrast in BTC, ETH, SOL and the research_core half1, half2 and seen test partitions. Each subanalysis uses its own common support. Report missing observations. No subgroup is a candidate.",
+    "interpretation": "Historical support requires at least 80% A coverage on common support, at least 1900 valid draws, the primary 90% interval entirely above zero, and positive point contrasts in all three time slices. Otherwise no demonstrated directional discriminator; an interval entirely below zero contradicts the proposed direction. No reversal or parameter follow-up on these outcomes.",
+    "budget": 1
+  }
+}
