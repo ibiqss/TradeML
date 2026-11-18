@@ -1,0 +1,22 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL",
+  "proposal_id": "f1_prior_day_direction_forward_v1",
+  "created_date": "2026-11-18",
+  "question": "On future BTC, ETH and SOL F entries, is the next close more often in F's direction when price has yet to move in that direction? Is the difference larger than ordinary one-day reversal when F is flat?",
+  "discovery": {
+    "source_plan": "c8e84c20 analysis/strategy_factory/ideas/mechanism_proposals/f1_entry_flow_price_direction_v1.json",
+    "provenance": "Post hoc outside the preceding study's flow contrast. The previously seen 2022-03-01 through 2026-10-10 entry cohort had 101 of 157 direction hits when the prior signed return was nonpositive and 206 of 417 when it was positive. These observations motivated this proposal and cannot confirm it. No further historical selection."
+  },
+  "prospective_scope": "Use routinely archived BTCUSDT, ETHUSDT and SOLUSDT daily F decisions. Decision dates 2026-11-19 through 2027-11-18 inclusive at 00:00 UTC, with the last outcome maturing on 2027-11-19 at 00:00 UTC. Read the frozen comparison once after the full window; no additional observation deployment or order instructions.",
+  "definitions": {
+    "F_entry": "A new nonzero signed F target after flat or an opposite signed target on the previous calendar decision. Each uninterrupted same-sign episode contributes only its first day. Use F as archived at that decision, including its original 0.75 threshold. G's DVT multiplier is outside the question.",
+    "passive_control": "On each daily decision when the same coin's F target is flat and z24 is finite and nonzero, assign pseudo-side s = -sign(z24), as in the f1_cushion study. This observes generic price reversal on comparable F-inactive dates. It is an observational control; the distribution of market regimes can differ.",
+    "labels": "For an F entry s is the F direction. In both samples, A means s*(close(t)/close(t-24h)-1)<=0; B means it is positive. Success means s*(close(t+24h)/close(t)-1)>0. An exact tie at the end is a non-hit. Use the same Binance perpetual candle close convention for all three timestamps.",
+    "coverage": "Exclude unavailable or late decision state, missing prior decision or invalid closes; enumerate omissions per coin and partition. Archive state must have been known at decision time. Overnight gaps must not be treated as one day. Report the gross price outcome without costs."
+  },
+  "evaluation": {
+    "contrasts": "Compute A minus B hit-rate difference among F entries, then subtract the same A minus B contrast on F-inactive dates. Within each coin and signed side compare rates; pool with weights proportional to all F entries in that stratum on common support (all four cells populated). Publish unadjusted group counts and rates, both standardized contrasts, coverage and results by coin.",
+    "uncertainty": "2000 stationary joint-calendar bootstrap draws, average block 10 dates, numpy default_rng(20261119), preserving all three coins on each sampled date. Recalculate stratum weights; draws missing an original common-support cell are invalid. Report marginal percentile 90% intervals for the two pre-specified contrasts.",
+    "decision": "Support requires both lower interval limits above zero, at least 80 percent of valid F entries on common support, and at least 1900 valid draws. Otherwise unresolved or inconsistent with the proposed direction. No tuning, early stop, or automatic trading change."
+  }
+}
