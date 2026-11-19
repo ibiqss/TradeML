@@ -65,25 +65,37 @@ def extract(snap=SNAP, out=OUT / "raw/panel.parquet"):
 
 # ---------------------------------------------------------------- signal
 def day_grid(ms):
-    """Snapshot time -> UTC midnight in ms; the full daily range, so archive holes are NaN rows and shifts count calendar days
-    (2026-11-19 fix: the archive has no snapshots from 2025-10-24 to 2025-12-15)."""
-    d = pd.to_datetime(pd.Series(ms), unit="ms", utc=True).dt.floor("D")
+    """Snapshot time -> nearest UTC midnight in ms (2025 snapshots were taken around 20:00, later ones around 00:05)."""
+    d = pd.to_datetime(pd.Series(np.asarray(ms)), unit="ms", utc=True).dt.round("D")
     return (d.astype("int64") // 10**6).to_numpy()
 
 
+def chosen(ms):
+    """One snapshot per grid day: the one closest to its midnight. Returns {ms: day}."""
+    ms = np.sort(np.unique(np.asarray(ms, dtype=np.int64)))
+    day = day_grid(ms)
+    f = pd.DataFrame(dict(ms=ms, day=day, off=np.abs(ms - day))).sort_values(["day", "off"]).drop_duplicates("day")
+    return dict(zip(f["ms"], f["day"]))
+
+
+def _grid(s):
+    return s.reindex(np.arange(s.index.min(), s.index.max() + 1, 86_400_000))
+
+
 def wide(P, col):
+    """Daily calendar grid (2026-11-19 fix): archive holes are NaN rows, so shifts and windows count calendar days
+    (the archive has no snapshots from 2025-10-25 to 2025-12-15)."""
     w = P.pivot(index="ms", columns="market", values=col).sort_index()
-    day = day_grid(w.index)
-    assert len(set(day)) == len(day), "two snapshots on one UTC day"
-    w.index = day
-    return w.reindex(np.arange(day.min(), day.max() + 1, 86_400_000))
+    m = chosen(w.index)
+    w = w.loc[w.index.isin(list(m))]
+    w.index = [m[x] for x in w.index]
+    return _grid(w)
 
 
 def snapshot_ms(P):
     """Actual snapshot time per daily-grid row (NaN in holes)."""
-    ms = np.sort(P["ms"].unique())
-    s = pd.Series(ms.astype(float), index=day_grid(ms))
-    return s.reindex(np.arange(s.index.min(), s.index.max() + 1, 86_400_000))
+    m = chosen(P["ms"].unique())
+    return _grid(pd.Series({d: float(x) for x, d in m.items()}).sort_index())
 
 
 def universe_markets(cols):
