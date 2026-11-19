@@ -34,9 +34,11 @@ def parse_key(key):
 
 
 def keep(table, markets=MARKETS, columns=COLUMNS):
-    """Rows of the wanted markets and the wanted columns (missing optional columns are skipped)."""
+    """Rows of the wanted markets (None = every market) and the wanted columns (missing optional columns are skipped)."""
     import pyarrow.compute as pc
     cols = [c for c in columns if c in table.column_names]
+    if markets is None:
+        return table.select(cols)
     return table.select(cols).filter(pc.is_in(table["market"], value_set=__import__("pyarrow").array(list(markets))))
 
 
@@ -61,7 +63,7 @@ def listing(s3):
         token = r["NextContinuationToken"]
 
 
-def one(s3, key, size, out):
+def one(s3, key, size, out, markets=MARKETS):
     import pyarrow as pa
     import pyarrow.parquet as pq
     date, block, ms = parse_key(key)
@@ -70,7 +72,7 @@ def one(s3, key, size, out):
         with tempfile.TemporaryDirectory() as tmp:
             raw = Path(tmp) / "raw.parquet"
             s3.download_file(BUCKET, key, str(raw), ExtraArgs={"RequestPayer": "requester"})
-            t = keep(pq.read_table(raw))
+            t = keep(pq.read_table(raw), markets)
         t = t.append_column("snapshot_ms", pa.array([ms] * t.num_rows, pa.int64()))
         part = dest.with_suffix(".part")
         pq.write_table(t, part, compression="zstd")
@@ -125,6 +127,7 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--dataset", choices=("snapshots", "liquidations"), default="snapshots")
+    ap.add_argument("--all-markets", action="store_true", help="keep every perp market (2026-11-19, market-wide crowding study)")
     a = ap.parse_args()
     import boto3
     out = Path(a.out)
@@ -140,7 +143,7 @@ def main():
 
     def run(item):
         try:
-            return one(s3, item[0], item[1], out)
+            return one(s3, item[0], item[1], out, None if a.all_markets else MARKETS)
         except Exception as e:  # one bad day must not stop the rest; it is listed in the manifest
             return dict(key=item[0], error=f"{type(e).__name__}: {e}"[:300])
 
@@ -149,7 +152,7 @@ def main():
             (failed if "error" in r else done).append(r)
             if n % 20 == 0 or n == len(keys):
                 print(f"{n}/{len(keys)} done, {len(failed)} failed", flush=True)
-    man = dict(source=f"s3://{BUCKET}/{PREFIX}", region=REGION, fetched_at=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), markets=list(MARKETS), columns=list(COLUMNS) + ["snapshot_ms"],
+    man = dict(source=f"s3://{BUCKET}/{PREFIX}", region=REGION, fetched_at=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), markets="all" if a.all_markets else list(MARKETS), columns=list(COLUMNS) + ["snapshot_ms"],
                known_time="snapshot_ms (state time in the source file name)", files=sorted(done, key=lambda x: x["date"]), failed=failed)
     (out / "manifest.json").write_text(json.dumps(man, indent=1), encoding="utf-8")
     print(f"written {len(done)} days to {out}; failed {len(failed)}", flush=True)
