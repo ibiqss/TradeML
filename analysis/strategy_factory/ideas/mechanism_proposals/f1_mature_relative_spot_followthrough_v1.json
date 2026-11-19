@@ -1,0 +1,11 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL",
+  "proposal_id": "f1_mature_relative_spot_followthrough_v1",
+  "created_date": "2026-11-19",
+  "parent": "2f21e973:analysis/strategy_factory/ideas/mechanism_proposals/f1_cross_venue_relative_spot_context_v1.json",
+  "motivation": "The predeclared primary across 2202 continuing F coin-days was inconclusive: side/SMA/prior-return adjusted alignment minus opposition hit-rate difference +0.53 percentage points (90% interval -2.64 to +3.89), gross mean signed return difference +0.010 percentage points (-0.209 to +0.234). In the predeclared secondary cohort at age >=7 full days, 730 of 743 days on common support showed +7.64 hit-rate points and +0.476 gross mean-return points. Those are discovery observations, not prospective evidence.",
+  "question": "Is the secondary descriptive contrast concentrated in long episodes, one historical window or one coin?",
+  "method": "Keep exactly the parent's feature, age threshold, UTC dates, strata and min-5-per-arm common-support criteria. Apply the same primary joint 10-calendar-day stationary block uncertainty to the mature subset. Show coin and period slices with coverage. In a second duration check use the parent's supported observations only; count each episode containing both labels once and compare its own mean hit rate and signed return on aligned versus opposed days. The within-episode sensitivity controls coin and side, but its within-episode prior day move and SMA distributions may differ. Report the number of episodes with both labels and fraction with a positive hit difference. This follow-up was chosen after seeing the secondary contrast. Do not change sign, threshold, horizon or promote a filter.",
+  "interpretation": "A historically interesting average that changes direction in the final period or loses its positive sign with equal episode comparison is not a robust mature-signal context measure. Even a stable within-history contrast requires new observations. Actual re-entry after an external close is a distinct event type.",
+  "budget": "One sensitivity check of the existing, prespecified maturity cut."
+}
