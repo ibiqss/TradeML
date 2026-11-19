@@ -1,0 +1,10 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL",
+  "proposal_id": "f1_long_recovery_week_balance_v1",
+  "date": "2026-11-19",
+  "parent": "9e3facc1:analysis/strategy_factory/ideas/mechanism_proposals/f1_long_relative_crowd_recovery_v1.json",
+  "purpose": "Sensitivity analysis of the parent's measured pre-entry covariate imbalance, on the same 201 previously viewed historical entries. At the original daily-price-matched 167 entries, weighted prior-week returns were +3.0161% for F versus -0.9661% for controls. The primary results were known before this sensitivity proposal. No new thresholds, subgroups, candidate or independent confirmation.",
+  "hypothesis": "Does the observed next-day timing difference survive exact balance on the prior close-to-close seven-day price change?",
+  "method": "Start with the identical eligible dates and 24h control sets of the parent. Restrict to finite prior-week return on both sides. Use an exact raw prior-week-return match if present, equally weighted in the case of ties. Otherwise require flat-F controls bracketing the event's seven-day raw return. Select the nearest value on either side, split ties equally and use nonnegative linear weights to interpolate to the event's seven-day return. Discard events out of control support; no extrapolation. No thresholds, bandwidth, subgroup selection or rebalancing of the strategy.",
+  "outputs": "Report original pooled result, original all-control average restricted to the exact-support entries, and week-balanced comparison on those same entries. Include next-24h average long return and positive-close frequency, joint three-calendar-month block 90% percentile intervals on the paired differences with 2000 draws, seed 20261119, and support by coin. Verify weights and average pre-week equality per entry; report prior-day move balance. Price comparison only, not a paper strategy or economic acceptance."
+}
