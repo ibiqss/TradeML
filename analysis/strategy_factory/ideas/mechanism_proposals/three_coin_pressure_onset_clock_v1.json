@@ -1,0 +1,30 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL",
+  "proposal_id": "three_coin_pressure_onset_clock_v1",
+  "date": "2026-11-19",
+  "question": "After a quiet half hour, does broad unusually high turnover warn that a large common move will start within 15 minutes? Can the aggressive side specify its direction before it starts?",
+  "scope": "One fixed descriptive event-table audit of UTC quarter-hour closes on BTC, ETH and SOL Binance USD-M contracts. Historical t from 2022-03-01 until 2026-10-11 UTC (future window must finish by end); separate prespecified later 27-calendar-day block 2026-10-15 through 2026-11-10 inclusive, market data only. Dates have been seen for other questions. No candidate, fills, strategy backtest or protected Hyperliquid forward analysis.",
+  "inputs": {
+    "file_pattern": "data/snapshots/{snapshot}/historical/{coin}USDT_5m.parquet",
+    "coin_order": [
+      "BTC",
+      "ETH",
+      "SOL"
+    ],
+    "refresh_20261014": [
+      "7487b437c916992da709b6ec8351b568f38a01659970dc4d91918bfd72290e85",
+      "83de9523039fbc4a980fa2fd9e2afccd9adddeee534a0baff86c6e0902f314ec",
+      "8b224247980e86ee3a17431a33f7a64ee7907ce09449aba06d2ef9d539555cc9"
+    ],
+    "refresh_20261111": [
+      "56eefb4a79bcabf4047c4b95ae10fa6012eb24abfd0b5055961fc81718d7d8a1",
+      "307920046e1ba2803ceb0268aa3bbdb26392c2a744045cfaaa04395c72a5f708",
+      "c75ced394eedac092d010771947816c3f4d41e769105c83214d5ea8a4db261d3"
+    ],
+    "f_episodes": "analysis/reports/crowd_f1_price_rejection_20261110/results/daily_ledger.json; original SOL episode_rows start inclusive, end exclusive; SHA256 185a10af071c0cfc768143689cc62047cd6827c2c65c018f2063a1b2671c2c5b"
+  },
+  "clock": "Open timestamp plus five minutes = value available at nominal close. Continuous grid; finite positive closes, finite positive quote volume and 0<=taker buy quote<=quote volume. Never backfill. Price move = equal-weight mean of native 5-minute close-to-close simple returns. A large common bar has absolute move strictly above its prior 28-calendar-day rolling 95th percentile (at least 21 days of 5m returns, exclude current bar) and >=2 individual returns strictly signed in that direction. At quarter-hour t require six valid just-closed bars through t with no large bar. Use three consecutive fully observed FUTURE bars t+5,+10,+15 only. First large bar is outcome; at most one outcome per non-overlapping window. Record threshold magnitude, event direction, wait to bar close; true physical onset inside the bar is unobserved.",
+  "alarm": "At t only. Quote turnover of most recent 5m in each coin divided by the median for the same 5m slot UTC on previous 28 calendar days (>=21 valid prior observations). Alarm if >=2 of 3 ratios >=2. Joint taker sign is +1 if all three buy quote shares strictly exceed 1/2, -1 if all three below; otherwise no direction. Use identical signal and labels in later block, with recent past for warm-up. Conditional on a large future event after an alarm with joint sign, compare sign accuracy to 50% and last 5-minute market move sign on identical support (nonzero). Also report the same-bar joint sign, coverage among first events and agreement conditional on available sign, explicitly retrospective.",
+  "comparison": "Report all pre-event eligible quarters, arm sizes, event frequency after alarm vs no alarm, alarm coverage of events, false-alarm share, lead in 5/10/15 minute bins. Prespecified like-for-like historical contrast reweights no-alarm quarters to the mix of alarm quarters in the same calendar month, UTC 8-hour session, weekend status, latest 6-bar mean absolute common return above/below its rolling previous 28-day median, and current |common return| >=50% of its own large-move threshold. Require >=3 quarters in each arm/stratum. Report both standardized probabilities, supported fraction of alarms, by three standard research eras. Historical 90% intervals from joint circular blocks of three calendar months, 2000 draws, seed 20261119, for matched occurrence risk difference and directional accuracy vs 50 and vs last-price sign. Short later block descriptive raw only; show calendar dates. Historical SOL F active subset using already recorded known calendar side at t: raw rates per arm of next event favoring/adverse to F. Include flat separately or omit; no future F outcome read on later block.",
+  "interpretation": "A historical timing marker requires >=80% alarm coverage on matched support, lower 90% risk-difference bound >0 and same positive sign in three eras. Show if raw ordering repeats in later block. Directional evidence requires >=100 comparable alarm events, lower interval above 50%, lower paired interval vs price sign >0 and directional advantage vs price sign in all three eras. Report two diagnostics regardless of outcomes. Observed differences can reflect remaining volatility or scheduled news; a warning for an unusually large five-minute return cannot establish tomorrow's direction, actual order-flow cause, net trading benefit or real receipt latency. No alternative thresholds or automatic search."
+}
