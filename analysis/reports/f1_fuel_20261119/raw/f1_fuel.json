@@ -1,0 +1,102 @@
+{
+ "schema_version": "f1_fuel_v1",
+ "plan": "analysis/reports/f1_fuel_20261119/PLAN_f1_fuel.md",
+ "coin_days": 707,
+ "valid_k2": 393,
+ "flushed": 27,
+ "episodes": 148,
+ "window": [
+  "2025-07-30",
+  "2026-10-14"
+ ],
+ "split": "2026-05-04",
+ "T1": {
+  "mean_R_flushed_bps": 11.0562,
+  "mean_R_not_bps": -2.3616,
+  "diff_bps": 13.4177,
+  "p_diff_ge_0": 0.6195,
+  "ci90_bps": [
+   -77.6923,
+   108.4609
+  ],
+  "halves_bps": {
+   "h1": 53.0,
+   "h2": -23.0
+  },
+  "by_side": {
+   "-1": {
+    "n_flushed": 13,
+    "n_not": 139,
+    "diff_bps": -44.0278
+   },
+   "1": {
+    "n_flushed": 14,
+    "n_not": 227,
+    "diff_bps": 55.1426
+   }
+  },
+  "by_coin": {
+   "BTC": {
+    "n_flushed": 9,
+    "diff_bps": 32.6309
+   },
+   "ETH": {
+    "n_flushed": 6,
+    "diff_bps": 95.4953
+   },
+   "SOL": {
+    "n_flushed": 12,
+    "diff_bps": -43.0423
+   }
+  },
+  "verdict": "NOT_SUPPORTED"
+ },
+ "T2": {
+  "spearman_q_R": -0.0385,
+  "ci90": [
+   -0.1177,
+   0.042
+  ],
+  "tertiles_bps": {
+   "0": 7.5888,
+   "1": 16.0883,
+   "2": -27.9962
+  }
+ },
+ "T3": {
+  "mean_RE_flushed_pct": -0.727,
+  "mean_RE_not_pct": -0.1791,
+  "diff_pct": -0.5479,
+  "p_diff_ge_0": 0.3435,
+  "ci90_pct": [
+   -2.2772,
+   1.6627
+  ]
+ },
+ "secondary": {
+  "q_b5": {
+   "n_flagged": 118,
+   "n": 314,
+   "diff_bps": -4.9557,
+   "p_diff_ge_0": 0.437,
+   "ci90_bps": [
+    -70.1323,
+    64.5445
+   ]
+  }
+ },
+ "rule_sim": {
+  "F1": {
+   "days": 441,
+   "sharpe": 1.05,
+   "sum_pct": 38.9,
+   "max_dd_pts": -21.8
+  },
+  "F1_exit_on_flush": {
+   "days": 441,
+   "sharpe": 1.1,
+   "sum_pct": 39.0,
+   "max_dd_pts": -21.2
+  }
+ }
+}
