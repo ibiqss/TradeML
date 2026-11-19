@@ -1,0 +1,239 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL_ADDENDUM",
+  "recorded_on": "2026-11-19",
+  "source_proposal": "2f21e973:f1_cross_venue_relative_spot_context_v1.json",
+  "sensitivity_proposal": "4c63445b:f1_mature_relative_spot_followthrough_v1.json",
+  "question": "İki spot borsa arasındaki coine özgü fiyat farkı F'nin ertesi günkü yönünü ayırıyor mu?",
+  "window_utc": [
+    "2022-03-01",
+    "2026-10-10"
+  ],
+  "direction_and_units": "F ile uyumlu/ters göreli spot farkı. İsabet ve brüt fiyat getirisi ertesi 24 saat için ölçüldü. Gruplar coin, F yönü, SMA rejimi ve önceki günün yönü için aynı bileşime getirildi.",
+  "all_continuing": {
+    "eligible_coin_days": 2202,
+    "comparable_coin_days": 2202,
+    "aligned_days": 1140,
+    "opposed_days": 1062,
+    "aligned": {
+      "hit_pct": 50.8348,
+      "signed_mean_gross_pct": 0.2434,
+      "loss_at_least_4pct_frequency": 7.4277
+    },
+    "opposed": {
+      "hit_pct": 50.3032,
+      "signed_mean_gross_pct": 0.2334,
+      "loss_at_least_4pct_frequency": 8.9773
+    },
+    "difference_pp": {
+      "hit": 0.5316,
+      "signed_mean_gross": 0.01,
+      "loss_frequency": -1.5496
+    }
+  },
+  "fresh": {
+    "eligible_coin_days": 574,
+    "comparable_coin_days": 509,
+    "aligned_days": 277,
+    "opposed_days": 232,
+    "aligned": {
+      "hit_pct": 54.0601,
+      "signed_mean_gross_pct": 0.8335,
+      "loss_at_least_4pct_frequency": 8.9804
+    },
+    "opposed": {
+      "hit_pct": 54.2934,
+      "signed_mean_gross_pct": 0.4933,
+      "loss_at_least_4pct_frequency": 6.5755
+    },
+    "difference_pp": {
+      "hit": -0.2332,
+      "signed_mean_gross": 0.3402,
+      "loss_frequency": 2.4049
+    }
+  },
+  "age_7plus": {
+    "eligible_coin_days": 743,
+    "comparable_coin_days": 730,
+    "aligned_days": 359,
+    "opposed_days": 371,
+    "aligned": {
+      "hit_pct": 54.7926,
+      "signed_mean_gross_pct": 0.4371,
+      "loss_at_least_4pct_frequency": 8.976
+    },
+    "opposed": {
+      "hit_pct": 47.1509,
+      "signed_mean_gross_pct": -0.0384,
+      "loss_at_least_4pct_frequency": 9.1606
+    },
+    "difference_pp": {
+      "hit": 7.6417,
+      "signed_mean_gross": 0.4755,
+      "loss_frequency": -0.1846
+    }
+  },
+  "primary_ci90_pp": {
+    "hit": [
+      -2.6388,
+      3.8897
+    ],
+    "signed_mean_gross": [
+      -0.2094,
+      0.2338
+    ],
+    "valid_draws": 2000
+  },
+  "mature_ci90_pp": {
+    "hit": [
+      1.7297,
+      13.6612
+    ],
+    "signed_mean_gross": [
+      -0.0467,
+      0.9552
+    ],
+    "valid_draws": 1822,
+    "attempted": 2000
+  },
+  "mature_coin": {
+    "BTC": {
+      "eligible_coin_days": 267,
+      "comparable_coin_days": 267,
+      "aligned_days": 141,
+      "opposed_days": 126,
+      "aligned": {
+        "hit_pct": 55.0537,
+        "signed_mean_gross_pct": 0.0501,
+        "loss_at_least_4pct_frequency": 1.6055
+      },
+      "opposed": {
+        "hit_pct": 46.9142,
+        "signed_mean_gross_pct": -0.0944,
+        "loss_at_least_4pct_frequency": 3.8178
+      },
+      "difference_pp": {
+        "hit": 8.1395,
+        "signed_mean_gross": 0.1445,
+        "loss_frequency": -2.2123
+      }
+    },
+    "ETH": {
+      "eligible_coin_days": 201,
+      "comparable_coin_days": 188,
+      "aligned_days": 98,
+      "opposed_days": 90,
+      "aligned": {
+        "hit_pct": 54.488,
+        "signed_mean_gross_pct": 0.3154,
+        "loss_at_least_4pct_frequency": 9.821
+      },
+      "opposed": {
+        "hit_pct": 48.3712,
+        "signed_mean_gross_pct": -0.0079,
+        "loss_at_least_4pct_frequency": 5.233
+      },
+      "difference_pp": {
+        "hit": 6.1168,
+        "signed_mean_gross": 0.3233,
+        "loss_frequency": 4.5879
+      }
+    },
+    "SOL": {
+      "eligible_coin_days": 275,
+      "comparable_coin_days": 275,
+      "aligned_days": 120,
+      "opposed_days": 155,
+      "aligned": {
+        "hit_pct": 54.7473,
+        "signed_mean_gross_pct": 0.8959,
+        "loss_at_least_4pct_frequency": 15.5545
+      },
+      "opposed": {
+        "hit_pct": 46.5464,
+        "signed_mean_gross_pct": -0.0049,
+        "loss_at_least_4pct_frequency": 17.0331
+      },
+      "difference_pp": {
+        "hit": 8.201,
+        "signed_mean_gross": 0.9008,
+        "loss_frequency": -1.4786
+      }
+    }
+  },
+  "mature_period": {
+    "half1": {
+      "eligible_coin_days": 271,
+      "comparable_coin_days": 183,
+      "aligned_days": 100,
+      "opposed_days": 83,
+      "aligned": {
+        "hit_pct": 55.3047,
+        "signed_mean_gross_pct": 0.637,
+        "loss_at_least_4pct_frequency": 13.3792
+      },
+      "opposed": {
+        "hit_pct": 48.4457,
+        "signed_mean_gross_pct": -0.1481,
+        "loss_at_least_4pct_frequency": 13.7143
+      },
+      "difference_pp": {
+        "hit": 6.859,
+        "signed_mean_gross": 0.7851,
+        "loss_frequency": -0.3351
+      }
+    },
+    "half2": {
+      "eligible_coin_days": 341,
+      "comparable_coin_days": 309,
+      "aligned_days": 149,
+      "opposed_days": 160,
+      "aligned": {
+        "hit_pct": 54.5924,
+        "signed_mean_gross_pct": 0.6855,
+        "loss_at_least_4pct_frequency": 5.1048
+      },
+      "opposed": {
+        "hit_pct": 44.1578,
+        "signed_mean_gross_pct": -0.1166,
+        "loss_at_least_4pct_frequency": 6.3131
+      },
+      "difference_pp": {
+        "hit": 10.4345,
+        "signed_mean_gross": 0.8021,
+        "loss_frequency": -1.2083
+      }
+    },
+    "test_seen": {
+      "eligible_coin_days": 131,
+      "comparable_coin_days": 40,
+      "aligned_days": 22,
+      "opposed_days": 18,
+      "aligned": {
+        "hit_pct": 59.1667,
+        "signed_mean_gross_pct": 0.6158,
+        "loss_at_least_4pct_frequency": 10
+      },
+      "opposed": {
+        "hit_pct": 66.25,
+        "signed_mean_gross_pct": 0.6646,
+        "loss_at_least_4pct_frequency": 15
+      },
+      "difference_pp": {
+        "hit": -7.0833,
+        "signed_mean_gross": -0.0488,
+        "loss_frequency": -5
+      }
+    }
+  },
+  "mature_within_episode": {
+    "subset_total": 109,
+    "on_support": 106,
+    "both": 67,
+    "positive_hit": 39,
+    "equal_hit": 8,
+    "positive_return": 44,
+    "average_hit_diff_pp": 9.231950514354285,
+    "average_return_diff_pp": 0.3952938814768144
+  },
+  "interpretation": "Genel karşılaştırma önceden sabitlenen ölçütü geçmedi. En az yedi günlük sinyallerde tarihsel isabet farkı üç coinde pozitifti. Karşılaştırılabilir son dönem günlerinde tersine döndü. Pozisyon içi kontrol sonradan seçildi. Bu analiz gerçek yeniden giriş emirlerini veya masraf sonrası bir işlemi değerlendirmedi."
+}
