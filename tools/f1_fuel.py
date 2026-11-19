@@ -176,7 +176,7 @@ def run(out_dir):
                               for cn, G in V.groupby("coin")},
                      verdict=verdict)
     rho, rci = boot_rho(V, "q", "R")
-    res["T2"] = dict(spearman_q_R=r4(rho), ci90=[r4(x) for x in rci], tertiles_bps={str(i): r4(G["R"].mean() * 1e4) for i, G in V.groupby(pd.qcut(V["q"], 3, labels=False))})
+    res["T2"] = dict(spearman_q_R=r4(rho), ci90=[r4(x) for x in rci], tertiles_bps={str(i): r4(G["R"].mean() * 1e4) for i, G in V.groupby(pd.qcut(V["q"].rank(method="first"), 3, labels=False))})  # ranks: many Q = 1 (new peaks)
     d3, p3, ci3 = boot_diff(V, "RE", "flushed", "ep")
     res["T3"] = dict(mean_RE_flushed_pct=r4(V.loc[V["flushed"], "RE"].mean() * 100), mean_RE_not_pct=r4(V.loc[~V["flushed"], "RE"].mean() * 100),
                      diff_pct=r4(d3 * 100), p_diff_ge_0=r4(p3), ci90_pct=[r4(x * 100) for x in ci3])
