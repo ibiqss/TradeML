@@ -1,0 +1,29 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL",
+  "proposal_id": "f1_late_reentry_after_external_close_v1",
+  "date": "2026-11-19",
+  "title": "Uygulama üzerinden kapatılan bir pozisyonu aynı F sinyali sürerken yeniden açmanın ekonomik katkısı",
+  "source_audit": "4a9f62e5:analysis/strategy_factory/ideas/mechanism_proposals/f1_adverse_excursion_20261119_v1.json",
+  "motivation": "19 Kasım'da incelenen SOL short, F sinyalinin başlamasından 27 gün sonra açılmıştı. Önceki lot uygulama üzerinden kapatılmıştı. Yeni giriş ve yıllardır elde olan F epizotlarının başlangıcı farklı gözlemlerdir.",
+  "historical_context": {
+    "price_basis": "2022-03-01 ile 2026-10-10 kapanışları arasında tamamlanmış F epizotları. Yüzdeler sabit başlangıç nominaline göre brüt sözleşme fiyatı hareketleridir. Saatlik kapanışta ilk kez -%4 veya daha aşağı inildiğinde hâlâ en az bir saat açık kalacak epizotlar sayıldı.",
+    "table_columns": ["tam_epizot", "zararla_biten", "ortalama_zarar_yuzde", "zararda_medyan_gun", "eksi4_saatlik_kapanis_sonrasi_eyleme_acik", "sonra_saatlik_kapanista_basabasi_goren", "karda_biten", "sonraki_barin_acilisindan_sinyal_sonuna_ortalama_hareket_ilk_nominal_yuzdesi"],
+    "BTC": [178, 101, -2.2312, 2, 25, 5, 1, 0.8914],
+    "ETH": [212, 122, -3.3203, 2, 50, 8, 3, 0.2113],
+    "SOL": [182, 102, -4.7031, 2, 69, 11, 5, -0.2702],
+    "SOL_short": [97, 54, -4.1502, 2, 38, 4, 2, -0.2281],
+    "SOL_loss_paths": "102 kaybın 90'ı işlem sürerken en az bir saatlik kapanışta kâra, 40'ı +%3'e ulaştı. Kârla biten 80 işlemin 20'si mum içinde -%3 gördü; saatlik kapanışta bu sayı 10'du.",
+    "SOL_after_minus4": "69 olayda ilk tetik kapanışı ortalama -%4,94, sinyal çıkışına medyan süre 16 saatti. Sonraki barın açılışından çıkışa 39 işlem daha kötüye, 30'u daha iyiye gitti. Tam risk azaltımının gözlenen brüt ortalama farkı +0,2702 puan, yarısının +0,1351 puandı. Yarı azaltımın %90 takvim blok aralığı [-0,5670; +0,7403] puan. Tarih dilimlerinde -0,6035 / +0,4992 / +0,8934 puan. Ücret, fonlama, emir kayması ve DVT bu fiyat hesabının dışında.",
+    "SOL_crowd_at_trigger": "İlk girişten sonra en az bir günlük karar geçmişse, kalabalığın yönlü z24 büyüklüğü artan 18 olayda sonraki brüt hareket +0,0671 puan; zayıflayan veya aynı kalan 19 olayda +0,0178 puan. Kalan 32 olay ilk yeni günlük karardan önceydi.",
+    "exact_age": "27 gün geçmişken hâlâ açık iki tarihsel SOL short bulundu. Bunlardan birinde 53 saat sonra pozisyon hâlâ açıktı ve yeniden giriş referansından -%4,46'daydı. Bu epizot 27 Aralık 2023'te başlamıştı; 26 Ocak 2024 sonunda yeniden giriş referansından -%3,58 ile bitti. Tek örnek olasılık tahmini vermez."
+  },
+  "other_risk_evidence": {
+    "source": "analysis/reports/loss_postmortem_20261018/RESULTS_loss_postmortem.md",
+    "daily_two_sigma": "Araştırmadaki günlük 2σ stopu üç coinli F portföyünde tarihsel düşüşü azalttı, önceden belirlenen kabul eşiğini geçmedi. 17 ve 18 Kasım 2026'daki tam 24'er saat ile 19 Kasım 05:00 UTC'ye kadar arşivlenen kapanışlarda SOL short için bu koşul tetiklenmedi."
+  },
+  "observation_proposal": {
+    "eligibility": "Uygulama kaynaklı borsa dolumlarıyla pozisyon tamamen sıfırlandıktan sonra, bir önceki günlük kararla aynı F yönünde dolan ilk bot emri. İşlem kimlikleriyle tekilleştir. Stop, tasfiye, kısmi azaltım, kaynağı belirsiz kapanış ve yeni F epizotlarını ayrı say.",
+    "comparison": "İleriye dönük ayrı bir kayıt ve uygun yürütme desteğiyle, bu yeniden girişlerin ilk yeni F epizot sınırına kadar masraf ve fonlama dahil katkısını gözle. Aynı aralıkta düz kalmanın sıfır getirisiyle kıyasla. İlk sinyalden bu yana geçen gün sayısını o anda kaydet. İyileşen ve kötüleşen örnekleri birlikte say; geçmişteki tek olayı başarı kanıtı olarak kullanma.",
+    "status": "Öneri. Bu belgeden canlı emir, stop değişikliği veya yeni gözlem izni çıkmaz."
+  }
+}
