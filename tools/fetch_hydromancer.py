@@ -143,7 +143,13 @@ def main():
 
     def run(item):
         try:
-            return one(s3, item[0], item[1], out, None if a.all_markets else MARKETS)
+            for attempt in range(6):  # connection drops (2026-11-19: EndpointConnectionError runs): wait and retry the same day
+                try:
+                    return one(s3, item[0], item[1], out, None if a.all_markets else MARKETS)
+                except Exception as e:
+                    if "Connect" not in type(e).__name__ and "connect" not in str(e) or attempt == 5:
+                        raise
+                    __import__("time").sleep(30 * (attempt + 1))
         except Exception as e:  # one bad day must not stop the rest; it is listed in the manifest
             return dict(key=item[0], error=f"{type(e).__name__}: {e}"[:300])
 
