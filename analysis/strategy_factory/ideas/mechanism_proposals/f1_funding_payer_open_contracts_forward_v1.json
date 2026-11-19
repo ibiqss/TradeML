@@ -1,0 +1,52 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL",
+  "proposal_id": "f1_funding_payer_open_contracts_forward_v1",
+  "created_on": "2026-11-19",
+  "question": "Will the funding payer and 24-hour open-contract growth identify better next-day F price outcomes in BTC, ETH and SOL on future dates?",
+  "source_proposal": "832649c570c2dae78ac4d1069b2cd17de79ef703:analysis/strategy_factory/ideas/mechanism_proposals/f1_funding_payer_open_contracts_v1.json",
+  "historical_motivation": {
+    "window_utc": ["2022-03-01", "2026-10-10"],
+    "cohort": "2776 active F coin-days including 574 entries. 2765 classifiable. 11 distinct days with unavailable/nonpositive open interest at one or both endpoints (6 current, 6 previous, 1 both). The single exact tie was among the invalid observations; zero ties between valid positive endpoints. No missing or zero funding.",
+    "observable": "We classify the direction opposite F by the sign of the last settled funding and the prior 24-hour change of Binance open interest in asset units. Daily outcomes use F-signed perpetual price change, without leverage, fees or funding.",
+    "four_cells_key": "(crowd direction pays, open interest rises). Row = [coin-days, hit count, gross mean price return in percent, close adverse by at least 4 percent count].",
+    "four_cells": {
+      "(False, False)": [668,349,0.3461,44],
+      "(False, True)": [727,360,0.1552,60],
+      "(True, False)": [679,343,0.1296,76],
+      "(True, True)": [691,367,0.6781,43]
+    },
+    "primary": {
+      "comparable": 2481,
+      "classifiable": 2765,
+      "strata_supported_of_total": [19, 24],
+      "arm_n_both_vs_other": [683,1798],
+      "metric_order": ["F-direction hit percent", "mean F-signed gross price return percent", "at least 4 percent adverse close frequency percent"],
+      "adjusted_both": [55.4454,0.9926,6.4638],
+      "adjusted_other": [49.5139,0.0978,9.7723],
+      "difference_pp": [5.9316,0.8948,-3.3086],
+      "paired_calendar_bootstrap_90pct_pp": [[0.2079,10.5853],[0.4298,1.3278],[-5.8504,-0.7187]],
+      "valid_bootstrap_draws_of_2000": 1996
+    },
+    "subgroup_key": "[comparable coin-days, classifiable coin-days, hit difference pp, gross mean difference pp, adverse-close frequency difference pp]. Each uses its own common support. First period ends 2023-12-31, middle ends 2025-10-31.",
+    "subgroups": {
+      "BTC": [854,934,1.2456,0.0449,-2.695],
+      "ETH": [758,925,8.9309,1.3729,-4.9297],
+      "SOL": [869,906,7.9205,1.3131,-2.4975],
+      "fresh": [422,573,9.5399,1.6196,-5.215],
+      "ongoing": [2059,2192,5.192,0.7463,-2.9178],
+      "first": [862,1154,6.3717,0.9358,-3.9441],
+      "middle": [792,1078,5.6084,1.1251,-8.326],
+      "last": [326,533,8.3003,0.4645,-0.6338]
+    },
+    "open_interest_rises_vs_falls_with_crowd_payer_fixed": {"comparable_of_classifiable": [1345, 1370], "difference_pp_same_metric_order": [2.7859,0.6157,-4.7439]},
+    "interpretation": "On previously inspected history the pre-specified directional and adverse-close criteria were met. The raw hit difference was approximately 2.39 pp, versus 5.93 pp under standardization. Some strata were sparse. Final-period support was 326/533, with an adverse-close difference of only -0.63 pp. New-entry support was 422/573. No estimate of episode drawdown, profitability of skipping trades, causality or G DVT scaling.",
+    "arithmetic_check": "A second backward time join, reconstruction of the daily trend regime and direct stratum averaging reproduced all three pooled contrast estimates to at least ten decimal places."
+  },
+  "forward_design": {
+    "window": "All routinely archived 00:00 UTC F decisions from 2026-11-20 to 2027-11-19 inclusive. Evaluate once after 2027-11-20 00:00 UTC. Use BTCUSDT, ETHUSDT and SOLUSDT on Binance.",
+    "frozen_labels": "Use the original historical proposal's definitions for direction, funding settlement, both open interest endpoints, nominal timing, staleness, exclusions and next-midnight price outcomes. In forward data also require inputs to have actually been available by their cutoff; missing availability remains unknown. A missed prior day cannot create a fresh entry.",
+    "comparison": "Both conditions versus the other classifiable days, standardizing to the combined supported distribution of coin, F side, original full/half size and new/continuing status. Report all four raw cells, support, age/coverage omissions, all three primary differences, and descriptive per-coin and entry-status splits. Among payer days show the contract-growth contrast separately.",
+    "uncertainty": "2000 joint stationary-calendar bootstrap draws with mean block 10 days and fixed seed 20261119. Retain original common-support strata with at least five observations per arm. Discard and count draws that lose an arm.",
+    "interpretation": "For prospective directional replication require >=80% common support across all classifiable observations, >=1900 valid draws, and positive lower 90% limits for both hit and mean. For prospective downside replication require the same coverage and draws and a negative upper 90% limit for adverse-close frequency. Report missing-data coverage separately. Otherwise mark the respective question inconclusive or contrary. No interim selection or tuning. This proposal creates no new observation permission, feed, deployment or position change."
+  }
+}
