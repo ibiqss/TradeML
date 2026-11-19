@@ -1,0 +1,9 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL",
+  "proposal_id": "hl_wallet_liquidation_temporal_check_v1",
+  "date": "2026-11-19",
+  "question": "Does the wallet-level association between estimated liquidation distance and next-24h same-wallet/same-coin/side liquidation persist in the next available snapshot weeks? Does the opposite cross versus isolated pattern for aligned multi-core wallets persist?",
+  "origin": "43172e4a retrospective wallet results already observed, including pooled near/far, pooled alignment and the two margin-mode rates. This is a separate temporal replication of the wallet fill outcome only. Not an untouched trading holdout; no F labels, F results, Binance prices, small-load timing or 1M account alarm queries on these dates.",
+  "scope": "Every valid archive snapshot dated 2026-10-15..2026-11-11 inclusive with a complete next 24h liquidation archive. Adjacent days are selected in advance from the existing snapshot/manifest range. Identical population, groups, timestamp alignment, equity cutoff, risk-distance bins, fill definition, hash checks, weighting, >=5 per arm cells as 43172e4a. Source window previously downloaded. No parameter changes or subgroup tuning.",
+  "report": "Report position-days, matched fill rate near vs far and difference, its BTC/ETH/SOL values. Separately report aligned-minus-single within cross and isolated and the difference between those differences; require both arm signs to repeat before describing temporal replication of this margin-mode pattern. Include count of observed calendar weeks and descriptive interval caveat. This 4-week observation is too short to validate a trading rule or prove causality. No cross-venue outcome joined."
+}
