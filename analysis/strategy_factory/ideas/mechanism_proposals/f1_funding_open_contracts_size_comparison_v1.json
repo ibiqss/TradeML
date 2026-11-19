@@ -1,0 +1,155 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL",
+  "proposal_id": "f1_funding_open_contracts_size_comparison_v1",
+  "created_on": "2026-11-19",
+  "source_proposal": "9d9000bb:analysis/strategy_factory/ideas/mechanism_proposals/f1_funding_open_contracts_economic_contribution_v1.json",
+  "question": "Aynı başlangıç sermayesi ve azami F pozisyon büyüklüğüyle, fonlama ve açık kontrat teyidi olmayan günlerde F hedefini yarıya indirmek portföye ekonomik katkı sağlıyor mu?",
+  "historical_motivation": {
+    "scope": "Kayıtlı F defterinde daha önce incelenmiş 2022-03-01–2026-10-10 tarihli 1.685 nakit akışı günü. BTC, ETH ve SOL, üçte bir tahsis; G'nin DVT çarpanı uygulanmadı. Bu satırlar özgün F hedeflerine aittir. Saatlik fiyat/fonlama ve ücret/kayma bileşenleri, her coin ve gün için kayıtlı F defterine 1e-13 mutlak toleransla bağlandı. İlk ve son kararın sadece kayıt aralığına giren nakit akışları dahil.",
+    "units": "Sabit başlangıç referans nominalinin yüzde puanı cinsinden aritmetik katkı. Kazanç ve kayıp toplamları, coin ve karar gününe düşen net nakit akışının pozitif/negatif parçalarıdır. Tutarlar kapanmış işlem P&L dağılımı değildir. 'flat' hedef sıfıra indiği gün gerçekleşen kapanış maliyetlerini içerir. Taşınan pozisyon payının paydası üç coinin mutlak nominal-saatlerinin toplamıdır.",
+    "total_base_net_pp": 257.101176,
+    "columns": [
+      "coin_karar_sayısı",
+      "fiyat_brüt_puan",
+      "fonlama_işaretli_puan",
+      "ücret_puan",
+      "kayma_işaretli_maliyet_puan",
+      "net_puan",
+      "artı_coin_günleri_puan",
+      "eksi_coin_günleri_puan",
+      "taşınan_pozisyon_payı_yüzde",
+      "toplam_net_payı_yüzde"
+    ],
+    "group_rows": {
+      "both": [
+        691,
+        96.453276,
+        5.499583,
+        0.692667,
+        0.280065,
+        100.980127,
+        252.622406,
+        -151.642278,
+        23.227316,
+        39.276416
+      ],
+      "carry_in": [
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "flat": [
+        2279,
+        0,
+        0,
+        2.633667,
+        2.559243,
+        -5.19291,
+        0,
+        -5.19291,
+        0,
+        -2.019792
+      ],
+      "other": [
+        2074,
+        172.892806,
+        -5.008632,
+        2.127,
+        1.331758,
+        164.425416,
+        750.278579,
+        -585.853163,
+        76.23306,
+        63.953584
+      ],
+      "unknown": [
+        11,
+        -3.091736,
+        -0.013721,
+        0.006,
+        0,
+        -3.111457,
+        3.704269,
+        -6.815727,
+        0.539623,
+        -1.210207
+      ]
+    },
+    "net_pp_by_coin": {
+      "BTC": {
+        "both": 19.278172,
+        "carry_in": 0,
+        "flat": -1.623496,
+        "other": 43.503845,
+        "unknown": 1.608295
+      },
+      "ETH": {
+        "both": 33.768961,
+        "carry_in": 0,
+        "flat": -1.411062,
+        "other": 38.459211,
+        "unknown": -2.125871
+      },
+      "SOL": {
+        "both": 47.932995,
+        "carry_in": 0,
+        "flat": -2.158352,
+        "other": 82.46236,
+        "unknown": -2.593881
+      }
+    },
+    "net_pp_by_utc_cashflow_period": {
+      "first": {
+        "both": 62.211995,
+        "carry_in": 0,
+        "flat": -1.810378,
+        "other": 112.704686,
+        "unknown": -6.305494
+      },
+      "last": {
+        "both": 18.524352,
+        "carry_in": 0,
+        "flat": -1.692661,
+        "other": 34.448789,
+        "unknown": 0
+      },
+      "middle": {
+        "both": 20.24378,
+        "carry_in": 0,
+        "flat": -1.689871,
+        "other": 17.271941,
+        "unknown": 3.194036
+      }
+    },
+    "periods": "first 2022-03-01–2023-12-31; middle 2024-01-01–2025-10-31; last 2025-11-01–2026-10-10.",
+    "drawdown_original_F": {
+      "from_peak": "2024-08-08T00:00:00+00:00",
+      "to_trough": "2025-04-04T00:00:00+00:00",
+      "model_compounded_drawdown_pct": -22.12,
+      "contributions_pp_of_peak_equity": {
+        "both": -2.497415,
+        "carry_in": 0,
+        "flat": -0.381632,
+        "other": -19.236735,
+        "unknown": 0
+      },
+      "method": "Özgün F portföyünün zirvesini izleyen günden dip güne kadar her bileşen, gün başındaki özgün özsermayeyle çarpılıp zirvedeki sermayeye bölündü. Farklı boyutlarla oluşacak yeni dip ve zirve bu ayrıştırmadan hesaplanamaz."
+    },
+    "constant_size_hurdle": {
+      "retained_price_plus_funding_before_any_execution_cost_pp": 98.847402,
+      "net_execution_credit_needed_to_tie_original_F_pp": 158.253774,
+      "actual_original_total_fee_and_signed_slippage_pp": 9.6304,
+      "definition": "Teyitli günler ve bilgisi eksik günler özgün pozisyon büyüklüğünde taşınır; kalan günler ve nakit sıfır getiri sağlar. Tutarlar orijinal fiyat ve fonlama nakit akışlarının ayrıştırmasıdır. Alternatif gerçekleşmiş emirler veya maliyetleri hesaplanmadı."
+    }
+  },
+  "proposed_rule": "BTC/ETH/SOL için her orijinal 00:00 UTC F kararında daha önce kilitlenmiş t−1 saatlik fonlama ve açık kontrat etiketini uygula. İki koşul birlikte veya veri eksikse orijinal hedef; diğer sınıflanabilir aktif günlerde orijinal hedefin yarısı; F düzse düz. Tek önceden belirlenmiş büyüklük; ek kaldıraç, yön değişikliği veya tarama yok.",
+  "required_comparison": "Aynı başlangıç sermayesinde F ve varyantın net büyüme, pozitif ve negatif nakit akışları, en büyük düşüş ve devir/ücret/kayma/fonlama farklarını göster. Seçim döneminde varyantın oynaklığına eşleştirilmiş sabit katsayılı F ile sonraki görülmüş dönemi karşılaştır. Böylece genel olarak daha az para taşımak ile hangi gün boyutun değiştiğinin katkısı ayrışır. Kâr artışı, risk azalması ve aralarındaki bedel ayrı raporlanır. Orijinal DVT kullanan G için sonuç çıkarmak ayrıca G bazında değerlendirme gerektirir.",
+  "execution_status": "Öneri. Kayıtlı F yürütücüleri farklı, kimliğe sabit kuralları destekliyor. Bu fonlama/OI boyutlandırma kuralı için bakımcı bağlaması, ayrı değişmez deney kaydı ve işlem maliyetlerinin hedef değişiminden yeniden hesaplandığı karşılaştırma gerekiyor. Teyitli grubun verimliliği strateji kabulü veya canlı değişiklik değildir."
+}
