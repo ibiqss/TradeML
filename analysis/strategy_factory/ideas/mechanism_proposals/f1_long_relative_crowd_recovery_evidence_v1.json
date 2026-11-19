@@ -1,0 +1,456 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL_ADDENDUM",
+  "date": "2026-11-19",
+  "proposal_id": "f1_long_relative_crowd_recovery_evidence_v1",
+  "main_proposal": "9e3facc1:analysis/strategy_factory/ideas/mechanism_proposals/f1_long_relative_crowd_recovery_v1.json",
+  "sensitivity_proposal": "3029e300:analysis/strategy_factory/ideas/mechanism_proposals/f1_long_recovery_week_balance_v1.json",
+  "question": "Binance hesaplarının çoğu hâlâ long iken F’nin açtığı longlar portföye ne kattı? Benzer piyasada F’nin ertesi günün yönünü seçtiği gösterilebildi mi?",
+  "window_utc": "2022-03-01 through 2026-10-10. Original F, fixed one-third allocation to each of BTC/ETH/SOL. Previously examined history.",
+  "research_notes": "Attribution of original archived F holdings; no alternative trade execution. Entry groups frozen until original episode ended. Market P&L, funding and fees/slippage reconciled to the archived daily base, episode gross price to the original episode rows. pp on a fixed reference portfolio notional; median and wins/losses use closed episodes. Negative funding is a cost. No carry-in, two short episodes were clipped at the end. No F long episode was clipped.",
+  "original_f_attribution": {
+    "base_pp": 257.10118,
+    "classes": {
+      "long_major": {
+        "n": 201,
+        "closed": 201,
+        "wins": 89,
+        "losses": 112,
+        "net_pp": 90.11643,
+        "price_pp": 97.06285,
+        "funding_pp": -3.09734,
+        "fee_pp": 1.784,
+        "slip_pp": 2.06509,
+        "median_closed_pp": -0.10067,
+        "won_pp": 182.28217,
+        "lost_pp": -92.16574,
+        "top5_pp": 54.7031
+      },
+      "long_minor": {
+        "n": 66,
+        "closed": 66,
+        "wins": 29,
+        "losses": 37,
+        "net_pp": 64.60307,
+        "price_pp": 63.173,
+        "funding_pp": 2.30238,
+        "fee_pp": 0.68867,
+        "slip_pp": 0.18364,
+        "median_closed_pp": -0.15173,
+        "won_pp": 91.93037,
+        "lost_pp": -27.32731,
+        "top5_pp": 46.81575
+      },
+      "short": {
+        "n": 307,
+        "closed": 305,
+        "wins": 124,
+        "losses": 181,
+        "net_pp": 102.38168,
+        "price_pp": 106.0185,
+        "funding_pp": 1.27219,
+        "fee_pp": 2.98667,
+        "slip_pp": 1.92234,
+        "median_closed_pp": -0.17866,
+        "won_pp": 245.16896,
+        "lost_pp": -142.91869,
+        "top5_pp": 61.10274
+      }
+    },
+    "details": {
+      "coin": {
+        "BTC": {
+          "n": 39,
+          "closed": 39,
+          "wins": 20,
+          "losses": 19,
+          "net_pp": 21.36824,
+          "price_pp": 23.20059,
+          "funding_pp": -0.8409,
+          "fee_pp": 0.35533,
+          "slip_pp": 0.63612,
+          "median_closed_pp": 0.0175,
+          "won_pp": 29.57996,
+          "lost_pp": -8.21172,
+          "top5_pp": 24.03643
+        },
+        "ETH": {
+          "n": 82,
+          "closed": 82,
+          "wins": 32,
+          "losses": 50,
+          "net_pp": 29.32903,
+          "price_pp": 32.10365,
+          "funding_pp": -1.80738,
+          "fee_pp": 0.694,
+          "slip_pp": 0.27324,
+          "median_closed_pp": -0.13341,
+          "won_pp": 62.27401,
+          "lost_pp": -32.94498,
+          "top5_pp": 37.62092
+        },
+        "SOL": {
+          "n": 80,
+          "closed": 80,
+          "wins": 37,
+          "losses": 43,
+          "net_pp": 39.41916,
+          "price_pp": 41.75861,
+          "funding_pp": -0.44907,
+          "fee_pp": 0.73467,
+          "slip_pp": 1.15572,
+          "median_closed_pp": -0.14571,
+          "won_pp": 90.4282,
+          "lost_pp": -51.00904,
+          "top5_pp": 44.60692
+        }
+      },
+      "period": {
+        "first": {
+          "n": 70,
+          "closed": 70,
+          "wins": 38,
+          "losses": 32,
+          "net_pp": 44.76734,
+          "price_pp": 46.36742,
+          "funding_pp": -0.56942,
+          "fee_pp": 0.622,
+          "slip_pp": 0.40866,
+          "median_closed_pp": 0.08282,
+          "won_pp": 72.30305,
+          "lost_pp": -27.53571,
+          "top5_pp": 44.385
+        },
+        "last": {
+          "n": 58,
+          "closed": 58,
+          "wins": 21,
+          "losses": 37,
+          "net_pp": 4.17059,
+          "price_pp": 5.4787,
+          "funding_pp": -0.20832,
+          "fee_pp": 0.41733,
+          "slip_pp": 0.68246,
+          "median_closed_pp": -0.1492,
+          "won_pp": 24.86542,
+          "lost_pp": -20.69483,
+          "top5_pp": 19.15488
+        },
+        "middle": {
+          "n": 73,
+          "closed": 73,
+          "wins": 30,
+          "losses": 43,
+          "net_pp": 41.17849,
+          "price_pp": 45.21673,
+          "funding_pp": -2.3196,
+          "fee_pp": 0.74467,
+          "slip_pp": 0.97397,
+          "median_closed_pp": -0.22227,
+          "won_pp": 85.1137,
+          "lost_pp": -43.93521,
+          "top5_pp": 43.15668
+        }
+      },
+      "prior": {
+        "down": {
+          "n": 68,
+          "closed": 68,
+          "wins": 40,
+          "losses": 28,
+          "net_pp": 17.85985,
+          "price_pp": 19.05478,
+          "funding_pp": -0.20662,
+          "fee_pp": 0.59,
+          "slip_pp": 0.39832,
+          "median_closed_pp": 0.07332,
+          "won_pp": 39.88911,
+          "lost_pp": -22.02926,
+          "top5_pp": 23.45331
+        },
+        "up": {
+          "n": 133,
+          "closed": 133,
+          "wins": 49,
+          "losses": 84,
+          "net_pp": 72.25658,
+          "price_pp": 78.00807,
+          "funding_pp": -2.89072,
+          "fee_pp": 1.194,
+          "slip_pp": 1.66676,
+          "median_closed_pp": -0.24361,
+          "won_pp": 142.39306,
+          "lost_pp": -70.13648,
+          "top5_pp": 53.01034
+        }
+      }
+    },
+    "partial_in_window": [
+      {
+        "coin": "BTC",
+        "start": "2026-10-09 00:00:00+00:00",
+        "group": "short"
+      },
+      {
+        "coin": "ETH",
+        "start": "2026-10-08 00:00:00+00:00",
+        "group": "short"
+      }
+    ]
+  },
+  "timing_notes": "Mean gross, unleveraged price return and positive-close percentage on each supported entry, with its equally weighted flat-F controls. Bounds are paired 90 percent intervals. The 7-day horizon is a secondary fixed horizon. Entry support denominator 201 in both cases. Group summaries use [supported entries, F return %, control return %, return difference pp, hit difference pp]. The historical cohort rate and compounding/portfolio returns are different estimands.",
+  "original_daily_price_matching": {
+    "one_day": {
+      "headline": {
+        "n": 167,
+        "ret_f": 0.72302,
+        "ret_c": 0.32659,
+        "rd": 0.39643,
+        "hit_f": 59.28144,
+        "hit_c": 56.91591,
+        "hd": 2.36553,
+        "prev_f": 1.01532,
+        "prev_c": 0.9718,
+        "past7_f": 3.01605,
+        "past7_c": -0.9661
+      },
+      "horizon_eligible_entries": 200,
+      "supported_months": 51,
+      "calendar_months": 56,
+      "distinct_controls": 509,
+      "match_links": 632,
+      "max_control_reuse": 3,
+      "median_controls_per_entry": 3,
+      "bootstrap_n": 2000,
+      "ci90_return_hit": [
+        [
+          -0.1004,
+          0.97708
+        ],
+        [
+          -3.52862,
+          8.47032
+        ]
+      ],
+      "subgroups": {
+        "coin": {
+          "BTC": [
+            34,
+            0.84731,
+            0.78497,
+            0.06234,
+            7.08683
+          ],
+          "ETH": [
+            68,
+            0.23921,
+            0.29716,
+            -0.05795,
+            -3.7196
+          ],
+          "SOL": [
+            65,
+            1.16416,
+            0.11762,
+            1.04654,
+            6.2619
+          ]
+        },
+        "period": {
+          "first": [
+            56,
+            0.22504,
+            -0.15451,
+            0.37955,
+            8.69685
+          ],
+          "last": [
+            52,
+            0.65202,
+            0.50744,
+            0.14459,
+            -0.24725
+          ],
+          "middle": [
+            59,
+            1.25826,
+            0.62385,
+            0.63442,
+            -1.34107
+          ]
+        },
+        "prior": {
+          "down": [
+            60,
+            1.18232,
+            0.3175,
+            0.86482,
+            15.27381
+          ],
+          "up": [
+            107,
+            0.46547,
+            0.33169,
+            0.13378,
+            -4.87276
+          ]
+        }
+      }
+    },
+    "seven_days": {
+      "headline": {
+        "n": 166,
+        "ret_f": 1.05574,
+        "ret_c": 0.68111,
+        "rd": 0.37463,
+        "hit_f": 48.79518,
+        "hit_c": 51.95959,
+        "hd": -3.16441,
+        "prev_f": 1.02677,
+        "prev_c": 0.978,
+        "past7_f": 3.01794,
+        "past7_c": -0.96636
+      },
+      "horizon_eligible_entries": 199,
+      "supported_months": 51,
+      "calendar_months": 56,
+      "distinct_controls": 509,
+      "match_links": 631,
+      "max_control_reuse": 3,
+      "median_controls_per_entry": 3,
+      "bootstrap_n": 2000,
+      "ci90_return_hit": [
+        [
+          -0.77214,
+          1.50767
+        ],
+        [
+          -10.8716,
+          3.90053
+        ]
+      ],
+      "subgroups": {
+        "coin": {
+          "BTC": [
+            33,
+            0.87608,
+            1.72708,
+            -0.85101,
+            -9.31217
+          ],
+          "ETH": [
+            68,
+            1.26835,
+            0.62352,
+            0.64483,
+            -0.52075
+          ],
+          "SOL": [
+            65,
+            0.92452,
+            0.21031,
+            0.71421,
+            -2.80891
+          ]
+        },
+        "period": {
+          "first": [
+            56,
+            0.23548,
+            -0.59541,
+            0.83089,
+            -6.4059
+          ],
+          "last": [
+            51,
+            1.0777,
+            0.62547,
+            0.45222,
+            -0.09026
+          ],
+          "middle": [
+            59,
+            1.81531,
+            1.9408,
+            -0.12549,
+            -2.74507
+          ]
+        },
+        "prior": {
+          "down": [
+            59,
+            1.22231,
+            0.95587,
+            0.26644,
+            0.15873
+          ],
+          "up": [
+            107,
+            0.96389,
+            0.5296,
+            0.43429,
+            -4.9968
+          ]
+        }
+      }
+    },
+    "primary_missing_covariate": [
+      {
+        "coin": "SOL",
+        "t": "2022-03-01 00:00:00+00:00",
+        "u": "2.950544419820916",
+        "reg": "nan",
+        "y1": "-0.010138526400321313"
+      }
+    ],
+    "parent_verdict": "Coverage 167/201; primary return and hit intervals both include zero. All three period return differences were positive. Historical timing criterion not met."
+  },
+  "weekly_balance_sensitivity": {
+    "notes": "Post-primary check prompted by observed imbalance and precommitted separately before computing its results. Comparable controls with bracketing prior 7-day returns, no extrapolation. Control 7-day history interpolated to the event; same-support before/after comparison. No subgroup conclusions.",
+    "one_day": {
+      "headline": {
+        "n": 62,
+        "ret_f": 0.80159,
+        "ret_c": 0.08443,
+        "rd": 0.71716,
+        "hit_f": 66.12903,
+        "hit_c": 61.03717,
+        "hd": 5.09186,
+        "prev_f": 0.30658,
+        "prev_c": 0.11258,
+        "past7_f": 1.48583,
+        "past7_c": 1.48583
+      },
+      "horizon_eligible_entries": 200,
+      "supported_months": 33,
+      "calendar_months": 56,
+      "distinct_controls": 119,
+      "match_links": 124,
+      "max_control_reuse": 3,
+      "median_controls_per_entry": 2,
+      "bootstrap_n": 2000,
+      "ci90_return_hit": [
+        [
+          -0.1847,
+          1.77341
+        ],
+        [
+          -5.14165,
+          17.80278
+        ]
+      ]
+    },
+    "support_per_coin": {
+      "BTC": 13,
+      "ETH": 26,
+      "SOL": 23
+    },
+    "same_support_original_controls": {
+      "ret_c": 0.35913,
+      "hit_c": 58.08564,
+      "rd": 0.44246,
+      "hd": 8.04339,
+      "past7_c": -0.14467
+    }
+  },
+  "interpretation_tr": "201 long epizodu maliyetler sonrası +90,12 puan üretti. Önceki gün fiyat yükseldikten sonra açılan 133 işlem, kazanan oranı daha düşük olmasına rağmen +72,26 puan katkı sağladı. Beş en kârlı epizot +54,70 puan. Sinyal ile olağan fiyat hareketi arasında bağımsız bir ertesi gün zamanlama avantajı gösterilemedi. Zamanlama kontrollerinin kapsadığı gün sayısı ve önceki fiyat yolu sonuçla birlikte okunmalıdır."
+}
