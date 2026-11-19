@@ -1,0 +1,86 @@
+{
+ "schema_version": "f1_marketwide_v1",
+ "plan": "analysis/reports/f1_marketwide_20261119/PLAN_f1_marketwide.md",
+ "snapshot_days": 366,
+ "markets_median": 309,
+ "f1_coin_days": 508,
+ "with_mwp": 453,
+ "split": "2026-05-10",
+ "T1": {
+  "n_high": 226,
+  "n_low": 75,
+  "mean_high_bps": 5.7,
+  "mean_low_bps": 76.0,
+  "diff_bps": -70.3,
+  "p_diff_le_0": 0.8605,
+  "ci90_bps": [
+   -196.6,
+   24.3
+  ],
+  "halves_bps": {
+   "h1": -348.3,
+   "h2": 15.1
+  },
+  "verdict": "NOT_SUPPORTED"
+ },
+ "T2": {
+  "spearman": -0.0399,
+  "ci90": [
+   -0.1325,
+   0.0344
+  ]
+ },
+ "T3_other_markets": {
+  "n_high": 265,
+  "n_low": 96,
+  "mean_high_bps": 2.5,
+  "mean_low_bps": 15.4,
+  "diff_bps": -12.9,
+  "p_diff_le_0": 0.649,
+  "ci90_bps": [
+   -62.8,
+   36.6
+  ]
+ },
+ "secondary": {
+  "by_side": {
+   "-1": {
+    "n_high": 32,
+    "n_low": 36,
+    "mean_high_bps": 106.1,
+    "mean_low_bps": 120.4,
+    "diff_bps": -14.3,
+    "p_diff_le_0": 0.478,
+    "ci90_bps": [
+     -223.0,
+     183.2
+    ]
+   },
+   "1": {
+    "n_high": 194,
+    "n_low": 39,
+    "mean_high_bps": -10.9,
+    "mean_low_bps": 34.9,
+    "diff_bps": -45.8,
+    "p_diff_le_0": 0.874,
+    "ci90_bps": [
+     -140.3,
+     24.2
+    ]
+   }
+  },
+  "breadth": {
+   "n_high": 201,
+   "n_low": 77,
+   "mean_high_bps": 20.9,
+   "mean_low_bps": 29.6,
+   "diff_bps": -8.6,
+   "p_diff_le_0": 0.562,
+   "ci90_bps": [
+    -98.7,
+    82.4
+   ]
+  },
+  "abs_R_spearman": 0.0491
+ }
+}
