@@ -1,0 +1,7 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL_CLARIFICATION",
+  "proposal_id": "f1_volume_alarm_funding_clock_v1",
+  "parent": "c8763c10:f1_volume_alarm_position_quality_v1.json",
+  "reason": "Before computing the attribution, inspection of tools/combo_context_study.py::funding_hourly confirmed accrual=True books each real funding settlement at its hour-close, to the old position open at settlement. It does not smooth each payment through the hour.",
+  "method": "Use the occupied final quarter of the hour for the native signed payment as primary. Preserve the parent's equal division of hourly funding as a named prespecified sensitivity. Report both effects; all other estimands stay as pinned. To handle a missing intrahour mark, keep native hour P&L whole in an explicit unsplit residual. When any such hour is also alarmed, disclose its exposure and whether its sign can affect the stated conclusion."
+}
