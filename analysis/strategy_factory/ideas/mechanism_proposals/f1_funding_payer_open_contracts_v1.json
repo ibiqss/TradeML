@@ -1,0 +1,25 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL",
+  "proposal_id": "f1_funding_payer_open_contracts_v1",
+  "created_on": "2026-11-19",
+  "question": "On a Binance BTC, ETH or SOL F decision, does fading the funding-paying side while outstanding contracts are expanding improve next-day price direction and reduce adverse price moves?",
+  "mechanism": "The account-ratio extreme can point to an already crowded side. A settled funding transfer identifies which direction pays; rising asset-denominated open interest identifies a larger stock of contracts. Neither measure identifies the accounts opening positions, their leverage or liquidation prices.",
+  "prior_work": ["analysis/reports/trapped_side_20261110/RESULTS_trapped_side.md", "analysis/strategy_factory/ideas/agent_positioning_20261013/RESULTS.md"],
+  "distinction": "This describes outcomes of the original F decisions under the sign of an actual settled funding rate and a 24-hour change in raw contract exposure. The earlier standalone 72-hour trapped-side signals used thresholds on standardized indicators.",
+  "inputs": {
+    "symbols": ["BTC", "ETH", "SOL"],
+    "metrics": "data/snapshots/refresh_20261014/futures_context/{symbol}USDT_metrics_5m.parquet",
+    "metrics_sha256": ["ea29e1c234128b9f852f8fadb92300366aacd94e0a5c7ea674263f7539164023", "73af093b4cdcf96c01e6e8c64d3b7b8ff832c132ffe46c2abad4126e2078d7bf", "7de0cfd98aeaeF265c08c1ea5cf352bf476fbd5fd0dc9278715f29235ee441c4"],
+    "funding": "data/snapshots/refresh_20261014/futures_context/{symbol}USDT_funding.parquet",
+    "funding_sha256": ["487a5feee8e48faab9ea8f2e87bc2707801ced49da8ca13679aba34e1d4a570c", "a5e7e3cd6b259b83ac1ab56310a0d39588c87902038d42d009d26965892c2711", "2fa61f9343f8f7c9ff69dc0674711f1d1439d80a544c7df5b654c2e1ae577702"],
+    "outcomes": "Reference input ledger, active coin-day returns and hourly perpetual bars are pinned by c8e84c20:f1_entry_flow_price_direction_v1.json. Benchmark F directions and 200-day regime sizes come from the original F book. The cohort uses the same 2022-03-01 to 2026-10-10 inclusive UTC decision dates; history previously inspected."
+  },
+  "labels": {
+    "cutoff": "At the 00:00 UTC decision t, freeze extra inputs at t-1h. Use the latest funding settlement timestamp at or before that cutoff with age <=12h. Raw OI is sum_open_interest (asset units). Use nominal create_time + 5min as known time and at most 2h as-of age for the observations at t-1h and t-25h. No future fill or USD OI value. Nonpositive, stale or missing OI, missing/zero funding and exact OI ties are counted outside the contrast.",
+    "payer": "For F side s, crowd side = -s. The crowded direction pays if (-s)*last_settled_rate>0. OI builds if latest OI exceeds OI 24h before. Show all four payer/build combinations with raw hit, mean return and adverse frequency.",
+    "contrast": "Primary is both crowded side pays and OI grows versus all other classifiable F decisions. Also isolate OI growth versus OI decline among payer days to check whether contract growth adds information with funding direction fixed; descriptive only.",
+    "outcome": "Next 00:00 close: s*(P_next/P_now-1). Report directional hit (>0), gross mean price return and severe adverse close (<= -4%). No funding income in the price target."
+  },
+  "analysis": "Standardize arms to their combined supported F-day mix across coin, F side, full/half canonical trend size and new entry/ongoing episode. Common support requires >=5 days per arm in a stratum. Report coverage, primary differences per coin, fresh versus continuing decisions, historical periods, and for SOL specifically. Bootstrap the full joint daily calendar with gate_reeval.blocks, mean block 10 days, 2000 draws, seed 20261119. Keep original supported strata, recompute weights, omit draws missing an arm. Report percentile 90% intervals. Directional support requires lower bounds above zero for both hit and mean, positive hit difference in all three time slices, >=80% common support and >=1900 valid draws. Evidence for lower severe-loss frequency separately requires its upper bound below zero. A price pattern cannot demonstrate an executable net improvement or the mechanism's cause.",
+  "budget": "One pre-specified descriptive audit, with no sign reversal, window or threshold search."
+}
