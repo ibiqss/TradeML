@@ -1,0 +1,33 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL_ADDENDUM",
+  "proposal_id": "f1_long_entry_crowd_large_winners_evidence_v1",
+  "date": "2026-11-19",
+  "source_proposal": "bec761e7:analysis/strategy_factory/ideas/mechanism_proposals/f1_long_entry_crowd_large_winners_v1.json",
+  "scope": "201 closed BTC/ETH/SOL F long episodes beginning 2022-03-01 through 2026-10-10 with Binance global account ratio above one. Fixed-reference-notional net portfolio contributions after original funding, fees and signed slippage. Seen history. Score is minus original z24 at entry.",
+  "net_pp": {"all_201": 90.11643, "largest_21": 132.01683, "other_180": -41.90041, "minimum_in_largest_21": 3.0625},
+  "median_entry_score": {"top_21": 0.95193, "other_180": 0.97884},
+  "five_largest": [
+    {"coin":"SOL","date":"2022-12-31","pp":16.54977,"score":1.29405,"score_pct":84.57711},
+    {"coin":"ETH","date":"2025-07-07","pp":12.74211,"score":0.83626,"score_pct":22.38806},
+    {"coin":"ETH","date":"2025-04-09","pp":9.08975,"score":1.00482,"score_pct":55.72139},
+    {"coin":"SOL","date":"2023-07-03","pp":8.26086,"score":0.96128,"score_pct":49.75124},
+    {"coin":"SOL","date":"2024-11-07","pp":8.0606,"score":1.49695,"score_pct":92.53731}
+  ],
+  "concordance_units": "0.5 means chance ranking; equal weight per supported tail episode, ties 0.5. 90% intervals reweight both sides in synchronous 3-calendar-month blocks conditional on the historical tail label.",
+  "all_pairs": {"eligible_top":21,"matched_top":21,"distinct_others":180,"pairs":3780,"concordance":0.5045,"ci90":[0.38508,0.62865],"calendar_draws":2000},
+  "price_matched": {"eligible_top":21,"matched_top":15,"distinct_others":52,"pairs":67,"concordance":0.57556,"ci90":[0.29993,0.77962],"calendar_draws":2000},
+  "breakdown_schema": "[eligible tail cases, supported tail cases, pairs, concordance]; the case determines the slice. In the all-pairs comparison controls remain pooled. In the price-matched comparison controls have the same coin as the case.",
+  "all_pairs_by_coin": {"BTC":[3,3,540,0.53519],"ETH":[7,7,1260,0.47857],"SOL":[11,11,1980,0.51263]},
+  "all_pairs_by_period": {"first":[7,7,1260,0.47302],"middle":[11,11,1980,0.60505],"last":[3,3,540,0.20926]},
+  "price_matched_by_coin": {"BTC":[3,1,2,1],"ETH":[7,5,29,0.38167],"SOL":[11,9,36,0.63611]},
+  "price_matched_by_period": {"first":[7,5,16,0.6],"middle":[11,8,42,0.68854],"last":[3,2,9,0.0625]},
+  "chronologically_frozen_thresholds": {"calibration_n": 70, "entry_score_min": 1.08643, "episode_net_min_pp": 2.64001, "later_all": {"n":131,"large":16,"flagged":44,"large_flagged":4,"large_missed":12,"flag_net_pp":6.84641,"other_net_pp":38.50267}, "later_slices": {"last":{"n":58,"large":3,"flagged":25,"large_flagged":0,"large_missed":3,"flag_net_pp":-1.04799,"other_net_pp":5.21858},"middle":{"n":73,"large":13,"flagged":19,"large_flagged":4,"large_missed":9,"flag_net_pp":7.8944,"other_net_pp":33.28409}}},
+  "price_path_units": "Any of seven daily closes at least 10% above/below initial price. [event count at F entries, F incidence %, flat-control weighted incidence %, difference pp, lower and upper 90% limits pp]. Same coin and calendar month. These are events on underlying price; closed F episode gains and the intensity score are different measurements.",
+  "price_path_daymatched": {"entries":166,"control_dates":509,"links":631,"up10":[40,24.09639,22.24326,1.85313,-3.18564,6.51854],"down10":[16,9.63855,15.75731,-6.11876,-10.10502,-2.47911]},
+  "price_path_previous_week_balanced": {"entries":62,"control_dates":119,"links":124,"up10":[15,24.19355,15.97218,8.22137,-1.43592,16.11602],"down10":[6,9.67742,15.70901,-6.03159,-12.73403,0.91821]},
+  "price_path_by_coin_schema": "[supported entries, up-count, up-F %, up-control %, down-count, down-F %, down-control %]",
+  "price_path_daymatched_by_coin": {"BTC":[33,4,12.12121,17.57937,1,3.0303,5.91631],"ETH":[68,15,22.05882,18.24055,6,8.82353,12.92017],"SOL":[65,21,32.30769,28.79853,9,13.84615,23.72161]},
+  "price_path_previous_week_balanced_by_coin": {"BTC":[13,1,7.69231,4.93715,1,7.69231,10.80918],"ETH":[26,6,23.07692,13.63426,3,11.53846,16.76803],"SOL":[23,8,34.78261,24.85222,2,8.69565,17.28132]},
+  "verification": "Original cash components per coin and date and gross price per episode reconciled to archive. Every entry score matched archived z24. Separate pair enumeration independently reproduced both concordances and the later 2-by-2 counts. Independently verified all seven daily closing paths, the two entry samples, and both control weighting schemes.",
+  "interpretation": "Büyük net kazançları girişteki olağandışı hesap oranının şiddetiyle sıralama ölçütü karşılanmadı. 7 günde en az %10 yükseliş farkının her iki aralığı da sıfırı içerdi. En az %10 düşüş daha seyrek gözlendi; önceki hafta tam eşitlenince farkın aralığı sıfırı içerdi ve kapsam 62 girişe düştü. Bunlar görülmüş tarihsel teşhislerdir; fonlanmış ekonomik deneme veya canlı işlem kuralı sonucu çıkarılmadı."
+}
