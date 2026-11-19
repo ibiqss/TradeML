@@ -20,7 +20,7 @@ ENTER, EXIT, MIN_DIV = 1.0, 0.5, 10
 FAMILY = "hl_alt_episodes_v1"
 
 
-def episodes(x, ok, enter=ENTER, exit_=EXIT, gate=None):
+def episodes(x, ok, enter=ENTER, exit_=EXIT, gate=None, flip=True):
     """Side per (t, coin): -sign(x) while an episode is open. Opens at |x| >= enter (and gate True, if given); closes at |x| < exit_,
     a NaN x, or the coin leaving the universe."""
     X, OK = x.to_numpy(float), ok.to_numpy(bool)
@@ -30,7 +30,9 @@ def episodes(x, ok, enter=ENTER, exit_=EXIT, gate=None):
     for i in range(X.shape[0]):
         v = X[i]
         valid = OK[i] & np.isfinite(v)
-        close = ~valid | (np.abs(np.nan_to_num(v)) < exit_) | ((cur != 0) & (np.sign(np.nan_to_num(v)) == cur))  # crowd flipped to our side
+        close = ~valid | (np.abs(np.nan_to_num(v)) < exit_)
+        if flip:  # crowd flipped to our side (not stated in the plan; the no-flip row is reported)
+            close |= (cur != 0) & (np.sign(np.nan_to_num(v)) == cur)
         cur = np.where(close, 0.0, cur)
         open_ = (cur == 0) & valid & (np.abs(np.nan_to_num(v)) >= enter)
         if G is not None:
@@ -67,6 +69,23 @@ def summ(b, cut):
     return s
 
 
+def attribution(w, r, b, lag=hc.LAG):
+    """Per-coin gross PnL, the coins behind the top 10 days, leave-one-coin-out and drop-top-3-coins gross Sharpe (descriptive)."""
+    W = w.shift(lag).fillna(0.0)
+    C = W * r.fillna(0.0)
+    act = b["active"]
+    tot = C[act].sum().sort_values()
+    top_days = b.loc[act, "gross"].nlargest(10).index
+    days = {str(pd.to_datetime(t, unit="ms", utc=True).date()): {c: round(float(v), 4) for c, v in C.loc[t].abs().nlargest(3).items() if v}
+            | {"day_gross": round(float(b.loc[t, "gross"]), 4)} for t in top_days}
+    loo = {c: hc.sharpe((C.drop(columns=c).sum(axis=1))[act]) for c in tot.index[-5:]}
+    drop3 = hc.sharpe(C.drop(columns=tot.index[-3:]).sum(axis=1)[act])
+    big = r.abs().stack().nlargest(10)
+    return dict(coin_total_top=dict(tot.tail(8).round(4)), coin_total_bottom=dict(tot.head(5).round(4)), top10_days=days,
+                leave_one_out_gross=loo, drop_top3_coins_gross=drop3,
+                largest_abs_returns=[(str(pd.to_datetime(t, unit="ms", utc=True).date()), c, round(float(v), 3)) for (t, c), v in big.items()])
+
+
 def run(P, out=OUT):
     D = hc.prepare(P)
     P2 = P[P["market"].isin(hc.universe_markets(P["market"].unique()))]
@@ -86,6 +105,10 @@ def run(P, out=OUT):
         res[k]["unhedged"] = summ(book(weights(sides[k], ok, hedge=False), r), cut)
         res[k]["decay_net"] = {str(L): hc.sharpe(book(weights(sides[k], ok), r, lag=L).loc[lambda d: d.active, "net"]) for L in (0, 1, 3)}
         res[k]["coins_active_mean"] = float((sides[k] != 0).sum(axis=1).mean())
+        res[k]["no_flip_close"] = summ(book(weights(episodes(X[k][0], ok, gate=X[k][1], flip=False), ok), r), cut)
+        raw = weights(sides[k], ok, hedge=False).shift(hc.LAG).fillna(0.0)
+        res[k]["pre_hedge_net_exposure_mean"] = float(raw.sum(axis=1)[books[k].active].mean())
+        res[k]["coin_pnl_share_unhedged"] = float((raw * r.fillna(0.0)).sum(axis=1)[books[k].active].sum() / books[k].loc[books[k].active, "gross"].sum())
         res[k]["episodes"] = int(((sides[k] != 0) & (sides[k].shift(1).fillna(0) != sides[k])).sum().sum())
     q = hc.bh([res[k]["boot_p"] for k in books])
     for k, qq in zip(books, q):
@@ -105,6 +128,7 @@ def run(P, out=OUT):
             res[k]["corr_F1"] = float(j.iloc[:, 0].corr(j.iloc[:, 1]))
     except Exception as ex:
         res["corr_F1_error"] = f"{type(ex).__name__}: {ex}"[:200]
+    res["E2_attribution"] = attribution(weights(sides["E2"], ok), r, books["E2"])
     (out / "raw").mkdir(parents=True, exist_ok=True)
     (out / "raw/hl_alt_episodes.json").write_text(json.dumps(res, indent=1, default=float), encoding="utf-8")
     pd.concat(books, axis=1).to_csv(out / "raw/episodes_books.csv")

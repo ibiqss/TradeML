@@ -76,3 +76,13 @@ def test_residual_removes_price_component():
 def test_bh_monotone():
     q = h.bh([0.01, 0.04, 0.5])
     assert q[0] <= q[1] <= q[2] and np.isclose(q[2], 0.5)
+
+
+def test_wide_calendar_grid_makes_holes_nan_and_lag_counts_days():
+    ms = [5 * 60_000, DAY + 5 * 60_000, 4 * DAY + 7 * 60_000]  # day 2 and 3 missing
+    P = pd.DataFrame(dict(ms=ms, market="A", price=[100.0, 110.0, 120.0]))
+    w = h.wide(P, "price")
+    assert list(w.index) == [0, DAY, 2 * DAY, 3 * DAY, 4 * DAY]
+    assert w["A"].isna().tolist() == [False, False, True, True, False]
+    r = h.returns(w, h.snapshot_ms(P))["A"]
+    assert np.isclose(r.iloc[0], 0.1) and r.iloc[1:].isna().all()  # no return across the hole

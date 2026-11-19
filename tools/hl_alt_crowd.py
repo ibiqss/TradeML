@@ -64,20 +64,38 @@ def extract(snap=SNAP, out=OUT / "raw/panel.parquet"):
 
 
 # ---------------------------------------------------------------- signal
+def day_grid(ms):
+    """Snapshot time -> UTC midnight in ms; the full daily range, so archive holes are NaN rows and shifts count calendar days
+    (2026-11-19 fix: the archive has no snapshots from 2025-10-24 to 2025-12-15)."""
+    d = pd.to_datetime(pd.Series(ms), unit="ms", utc=True).dt.floor("D")
+    return (d.astype("int64") // 10**6).to_numpy()
+
+
 def wide(P, col):
-    return P.pivot(index="ms", columns="market", values=col).sort_index()
+    w = P.pivot(index="ms", columns="market", values=col).sort_index()
+    day = day_grid(w.index)
+    assert len(set(day)) == len(day), "two snapshots on one UTC day"
+    w.index = day
+    return w.reindex(np.arange(day.min(), day.max() + 1, 86_400_000))
+
+
+def snapshot_ms(P):
+    """Actual snapshot time per daily-grid row (NaN in holes)."""
+    ms = np.sort(P["ms"].unique())
+    s = pd.Series(ms.astype(float), index=day_grid(ms))
+    return s.reindex(np.arange(s.index.min(), s.index.max() + 1, 86_400_000))
 
 
 def universe_markets(cols):
     return [c for c in cols if ":" not in c and c not in EXCLUDE]
 
 
-def returns(price):
-    """r[i] = price[i+1] / price[i] - 1, NaN when the gap between the two snapshots is outside GAP_H."""
-    gap = np.diff(price.index.to_numpy()) / 3.6e6
+def returns(price, ms=None):
+    """r[i] = price[i+1] / price[i] - 1, NaN when the time between the two snapshots (`ms`, default the index) is outside GAP_H."""
+    t = pd.Series(price.index.to_numpy(float), index=price.index) if ms is None else ms.reindex(price.index)
+    gap = (t.shift(-1) - t) / 3.6e6
     r = price.shift(-1) / price - 1
-    bad = np.r_[(gap < GAP_H[0]) | (gap > GAP_H[1]), True]
-    r[bad] = np.nan
+    r[~((gap >= GAP_H[0]) & (gap <= GAP_H[1])).to_numpy()] = np.nan
     return r
 
 
@@ -204,7 +222,7 @@ def prepare(P):
     cols = ["price", "sl", "ss", "cl", "cs", "wl", "ws", "oi"]
     Wd = {c: wide(P, c) for c in cols}
     price = Wd["price"]
-    r = returns(price)
+    r = returns(price, snapshot_ms(P))
     ok = eligible(Wd, price)
     s = (Wd["sl"] - Wd["ss"]) / (Wd["sl"] + Wd["ss"])
     z = s.apply(zscore)
