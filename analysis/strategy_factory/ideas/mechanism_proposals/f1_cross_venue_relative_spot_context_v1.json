@@ -1,0 +1,28 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL",
+  "proposal_id": "f1_cross_venue_relative_spot_context_v1",
+  "created_date": "2026-11-19",
+  "question": "Within BTC, ETH and SOL F decisions, does an unusually rich relative Coinbase spot price point toward the next day's direction after accounting for the existing F direction, SMA sizing regime and prior price direction?",
+  "hypothesis": "If a local relative spot bid contains additional direction information, F-aligned relative pricing should both raise the next-day directional hit rate and improve gross signed price movement. A cross-venue price spread does not identify buyer type or order flow.",
+  "novelty": "The earlier Coinbase F2 test used absolute adjusted premium as a standalone signal. The C3 layer studied Binance spot versus futures aggressive volume. This audit uses the cross-coin relative price difference across two spot venues on existing F decisions.",
+  "related": ["analysis/strategy_factory/ideas/agent_flow_20261013/RESULTS.md", "analysis/reports/crowd_risk_20261015/RESULTS_c3_layer.md"],
+  "inputs": {
+    "symbols_in_order": ["BTC", "ETH", "SOL"],
+    "coinbase": "data/snapshots/newdata_20261014/coinbase/{symbol}-USD_1h.parquet",
+    "coinbase_sha256": ["0d658ab4f9b5bf137660740661ef111b9d0331f5524707e45692f15a6927c68f", "0a164d5b0245444e8bea92133c5b1cb067515690eb25e89a518ed4b73f9aaee3", "dc2be3a6080b67dd1a11f879c7072c4d41c71b8948bd5d965015a9be99a2240e"],
+    "binance": "data/snapshots/refresh_20261014/spot_historical/{symbol}USDT_1h.parquet",
+    "binance_sha256": ["52dd27be8319bbcb30cc00a8a362f32a302e7720bc6690f823b3d0edff5f5334", "41a0bfc8c45dad210314287c9459a81416330dd24ba175559a7bbf1be830ce83", "5d87d9616c4c86f1c1bdec240ec5b9e3a74a53463cf0c122462eeb83d9acf618"],
+    "reference": "BTC/ETH/SOL active coin-day R and historical perpetual candle hashes from c8e84c20 f1_entry_flow_price_direction_v1.json; original F entry dates from its registered baseline ledger."
+  },
+  "construction": {
+    "calendar": "Decision dates 2022-03-01 to 2026-10-10 inclusive at 00:00 UTC, including an observed following midnight for the outcome. Previously seen history.",
+    "feature": "For each asset and hour take log(Coinbase USD close / Binance USDT spot close) minus the mean of the analogous log ratios for the other two coins. Conversion by the same contemporaneous USDT/USD factor cancels exactly. Accept only synchronized, finite positive observations across all six series. Use the 24 hourly closes ending at t-1h (one full hour buffer). Require at least 18 valid hours, no forward fill. Subtract the median of the preceding 30 calendar days' such daily values, excluding today (minimum 20 valid).",
+    "label": "With s the original F sign, aligned if s times the centered feature is positive, opposed if negative. Exact zero and missing are disclosed separately.",
+    "target": "Next-24h F-signed perpetual price change R; hit if R>0. Compare aligned versus opposed only. Descriptive downside frequency is R<=-0.04 (the user's existing 4% loss reference). No stops, turnover or fee model implied.",
+    "samples": "Primary is a decision with F nonzero for at least the second consecutive midnight of the same sign. Secondary is a genuinely new F episode including sign flips. Predeclared maturity context is an episode at least 7 full days old at decision. Routine carry days are a proxy for still-active signals; there are no historical discretionary order labels.",
+    "adjustment": "Stratify by coin, F side, whether price is aligned with the 200-day SMA sizing regime (full versus half canonical size), and whether previous signed 24h return was positive. Use both groups' combined decision counts for stratum weights. Retain strata with at least 5 observations in each arm, report retained count and percent. Recompute eligibility for each secondary slice, never select coins or layers by result.",
+    "uncertainty": "For the pooled primary contrast, resample the whole calendar jointly for all coins (tools/gate_reeval.py::blocks, mean block 10 days, 2000 draws, seed 20261119). Preserve the original supported cells; recompute pooled weights in each draw; discard a draw with an empty supported cell. Report 90 percent percentile intervals for hit-rate and gross mean differences.",
+    "interpretation": "Directional support requires both pooled lower bounds above zero, positive primary hit differences in each canonical time slice, at least 80% support of labelled primary days and at least 1900 valid draws. Otherwise unresolved or contrary. Report individual coin and historical-split directions, both sample sizes and distinct episodes. No sign reversal, alternative window or additional indicator search. This is a descriptive check; it does not evaluate net strategy improvement."
+  },
+  "trial_budget": 1
+}
