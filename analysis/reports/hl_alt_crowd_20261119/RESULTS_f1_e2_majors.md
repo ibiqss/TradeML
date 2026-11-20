@@ -30,3 +30,14 @@ SOL'de tersine en iyi; tutarlı bir etki yok.
 - C3 ham getiriyi artırıyor (+33 puan) ama bunun büyük kısmı daha fazla pozisyondan (ort. brüt 0.34 → 0.58): düşüş de derinleşiyor
   (−20 → −24 %), risk başına kazanç (+0.26 Sharpe) şans sınırında (P 0.18) ve ilk yarıda sıfır.
 - Majörlerde F1 + Hyperliquid kalabalığı birleşimi bu pencerede kanıt üretmiyor. Altcoinlerde E2 ayrı ve ilişkisiz kalmaya devam ediyor.
+
+## Ek (2026-11-20, kullanıcı sorusu; planda yoktu, betimleyici): G boyutlamasıyla
+Aynı günlük defterler G'nin DVT çarpanıyla (ortalama 1.18) ölçeklendi; eşli bootstrap `overlay_paired_gain`.
+| | toplam | maks. düşüş | Sharpe | yarılar | Sharpe kazancı (P) | ham fark (%90) |
+|---|---|---|---|---|---|---|
+| G | +106.0 % | −14.8 % | 1.89 | 1.06 / 2.72 | — | — |
+| G + kapı | +98.5 % | −15.2 % | 1.89 | 1.14 / 2.65 | +0.01 (0.49) | −4.6 pp [−19, +9] |
+| G + boy | +145.1 % | −19.7 % | 1.90 | 0.86 / 2.79 | +0.01 (0.47) | +21.8 pp [−6, +54] |
+| G + E2 üstüne | +196.4 % | −15.8 % | 2.15 | 1.03 / 3.08 | +0.27 (0.15) | +42.5 pp [+6, +83] |
+Majörlerdeki E2 bacağı tek başına: Sharpe 1.30, yarılar 0.20 / 2.54, F1 ile ρ 0.33, toplam +24 %. Ham getiri artışının aralığı sıfırı dışlıyor
+ama bu ek pozisyondan beklenen bir şey; risk başına kazanç şans sınırında ve ilk yarıda yok. Hüküm değişmez (RED); ileri kayıt adayı.
