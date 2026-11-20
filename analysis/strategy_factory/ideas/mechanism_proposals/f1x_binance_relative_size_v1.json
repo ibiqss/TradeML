@@ -1,0 +1,16 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL",
+  "proposal_id": "f1x_binance_relative_size_v1",
+  "date": "2026-11-20",
+  "question": "Does reducing an existing F1 target when the relative position size of Binance top traders leans against F1 improve net outcomes at comparable exposure?",
+  "scope": ["BTCUSDT", "ETHUSDT", "SOLUSDT"],
+  "baseline": "Canonical F1 daily target, original MA200 sizing, exits and execution. One hypothesis across all three coins and both directions.",
+  "rule": "At each 00:00 UTC F1 decision, apply a multiplier to that coin's F1 target. If the target is nonzero and side times size_z is finite and <= 0, use 0.5. Otherwise use 1.0. Reassess once per day. The half size is a research choice fixed without a sweep. Zero F1 target always yields zero exposure.",
+  "size_z": "Use the historical definition in tools/crowd_counterparty.py::load: hourly log(sum_toptrader_long_short_ratio) minus log(count_toptrader_long_short_ratio), standardized over 2160 hours (720 minimum), followed by a trailing 24-hour mean (12 minimum). Inputs must have been available by the decision; preserve 5-minute end timestamp adjustment and 2-hour as-of bound. Log observation and arrival timestamps prospectively.",
+  "historical_source": "analysis/reports/crowd_counterparty_20261111/raw/coin_days.parquet",
+  "related_observation": "analysis/strategy_factory/ideas/mechanism_proposals/sol_f1_counterparty_trend_observation_v1.json",
+  "motivation": "Descriptive only. In the inspected archive 2202 of 2780 active coin-days have the score and next close. Gross signed next-day returns on unit notional. Counts and mean basis points in each row are [aligned n, aligned mean, opposing or zero n, opposing or zero mean].",
+  "observed": {"BTC": [732, 22.8, 25, 24.6], "ETH": [653, 21.8, 89, -2.5], "SOL": [650, 40.7, 53, -92.2]},
+  "limitations": "Groups describe F1 positions before resizing, costs, funding and stops. Historical q=0.2547 for pooled difference. The aggregate contrast is concentrated in SOL. Daily marks can repeat within the same position. The standardized ratio measures deviation from the coin's history and does not identify individual counterparties.",
+  "evaluation": "After maintainer binding and immutable registration, compare F1, F1X and a uniformly scaled F1 calibrated to the same exposure on selection only. Use native target turnover and costs, funding, stops and shared wallet. Report net returns, max drawdown, worst 5% days, retained P&L of the baseline's top decile of episodes, block-paired uncertainty and coverage by coin and side. Report small-account SOL lot feasibility separately. Apply repository layer gates. Evidence on inspected history remains exploratory; fresh prospective observations begin only after registration. No candidate-specific Python runner."
+}
