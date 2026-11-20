@@ -14,7 +14,7 @@ COINS = ("BTC", "ETH", "SOL")
 F1_THRESHOLD = 0.75
 GROUPS = (
     ("Ana (canlidaki kural)", (("G", "F1 + DVT boyut"),)),
-    ("Adaylar", (("B", "A + DVT boyut"), ("D", "A x BTC ucret"), ("E", "A x (C,D) x DVT"))),
+    ("Adaylar", (("H", "DXG = G x BTC ucret"), ("B", "A + DVT boyut"), ("D", "A x BTC ucret"), ("E", "A x (C,D) x DVT"))),
     ("Temel", (("A", "esik 0.5, limit emir"), ("F", "F1 esik 0.75"), ("C", "A x alt yayginlik"))),
 )
 TR_MONTH = ("Oca", "Sub", "Mar", "Nis", "May", "Haz", "Tem", "Agu", "Eyl", "Eki", "Kas", "Ara")
@@ -53,7 +53,7 @@ def compound(vals):
 def leg_days(state):
     """{leg: {day: daily net (fraction)}} for DONE days of legs A B F G (legs.json) and C D E (ext.json)."""
     out = {}
-    for f, legs in (("legs/legs.json", "ABFG"), ("ext/ext.json", "CDE")):
+    for f, legs in (("legs/legs.json", "ABFG"), ("ext/ext.json", "CDEH")):
         for r in (load(Path(state) / f, {}) or {}).get("days", []):
             if r.get("status") == "DONE":
                 for k in legs:

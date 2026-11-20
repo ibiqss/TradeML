@@ -7,6 +7,7 @@
   D = A x BTC on-chain fee multiplier: blockchain.info transaction-fees-usd, day D known at D+1; z over 90 observations (min 60), as-of to
       each 00:00 decision, 365-day percentile (min 120), high -> bigger (0.5 / 1 / 1.5).
   E = A x mean(C mult, D mult) x B's DVT multiplier (legs/legs.json).
+  H = DXG: leg F (|z24| >= 0.75) x D multiplier x B's DVT multiplier, no cap (added 2026-11-20).
 Research equivalents: tools/crowd_alt_beta.py (RESIDUAL_ALT_BREADTH), tools/crowd_newdata2.py (OC_FEES). Paper only: no keys, no orders.
 Reads STATE (official) and STATE/legs read-only; writes STATE/ext/. History before the lockbox comes from the seed
 (tools/crowd_paper_ext_seed.py): hourly-thinned alt ratios + klines, daily alt / BTC z24 and fee observations.
@@ -23,6 +24,7 @@ from pathlib import Path
 import crowd_paper as cp
 import crowd_paper_legs as lg
 
+LEGS = "CDEH"  # H = DXG: leg F x D fee multiplier x B DVT (user, 2026-11-20; tools/f1_fees.py, RESULTS_f1_fees.md)
 ALTS = ("XRP", "SUI", "BNB", "ADA", "ZEC", "ENA", "LINK", "AVAX", "LTC", "WLD", "AAVE", "BCH", "TAO", "NEAR", "FIL", "UNI", "DOT", "ONDO", "ARB", "TIA")
 H, DAY = cp.H, cp.DAY
 FEE_URL = "https://api.blockchain.info/charts/transaction-fees-usd?timespan=60days&format=json&sampled=false"
@@ -193,15 +195,15 @@ def main():
     for x in dec:
         by_day.setdefault(x["time"], {})[x["symbol"]] = x
     data = {s: lg.series(state, s) for s in cp.SYMBOLS}
-    prev = {(s, k): 0.0 for s in cp.SYMBOLS for k in "CDE"}
-    rows, ledger = [], {k: [] for k in "CDE"}
+    prev = {(s, k): 0.0 for s in cp.SYMBOLS for k in LEGS}
+    rows, ledger = [], {k: [] for k in LEGS}
     for day in sorted(by_day):
         if len(by_day[day]) < len(cp.SYMBOLS):
             break
         t = lg.ms_of(day)
         if day not in dvt:
             break  # legs A/B (fills, DVT) not ready for this day yet
-        row = dict(time=day, C=0.0, D=0.0, E=0.0, status="DONE", mult={})
+        row = dict(time=day, C=0.0, D=0.0, E=0.0, H=0.0, status="DONE", mult={})
         for s in cp.SYMBOLS:
             close, fund = data[s]
             wa = by_day[day][s]["CROWD_MA200"] / 3
@@ -209,13 +211,15 @@ def main():
             mc, md = mult_c(t, side), mult_d(t)
             mc = 1.0 if mc is None else mc
             md = 1.0 if md is None else md
-            w = dict(C=wa * mc, D=wa * md, E=wa * (mc + md) / 2 * dvt[day])
-            row["mult"][s] = dict(C=mc, D=md, E=round((mc + md) / 2 * dvt[day], 4))
+            z = by_day[day][s].get("z24")
+            wf = wa if z is not None and abs(z) >= lg.F1_THRESHOLD else 0.0  # leg F (CROWD-F1)
+            w = dict(C=wa * mc, D=wa * md, E=wa * (mc + md) / 2 * dvt[day], H=wf * md * dvt[day])
+            row["mult"][s] = dict(C=mc, D=md, E=round((mc + md) / 2 * dvt[day], 4), H=round((md if wf else 0.0) * dvt[day], 4))
             e, k, final, late = cp.span(by_day[day][s], lg.next_decision(by_day, day, s), now_ms)
             win = None if late else fills.get(f"{s}|{t}")
             P = close.get(e)
             done = final and P is not None and close.get(k) is not None and (late or win is not None)
-            for leg in "CDE":
+            for leg in LEGS:
                 net = None
                 if done:
                     f = sum(fund.get(x, 0.0) for x in range(e + H, k + 1, H))
@@ -230,7 +234,7 @@ def main():
         if row["status"] != "DONE":
             break
     summary = {}
-    for leg in "CDE":
+    for leg in LEGS:
         eq = peak = 1.0
         dd = 0.0
         for r in rows:
