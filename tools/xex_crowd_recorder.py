@@ -5,7 +5,8 @@ exists only if we record it (spec: analysis/strategy_factory/ideas/agent_crowd_x
 Each run requests the latest page of every endpoint for BTC, ETH, SOL USDT perpetuals and appends one JSON line per request
 (fetched_at, exchange, name, symbol, url, http status, raw body) to <out>/<UTC date>.jsonl. Nothing is ever rewritten; research
 dedupes by (exchange, name, symbol, timestamp) and uses fetched_at to check that a value existed when it is used.
-No orders, no keys. ~30 requests per run.
+Binance 5m futures/data series (top-trader account and position ratios, global ratio, OI history, taker ratio) are recorded too.
+No orders, no keys. ~48 requests per run.
 
 Usage: python3 xex_crowd_recorder.py --out /var/lib/tradebot/xex_crowd
 """
@@ -34,7 +35,20 @@ def endpoints(c):
         ("htx", "elite_account_ratio_60min", f"https://api.hbdm.com/linear-swap-api/v1/swap_elite_account_ratio?contract_code={c}-USDT&period=60min"),
         ("htx", "elite_position_ratio_60min", f"https://api.hbdm.com/linear-swap-api/v1/swap_elite_position_ratio?contract_code={c}-USDT&period=60min"),
         ("bybit", "account_ratio_1h", f"https://api.bybit.com/v5/market/account-ratio?category=linear&symbol={c}USDT&period=1h&limit=5"),
+        # Binance keeps these only 30 days; the daily vision archive arrives ~1 day late, too late for a 00 UTC decision
+        # (size-side rule, analysis/reports/f1_context_audit_20261120/RESULTS_f1_size_side.md). 5m rows, 18 per hourly run (1.5 h overlap).
+        *[("binance", f"{n}_5m", f"https://fapi.binance.com/futures/data/{p}?symbol={c}USDT&period=5m&limit={BINANCE_LIMIT}") for n, p in BINANCE_5M],
     ]
+
+
+BINANCE_LIMIT = 18
+BINANCE_5M = (
+    ("top_account_ratio", "topLongShortAccountRatio"),
+    ("top_position_ratio", "topLongShortPositionRatio"),
+    ("global_account_ratio", "globalLongShortAccountRatio"),
+    ("open_interest_hist", "openInterestHist"),
+    ("taker_buy_sell_ratio", "takerlongshortRatio"),
+)
 
 
 def fetch(url):
