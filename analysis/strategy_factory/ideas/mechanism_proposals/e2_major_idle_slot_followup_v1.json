@@ -1,0 +1,116 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL",
+  "proposal_id": "e2_major_idle_slot_followup_v1",
+  "date": "2026-11-20",
+  "source_proposal": "9ba4fc4d:e2_original_major_overlap_attribution_v1.json",
+  "motivation": "Descriptive decomposition of published C3 combined major book minus F1. Both daily series reconciled to the archived 408-day CSV at absolute tolerance 1e-12. Hourly state refers to actual signed held weights. Contributions are additive fixed-reference percentage points after native modeled price, funding, fee and slippage. Existing joint orders and exit costs do not imply returns in a flat-only variant. Equal-vol scaling matches the entire period retrospectively; not available at inception.",
+  "results": {
+    "coin": {
+      "agree": {
+        "BTC": 2.7997631718942504,
+        "ETH": -1.4983396779495712,
+        "SOL": -0.1537612095169747
+      },
+      "flat": {
+        "BTC": -0.7096234692488123,
+        "ETH": 9.783595759788598,
+        "SOL": 10.130164469681171
+      },
+      "no_e2": {
+        "BTC": -0.2301027497441548,
+        "ETH": -0.06600000000000002,
+        "SOL": -0.09600000000000003
+      },
+      "oppose": {
+        "BTC": 0.9467791712658108,
+        "ETH": 2.850917675305517,
+        "SOL": -0.642442895457982
+      }
+    },
+    "halves": {
+      "agree": {
+        "first": -10.641028270195871,
+        "last": 11.788690554623575
+      },
+      "flat": {
+        "first": 9.457396640713885,
+        "last": 9.746740119507072
+      },
+      "no_e2": {
+        "first": -0.08700000000000002,
+        "last": -0.3051027497441548
+      },
+      "oppose": {
+        "first": 3.184031268585372,
+        "last": -0.02877731747202627
+      }
+    },
+    "total": {
+      "agree": 1.1476622844277045,
+      "flat": 19.204136760220955,
+      "no_e2": -0.3921027497441548,
+      "oppose": 3.155253951113346
+    },
+    "mass_pct": {
+      "agree": 50.17726647854715,
+      "flat": 42.5294841183706,
+      "no_e2": 0,
+      "oppose": 7.293249403082268
+    },
+    "F": {
+      "base": [
+        48.56394822530392,
+        -20.1757478192481,
+        1.2883706261496939
+      ],
+      "stack": [
+        81.31058211519586,
+        -23.623009351680512,
+        1.5458342589361966
+      ],
+      "matched_stack": [
+        62.439563294114905,
+        -19.020661906865087,
+        1.5458342589361962
+      ],
+      "factor": 0.7920923619008701
+    },
+    "G": {
+      "base": [
+        106.01093363330199,
+        -14.790958681277278,
+        1.8855911956079692
+      ],
+      "stack": [
+        196.4476888389114,
+        -15.830625905711738,
+        2.152811055169589
+      ],
+      "matched_stack": [
+        130.7740827141227,
+        -11.967212016358353,
+        2.152811055169589
+      ],
+      "factor": 0.7462187266951136
+    }
+  },
+  "metric_order": [
+    "compounded return %",
+    "max drawdown % from initial equity or subsequent peak",
+    "annualized daily Sharpe"
+  ],
+  "capacity_audit": {
+    "scope": "original HL alt E2 net coin targets including hedge; scale by illustrative USD 20 book reference; no leverage; not an actual balance or an instrument-specific minimum-order test",
+    "active_days": 333,
+    "median_nonzero_symbols": 32,
+    "max_nonzero_symbols": 49,
+    "position_days": 11184,
+    "usd_median": 0.5106383,
+    "usd_p90": 1.28363385,
+    "usd_max": 2.39130435,
+    "usd5_or_more": 0
+  },
+  "candidate_hypothesis": "BTC/ETH/SOL separately at 00 UTC: original F target takes priority. Only if that coin's F target is flat, use the existing major E2 episode target (original signed 0.5 pre-allocation) based on the D-2 snapshot actually available by decision. Otherwise target F. Unknown/stale snapshot: no E2 risk. Restore F priority immediately at its next decision. No separate alt basket or simultaneous addition to F. No retuning or SOL-only selection from historical winners.",
+  "required_comparison": "Separate candidate binding in the maintained evaluator: simulate net targets with change costs including handoffs, original funding, minimum tradable change and joint wallet. Compare F vs combined, full C3, and time/coin/side-matched placebo in F-flat dates at the same pre-calibrated risk, including top-profit-day sensitivity and untouched forward evaluation. Report the actually executable SOL-only scope separately. Protected small-load forward study remains independent.",
+  "status": "Exploratory hypothesis only. Existing three major overlays failed their registered checks, and alt E2 missed its family threshold. No new candidate backtest or deployment."
+}
