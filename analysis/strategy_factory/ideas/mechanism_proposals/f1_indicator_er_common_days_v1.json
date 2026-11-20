@@ -1,0 +1,9 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL_ADDENDUM",
+  "date": "2026-11-20",
+  "source_plan": "161c1983:f1_indicator_information_v1.json",
+  "status": "post-hoc descriptive explanation of the already inspected opposite 72-hour and 168-hour ER contrasts",
+  "question": "Do the two horizons, which require adverse trailing moves, compare different days or different path labels on the same days?",
+  "method": "Reuse the exact two prior ER panels and calculations. Count intersection and days unique to each window. On shared coin-days give a 2x2 label table, counts, raw signed next-day bps, and matched contrast for each original horizon, first using its own original strata then with both signed-return buckets included in the same strata. Report both support fractions and effective stratum weights; disclose undefined crossed strata. No threshold, window, sign, decision or stop changes. Does not attribute causality to lookback or select a winning rule.",
+  "companion": "Drop the five decision dates with largest absolute sums of original unit-notional signed returns across the common eligible coins on those dates; report matched both-bucket estimates for transparency. Not a confirmatory interval or a candidate."
+}
