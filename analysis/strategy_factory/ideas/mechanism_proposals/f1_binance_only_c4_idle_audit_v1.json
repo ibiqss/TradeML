@@ -1,0 +1,11 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL",
+  "date": "2026-11-20",
+  "question": "Can an existing single-venue trend/pullback mechanism cover F1's idle coin slots? Describe all archived C4 executions in the original shared K2/C4 book; no new entries, simulations, parameter variants or Hyperliquid data.",
+  "scope": "BTC/ETH/SOL, UTC 2022-03-01 through complete exits strictly before 2026-10-11. Original F1 daily position by start-inclusive/end-exclusive original signed episode. Count F-flat coin-days per coin and fraction, across full days of this calendar. Use only C4, whose decision reads Binance contract prices, taker volume and open interest; K2 used Coinbase premium and is excluded. Observed C4 opportunities conditional on legacy shared execution, not a standalone order book.",
+  "inputs": {
+    "analysis/reports/loss_postmortem_20261018/raw/k2c4_trades.csv": "7c3d2bc38caf7f14154a07d4ae54c3d12a77c0279c64735dbf03bc68b777197e",
+    "analysis/reports/crowd_f1_price_rejection_20261110/results/daily_ledger.json": "185a10af071c0cfc768143689cc62047cd6827c2c65c018f2063a1b2671c2c5b"
+  },
+  "audit": "At C4 entry tag current F1 on same coin flat, aligned or opposing. Show counts, gross winners/losses as positive/negative parts of archived net per unit trade notional, mean/median net, stopped fraction; split F-flat entries by coin and EVALUATION_AFTER_SELECTION (2024-07-01 onward). For original flat starts count F returning strictly before original C4 exit; their full archived return cannot be attributed to F-priority. Show non-conflicting vs interrupted outcomes, top 3 winner concentration/mean excluding them. Historical records have been previously seen. Provide descriptive distributions, not acceptance. No sizing, wallet PnL, or new fill assumptions."
+}
