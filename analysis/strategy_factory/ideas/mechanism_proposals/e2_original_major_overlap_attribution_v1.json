@@ -1,0 +1,7 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL",
+  "date": "2026-11-20",
+  "question": "Where did the already recorded C3 minus F1 daily book difference come from, on original BTC/ETH/SOL coin intervals where F was flat, already in agreement, or in conflict?",
+  "design": "Use the existing PLAN_f1_e2_majors.md identities, underlying archive, F1 and C3 original closing-hour components, REAL_USDT_BNB and archived 408-day CSV. Label each coin-hour by its held F weight and C3 minus F weight. With E2 zero, report close/retarget cashflows separately. No re-simulation of filtered entries, no promotion. Reconcile daily net series before grouping. Show additive contribution by coin and archive halves, and notional-hour split. Historical exploratory attribution of known output, not evidence the selected subset can be traded alone. Do not join to protected forward outcomes.",
+  "checks": "At reported G DVT scale, reproduce published compound numbers and compare both original daily ledgers at retrospectively equal daily SD with starting equity included in maximum drawdown; scaling does not recreate execution. Altcoin position-size arithmetic at 20 USD reference, no leverage, include all hedge constituents; thresholds illustrative. No new strategy, parameter search, or performance claim."
+}
