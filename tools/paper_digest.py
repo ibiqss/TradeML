@@ -13,10 +13,11 @@ from pathlib import Path
 COINS = ("BTC", "ETH", "SOL")
 F1_THRESHOLD = 0.75
 GROUPS = (
-    ("Ana (canlidaki kural)", (("G", "F1 + DVT boyut"),)),
-    ("Adaylar", (("H", "DXG = G x BTC ucret"), ("B", "A + DVT boyut"), ("D", "A x BTC ucret"), ("E", "A x (C,D) x DVT"))),
-    ("Temel", (("A", "esik 0.5, limit emir"), ("F", "F1 esik 0.75"), ("C", "A x alt yayginlik"))),
+    ("Ana", (("G", "G (canli)"),)),
+    ("Adaylar", (("H", "H DXG"), ("B", "B"), ("D", "D"), ("E", "E"))),
+    ("Temel", (("A", "A"), ("F", "F"), ("C", "C"))),
 )
+LOTS_ORDER = ("G", "H", "B", "D", "E", "A", "F", "C", "F_X2", "F_X3")
 TR_MONTH = ("Oca", "Sub", "Mar", "Nis", "May", "Haz", "Tem", "Agu", "Eyl", "Eki", "Kas", "Ara")
 
 
@@ -123,12 +124,23 @@ def leg_lines(days, summ, last):
             if not s:
                 continue
             day = days.get(k, {}).get(last)
-            lines.append(f"  {k} {label}: gun {pct(None if day is None else day * 100)} | toplam {pct(s['total_pct'], 1)} | DD {s['max_dd_pct']:.1f}%")
+            lines.append(f"  {label}: gun {pct(None if day is None else day * 100)} | toplam {pct(s['total_pct'], 1)} | DD {s['max_dd_pct']:.1f}%")
     pf = [(n, summ.get(k)) for k, n in (("PORTFOLIO_F1", "F1 + K2C4"), ("K2C4", "K2C4"), ("TREND_LONG", "TREND_LONG"), ("CROWD_MA200", "resmi v1 (taker)"))]
     pf = [f"{n} {pct(s['total_pct'], 1)}" for n, s in pf if s]
     if pf:
         lines.append("Portfoy / diger: " + " | ".join(pf))
     return lines
+
+
+def lots_lines(state):
+    """Account-size table from lots/lots.json: total % unlimited | 200 USD | 1000 USD (exchange lot limits applied)."""
+    lo = load(Path(state) / "lots/lots.json", {}) or {}
+    un, legs = lo.get("unlimited", {}), lo.get("legs", {})
+    rows = []
+    for k in LOTS_ORDER:
+        if k in legs and k in un:
+            rows.append(f"  {k}: {pct(un[k]['total_pct'], 1)} | {pct(legs[k]['200']['total_pct'], 1)} | {pct(legs[k]['1000']['total_pct'], 1)}")
+    return ["Hesap boyu (toplam): sinirsiz | 200$ | 1000$", *rows] if rows else []
 
 
 def weekly_lines(days, last):
@@ -162,6 +174,9 @@ def build(state, live=None, extra=(), now=None):
     if lv:
         out += ["", "Canli vs paper (SOL):", lv]
     out += ["", f"Bacaklar: dun | toplam | DD" + (f" ({n} gun)" if n else ""), *leg_lines(days, summ, last)]
+    lots = lots_lines(state)
+    if lots:
+        out += ["", *lots]
     now = now or time.gmtime()
     if time.strftime("%a", now) == "Mon":
         out += ["", *weekly_lines(days, last)]

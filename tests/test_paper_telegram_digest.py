@@ -45,8 +45,9 @@ def test_daily_message_has_positions_live_line_and_every_leg(tmp_path):
     msg = pd.build(st, live=live, now=THU_3UTC)
     assert msg.startswith("📄 PAPER") and "19 Kas gunu bitti" in msg and "20 Kas karari" in msg
     assert "BTC: SHORT 1/3 | z +1.90 | G'de var" in msg and "ETH: LONG 1/6 (trend tersi) | z -0.66 | G'de yok" in msg
-    for k in "GBDEAFC":
-        assert f"  {k} " in msg
+    for k in "BDEAFC":
+        assert f"  {k}: gun " in msg
+    assert "  G (canli): gun " in msg
     assert "gun +1.20% | toplam +34.4% | DD -4.0%" in msg  # G line
     # live: 22.70 - 22.50 = +0.20 USD; paper: 3 SOL rows x 0.2 % x (0.54 / 0.36) x 20 USD = +0.18 USD
     assert "canli +0.20 USD | paper G ayni boyutta +0.18 USD | fark +0.02 (3 gun" in msg
@@ -94,4 +95,12 @@ def test_waits_for_legs_until_fallback_hour_and_retries_after_failure(tmp_path):
 def test_missing_live_dir_drops_only_the_live_line(tmp_path):
     st, _ = fixture(tmp_path)
     msg = pd.build(st, live=tmp_path / "nope", now=THU_3UTC)
-    assert "Canli vs paper" not in msg and "  G " in msg
+    assert "Canli vs paper" not in msg and "  G (canli)" in msg
+
+
+def test_account_size_table_from_lots(tmp_path):
+    st, live = fixture(tmp_path)
+    b = lambda v: dict(total_pct=v)  # noqa: E731
+    w(st / "lots/lots.json", dict(unlimited=dict(G=b(34.36), F_X2=b(41.97)), legs=dict(G={"200": b(35.58), "1000": b(34.56)}, F_X2={"200": b(41.8), "1000": b(41.75)})))
+    msg = pd.build(st, live=live, now=THU_3UTC)
+    assert "Hesap boyu (toplam): sinirsiz | 200$ | 1000$" in msg and "  G: +34.4% | +35.6% | +34.6%" in msg and "  F_X2: +42.0% | +41.8% | +41.8%" in msg
