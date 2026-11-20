@@ -1,0 +1,62 @@
+{
+ "twin_24h": {
+  "gain": -0.024082923163838865,
+  "p": 0.729
+ },
+ "twin_yday_pnl": {
+  "gain": -0.03723159558020006,
+  "p": 0.7995
+ },
+ "2x2_pooled": {
+  "against=False,yday_lost=False": {
+   "n": 1286,
+   "bps": 10.7
+  },
+  "against=False,yday_lost=True": {
+   "n": 749,
+   "bps": 3.1
+  },
+  "against=True,yday_lost=False": {
+   "n": 96,
+   "bps": -15.7
+  },
+  "against=True,yday_lost=True": {
+   "n": 71,
+   "bps": 12.4
+  }
+ },
+ "overlap_against_yday_lost": {
+  "BTC": 0.36,
+  "ETH": 0.42696629213483145,
+  "SOL": 0.4528301886792453
+ },
+ "runs": {
+  "BTC": 18,
+  "ETH": 44,
+  "SOL": 30
+ },
+ "rule_without_BTC": {
+  "gain": 0.08285920910630495,
+  "p": 0.054
+ },
+ "rule_without_ETH": {
+  "gain": 0.061833935296416564,
+  "p": 0.079
+ },
+ "rule_without_SOL": {
+  "gain": 0.012129825666986171,
+  "p": 0.38
+ },
+ "stale_3h": {
+  "gain": 0.07505817648586932,
+  "p": 0.083
+ },
+ "stale_6h": {
+  "gain": 0.04734496548115952,
+  "p": 0.202
+ },
+ "stale_12h": {
+  "gain": 0.022908293923910472,
+  "p": 0.389
+ }
+}
