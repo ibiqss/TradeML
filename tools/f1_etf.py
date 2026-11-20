@@ -82,7 +82,8 @@ def run(out=OUT, ledger=True):
         return dict(total_pct=float((eq.iloc[-1] - 1) * 100), dd_pct=float((eq / eq.cummax() - 1).min() * 100), sharpe=rc.sharpe(x))
 
     res["F1"] = raw(base[m])
-    gross_base = np.mean([W[s][m].abs().mean() for s in COINS])
+    md = (days >= W0) & (days < W1)
+    gross_base = np.mean([W[s][md].abs().mean() for s in COINS])
     series, ps = {}, {}
     for name, sc in scores.items():
         V, states = {}, {}
@@ -92,7 +93,7 @@ def run(out=OUT, ledger=True):
                 continue
             mult, on = multiplier(W[s], sc[s])
             V[s] = W[s] * mult
-            act = (W[s] != 0) & sc[s].notna() & pd.Series(m, index=days)
+            act = (W[s] != 0) & sc[s].notna() & pd.Series(md, index=days)
             r = per[s].reindex(days).fillna(0.0)
             states[s] = dict(f1_days=int(act.sum()), on_crowd_share=float(on[act].mean()) if act.any() else None,
                              mean_bps_on_crowd=float(r[act & on].mean() * 1e4) if (act & on).any() else None,
@@ -100,7 +101,7 @@ def run(out=OUT, ledger=True):
         v, _ = fo.book(V)
         series[name] = v
         g = overlay_paired_gain(base[m], v[m])
-        gross_v = np.mean([V[s][m].abs().mean() for s in COINS])
+        gross_v = np.mean([V[s][md].abs().mean() for s in COINS])
         k = gross_base / gross_v
         res[name] = dict(raw(v[m]), states=states, paired=g, gain_A=rc.sharpe(v[mA]) - rc.sharpe(base[mA]), gain_B=rc.sharpe(v[mB]) - rc.sharpe(base[mB]),
                          gross_ratio=float(gross_v / gross_base), equal_gross=raw(v[m] * k))
