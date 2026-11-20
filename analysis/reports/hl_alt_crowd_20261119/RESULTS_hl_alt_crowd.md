@@ -3,6 +3,12 @@
 Plan `PLAN_hl_alt_crowd.md` (commit e4187552, sonuçlardan önce). Araç `tools/hl_alt_crowd.py`, testler `tests/test_hl_alt_crowd.py` (commit dd951b9e).
 Ham: `raw/hl_alt_crowd.json`, `raw/daily_books.csv`, `raw/panel.parquet` (görüntü × piyasa). Deneme defteri: HL_ALT_RESID, HL_ALT_RAWZ.
 
+**Düzeltme (2026-11-19 gece, commit sonrası):** arşivde 2025-10-25 → 12-15 arası görüntü yok ve 2025 görüntüleri ~20:00'de alınmış.
+İlk koşuda gecikme satır sayıyordu, boşluğun iki yanı birleşiyordu. Panel takvim gününe çevrildi (her güne en yakın tek görüntü). Düzeltilmiş
+birincil: net Sharpe **0.83** (brüt 2.28), bootstrap P 0.25, yarılar (2026-06-08) 1.97 / −0.37, 20 bps −0.62, 323 gün; S1 0.56 (P 0.27);
+fiyat kıyası −1.78; S2 1.86 (P 0.055, q 0.165). Brüt sönüm −1: 3.40, 0: 0.34, 1: 1.68, 2: 2.28, 3: 1.20, 4: 0.93. Hüküm değişmedi.
+Aşağıdaki tablolar ilk (düzeltilmemiş) koşudur; rastgele sepet kontrolü düzeltilmiş koşuda tekrarlanmadı (bu kurguda adil değil).
+
 **Hüküm: RED.** (En iyi olası hüküm zaten PAPER-İZLEME'ydi; koşulların çoğu sağlanmadı.)
 
 ## Veri
