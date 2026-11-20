@@ -1,0 +1,7 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL",
+  "parent": "a7b31b07:f1_binance_only_c4_idle_audit_v1.json",
+  "date": "2026-11-20",
+  "origin": "42 archived C4 starts on idle coins and 19 early F returns already observed. Next read only the original price path up to the first F start in each such recorded position.",
+  "measurement": "Contract close at first F episode start strictly between archived C4 entry and exit. Verify every used hourly entry close against archived entry first, and raw daily episode clocks; use refresh_20261014 1h historical hashes pinned in f1_entry_flow_price_direction_v1.json. For uninterrupted positions use archived actual exit. Show equal-unit signed price return before and after first handoff relative to original entry price, their exact sum, F return sign relative to existing C4, by coin and later period; no invented fills, new orders, funding savings or financial admission. Negative median or thin sample must be disclosed. C4 scope conditional on original shared archive. This diagnostic cannot measure return of an actual reprioritized wallet."
+}
