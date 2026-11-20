@@ -55,22 +55,58 @@ def digest(texts):
     return f"📄 PAPER (gercek emir yok) | {time.strftime('%Y-%m-%d %H:%M', time.gmtime())} UTC\n\n" + "\n\n".join(parts)
 
 
-def send_digest(box, send=None):
-    """Send the collected messages as one; on failure keep them for the next run. Returns True / False / None (nothing to send)."""
-    if not box.exists():
+LIVE = Path("/var/lib/tradebot/crowd_live")
+FALLBACK_HOUR = 2  # send the daily message by 02:xx UTC even if a leg has not finished the previous day
+
+
+def daily_due(state, now):
+    """Decision day whose daily message is due now, or None (each decision day is sent once, see digest_sent.json)."""
+    import paper_digest as pd
+    status = pd.load(state / "status.json", {}) or {}
+    latest = status.get("latest", {})
+    days = {(latest.get(c) or {}).get("time", "")[:10] for c in pd.COINS}
+    if len(days) != 1 or "" in days:
         return None
-    texts = [x for x in box.read_text(encoding="utf-8").split("\x1e") if x.strip()]
-    text = digest(texts)
+    d = days.pop()
+    if d in set(pd.load(state / "digest_sent.json", []) or []):
+        return None
+    prev = (pd.date.fromisoformat(d) - pd.timedelta(days=1)).isoformat()
+    legs = pd.leg_days(state)
+    ready = all(prev in legs.get(k, {}) for k in "ABFGCDE")
+    late = time.strftime("%Y-%m-%d", now) > d or now.tm_hour >= FALLBACK_HOUR
+    return d if (ready or late) else None
+
+
+def send_digest(box, send=None, state=None, live=LIVE, now=None):
+    """Daily message from the state files once per decision day, step alerts / K2C4 trades as short extra lines; on failure everything
+    is kept for the next run. Returns True / False / None (nothing to send)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import paper_digest as pd
+    now = now or time.gmtime()
+    texts = [x for x in box.read_text(encoding="utf-8").split("\x1e") if x.strip()] if box.exists() else []
+    events = pd.events_from_steps(texts)
+    due = daily_due(state, now) if state is not None else None
+    text = None
+    if due:
+        text = pd.build(state, live=live, extra=events, now=now)
+    if text is None and events:
+        text = "📄 PAPER (gercek emir yok) | " + time.strftime("%Y-%m-%d %H:%M", now) + " UTC\n" + "\n".join(events)
     if text is None:
-        box.unlink()
+        if box.exists():
+            box.unlink()
         return None
     if send is None:
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
         import crowd_paper
         send = crowd_paper.telegram
     ok = send(text[:4000])
     if ok or ok is None:  # sent, or Telegram not configured on this host
-        box.unlink()
+        if box.exists():
+            box.unlink()
+        if due:
+            sent = sorted(set(pd.load(state / "digest_sent.json", []) or []) | {due})[-60:]
+            tmp = state / "digest_sent.json.tmp"
+            tmp.write_text(json.dumps(sent), encoding="utf-8")
+            os.replace(tmp, state / "digest_sent.json")
     return ok
 
 
@@ -86,7 +122,10 @@ def main():
     os.environ["TELEGRAM_OUTBOX"] = str(box)  # children append their messages here instead of sending them one by one
     res = run(steps(Path(a.code), a.venv_python), state, a.timeout)
     os.environ.pop("TELEGRAM_OUTBOX", None)
-    send_digest(box)
+    try:
+        send_digest(box, state=state)
+    except Exception as e:  # the message must never fail the paper chain
+        print(f"digest: {type(e).__name__}: {e}", file=sys.stderr)
     failed = [r["step"] for r in res if r["rc"] != 0]
     status = dict(run_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), steps=res, failed=failed)
     tmp = state / "run_status.json.tmp"
