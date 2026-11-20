@@ -1,0 +1,309 @@
+{
+  "document_type": "NON_EXECUTABLE_RESEARCH_PROPOSAL",
+  "date": "2026-11-20",
+  "basis": [
+    "a7b31b07:f1_binance_only_c4_idle_audit_v1.json",
+    "bc76f6d0:f1_c4_handoff_mark_v1.json"
+  ],
+  "hypothesis": "When F1 has no same-coin position, a pullback against an existing price trend accompanied by contra-trend aggressive perp volume and firm open interest, followed by a return through the previous 4h price extreme, can capture movement F1 leaves untraded. Use only the fixed Binance C4 inputs in tools/k2c4_core.py and tools/k2c4_features.py. No K2 or Hyperliquid runtime dependency in the proposed decision.",
+  "recorded_net_trade_returns": {
+    "idle": {
+      "BTC": [
+        746,
+        1685
+      ],
+      "ETH": [
+        756,
+        1685
+      ],
+      "SOL": [
+        777,
+        1685
+      ]
+    },
+    "all_by_state": {
+      "agree": {
+        "n": 4,
+        "wins": 1,
+        "mean": -0.15027595,
+        "median": -0.69050855,
+        "pos": 2.60751042,
+        "neg": -3.20861422,
+        "stops": 2,
+        "without_top3": -1.82759712,
+        "top3_share_of_winning_pct": 100
+      },
+      "flat": {
+        "n": 42,
+        "wins": 23,
+        "mean": 2.58550857,
+        "median": 2.21497218,
+        "pos": 143.6331119,
+        "neg": -35.04175186,
+        "stops": 18,
+        "without_top3": 1.57535219,
+        "top3_share_of_winning_pct": 32.82851982
+      },
+      "oppose": {
+        "n": 26,
+        "wins": 11,
+        "mean": 0.80789561,
+        "median": -1.09709815,
+        "pos": 70.86819948,
+        "neg": -49.86291352,
+        "stops": 12,
+        "without_top3": -0.78884589,
+        "top3_share_of_winning_pct": 55.24162007
+      }
+    },
+    "flat_by_coin": {
+      "BTC": {
+        "n": 18,
+        "wins": 9,
+        "mean": 1.38687947,
+        "median": 0.43563154,
+        "pos": 42.27272856,
+        "neg": -17.30889805,
+        "stops": 9,
+        "without_top3": 0.40215157,
+        "top3_share_of_winning_pct": 44.78432679
+      },
+      "ETH": {
+        "n": 15,
+        "wins": 8,
+        "mean": 2.55572282,
+        "median": 0.14431021,
+        "pos": 49.11894776,
+        "neg": -10.78310553,
+        "stops": 6,
+        "without_top3": 0.63702724,
+        "top3_share_of_winning_pct": 62.48406533
+      },
+      "SOL": {
+        "n": 9,
+        "wins": 6,
+        "mean": 5.0324097,
+        "median": 3.73181959,
+        "pos": 52.24143558,
+        "neg": -6.94974828,
+        "stops": 3,
+        "without_top3": 0.94263019,
+        "top3_share_of_winning_pct": 75.87062974
+      }
+    },
+    "late_flat": {
+      "n": 24,
+      "wins": 15,
+      "mean": 2.36388986,
+      "median": 2.56882686,
+      "pos": 74.34289536,
+      "neg": -17.60953868,
+      "stops": 8,
+      "without_top3": 1.27082151,
+      "top3_share_of_winning_pct": 40.41557001
+    },
+    "late_coins": {
+      "BTC": {
+        "n": 8,
+        "wins": 5,
+        "mean": 1.41908554,
+        "median": 2.77017449,
+        "pos": 18.39899424,
+        "neg": -7.04630988,
+        "stops": 3,
+        "without_top3": -0.30119218,
+        "top3_share_of_winning_pct": 69.88776178
+      },
+      "ETH": {
+        "n": 9,
+        "wins": 6,
+        "mean": 3.61155958,
+        "median": 2.71099419,
+        "pos": 36.11751676,
+        "neg": -3.61348052,
+        "stops": 2,
+        "without_top3": 0.63047635,
+        "top3_share_of_winning_pct": 79.52146412
+      },
+      "SOL": {
+        "n": 7,
+        "wins": 4,
+        "mean": 1.83951944,
+        "median": 2.42665954,
+        "pos": 19.82638436,
+        "neg": -6.94974828,
+        "stops": 3,
+        "without_top3": -1.13077218,
+        "top3_share_of_winning_pct": 87.76045348
+      }
+    },
+    "early_flat": {
+      "n": 18,
+      "wins": 8,
+      "mean": 2.88100019,
+      "median": -1.16581182,
+      "pos": 69.29021654,
+      "neg": -17.43221318,
+      "stops": 10,
+      "without_top3": 0.77177911,
+      "top3_share_of_winning_pct": 58.13420517
+    },
+    "handoff": {
+      "False": {
+        "n": 23,
+        "wins": 10,
+        "mean": 1.70734553,
+        "median": -1.13202173,
+        "pos": 61.96656996,
+        "neg": -22.69762279,
+        "stops": 12,
+        "without_top3": 0.51329228,
+        "top3_share_of_winning_pct": 46.80443291
+      },
+      "True": {
+        "n": 19,
+        "wins": 13,
+        "mean": 3.64854805,
+        "median": 3.53706415,
+        "pos": 81.66654194,
+        "neg": -12.34412907,
+        "stops": 6,
+        "without_top3": 1.74988081,
+        "top3_share_of_winning_pct": 50.60128533
+      }
+    },
+    "late_handoff": {
+      "False": {
+        "n": 13,
+        "wins": 7,
+        "mean": 2.34526402,
+        "median": 2.71099419,
+        "pos": 42.45132031,
+        "neg": -11.9628881,
+        "stops": 5,
+        "without_top3": 0.31259568,
+        "top3_share_of_winning_pct": 64.45612332
+      },
+      "True": {
+        "n": 11,
+        "wins": 8,
+        "mean": 2.38590222,
+        "median": 2.42665954,
+        "pos": 31.89157504,
+        "neg": -5.64665057,
+        "stops": 3,
+        "without_top3": 0.83466028,
+        "top3_share_of_winning_pct": 61.35677589
+      }
+    }
+  },
+  "gross_price_moves_while_F_idle": {
+    "all": {
+      "n": 42,
+      "wins": 25,
+      "mean_pre": 2.19487037,
+      "median_pre": 0.811069,
+      "mean_post": 0.51411601,
+      "mean_whole": 2.70898638,
+      "minus3_pre": 1.49053433
+    },
+    "late": {
+      "n": 24,
+      "wins": 14,
+      "mean_pre": 2.186429,
+      "median_pre": 0.70678149,
+      "mean_post": 0.29487124,
+      "mean_whole": 2.48130024,
+      "minus3_pre": 0.92415447
+    },
+    "by_coin": {
+      "BTC": {
+        "n": 18,
+        "wins": 9,
+        "mean_pre": 0.92461101,
+        "median_pre": -0.08812224,
+        "mean_post": 0.59841474,
+        "mean_whole": 1.52302575,
+        "minus3_pre": -0.05023512
+      },
+      "ETH": {
+        "n": 15,
+        "wins": 9,
+        "mean_pre": 2.67707391,
+        "median_pre": 0.48651824,
+        "mean_post": -0.0141097,
+        "mean_whole": 2.66296422,
+        "minus3_pre": 0.62995605
+      },
+      "SOL": {
+        "n": 9,
+        "wins": 7,
+        "mean_pre": 3.93171651,
+        "median_pre": 4.08406364,
+        "mean_post": 1.22589475,
+        "mean_whole": 5.15761126,
+        "minus3_pre": 2.20765763
+      }
+    },
+    "by_handoff": {
+      "agree": {
+        "n": 7,
+        "wins": 7,
+        "mean_pre": 5.3494864,
+        "median_pre": 5.23310634,
+        "mean_post": -0.26039777,
+        "mean_whole": 5.08908864,
+        "minus3_pre": 3.22039682
+      },
+      "no_handoff": {
+        "n": 23,
+        "wins": 10,
+        "mean_pre": 1.8145847,
+        "median_pre": -1.02202173,
+        "mean_post": 0,
+        "mean_whole": 1.8145847,
+        "minus3_pre": 0.61594983
+      },
+      "oppose": {
+        "n": 12,
+        "wins": 8,
+        "mean_pre": 1.08355854,
+        "median_pre": 0.19027188,
+        "mean_post": 1.95130474,
+        "mean_whole": 3.03486328,
+        "minus3_pre": 0.0264171
+      }
+    },
+    "late_coin": {
+      "BTC": {
+        "n": 8,
+        "wins": 4,
+        "mean_pre": 0.40960525,
+        "median_pre": -0.08812224,
+        "mean_post": 1.14704542,
+        "mean_whole": 1.55665067,
+        "minus3_pre": -1.42900974
+      },
+      "ETH": {
+        "n": 9,
+        "wins": 5,
+        "mean_pre": 3.07247225,
+        "median_pre": 0.27794322,
+        "mean_post": 0.65000066,
+        "mean_whole": 3.72247292,
+        "minus3_pre": -0.15001017
+      },
+      "SOL": {
+        "n": 7,
+        "wins": 5,
+        "mean_pre": 3.07788625,
+        "median_pre": 3.84515459,
+        "mean_post": -1.13563709,
+        "mean_whole": 1.94224916,
+        "minus3_pre": 0.89982846
+      }
+    }
+  },
+  "units": "Percent signed return on one unit of trade entry notional. Archived net is after original 10bps round trip and funding through original exit. Gross marks use earlier of original exit or first same-coin F1 return. All 42 entries matched the pinned 1h prices. medians, top3 removals, and splits descriptive of historical sample. Flat=F has zero signed target on this coin. Funding/fees, slippage and small-account lot constraints under changed handoffs not evaluated.",
+  "proposed_test": "F1 unchanged and has priority. C4 may enter only while same-coin F is flat; own existing 24h structural stop and 72h time exit; on F reactivation net the resulting targets, including same-direction quantity adjustments and reversals. Register a maintained comparison against F alone and same-coin, same-month, same-side entries restricted to F-idle times and matched risk. Compare incremental net, drawdown, tail losses, and largest F winners retained with equal total risk. Separate SOL-only feasibility from three-coin results. Not a backtest of the candidate: original shared K2/C4 archive may suppress C4 signals, and the later period was previously inspected."
+}
