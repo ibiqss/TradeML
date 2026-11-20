@@ -1,0 +1,480 @@
+{
+ "plan": "PLAN_e2_binance.md",
+ "binance_symbols": [
+  "1000BONKUSDT",
+  "1000FLOKIUSDT",
+  "1000PEPEUSDT",
+  "1000SATSUSDT",
+  "1000SHIBUSDT",
+  "AAVEUSDT",
+  "ADAUSDT",
+  "AKEUSDT",
+  "APEUSDT",
+  "APTUSDT",
+  "ARBUSDT",
+  "ARPAUSDT",
+  "ATOMUSDT",
+  "AUCTIONUSDT",
+  "AVAXUSDT",
+  "AXSUSDT",
+  "BANKUSDT",
+  "BCHUSDT",
+  "BEATUSDT",
+  "BLURUSDT",
+  "BLZUSDT",
+  "BNBUSDT",
+  "BOMEUSDT",
+  "CHZUSDT",
+  "COMPUSDT",
+  "DASHUSDT",
+  "DOGEUSDT",
+  "DOTUSDT",
+  "DYDXUSDT",
+  "ENAUSDT",
+  "EOSUSDT",
+  "ETCUSDT",
+  "FARTCOINUSDT",
+  "FILUSDT",
+  "FTMUSDT",
+  "FTTUSDT",
+  "GALAUSDT",
+  "GMTUSDT",
+  "HBARUSDT",
+  "LINKUSDT",
+  "LTCUSDT",
+  "NEARUSDT",
+  "ONDOUSDT",
+  "OPUSDT",
+  "SUIUSDT",
+  "TAOUSDT",
+  "TIAUSDT",
+  "TRXUSDT",
+  "UNIUSDT",
+  "WLDUSDT",
+  "XRPUSDT",
+  "ZECUSDT"
+ ],
+ "K1": {
+  "coins": [
+   "AAVE",
+   "ADA",
+   "APE",
+   "APT",
+   "ARB",
+   "ATOM",
+   "AVAX",
+   "AXS",
+   "BCH",
+   "BLUR",
+   "BNB",
+   "BOME",
+   "COMP",
+   "DASH",
+   "DOGE",
+   "DOT",
+   "DYDX",
+   "ENA",
+   "ETC",
+   "FARTCOIN",
+   "FIL",
+   "FTT",
+   "GALA",
+   "GMT",
+   "HBAR",
+   "LINK",
+   "LTC",
+   "NEAR",
+   "ONDO",
+   "OP",
+   "SUI",
+   "TAO",
+   "TIA",
+   "TRX",
+   "UNI",
+   "WLD",
+   "XRP",
+   "ZEC",
+   "kBONK",
+   "kFLOKI",
+   "kPEPE",
+   "kSHIB"
+  ],
+  "n_coins": 42,
+  "half_cut": "2026-05-20",
+  "hl_price": {
+   "days": 300,
+   "sharpe": 1.176075525820989,
+   "ann_ret": 0.19954375246619294,
+   "mdd": -0.1405281617479433,
+   "boot_p": 0.1865,
+   "boot_ci90": [
+    -1.0087833358946556,
+    3.222059894743495
+   ],
+   "half1": 0.7282071981330567,
+   "half2": 1.5491474946610733,
+   "gross_sharpe": 2.078566039076806,
+   "turnover": 0.42018184291088045,
+   "long_ann": 0.27623762073631813,
+   "short_ann": 0.07667250439234612,
+   "first": "2025-10-01",
+   "last": "2026-10-16"
+  },
+  "binance_price": {
+   "days": 300,
+   "sharpe": 1.1111162061240816,
+   "ann_ret": 0.1871253435141753,
+   "mdd": -0.14268704892138384,
+   "boot_p": 0.2005,
+   "boot_ci90": [
+    -1.0869898000714018,
+    3.137583775488243
+   ],
+   "half1": 0.7357532432647886,
+   "half2": 1.4203893557264455,
+   "gross_sharpe": 2.020318380620295,
+   "turnover": 0.42018184291088045,
+   "long_ann": 0.2586426620653949,
+   "short_ann": 0.08184905411125173,
+   "first": "2025-10-01",
+   "last": "2026-10-16"
+  },
+  "binance_price_funding": {
+   "days": 300,
+   "sharpe": 1.1132132928817164,
+   "ann_ret": 0.18758546869752432,
+   "mdd": -0.14183067483580822,
+   "boot_p": 0.2005,
+   "boot_ci90": [
+    -1.1010408277971921,
+    3.1479201111906003
+   ],
+   "half1": 0.6661244197202457,
+   "half2": 1.4799756626145961,
+   "gross_sharpe": 2.021888719749236,
+   "turnover": 0.42018184291088045,
+   "long_ann": 0.2598088894499468,
+   "short_ann": 0.08114295191004892,
+   "first": "2025-10-01",
+   "last": "2026-10-16"
+  },
+  "holds_on_binance": true,
+  "return_corr_hl_binance": 0.9928147328075008,
+  "return_gap_abs_median_bps": 21.307401397768764,
+  "funding_drag_ann": -0.0004601251833490181
+ },
+ "K2": {
+  "coins_ever": 52,
+  "coins_per_day_median": 29.0,
+  "periods": {
+   "selection": 0.8332557295001235,
+   "half1": 0.49050455583826535,
+   "half2": 1.0751585039957832,
+   "test": -0.9999071734118097
+  },
+  "gross_periods": {
+   "selection": 1.338317780991932,
+   "half1": 1.0755840404329815,
+   "half2": 1.5694164804178712,
+   "test": -0.522978353012023
+  },
+  "boot_p_selection": 0.0575,
+  "boot_ci90_selection": [
+   -0.041506062517852826,
+   1.6690844572726862
+  ],
+  "turnover": 0.3098606898751353,
+  "active_share": 0.782608695652174,
+  "test_total_pct": -21.2758860475438,
+  "status": "RED",
+  "desc": {
+   "count_only": {
+    "selection": 1.2405154910489264,
+    "half1": 0.18927493118621616,
+    "half2": 1.8906225909775725,
+    "test": -1.384399551908557
+   },
+   "follow_top_position": {
+    "selection": -1.3816447805790892,
+    "half1": -1.0342398982677086,
+    "half2": -1.6620162178232345,
+    "test": -1.2951424260420736
+   },
+   "lag1": {
+    "selection": 1.2206851994492134,
+    "half1": 1.3554957195385613,
+    "half2": 1.225093155357377,
+    "test": -1.152414752170132
+   },
+   "cost20": {
+    "selection": 0.3276877707672729,
+    "half1": -0.09593848244540744,
+    "half2": 0.5809408276783216,
+    "test": -1.477049441769384
+   }
+  },
+  "yearly": {
+   "2022": -1.1203470910890914,
+   "2023": 0.725118827558461,
+   "2024": 1.196217047920969,
+   "2025": 0.28294618898221485,
+   "2026": -0.7204163982813165
+  },
+  "with_G": {
+   "corr": 0.010887927596150029,
+   "full": {
+    "G": {
+     "total_pct": 1526.0201561481413,
+     "dd_pct": -26.373096628291158,
+     "sharpe": 1.9332301817495605
+    },
+    "G_plus_K2": {
+     "total_pct": 1961.8796193641251,
+     "dd_pct": -25.569048932710725,
+     "sharpe": 1.8664920001587864
+    }
+   },
+   "test": {
+    "G": {
+     "total_pct": 125.36337929162782,
+     "dd_pct": -13.591664365225519,
+     "sharpe": 2.365844950649644
+    },
+    "G_plus_K2": {
+     "total_pct": 78.27468385477235,
+     "dd_pct": -20.400948332446035,
+     "sharpe": 1.5800216053644798
+    }
+   }
+  }
+ },
+ "K3": {
+  "coins": 27,
+  "median": {
+   "lvl_c": 0.263,
+   "lvl_p": 0.309,
+   "chg_c": 0.127,
+   "chg_p": 0.106
+  },
+  "per_coin": [
+   {
+    "coin": "AAVE",
+    "n": 329,
+    "lvl_c": 0.03,
+    "lvl_p": 0.387,
+    "chg_c": 0.095,
+    "chg_p": 0.101
+   },
+   {
+    "coin": "ADA",
+    "n": 329,
+    "lvl_c": 0.408,
+    "lvl_p": 0.641,
+    "chg_c": 0.003,
+    "chg_p": 0.117
+   },
+   {
+    "coin": "APT",
+    "n": 329,
+    "lvl_c": 0.422,
+    "lvl_p": 0.241,
+    "chg_c": 0.312,
+    "chg_p": 0.137
+   },
+   {
+    "coin": "ARB",
+    "n": 329,
+    "lvl_c": 0.256,
+    "lvl_p": 0.321,
+    "chg_c": 0.073,
+    "chg_p": 0.089
+   },
+   {
+    "coin": "ATOM",
+    "n": 329,
+    "lvl_c": 0.266,
+    "lvl_p": 0.096,
+    "chg_c": 0.217,
+    "chg_p": 0.108
+   },
+   {
+    "coin": "AVAX",
+    "n": 329,
+    "lvl_c": 0.322,
+    "lvl_p": 0.219,
+    "chg_c": 0.217,
+    "chg_p": 0.07
+   },
+   {
+    "coin": "BCH",
+    "n": 329,
+    "lvl_c": 0.206,
+    "lvl_p": -0.226,
+    "chg_c": -0.027,
+    "chg_p": -0.071
+   },
+   {
+    "coin": "BNB",
+    "n": 329,
+    "lvl_c": -0.024,
+    "lvl_p": 0.449,
+    "chg_c": -0.066,
+    "chg_p": 0.07
+   },
+   {
+    "coin": "DOGE",
+    "n": 326,
+    "lvl_c": 0.091,
+    "lvl_p": 0.421,
+    "chg_c": 0.138,
+    "chg_p": 0.03
+   },
+   {
+    "coin": "DOT",
+    "n": 329,
+    "lvl_c": 0.175,
+    "lvl_p": 0.072,
+    "chg_c": 0.092,
+    "chg_p": -0.022
+   },
+   {
+    "coin": "ENA",
+    "n": 329,
+    "lvl_c": 0.519,
+    "lvl_p": 0.299,
+    "chg_c": 0.123,
+    "chg_p": 0.116
+   },
+   {
+    "coin": "ETC",
+    "n": 329,
+    "lvl_c": 0.339,
+    "lvl_p": 0.224,
+    "chg_c": 0.219,
+    "chg_p": 0.009
+   },
+   {
+    "coin": "FIL",
+    "n": 329,
+    "lvl_c": 0.72,
+    "lvl_p": 0.454,
+    "chg_c": 0.271,
+    "chg_p": 0.15
+   },
+   {
+    "coin": "LINK",
+    "n": 329,
+    "lvl_c": 0.263,
+    "lvl_p": 0.286,
+    "chg_c": 0.148,
+    "chg_p": 0.176
+   },
+   {
+    "coin": "LTC",
+    "n": 329,
+    "lvl_c": 0.068,
+    "lvl_p": -0.023,
+    "chg_c": 0.019,
+    "chg_p": 0.006
+   },
+   {
+    "coin": "NEAR",
+    "n": 329,
+    "lvl_c": 0.287,
+    "lvl_p": 0.151,
+    "chg_c": 0.29,
+    "chg_p": 0.072
+   },
+   {
+    "coin": "ONDO",
+    "n": 329,
+    "lvl_c": 0.299,
+    "lvl_p": 0.557,
+    "chg_c": 0.159,
+    "chg_p": 0.11
+   },
+   {
+    "coin": "OP",
+    "n": 329,
+    "lvl_c": 0.232,
+    "lvl_p": 0.366,
+    "chg_c": 0.054,
+    "chg_p": 0.182
+   },
+   {
+    "coin": "SUI",
+    "n": 329,
+    "lvl_c": 0.363,
+    "lvl_p": 0.363,
+    "chg_c": 0.192,
+    "chg_p": 0.11
+   },
+   {
+    "coin": "TAO",
+    "n": 329,
+    "lvl_c": 0.328,
+    "lvl_p": 0.59,
+    "chg_c": 0.123,
+    "chg_p": 0.165
+   },
+   {
+    "coin": "TIA",
+    "n": 329,
+    "lvl_c": -0.11,
+    "lvl_p": 0.252,
+    "chg_c": 0.051,
+    "chg_p": 0.045
+   },
+   {
+    "coin": "TRX",
+    "n": 329,
+    "lvl_c": 0.416,
+    "lvl_p": 0.334,
+    "chg_c": 0.446,
+    "chg_p": 0.409
+   },
+   {
+    "coin": "UNI",
+    "n": 329,
+    "lvl_c": 0.16,
+    "lvl_p": 0.288,
+    "chg_c": 0.127,
+    "chg_p": -0.014
+   },
+   {
+    "coin": "WLD",
+    "n": 329,
+    "lvl_c": 0.351,
+    "lvl_p": 0.309,
+    "chg_c": 0.125,
+    "chg_p": 0.106
+   },
+   {
+    "coin": "XRP",
+    "n": 329,
+    "lvl_c": -0.016,
+    "lvl_p": 0.563,
+    "chg_c": 0.025,
+    "chg_p": 0.111
+   },
+   {
+    "coin": "ZEC",
+    "n": 273,
+    "lvl_c": 0.143,
+    "lvl_p": 0.35,
+    "chg_c": 0.199,
+    "chg_p": 0.171
+   },
+   {
+    "coin": "kPEPE",
+    "n": 329,
+    "lvl_c": 0.197,
+    "lvl_p": 0.256,
+    "chg_c": 0.141,
+    "chg_p": -0.02
+   }
+  ],
+  "episode_binance_same_side": 0.6154385964912281,
+  "episode_days": 2850
+ }
+}

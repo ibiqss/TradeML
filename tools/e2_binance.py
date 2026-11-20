@@ -79,9 +79,10 @@ def price_at(px, t):
 
 def funding_between(fu, t0, t1):
     """Sum of funding rates with time in (t0, t1] for aligned arrays of start / end times."""
-    c = fu.cumsum()
-    a = c.reindex(c.index.union(t0)).ffill().reindex(t0).fillna(0.0).to_numpy()
-    b = c.reindex(c.index.union(t1)).ffill().reindex(t1).fillna(0.0).to_numpy()
+    c = np.r_[0.0, fu.cumsum().to_numpy()]
+    ix = fu.index.asi8
+    a = c[np.searchsorted(ix, pd.DatetimeIndex(t0).asi8, side="right")]
+    b = c[np.searchsorted(ix, pd.DatetimeIndex(t1).asi8, side="right")]
     return b - a
 
 
@@ -134,7 +135,7 @@ def k1(P, B):
         res[k] = hc.summarize(b, cut)
     a, c = res["hl_price"]["sharpe"], res["binance_price_funding"]["sharpe"]
     res["holds_on_binance"] = bool(c > 0 and c >= 0.75 * a)
-    both = rb.where(valid).stack().to_frame("b").join(r_hl.where(valid).stack().to_frame("h"))
+    both = pd.DataFrame(dict(b=rb.where(valid).to_numpy().ravel(), h=r_hl.where(valid).to_numpy().ravel())).dropna()
     res["return_corr_hl_binance"] = float(both["b"].corr(both["h"]))
     res["return_gap_abs_median_bps"] = float((both["b"] - both["h"]).abs().median() * 1e4)
     res["funding_drag_ann"] = float((books["binance_price"].loc[books["binance_price"].active, "net"].mean()
@@ -144,7 +145,7 @@ def k1(P, B):
 
 # ---------------------------------------------------------------- K2
 def panel_k2(B):
-    days = pd.date_range("2022-01-01", END - pd.Timedelta(days=1), freq="D", tz="UTC")
+    days = pd.date_range(pd.Timestamp("2022-01-01", tz="UTC"), END - pd.Timedelta(days=1), freq="D")
     lc, lp, oi, r = {}, {}, {}, {}
     for sym, (px, fu, m) in B.items():
         dm = daily_metrics(m, days)
