@@ -49,3 +49,14 @@ Hesap değeri **zirvenin** %35 altına inerse (`equity <= peak × 0.65`) her şe
 
 ## 5. Dışarıdan kapanma
 Pozisyon Binance uygulamasından, stoptan ya da tasfiyeyle kapanırsa bot bunu bildirir ve coin bir sonraki karara kadar düz kalır.
+
+## Canlı kayıt denetimi (2026-11-16 → 11-21, `crowd_live/events.jsonl` + paper `decisions.jsonl`)
+Her gün SOL z24 1.47–1.94, rejim −1 → tam short; kural gereği hiçbir gün çıkış yok. Kayıtlar kurallarla uyumlu:
+- 11-16 (bacak F, 1/3): limit dolmadı → 01:02 MARKET −0.09; stop 72.71 × (1 + 4 × 0.0314) = 81.86. 17:02 pozisyon dışarıdan (kullanıcı, elle)
+  kapandı → `STOPPED`, ertesi karara kadar düz (madde 5).
+- 11-17 (G, ×1.5): limit 00:13'te doldu −0.14; stop 80.44. 11-18 / 19 / 20: tut, stop her gün yenilendi (83.65 / 81.94 / 81.39).
+- 11-21: hedef −0.16, büyütme 0.02 SOL < 5 USD → `SKIP_MIN_NOTIONAL`; stop 76.32.
+- Zararsız gürültü: 11-16 `-4168` (Multi-Assets hesapta isolated olmuyor, cross kullanılıyor), 11-18 `-4067` (açık stop emri varken pozisyon
+  modu ayarı denenmiş; pozisyon etkilenmedi).
+- Sinyal kaynaklı kapanış (|z24| < 0.75) canlıda henüz hiç olmadı. Aynı kod yolu kuru filoda çalıştı: reduceOnly limit kapanışlar
+  (11-12, 11-16, 11-18, 11-21) ve dolmayan limitte 01:04 reduceOnly MARKET (11-18 ETH).
