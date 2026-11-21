@@ -245,3 +245,11 @@ def main():
 
 if __name__ == "__main__":
     main()
+    # The work and its state files are done here. On some runs the C++ thread pools of pyarrow / numpy abort during interpreter
+    # teardown ("terminate called without an active exception", rc -6: 2026-10-28, 10-30, 11-12, 11-21 x2), which marked the step
+    # failed and fired the unit alert. Skip the teardown; an error inside main() still raises before this line.
+    import os
+    import sys
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(0)
