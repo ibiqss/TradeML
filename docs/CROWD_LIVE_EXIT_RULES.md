@@ -60,3 +60,19 @@ Her gün SOL z24 1.47–1.94, rejim −1 → tam short; kural gereği hiçbir g�
   modu ayarı denenmiş; pozisyon etkilenmedi).
 - Sinyal kaynaklı kapanış (|z24| < 0.75) canlıda henüz hiç olmadı. Aynı kod yolu kuru filoda çalıştı: reduceOnly limit kapanışlar
   (11-12, 11-16, 11-18, 11-21) ve dolmayan limitte 01:04 reduceOnly MARKET (11-18 ETH).
+
+## Uzun geçmiş simülasyonu (2022-03 → 2026-10-14, SOL, keşif hesabı, 2026-11-21)
+Daha önce test edilenler: yarım boyut (araştırma defterinde hep vardı) ve 4σ stop (200 $, üç coin: Sharpe −0.01, `small_capital_20261109`).
+Canlının bugünkü ayarları (yalnız SOL, G × 1.5, 20 $ üst sınır, aşağı yuvarlama, 5 $ minimum, küçük büyütmeyi atlama, kill %35) ilk kez
+simüle edildi; saatlik kapanışlar, her dolum 4.5 bps, fonlama dahil. Başlangıç 20 USD:
+
+| ayar | son değer | toplam | DD | Sharpe | not |
+|---|---|---|---|---|---|
+| ideal G SOL (yuvarlama / minimum / üst sınır yok, bileşik) | 131.6 | +558 % | −28.2 % | 1.50 | stop 1 |
+| canlı kuralları, üst sınır yok (bileşik) | 107.6 | +438 % | −27.9 % | 1.49 | 108 gün minimum altı → düz |
+| **canlı kuralları (20 $ üst sınır)** | **55.5** | **+177 %** | **−13.6 %** | **1.59** | 304 gün minimum altı → düz, 179 büyütme atlandı |
+
+- Kill-switch hiç tetiklenmedi; stop canlı ayarında hiç tetiklenmedi (idealde 1 kez). Stopsuz da sonuç aynı.
+- Yarım sinyal günlerinin (473) 304'ünde 20 $ hesapta hedef 5 $'ın altında kalıyor → pozisyon yok.
+- Getiri farkının büyük kısmı 20 $ üst sınırdan (hesap büyüse de pozisyon ~11 $'da kalıyor, bileşik yok); Sharpe değişmiyor.
+Betik: oturum geçici klasörü `live_rules_sim.py` (repoya alınmadı).
