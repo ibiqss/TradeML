@@ -1,0 +1,51 @@
+# CROWD canlı — pozisyon ne zaman kapanır? (2026-11-21)
+
+Kodla satır satır doğrulandı: `tools/crowd_live.py` (sunucuda kurulu sürüm, `deploy/deployments.jsonl`). Canlı ayar
+(`/etc/tradebot/crowd_live.env`): mod live, bacak **G**, yalnız **SOL**, SCALE 1.5, kaldıraç 1, sermaye üst sınırı 20 USD, kill 0.35.
+
+Kâr hedefi, iz süren stop, kısmi kâr al ve "kâr al + yeniden gir" yoktur: hepsi test edildi ve tutmaktan kötü çıktı
+(`analysis/reports/f1_lock_add_20261116`, `f1_partial_tp_20261117`, 2026-11-21 keşif hesabı).
+
+## 1. Normal yol: her gün 00:00 UTC kararı (TR 03:00)
+
+Karar paper kaydedicisinden gelir (`decisions.jsonl`: z24, 200 günlük rejim, `CROWD_MA200`). Hedef ağırlık
+`w = CROWD_MA200 / 3 × DVT çarpanı × 1.5` (`new_day`, satır ~614); G'de |z24| < 0.75 ise `w = 0` (satır 615).
+
+| durum | sonuç |
+|---|---|
+| \|z24\| < 0.75 | hedef 0 → pozisyon kapanır |
+| z24 ters tarafa geçti (≤ −0.75 iken short) | önce reduceOnly ile kapat, sonra ters yönü aç (satır 710) |
+| z24 aynı tarafta ≥ 0.75 | tutulur; boyut hedefe göre düzeltilir (aşağıdaki minimum kuralıyla) |
+| fiyat 200 günlük ortalamanın ters tarafına geçti | sinyal **yarım boyut** (`CROWD_MA200` = ±0.5) |
+
+Emir: 00:00–01:00 arası post-only limit (karar fiyatı ya da daha iyisi); dolmazsa 01:00'den sonra MARKET; giriş penceresi 02:00'de kapanır.
+Gün içinde sinyal çıkışı yoktur: karar günde bir kez verilir.
+
+### Minimum emir kuralı (Binance SOL: en az 5 USD, adım 0.01 SOL)
+- **Hedefin kendisi** 5 USD'nin altındaysa hedef 0 olur → pozisyon kapanır (`MIN_NOTIONAL`, satır 624).
+- **Büyütme** farkı 5 USD'nin altındaysa emir gitmez (`SKIP_MIN_NOTIONAL`, satır 712). Örnek 2026-11-21: hedef −0.16, tutulan −0.14,
+  fark 0.02 SOL ≈ 1.4 USD → atlandı.
+- **Küçültme ve kapatma** her büyüklükte yapılır (reduceOnly, minimum kuralı yok).
+
+### Yarım boyut hesabı (2026-11-21 değerleriyle)
+Tam sinyal: 0.333 × 1.138 × 1.5 = 0.569 → 20 × 0.569 × 0.97 = 11.0 USD → 0.16 SOL.
+Yarım sinyal: 0.25 × çarpan × 20 × 0.97 = 4.85 × çarpan USD, aşağı yuvarlanır.
+- Çarpan 1.14 iken 5.52 USD → 0.08 SOL (≥ 5 USD) → **pozisyon yarıya iner, kapanmaz.**
+- Çarpan ~1.05'in altına inerse yarım hedef 5 USD'nin altında kalır → **pozisyon kapanır.**
+SOL short için yarım boyut, fiyat 200 günlük ortalamanın (~88.6, 2026-11-20) üstüne çıkınca başlar.
+
+## 2. Felaket stopu (borsada bekleyen emir)
+STOP_MARKET closePosition, mark fiyatına göre, **karar fiyatı ± 4 × σ** (σ = son 60 günlük günlük getirilerin std'si; satır 12, 916).
+2026-11-21: 68.82 × (1 + 4 × 0.0272) = **76.32** (≈ %10.9). Her gün yeniden kurulur. Tetiklenirse coin bir sonraki karara kadar düz kalır.
+σ yoksa %15 yedek stop.
+
+## 3. Kill-switch
+Hesap değeri **zirvenin** %35 altına inerse (`equity <= peak × 0.65`) her şey kapatılır, açık emirler iptal edilir ve kalıcı olarak düz kalır
+(yeniden açmak operatörün işi). 2026-11-21: zirve 23.82 → eşik ≈ 15.48 USD. Para çekmek de bunu tetikler (toplam bakiyeye bakar).
+
+## 4. Veri yoksa kapat (fail closed)
+- Paper kararı eksik / geç / bozuksa o gün emir yok; 02:00 UTC'den sonra açık pozisyon kapatılır.
+- G'nin DVT çarpanı (`legs/legs.json`) o gün yoksa plan kurulmaz; 02:00'de aynı şekilde kapatılır.
+
+## 5. Dışarıdan kapanma
+Pozisyon Binance uygulamasından, stoptan ya da tasfiyeyle kapanırsa bot bunu bildirir ve coin bir sonraki karara kadar düz kalır.
