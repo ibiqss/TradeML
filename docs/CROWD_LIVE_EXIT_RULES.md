@@ -76,3 +76,17 @@ simüle edildi; saatlik kapanışlar, her dolum 4.5 bps, fonlama dahil. Başlang
 - Yarım sinyal günlerinin (473) 304'ünde 20 $ hesapta hedef 5 $'ın altında kalıyor → pozisyon yok.
 - Getiri farkının büyük kısmı 20 $ üst sınırdan (hesap büyüse de pozisyon ~11 $'da kalıyor, bileşik yok); Sharpe değişmiyor.
 Betik: oturum geçici klasörü `live_rules_sim.py` (repoya alınmadı).
+
+## H (DXG) üzerinde çıkış kuralları (üç coin, üst sınır yok, bileşik; keşif hesabı 2026-11-21)
+Saatlik kapanışlar, her dolum 4.5 bps, fonlama dahil (taban +3135 %, defter tabanı maker ücretle +3433 %).
+
+| ayar | toplam | DD | Sharpe | en kötü gün / ay | tetiklenme |
+|---|---|---|---|---|---|
+| H tabanı | +3135 % | −18.6 % | 2.11 | −8.6 % / −8.5 % | — |
+| H + 4σ stop | +3119 % | −18.3 % | 2.10 | −8.3 % / −8.3 % | stop 7 kez |
+| H + kill %35 (kalıcı ya da 30 gün ara) | +3135 % | −18.6 % | 2.11 | aynı | hiç |
+| H + stop + kill (canlı kuralları) | +3119 % | −18.3 % | 2.10 | −8.3 % / −8.3 % | stop 7, kill 0 |
+
+Stop 4.5 yılda 7 kez çalıştı: getiriden 16 puan (taban getirinin ~%0.5'i) aldı, DD'yi 0.3 puan, en kötü günü 0.3 puan iyileştirdi. Kill eşiğine
+(zirveden −%35) en kötü düşüş (−%18.6) hiç yaklaşmadı. İkisi de sigorta: geçmişte maliyetleri ve faydaları küçük.
+Betik: oturum geçici klasörü `h_exit_sim.py`.
