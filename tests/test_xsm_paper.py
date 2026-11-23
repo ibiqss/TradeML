@@ -113,3 +113,10 @@ def test_ledger_end_to_end(tmp_path):
     assert out["books"]["XSM_7D_K4"]["days"] > 0 and out["books"]["XSM_ENS"]["days"] > 0
     k4 = [r for r in rows if r["sub"] == "K4_W6"]
     assert k4 and all(len(r["legs"]) == 8 for r in k4)
+
+
+def test_universe_matches_research_filter():
+    mk = lambda s: dict(symbol=s, contractType="PERPETUAL", quoteAsset="USDT", status="TRADING")  # noqa: E731
+    info = dict(symbols=[mk("BTCUSDT"), mk("币安USDT"), mk("PAXGUSDT"), mk("XAUTUSDT"), dict(mk("ETHUSDT"), status="SETTLING"),
+                         dict(mk("BTCUSDT_261225"), contractType="CURRENT_QUARTER"), dict(mk("ETHBTC"), quoteAsset="BTC")])
+    assert xp.universe(info) == ["BTCUSDT"]

@@ -182,10 +182,17 @@ class Store:
         return read_json(self.dir / "m1" / f"{sym}_{t}.json", None)
 
 
-def symbols():
-    info = get("/fapi/v1/exchangeInfo")
+EXCLUDE = {"PAXGUSDT", "XAUTUSDT"}  # as tools/binance_um_1d_download.py (research universe: gold tokens out, ASCII symbols only)
+
+
+def universe(info):
     return sorted(s["symbol"] for s in info["symbols"]
-                  if s.get("contractType") == "PERPETUAL" and s.get("quoteAsset") == "USDT" and s.get("status") == "TRADING")
+                  if s.get("contractType") == "PERPETUAL" and s.get("quoteAsset") == "USDT" and s.get("status") == "TRADING"
+                  and s["symbol"].isascii() and s["symbol"] not in EXCLUDE)
+
+
+def symbols():
+    return universe(get("/fapi/v1/exchangeInfo"))
 
 
 def update_klines(st, syms, now_ms):
