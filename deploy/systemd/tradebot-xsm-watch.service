@@ -1,0 +1,17 @@
+[Unit]
+Description=TradeBOTU XSM paper stop watcher (one ticker request; records the first crossing of each 50 % stop)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=tradebot
+Group=tradebot
+ExecStart=/usr/bin/python3 -I /opt/tradebot/xsm-paper/xsm_paper.py --state /var/lib/tradebot/crowd_paper --watch
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/tradebot/crowd_paper
+TimeoutStartSec=50
+Nice=5

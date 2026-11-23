@@ -1,0 +1,18 @@
+[Unit]
+Description=TradeBOTU XSM paper recorder (XSM_7D_K4 + XSM_ENS, zero weight; public Binance data, no keys, no orders)
+After=network-online.target
+Wants=network-online.target
+OnFailure=tradebot-unit-alert@%n.service
+
+[Service]
+Type=oneshot
+User=tradebot
+Group=tradebot
+ExecStart=/usr/bin/python3 -I /opt/tradebot/xsm-paper/xsm_paper.py --state /var/lib/tradebot/crowd_paper
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/tradebot/crowd_paper
+TimeoutStartSec=900
+Nice=10
