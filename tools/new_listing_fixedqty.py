@@ -50,10 +50,11 @@ def main():
     rng = np.random.default_rng(nl.SEED)
     from research_eval import Ctx
     ctx = Ctx()
-    out = {}
+    out, nets = {}, {}
     for name, (D, H) in nl.VARIANTS.items():
         rows, positions, skipped = nl.run_variant(K, F, ev, D, H, rng)
         net, _ = nl.book(positions, days)
+        nets[name] = net
         r = pd.DataFrame(rows)
         c = r.dropna(subset=["control_bps"])
         diff = (c["net_bps"] - c["control_bps"]).to_numpy()
@@ -66,6 +67,7 @@ def main():
                          by_year=r.groupby("year").agg(n=("net_bps", "size"), mean_bps=("net_bps", "mean"), ctrl_bps=("control_bps", "mean")).round(1).to_dict("index"))
         print(name, json.dumps(out[name], default=str))
     (nl.OUT / "raw/robust_fixed_qty.json").write_text(json.dumps(out, indent=1, default=str), encoding="utf-8")
+    pd.DataFrame(nets).to_csv(nl.OUT / "raw/robust_fixed_qty_daily.csv")
 
 
 if __name__ == "__main__":
