@@ -1,0 +1,149 @@
+{
+ "NL_D3_H14": {
+  "events": 506,
+  "stats": {
+   "total_pct": 172.4,
+   "dd_pct": -50.7,
+   "sharpe": 0.71
+  },
+  "p": 0.0515,
+  "periods": {
+   "half1": 22.44,
+   "half2": 128.07,
+   "test": -2.73
+  },
+  "worst_bps": -7943.9,
+  "best_bps": 7202.6,
+  "control": {
+   "mean_event_bps": 279.3,
+   "mean_control_bps": 122.1,
+   "mean_diff_bps": 157.2,
+   "p_diff_le_0": 0.262
+  },
+  "by_year": {
+   "2022": {
+    "n": 14,
+    "mean_bps": 1396.7,
+    "ctrl_bps": -151.6
+   },
+   "2023": {
+    "n": 93,
+    "mean_bps": 74.9,
+    "ctrl_bps": -62.5
+   },
+   "2024": {
+    "n": 124,
+    "mean_bps": 248.9,
+    "ctrl_bps": -80.8
+   },
+   "2025": {
+    "n": 230,
+    "mean_bps": 325.6,
+    "ctrl_bps": 354.6
+   },
+   "2026": {
+    "n": 45,
+    "mean_bps": 201.1,
+    "ctrl_bps": -40.6
+   }
+  }
+ },
+ "NL_D3_H28": {
+  "events": 506,
+  "stats": {
+   "total_pct": 281.6,
+   "dd_pct": -52.8,
+   "sharpe": 0.84
+  },
+  "p": 0.017,
+  "periods": {
+   "half1": 55.1,
+   "half2": 140.28,
+   "test": -6.82
+  },
+  "worst_bps": -7943.9,
+  "best_bps": 9304.0,
+  "control": {
+   "mean_event_bps": 450.1,
+   "mean_control_bps": 268.1,
+   "mean_diff_bps": 182.0,
+   "p_diff_le_0": 0.2855
+  },
+  "by_year": {
+   "2022": {
+    "n": 14,
+    "mean_bps": 1596.2,
+    "ctrl_bps": 75.7
+   },
+   "2023": {
+    "n": 93,
+    "mean_bps": 382.4,
+    "ctrl_bps": 70.5
+   },
+   "2024": {
+    "n": 124,
+    "mean_bps": 702.8,
+    "ctrl_bps": 16.6
+   },
+   "2025": {
+    "n": 230,
+    "mean_bps": 414.2,
+    "ctrl_bps": 538.9
+   },
+   "2026": {
+    "n": 45,
+    "mean_bps": -279.5,
+    "ctrl_bps": 44.7
+   }
+  }
+ },
+ "NL_D10_H28": {
+  "events": 461,
+  "stats": {
+   "total_pct": 652.9,
+   "dd_pct": -46.6,
+   "sharpe": 1.18
+  },
+  "p": 0.0025,
+  "periods": {
+   "half1": 86.53,
+   "half2": 144.5,
+   "test": 19.54
+  },
+  "worst_bps": -7110.2,
+  "best_bps": 8499.2,
+  "control": {
+   "mean_event_bps": 610.5,
+   "mean_control_bps": 283.7,
+   "mean_diff_bps": 326.8,
+   "p_diff_le_0": 0.085
+  },
+  "by_year": {
+   "2022": {
+    "n": 13,
+    "mean_bps": 1397.3,
+    "ctrl_bps": -52.9
+   },
+   "2023": {
+    "n": 81,
+    "mean_bps": 889.7,
+    "ctrl_bps": 134.9
+   },
+   "2024": {
+    "n": 117,
+    "mean_bps": 587.6,
+    "ctrl_bps": 64.5
+   },
+   "2025": {
+    "n": 210,
+    "mean_bps": 584.5,
+    "ctrl_bps": 538.1
+   },
+   "2026": {
+    "n": 40,
+    "mean_bps": -7.3,
+    "ctrl_bps": -0.5
+   }
+  }
+ }
+}
