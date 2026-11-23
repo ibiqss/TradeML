@@ -1,0 +1,2756 @@
+[
+{
+"kind": "NL_ENTRY",
+"symbol": "MYXUSDT",
+"day": "2025-06-28",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "NEWTUSDT",
+"day": "2025-06-29",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "DMCUSDT",
+"day": "2025-07-04",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "HUSDT",
+"day": "2025-07-05",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "SAHARAUSDT",
+"day": "2025-07-06",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ICNTUSDT",
+"day": "2025-07-13",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "BULLAUSDT",
+"day": "2025-07-14",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "IDOLUSDT",
+"day": "2025-07-14",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "MUSDT",
+"day": "2025-07-17",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "TANSSIUSDT",
+"day": "2025-07-19",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "AINUSDT",
+"day": "2025-07-20",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "CROSSUSDT",
+"day": "2025-07-20",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "CUSDT",
+"day": "2025-07-25",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "TACUSDT",
+"day": "2025-07-25",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "VELVETUSDT",
+"day": "2025-07-25",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ERAUSDT",
+"day": "2025-07-27",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "TAUSDT",
+"day": "2025-07-31",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ZORAUSDT",
+"day": "2025-08-04",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ESPORTSUSDT",
+"day": "2025-08-08",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "TREEUSDT",
+"day": "2025-08-08",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ZRCUSDT",
+"day": "2025-08-08",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "A2ZUSDT",
+"day": "2025-08-09",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "NAORISUSDT",
+"day": "2025-08-10",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "PLAYUSDT",
+"day": "2025-08-10",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "PROVEUSDT",
+"day": "2025-08-15",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "TOWNSUSDT",
+"day": "2025-08-15",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "INUSDT",
+"day": "2025-08-17",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "YALAUSDT",
+"day": "2025-08-17",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "AIOUSDT",
+"day": "2025-08-23",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "XNYUSDT",
+"day": "2025-08-23",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "USELESSUSDT",
+"day": "2025-08-25",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "DAMUSDT",
+"day": "2025-08-28",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "CUDISUSDT",
+"day": "2025-08-30",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "SAPIENUSDT",
+"day": "2025-08-30",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "XPLUSDT",
+"day": "2025-09-01",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "WLFIUSDT",
+"day": "2025-09-02",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "SOMIUSDT",
+"day": "2025-09-04",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "BASUSDT",
+"day": "2025-09-05",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "BTRUSDT",
+"day": "2025-09-06",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "MITOUSDT",
+"day": "2025-09-07",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "HEMIUSDT",
+"day": "2025-09-08",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "LINEAUSDT",
+"day": "2025-09-11",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "QUSDT",
+"day": "2025-09-12",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ARIAUSDT",
+"day": "2025-09-13",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "PTBUSDT",
+"day": "2025-09-13",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "TAKEUSDT",
+"day": "2025-09-13",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "OPENUSDT",
+"day": "2025-09-18",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "AVNTUSDT",
+"day": "2025-09-19",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "FLOCKUSDT",
+"day": "2025-09-19",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "SKYUSDT",
+"day": "2025-09-19",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "HOLOUSDT",
+"day": "2025-09-21",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "UBUSDT",
+"day": "2025-09-22",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "XPINUSDT",
+"day": "2025-09-22",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ZKCUSDT",
+"day": "2025-09-25",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "0GUSDT",
+"day": "2025-09-27",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "STBLUSDT",
+"day": "2025-09-27",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "TOSHIUSDT",
+"day": "2025-09-27",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "AIAUSDT",
+"day": "2025-09-28",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "BARDUSDT",
+"day": "2025-09-28",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ASTERUSDT",
+"day": "2025-09-29",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "TRADOORUSDT",
+"day": "2025-09-29",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "BLESSUSDT",
+"day": "2025-10-03",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "FLUIDUSDT",
+"day": "2025-10-04",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "COAIUSDT",
+"day": "2025-10-05",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "AKEUSDT",
+"day": "2025-10-06",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "HANAUSDT",
+"day": "2025-10-06",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "MIRAUSDT",
+"day": "2025-10-06",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ORDERUSDT",
+"day": "2025-10-06",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "LIGHTUSDT",
+"day": "2025-10-07",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "FFUSDT",
+"day": "2025-10-09",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "XANUSDT",
+"day": "2025-10-09",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "EDENUSDT",
+"day": "2025-10-10",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "VFYUSDT",
+"day": "2025-10-10",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "NOMUSDT",
+"day": "2025-10-11",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "TRUTHUSDT",
+"day": "2025-10-11",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "2ZUSDT",
+"day": "2025-10-12",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "EVAAUSDT",
+"day": "2025-10-13",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "LYNUSDT",
+"day": "2025-10-16",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "KGENUSDT",
+"day": "2025-10-17",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "4USDT",
+"day": "2025-10-18",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "GIGGLEUSDT",
+"day": "2025-10-19",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "YBUSDT",
+"day": "2025-10-20",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "METUSDT",
+"day": "2025-10-21",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "EULUSDT",
+"day": "2025-10-23",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "CLOUSDT",
+"day": "2025-10-24",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ENSOUSDT",
+"day": "2025-10-24",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "RECALLUSDT",
+"day": "2025-10-25",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "LABUSDT",
+"day": "2025-10-27",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "RIVERUSDT",
+"day": "2025-10-27",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ZBTUSDT",
+"day": "2025-10-27",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "RVVUSDT",
+"day": "2025-10-28",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "BLUAIUSDT",
+"day": "2025-10-31",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "TURTLEUSDT",
+"day": "2025-11-01",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "APRUSDT",
+"day": "2025-11-02",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ONUSDT",
+"day": "2025-11-03",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "42USDT",
+"day": "2025-11-06",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "COMMONUSDT",
+"day": "2025-11-06",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ATUSDT",
+"day": "2025-11-08",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "KITEUSDT",
+"day": "2025-11-08",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "MMTUSDT",
+"day": "2025-11-14",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "TRUSTUSDT",
+"day": "2025-11-15",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "FOLKSUSDT",
+"day": "2025-11-16",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "UAIUSDT",
+"day": "2025-11-16",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "JCTUSDT",
+"day": "2025-11-20",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ALLOUSDT",
+"day": "2025-11-21",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "BEATUSDT",
+"day": "2025-11-22",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "CLANKERUSDT",
+"day": "2025-11-22",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "PIEVERSEUSDT",
+"day": "2025-11-24",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "SENTUSDT",
+"day": "2025-11-24",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "IRYSUSDT",
+"day": "2025-12-06",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "RLSUSDT",
+"day": "2025-12-12",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "POWERUSDT",
+"day": "2025-12-16",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "NIGHTUSDT",
+"day": "2025-12-20",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "WETUSDT",
+"day": "2025-12-20",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "CYSUSDT",
+"day": "2025-12-22",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "USUSDT",
+"day": "2025-12-22",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "RAVEUSDT",
+"day": "2025-12-24",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "IRUSDT",
+"day": "2025-12-31",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ZKPUSDT",
+"day": "2025-12-31",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "BREVUSDT",
+"day": "2026-01-09",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "COLLECTUSDT",
+"day": "2026-01-10",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "MAGMAUSDT",
+"day": "2026-01-10",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ZAMAUSDT",
+"day": "2026-01-19",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "FOGOUSDT",
+"day": "2026-01-20",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "FRAXUSDT",
+"day": "2026-01-25",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ACUUSDT",
+"day": "2026-01-31",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ELSAUSDT",
+"day": "2026-02-01",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "SKRUSDT",
+"day": "2026-02-01",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "FIGHTUSDT",
+"day": "2026-02-02",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "SPACEUSDT",
+"day": "2026-02-02",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "BIRBUSDT",
+"day": "2026-02-08",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "GWEIUSDT",
+"day": "2026-02-08",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "TRIAUSDT",
+"day": "2026-02-16",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ESPUSDT",
+"day": "2026-02-20",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "AZTECUSDT",
+"day": "2026-02-21",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "OPNUSDT",
+"day": "2026-03-03",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ROBOUSDT",
+"day": "2026-03-09",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "MANTRAUSDT",
+"day": "2026-03-14",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "CFGUSDT",
+"day": "2026-03-26",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "BSBUSDT",
+"day": "2026-04-04",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "XAUTUSDT",
+"day": "2026-04-05",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "BASEDUSDT",
+"day": "2026-04-09",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "CHIPUSDT",
+"day": "2026-04-26",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "GENIUSUSDT",
+"day": "2026-04-26",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "OPGUSDT",
+"day": "2026-05-02",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "AIGENSYNUSDT",
+"day": "2026-05-09",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "BILLUSDT",
+"day": "2026-05-17",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "PHAROSUSDT",
+"day": "2026-05-24",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "SLXUSDT",
+"day": "2026-06-11",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "BTWUSDT",
+"day": "2026-06-14",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "REUSDT",
+"day": "2026-06-28",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "ARXUSDT",
+"day": "2026-07-03",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "OUSDT",
+"day": "2026-07-04",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "CAPUSDT",
+"day": "2026-07-07",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "GRAMUSDT",
+"day": "2026-07-12",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "GRVTUSDT",
+"day": "2026-08-10",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "DOSUSDT",
+"day": "2026-08-21",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "MARSCOINUSDT",
+"day": "2026-09-11",
+"side": "SELL"
+},
+{
+"kind": "NL_ENTRY",
+"symbol": "PONSUSDT",
+"day": "2026-09-16",
+"side": "SELL"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "BUSDT",
+"day": "2025-06-29",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "SOONUSDT",
+"day": "2025-06-30",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "SOPHUSDT",
+"day": "2025-07-05",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "HYPEUSDT",
+"day": "2025-07-07",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "PUMPUSDT",
+"day": "2025-07-09",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "BDXNUSDT",
+"day": "2025-07-11",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "PORT3USDT",
+"day": "2025-07-12",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "1000000BOBUSDT",
+"day": "2025-07-13",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "LAUSDT",
+"day": "2025-07-13",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "SKATEUSDT",
+"day": "2025-07-17",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "HOMEUSDT",
+"day": "2025-07-18",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "DMCUSDT",
+"day": "2025-08-01",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "HUSDT",
+"day": "2025-08-02",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "ICNTUSDT",
+"day": "2025-08-10",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "IDOLUSDT",
+"day": "2025-08-11",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "TANSSIUSDT",
+"day": "2025-08-16",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "AINUSDT",
+"day": "2025-08-17",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "CROSSUSDT",
+"day": "2025-08-17",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "CUSDT",
+"day": "2025-08-22",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "TACUSDT",
+"day": "2025-08-22",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "ERAUSDT",
+"day": "2025-08-24",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "TAUSDT",
+"day": "2025-08-28",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "TREEUSDT",
+"day": "2025-09-05",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "ZRCUSDT",
+"day": "2025-09-05",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "A2ZUSDT",
+"day": "2025-09-06",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "NAORISUSDT",
+"day": "2025-09-07",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "PLAYUSDT",
+"day": "2025-09-07",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "PROVEUSDT",
+"day": "2025-09-12",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "TOWNSUSDT",
+"day": "2025-09-12",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "INUSDT",
+"day": "2025-09-14",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "YALAUSDT",
+"day": "2025-09-14",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "USELESSUSDT",
+"day": "2025-09-22",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "BASUSDT",
+"day": "2025-10-03",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "PTBUSDT",
+"day": "2025-10-11",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "OPENUSDT",
+"day": "2025-10-16",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "FLOCKUSDT",
+"day": "2025-10-17",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "SKYUSDT",
+"day": "2025-10-17",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "HOLOUSDT",
+"day": "2025-10-19",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "ZKCUSDT",
+"day": "2025-10-23",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "0GUSDT",
+"day": "2025-10-25",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "STBLUSDT",
+"day": "2025-10-25",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "BARDUSDT",
+"day": "2025-10-26",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "FLUIDUSDT",
+"day": "2025-11-01",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "AKEUSDT",
+"day": "2025-11-03",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "MIRAUSDT",
+"day": "2025-11-03",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "ORDERUSDT",
+"day": "2025-11-03",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "FFUSDT",
+"day": "2025-11-06",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "EDENUSDT",
+"day": "2025-11-07",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "VFYUSDT",
+"day": "2025-11-07",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "NOMUSDT",
+"day": "2025-11-08",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "2ZUSDT",
+"day": "2025-11-09",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "LYNUSDT",
+"day": "2025-11-13",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "4USDT",
+"day": "2025-11-15",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "METUSDT",
+"day": "2025-11-18",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "EULUSDT",
+"day": "2025-11-20",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "RECALLUSDT",
+"day": "2025-11-22",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "ZBTUSDT",
+"day": "2025-11-24",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "RVVUSDT",
+"day": "2025-11-25",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "BLUAIUSDT",
+"day": "2025-11-28",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "TURTLEUSDT",
+"day": "2025-11-29",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "APRUSDT",
+"day": "2025-11-30",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "ONUSDT",
+"day": "2025-12-01",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "42USDT",
+"day": "2025-12-04",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "COMMONUSDT",
+"day": "2025-12-04",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "ATUSDT",
+"day": "2025-12-06",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "MMTUSDT",
+"day": "2025-12-12",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "UAIUSDT",
+"day": "2025-12-14",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "JCTUSDT",
+"day": "2025-12-18",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "SENTUSDT",
+"day": "2025-12-22",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "IRYSUSDT",
+"day": "2026-01-03",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "RLSUSDT",
+"day": "2026-01-09",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "POWERUSDT",
+"day": "2026-01-13",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "WETUSDT",
+"day": "2026-01-17",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "USUSDT",
+"day": "2026-01-19",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "RAVEUSDT",
+"day": "2026-01-21",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "IRUSDT",
+"day": "2026-01-28",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "COLLECTUSDT",
+"day": "2026-02-07",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "MAGMAUSDT",
+"day": "2026-02-07",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "ZAMAUSDT",
+"day": "2026-02-16",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "FRAXUSDT",
+"day": "2026-02-22",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "ACUUSDT",
+"day": "2026-02-28",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "ELSAUSDT",
+"day": "2026-03-01",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "FIGHTUSDT",
+"day": "2026-03-02",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "BIRBUSDT",
+"day": "2026-03-08",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "OPNUSDT",
+"day": "2026-03-31",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "ROBOUSDT",
+"day": "2026-04-06",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "MANTRAUSDT",
+"day": "2026-04-11",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "XAUTUSDT",
+"day": "2026-05-03",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "CHIPUSDT",
+"day": "2026-05-24",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "GENIUSUSDT",
+"day": "2026-05-24",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "OPGUSDT",
+"day": "2026-05-30",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "AIGENSYNUSDT",
+"day": "2026-06-06",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "BILLUSDT",
+"day": "2026-06-14",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "PHAROSUSDT",
+"day": "2026-06-21",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "REUSDT",
+"day": "2026-07-26",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "OUSDT",
+"day": "2026-08-01",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "GRAMUSDT",
+"day": "2026-08-09",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "GRVTUSDT",
+"day": "2026-09-07",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "DOSUSDT",
+"day": "2026-09-18",
+"side": "BUY"
+},
+{
+"kind": "NL_EXIT",
+"symbol": "MARSCOINUSDT",
+"day": "2026-10-09",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "ALTUSDT",
+"day": "2025-07-06",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "MELANIAUSDT",
+"day": "2025-07-06",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "SWARMSUSDT",
+"day": "2025-07-06",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "1000BONKUSDT",
+"day": "2025-07-13",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "BIDUSDT",
+"day": "2025-07-13",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "DEXEUSDT",
+"day": "2025-07-13",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "POLUSDT",
+"day": "2025-07-13",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "BANANAS31USDT",
+"day": "2025-07-20",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "BRUSDT",
+"day": "2025-07-20",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "ETCUSDT",
+"day": "2025-07-20",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "KAITOUSDT",
+"day": "2025-07-27",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "KERNELUSDT",
+"day": "2025-07-27",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "BNBUSDT",
+"day": "2025-08-03",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "FUNUSDT",
+"day": "2025-08-03",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "IPUSDT",
+"day": "2025-08-03",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "KERNELUSDT",
+"day": "2025-08-03",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "MASKUSDT",
+"day": "2025-08-03",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "NXPCUSDT",
+"day": "2025-08-03",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "OMNIUSDT",
+"day": "2025-08-03",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "WALUSDT",
+"day": "2025-08-03",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "BROCCOLI714USDT",
+"day": "2025-08-10",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "MYXUSDT",
+"day": "2025-08-10",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "RVNUSDT",
+"day": "2025-08-10",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "XMRUSDT",
+"day": "2025-08-17",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "HUMAUSDT",
+"day": "2025-08-24",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "BIOUSDT",
+"day": "2025-08-31",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "HOMEUSDT",
+"day": "2025-08-31",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "MUSDT",
+"day": "2025-08-31",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "PENDLEUSDT",
+"day": "2025-09-07",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "PUMPUSDT",
+"day": "2025-09-07",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "TAUSDT",
+"day": "2025-09-07",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "ZORAUSDT",
+"day": "2025-09-14",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "AIOUSDT",
+"day": "2025-09-21",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "CAKEUSDT",
+"day": "2025-09-21",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "MERLUSDT",
+"day": "2025-09-21",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "ALPINEUSDT",
+"day": "2025-09-28",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "AWEUSDT",
+"day": "2025-09-28",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "FORMUSDT",
+"day": "2025-09-28",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "TONUSDT",
+"day": "2025-09-28",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "AEVOUSDT",
+"day": "2025-10-05",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "APTUSDT",
+"day": "2025-10-05",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "AWEUSDT",
+"day": "2025-10-05",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "NEIROETHUSDT",
+"day": "2025-10-05",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "OGUSDT",
+"day": "2025-10-05",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "RESOLVUSDT",
+"day": "2025-10-05",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "APTUSDT",
+"day": "2025-10-12",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "ENAUSDT",
+"day": "2025-10-12",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "USUALUSDT",
+"day": "2025-10-19",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "ZECUSDT",
+"day": "2025-10-19",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "BANKUSDT",
+"day": "2025-10-26",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "BASUSDT",
+"day": "2025-10-26",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "XPINUSDT",
+"day": "2025-10-26",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "HEMIUSDT",
+"day": "2025-11-02",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "LINEAUSDT",
+"day": "2025-11-02",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "TRXUSDT",
+"day": "2025-11-02",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "DEGOUSDT",
+"day": "2025-11-09",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "EVAAUSDT",
+"day": "2025-11-09",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "HEMIUSDT",
+"day": "2025-11-09",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "ICPUSDT",
+"day": "2025-11-09",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "TAOUSDT",
+"day": "2025-11-09",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "VFYUSDT",
+"day": "2025-11-09",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "HIPPOUSDT",
+"day": "2025-11-16",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "XMRUSDT",
+"day": "2025-11-16",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "JUPUSDT",
+"day": "2025-11-23",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "STRKUSDT",
+"day": "2025-11-23",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "SUIUSDT",
+"day": "2025-11-23",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "SYRUPUSDT",
+"day": "2025-11-23",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "APRUSDT",
+"day": "2025-11-30",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "BCHUSDT",
+"day": "2025-11-30",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "KASUSDT",
+"day": "2025-11-30",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "ONUSDT",
+"day": "2025-11-30",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "PIPPINUSDT",
+"day": "2025-11-30",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "SUIUSDT",
+"day": "2025-11-30",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "SYRUPUSDT",
+"day": "2025-11-30",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "APRUSDT",
+"day": "2025-12-07",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "RESOLVUSDT",
+"day": "2025-12-07",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "FOLKSUSDT",
+"day": "2025-12-14",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "JELLYJELLYUSDT",
+"day": "2025-12-14",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "LINEAUSDT",
+"day": "2025-12-14",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "FOLKSUSDT",
+"day": "2025-12-21",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "PUMPUSDT",
+"day": "2025-12-21",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "SYRUPUSDT",
+"day": "2025-12-21",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "PUMPUSDT",
+"day": "2025-12-28",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "ALCHUSDT",
+"day": "2026-01-04",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "MERLUSDT",
+"day": "2026-01-04",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "RENDERUSDT",
+"day": "2026-01-04",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "RIVERUSDT",
+"day": "2026-01-04",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "BEATUSDT",
+"day": "2026-01-11",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "CLOUSDT",
+"day": "2026-01-11",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "RIVERUSDT",
+"day": "2026-01-11",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "ZECUSDT",
+"day": "2026-01-11",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "RENDERUSDT",
+"day": "2026-01-18",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "WETUSDT",
+"day": "2026-01-18",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "ZENUSDT",
+"day": "2026-01-18",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "MMTUSDT",
+"day": "2026-01-25",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "ZENUSDT",
+"day": "2026-01-25",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "CAKEUSDT",
+"day": "2026-02-01",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "ETHFIUSDT",
+"day": "2026-02-01",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "HYPEUSDT",
+"day": "2026-02-01",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "LYNUSDT",
+"day": "2026-02-01",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "STABLEUSDT",
+"day": "2026-02-08",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "CLOUSDT",
+"day": "2026-02-15",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "FHEUSDT",
+"day": "2026-02-15",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "BEATUSDT",
+"day": "2026-02-22",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "HUSDT",
+"day": "2026-02-22",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "SNXUSDT",
+"day": "2026-02-22",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "STABLEUSDT",
+"day": "2026-02-22",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "BCHUSDT",
+"day": "2026-03-01",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "ENAUSDT",
+"day": "2026-03-01",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "OPUSDT",
+"day": "2026-03-01",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "ATOMUSDT",
+"day": "2026-03-08",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "GWEIUSDT",
+"day": "2026-03-08",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "HUSDT",
+"day": "2026-03-08",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "MYXUSDT",
+"day": "2026-03-08",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "BULLAUSDT",
+"day": "2026-03-15",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "COLLECTUSDT",
+"day": "2026-03-15",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "HUSDT",
+"day": "2026-03-15",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "LYNUSDT",
+"day": "2026-03-15",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "RENDERUSDT",
+"day": "2026-03-15",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "TAOUSDT",
+"day": "2026-03-15",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "BEATUSDT",
+"day": "2026-03-22",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "BARDUSDT",
+"day": "2026-03-29",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "BIOUSDT",
+"day": "2026-03-29",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "TRXUSDT",
+"day": "2026-03-29",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "BCHUSDT",
+"day": "2026-04-05",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "IPUSDT",
+"day": "2026-04-05",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "VVVUSDT",
+"day": "2026-04-05",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "ENJUSDT",
+"day": "2026-04-12",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "KITEUSDT",
+"day": "2026-04-12",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "WLFIUSDT",
+"day": "2026-04-19",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "LABUSDT",
+"day": "2026-04-26",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "WIFUSDT",
+"day": "2026-04-26",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "ZBTUSDT",
+"day": "2026-04-26",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "ZROUSDT",
+"day": "2026-04-26",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "SKYAIUSDT",
+"day": "2026-05-03",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "TRUMPUSDT",
+"day": "2026-05-03",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "ZROUSDT",
+"day": "2026-05-03",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "SANDUSDT",
+"day": "2026-05-10",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "BEATUSDT",
+"day": "2026-05-17",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "ICPUSDT",
+"day": "2026-05-17",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "ONTUSDT",
+"day": "2026-05-17",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "ZECUSDT",
+"day": "2026-05-17",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "1000PEPEUSDT",
+"day": "2026-05-24",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "CHZUSDT",
+"day": "2026-05-24",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "INJUSDT",
+"day": "2026-05-24",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "SWARMSUSDT",
+"day": "2026-05-24",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "VIRTUALUSDT",
+"day": "2026-05-24",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "HUSDT",
+"day": "2026-05-31",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "LTCUSDT",
+"day": "2026-05-31",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "PIEVERSEUSDT",
+"day": "2026-05-31",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "AVAXUSDT",
+"day": "2026-06-07",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "ADAUSDT",
+"day": "2026-06-14",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "LTCUSDT",
+"day": "2026-06-14",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "SIRENUSDT",
+"day": "2026-06-14",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "XRPUSDT",
+"day": "2026-06-14",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "CLOUSDT",
+"day": "2026-06-28",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "DEXEUSDT",
+"day": "2026-06-28",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "JUPUSDT",
+"day": "2026-06-28",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "1000PEPEUSDT",
+"day": "2026-07-05",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "DEXEUSDT",
+"day": "2026-07-05",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "LITUSDT",
+"day": "2026-07-05",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "ARBUSDT",
+"day": "2026-07-12",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "DEXEUSDT",
+"day": "2026-07-12",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "EDGEUSDT",
+"day": "2026-07-12",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "GWEIUSDT",
+"day": "2026-07-12",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "WIFUSDT",
+"day": "2026-07-12",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "ARBUSDT",
+"day": "2026-07-19",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "DEXEUSDT",
+"day": "2026-07-19",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "EDGEUSDT",
+"day": "2026-07-19",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "BEATUSDT",
+"day": "2026-07-26",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "EPICUSDT",
+"day": "2026-07-26",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "KAITOUSDT",
+"day": "2026-07-26",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "1000SHIBUSDT",
+"day": "2026-08-02",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "ASTERUSDT",
+"day": "2026-08-02",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "ETCUSDT",
+"day": "2026-08-02",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "FETUSDT",
+"day": "2026-08-02",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "APTUSDT",
+"day": "2026-08-16",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "BTWUSDT",
+"day": "2026-08-16",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "VANRYUSDT",
+"day": "2026-08-16",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "EPICUSDT",
+"day": "2026-08-23",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "HOMEUSDT",
+"day": "2026-08-23",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "PUMPUSDT",
+"day": "2026-08-23",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "BEATUSDT",
+"day": "2026-08-30",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "GRVTUSDT",
+"day": "2026-08-30",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "ONGUSDT",
+"day": "2026-08-30",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "OPUSDT",
+"day": "2026-08-30",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "XMRUSDT",
+"day": "2026-08-30",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "XRPUSDT",
+"day": "2026-08-30",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "APTUSDT",
+"day": "2026-09-06",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "CAPUSDT",
+"day": "2026-09-06",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "ONUSDT",
+"day": "2026-09-06",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "DASHUSDT",
+"day": "2026-09-13",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "VVVUSDT",
+"day": "2026-09-13",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "FFUSDT",
+"day": "2026-09-20",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "UAIUSDT",
+"day": "2026-09-20",
+"side": "SELL"
+},
+{
+"kind": "XSM",
+"symbol": "LABUSDT",
+"day": "2026-09-27",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "SEIUSDT",
+"day": "2026-09-27",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "ACEUSDT",
+"day": "2026-10-11",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "METUSDT",
+"day": "2026-10-11",
+"side": "BUY"
+},
+{
+"kind": "XSM",
+"symbol": "ZECUSDT",
+"day": "2026-10-11",
+"side": "BUY"
+}
+]
