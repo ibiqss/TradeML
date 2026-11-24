@@ -1,0 +1,516 @@
+{
+ "plan": "analysis/reports/c3d_wide_20261124/PLAN_c3d_wide.md",
+ "universes": {
+  "2022-03-01": [
+   "LUNAUSDT",
+   "GALAUSDT",
+   "SANDUSDT",
+   "FTMUSDT",
+   "MATICUSDT",
+   "1000SHIBUSDT",
+   "AVAXUSDT",
+   "MANAUSDT",
+   "ADAUSDT",
+   "NEARUSDT",
+   "XRPUSDT",
+   "BNBUSDT",
+   "DOTUSDT",
+   "ATOMUSDT",
+   "LINKUSDT",
+   "DOGEUSDT",
+   "LTCUSDT",
+   "CRVUSDT",
+   "AXSUSDT",
+   "SUSHIUSDT"
+  ],
+  "2023-01-01": [
+   "DOGEUSDT",
+   "XRPUSDT",
+   "BNBUSDT",
+   "MATICUSDT",
+   "LTCUSDT",
+   "CHZUSDT",
+   "ETCUSDT",
+   "LINKUSDT",
+   "MASKUSDT",
+   "ADAUSDT",
+   "APEUSDT",
+   "NEARUSDT",
+   "DYDXUSDT",
+   "GMTUSDT",
+   "SUSHIUSDT",
+   "DOTUSDT",
+   "AVAXUSDT",
+   "EOSUSDT",
+   "1000SHIBUSDT",
+   "AXSUSDT"
+  ],
+  "2024-01-01": [
+   "XRPUSDT",
+   "LINKUSDT",
+   "DOGEUSDT",
+   "TRBUSDT",
+   "AVAXUSDT",
+   "MATICUSDT",
+   "BNBUSDT",
+   "ADAUSDT",
+   "ARBUSDT",
+   "BCHUSDT",
+   "WLDUSDT",
+   "LTCUSDT",
+   "DOTUSDT",
+   "DYDXUSDT",
+   "INJUSDT",
+   "OPUSDT",
+   "1000PEPEUSDT",
+   "NEARUSDT",
+   "APTUSDT",
+   "ATOMUSDT"
+  ],
+  "2025-01-01": [
+   "DOGEUSDT",
+   "XRPUSDT",
+   "1000PEPEUSDT",
+   "SUIUSDT",
+   "NEIROUSDT",
+   "WIFUSDT",
+   "ADAUSDT",
+   "BNBUSDT",
+   "WLDUSDT",
+   "ENAUSDT",
+   "1000SHIBUSDT",
+   "AVAXUSDT",
+   "LINKUSDT",
+   "APTUSDT",
+   "TIAUSDT",
+   "ORDIUSDT",
+   "1000BONKUSDT",
+   "FTMUSDT",
+   "LTCUSDT",
+   "BOMEUSDT"
+  ],
+  "2026-01-01": [
+   "ZECUSDT",
+   "XRPUSDT",
+   "DOGEUSDT",
+   "BNBUSDT",
+   "ASTERUSDT",
+   "SUIUSDT",
+   "1000PEPEUSDT",
+   "ADAUSDT",
+   "LINKUSDT",
+   "AVAXUSDT",
+   "ENAUSDT",
+   "PUMPUSDT",
+   "BCHUSDT",
+   "XPLUSDT",
+   "LTCUSDT",
+   "TAOUSDT",
+   "AAVEUSDT",
+   "FILUSDT",
+   "NEARUSDT",
+   "DOTUSDT"
+  ]
+ },
+ "coins_loaded": 53,
+ "missing": [],
+ "primary": {
+  "stats": {
+   "sharpe": -0.35,
+   "total_pct": -5.5,
+   "dd_pct": -9.9,
+   "half1": -1.47,
+   "half2": 0.65,
+   "test": -1.05,
+   "yearly": {
+    "2022": -1.97,
+    "2023": -0.85,
+    "2024": 0.13,
+    "2025": 0.47,
+    "2026": -0.07
+   }
+  },
+  "events": 662,
+  "hit": 0.497,
+  "bps_per_event": -11.4,
+  "events_by_year": {
+   "2022": 129,
+   "2023": 111,
+   "2024": 136,
+   "2025": 164,
+   "2026": 122
+  }
+ },
+ "gate1": {
+  "status": "RED",
+  "gates": {
+   "p_mean": false,
+   "family_q": true,
+   "periods_nonnegative": false,
+   "min_trades": true
+  },
+  "p": 0.801,
+  "pass_": false
+ },
+ "gate2": {
+  "sel_sharpe": -0.23,
+  "shift_p": 0.394,
+  "null_median": -0.34
+ },
+ "gate3": {
+  "cells": {
+   "0.75_0.75": 0.07,
+   "0.75_1.0": -0.35,
+   "0.75_1.25": -0.47,
+   "1.0_0.75": -0.07,
+   "1.0_1.0": -0.23,
+   "1.0_1.25": -0.38,
+   "1.25_0.75": 0.23,
+   "1.25_1.0": 0.05,
+   "1.25_1.25": -0.08
+  },
+  "median": -0.08,
+  "pass_": false
+ },
+ "gate4": {
+  "simple_total_pct": -5.36,
+  "top5_pct": 4.19,
+  "after_pct": -9.55,
+  "top5": [
+   "ADAUSDT 2024-11-15",
+   "WLDUSDT 2024-11-11",
+   "WIFUSDT 2025-02-24",
+   "BOMEUSDT 2025-07-02",
+   "ORDIUSDT 2025-04-06"
+  ],
+  "pass_": false
+ },
+ "gate5": {
+  "corr_F1": -0.01,
+  "corr_H": -0.012,
+  "pass_": true
+ },
+ "status": "RED",
+ "portfolio": {
+  "lambda_": 5.01,
+  "H": {
+   "sharpe": 2.15,
+   "total_pct": 3432.7,
+   "dd_pct": -18.0,
+   "half1": 2.69,
+   "half2": 1.31,
+   "test": 2.46,
+   "yearly": {
+    "2022": 2.53,
+    "2023": 2.92,
+    "2024": 1.39,
+    "2025": 1.36,
+    "2026": 2.56
+   }
+  },
+  "H_plus": {
+   "sharpe": 1.85,
+   "total_pct": 2444.6,
+   "dd_pct": -29.7,
+   "half1": 2.08,
+   "half2": 1.42,
+   "test": 2.16,
+   "yearly": {
+    "2022": 1.62,
+    "2023": 2.62,
+    "2024": 1.25,
+    "2025": 1.37,
+    "2026": 2.48
+   }
+  },
+  "paired": {
+   "gain": -0.2963125667100901,
+   "ci90": [
+    -0.5835251346376233,
+    -0.017481689089752367
+   ],
+   "p_gain_le_0": 0.9625
+  },
+  "sleeve_candidate": false
+ },
+ "descriptive": {
+  "all23": {
+   "sharpe": -0.21,
+   "total_pct": -3.0,
+   "dd_pct": -7.9,
+   "half1": -1.29,
+   "half2": 0.75,
+   "test": -0.79,
+   "yearly": {
+    "2022": -1.65,
+    "2023": -0.9,
+    "2024": 0.32,
+    "2025": 0.51,
+    "2026": 0.24
+   }
+  },
+  "ref3": {
+   "sharpe": 0.95,
+   "total_pct": 14.7,
+   "dd_pct": -2.3,
+   "half1": 0.68,
+   "half2": 1.06,
+   "test": 1.92,
+   "yearly": {
+    "2022": 1.19,
+    "2023": -0.43,
+    "2024": 1.25,
+    "2025": 0.71,
+    "2026": 2.12
+   }
+  },
+  "cost2x": {
+   "sharpe": -0.56,
+   "total_pct": -8.4,
+   "dd_pct": -11.4,
+   "half1": -1.68,
+   "half2": 0.47,
+   "test": -1.37,
+   "yearly": {
+    "2022": -2.15,
+    "2023": -1.18,
+    "2024": -0.11,
+    "2025": 0.3,
+    "2026": -0.4
+   }
+  },
+  "long_only": {
+   "sharpe": -0.3,
+   "total_pct": -3.2,
+   "dd_pct": -6.5,
+   "half1": -1.33,
+   "half2": 1.1,
+   "test": -1.14,
+   "yearly": {
+    "2022": -2.05,
+    "2023": -0.17,
+    "2024": 0.7,
+    "2025": 0.41,
+    "2026": 0.11
+   }
+  },
+  "short_only": {
+   "sharpe": -0.19,
+   "total_pct": -2.4,
+   "dd_pct": -4.7,
+   "half1": -0.65,
+   "half2": 0.03,
+   "test": -0.23,
+   "yearly": {
+    "2022": -0.47,
+    "2023": -1.05,
+    "2024": -0.5,
+    "2025": 0.3,
+    "2026": -0.23
+   }
+  },
+  "per_coin": {
+   "1000BONKUSDT": {
+    "sharpe": 2.13,
+    "events": 15
+   },
+   "1000PEPEUSDT": {
+    "sharpe": 0.16,
+    "events": 14
+   },
+   "1000SHIBUSDT": {
+    "sharpe": 0.7,
+    "events": 28
+   },
+   "AAVEUSDT": {
+    "sharpe": -0.9,
+    "events": 7
+   },
+   "ADAUSDT": {
+    "sharpe": 0.32,
+    "events": 23
+   },
+   "APEUSDT": {
+    "sharpe": 0.1,
+    "events": 8
+   },
+   "APTUSDT": {
+    "sharpe": -0.0,
+    "events": 16
+   },
+   "ARBUSDT": {
+    "sharpe": 1.28,
+    "events": 9
+   },
+   "ASTERUSDT": {
+    "sharpe": 0.96,
+    "events": 4
+   },
+   "ATOMUSDT": {
+    "sharpe": -0.14,
+    "events": 15
+   },
+   "AVAXUSDT": {
+    "sharpe": -0.44,
+    "events": 39
+   },
+   "AXSUSDT": {
+    "sharpe": -1.71,
+    "events": 27
+   },
+   "BCHUSDT": {
+    "sharpe": 0.05,
+    "events": 21
+   },
+   "BNBUSDT": {
+    "sharpe": 0.29,
+    "events": 23
+   },
+   "BOMEUSDT": {
+    "sharpe": 0.34,
+    "events": 11
+   },
+   "CHZUSDT": {
+    "sharpe": 1.0,
+    "events": 8
+   },
+   "CRVUSDT": {
+    "sharpe": 0.33,
+    "events": 8
+   },
+   "DOGEUSDT": {
+    "sharpe": -0.2,
+    "events": 30
+   },
+   "DOTUSDT": {
+    "sharpe": -0.32,
+    "events": 20
+   },
+   "DYDXUSDT": {
+    "sharpe": 0.22,
+    "events": 6
+   },
+   "ENAUSDT": {
+    "sharpe": 0.52,
+    "events": 15
+   },
+   "EOSUSDT": {
+    "sharpe": 0.7,
+    "events": 12
+   },
+   "ETCUSDT": {
+    "sharpe": -1.23,
+    "events": 6
+   },
+   "FILUSDT": {
+    "sharpe": 2.28,
+    "events": 5
+   },
+   "FTMUSDT": {
+    "sharpe": 0.38,
+    "events": 3
+   },
+   "GALAUSDT": {
+    "sharpe": -1.54,
+    "events": 2
+   },
+   "GMTUSDT": {
+    "sharpe": -1.15,
+    "events": 7
+   },
+   "INJUSDT": {
+    "sharpe": 0.17,
+    "events": 2
+   },
+   "LINKUSDT": {
+    "sharpe": 0.31,
+    "events": 24
+   },
+   "LTCUSDT": {
+    "sharpe": -0.33,
+    "events": 31
+   },
+   "LUNAUSDT": {
+    "sharpe": 1.07,
+    "events": 2
+   },
+   "MANAUSDT": {
+    "sharpe": 0.37,
+    "events": 13
+   },
+   "MASKUSDT": {
+    "sharpe": -0.59,
+    "events": 6
+   },
+   "MATICUSDT": {
+    "sharpe": -0.41,
+    "events": 24
+   },
+   "NEARUSDT": {
+    "sharpe": -0.16,
+    "events": 20
+   },
+   "NEIROUSDT": {
+    "sharpe": -1.13,
+    "events": 2
+   },
+   "OPUSDT": {
+    "sharpe": -1.01,
+    "events": 9
+   },
+   "ORDIUSDT": {
+    "sharpe": -0.92,
+    "events": 8
+   },
+   "PUMPUSDT": {
+    "sharpe": 0.4,
+    "events": 6
+   },
+   "SANDUSDT": {
+    "sharpe": -1.15,
+    "events": 9
+   },
+   "SUIUSDT": {
+    "sharpe": -1.09,
+    "events": 10
+   },
+   "SUSHIUSDT": {
+    "sharpe": -1.19,
+    "events": 14
+   },
+   "TAOUSDT": {
+    "sharpe": 1.58,
+    "events": 4
+   },
+   "TIAUSDT": {
+    "sharpe": 0.04,
+    "events": 12
+   },
+   "TRBUSDT": {
+    "sharpe": -1.89,
+    "events": 5
+   },
+   "WIFUSDT": {
+    "sharpe": 0.78,
+    "events": 5
+   },
+   "WLDUSDT": {
+    "sharpe": 1.35,
+    "events": 13
+   },
+   "XPLUSDT": {
+    "sharpe": -0.79,
+    "events": 12
+   },
+   "XRPUSDT": {
+    "sharpe": -0.31,
+    "events": 47
+   },
+   "ZECUSDT": {
+    "sharpe": -0.32,
+    "events": 2
+   }
+  },
+  "parity_ref3_vs_old_tool": null
+ }
+}
