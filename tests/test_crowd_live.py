@@ -756,3 +756,38 @@ def test_filled_exit_removes_old_protection_and_disarms(tmp_path):
     result = run(ex, tmp_path, D + 180_000, dict(CFG, symbols=("SOL",)))
     assert ex.log[0]["reduce_only"] and not ex.stops("SOL")
     assert result["coins"]["SOL"]["held"] == 0 and result["coins"]["SOL"]["phase"] == "SETTLED"
+
+
+def _g300(tmp_path, monkeypatch, dvt):
+    """300 USD leg G day: all three coins short at full signal (z24 2.0) with the given DVT multiplier."""
+    for s, px in dict(BTC=60000.0, ETH=1700.0, SOL=70.0).items():
+        monkeypatch.setitem(PRICES, s, px)
+    p = paper(tmp_path, w=dict(BTC=-1.0, ETH=-1.0, SOL=-1.0))
+    rows = [json.loads(x) for x in (p / "decisions.jsonl").read_text(encoding="utf-8").splitlines()]
+    (p / "decisions.jsonl").write_text("".join(json.dumps(dict(r, z24=2.0)) + "\n" for r in rows), encoding="utf-8")
+    (p / "legs").mkdir(exist_ok=True)
+    (p / "legs" / "legs.json").write_text(json.dumps(dict(days=[dict(time=cl.iso(D), dvt_mult=dvt)])), encoding="utf-8")
+
+
+@pytest.mark.parametrize("lev,dvt,scale", [(1, 1.14, 1 / 1.71), (2, 1.14, 1.0), (2, 2.0, 1.94 / 3.0)])
+def test_gross_cap_scales_all_coins_alike(tmp_path, monkeypatch, lev, dvt, scale):
+    """2026-11-24: at 300 USD, scale 1.5, three full-signal coins need sum |w| = 3 x 1/3 x DVT x 1.5 (1.71 at DVT 1.14, 3.0 at DVT 2).
+    Above what the leverage covers every coin is scaled by the same factor, so the orders fit the margin and keep the signal's ratios."""
+    _g300(tmp_path, monkeypatch, dvt)
+    s = run(Fake(equity=300.0), tmp_path, D + 3 * 60_000, dict(CFG, leg="G", scale=1.5, equity_cap=300.0, leverage=lev))
+    c = s["coins"]
+    w0 = -1 / 3 * dvt * 1.5
+    for k in cl.SYMBOLS:
+        assert c[k]["w"] == pytest.approx(w0 * scale)
+    plan = next(e for e in s["events"] if e["kind"] == "PLAN")
+    assert plan["gross"] == pytest.approx(3 * abs(w0)) and plan["gross_scale"] == pytest.approx(scale)
+    assert sum(abs(c[k]["target"]) * PRICES[k] for k in cl.SYMBOLS) <= lev * 300.0 * 0.97 + 1e-9
+    assert all(c[k]["target"] < 0 for k in cl.SYMBOLS)
+
+
+def test_gross_cap_ignores_coins_the_account_does_not_trade(tmp_path, monkeypatch):
+    """SOL-only account (the 20 USD live profile): BTC / ETH weights never count toward the cap, SOL keeps its full size."""
+    _g300(tmp_path, monkeypatch, 1.14)
+    s = run(Fake(equity=20.0), tmp_path, D + 3 * 60_000, dict(CFG, leg="G", scale=1.5, equity_cap=20.0, symbols=("SOL",), leverage=1))
+    assert s["coins"]["SOL"]["w"] == pytest.approx(-1 / 3 * 1.14 * 1.5)
+    assert next(e for e in s["events"] if e["kind"] == "PLAN")["gross_scale"] == 1.0

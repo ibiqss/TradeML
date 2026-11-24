@@ -603,6 +603,20 @@ class Executor:
                 self.say(f"UYARI {iso(day)[:10]} karari reddedildi ({'; '.join(bad)}); emir yok, 02:00'den sonra acik pozisyon kapatilir")
             return False
         eq = min(equity, self.cfg["equity_cap"]) if self.cfg["equity_cap"] else equity
+        lev = self.cfg.get("leverage", LEVERAGE)
+        raw = {}
+        for s in self.cfg.get("symbols", SYMBOLS):
+            w = dec[s]["CROWD_MA200"] / 3 * mult * (coin_mult[s] if coin_mult else 1.0) * self.cfg["scale"]
+            if self.cfg["leg"] in ("F", "G") and abs(float(dec[s].get("z24") or 0.0)) < F1_THRESHOLD:
+                w = 0.0
+            raw[s] = w
+        # 2026-11-24 gross cap: coins are sized one by one, so on a day when all three trade at full signal sum |w| can pass what the margin
+        # covers (1.71 x equity at scale 1.5, DVT 1.14; up to 3 x at DVT 2) and the exchange would reject whichever order comes last.
+        # Every coin is scaled by the same factor so that sum |w| <= leverage (1x: the per-coin 3 % buffer below still applies;
+        # above 1x the 3 % fee room is taken here): sides and coin ratios stay as the signal says.
+        gross = sum(abs(w) for w in raw.values())
+        gross_cap = lev if lev <= 1 else lev * ONE_X_BUFFER
+        gross_scale = min(1.0, gross_cap / gross) if gross > 0 else 1.0
         coins, lines, small = {}, [], []
         for s in SYMBOLS:
             d = dec[s]
@@ -611,11 +625,9 @@ class Executor:
                                 n_market=0, cid=None, stop_cid=None, stopped=False, alerted=False, start_pos=None)
                 continue
             P = float(d["close_at_decision_time"]) if self.cfg["mode"] not in ("testnet", "demo") else self.ex.mark(s)  # demo prices differ
-            w = d["CROWD_MA200"] / 3 * mult * (coin_mult[s] if coin_mult else 1.0) * self.cfg["scale"]
-            if self.cfg["leg"] in ("F", "G") and abs(float(d.get("z24") or 0.0)) < F1_THRESHOLD:
-                w = 0.0
+            w = raw[s] * gross_scale
             notional = w * eq
-            if self.cfg.get("leverage", LEVERAGE) <= 1:  # 1x (no leverage, 2026-11-16): the margin must cover the whole position and the fee,
+            if lev <= 1:  # 1x (no leverage, 2026-11-16): the margin must cover the whole position and the fee,
                 notional *= ONE_X_BUFFER              # so size 3 % under the capital and round the lot down, never up
                 q = round_step(notional / P, f[s]["step"], ROUND_FLOOR if notional > 0 else ROUND_CEILING) if notional else 0.0
             else:
@@ -639,9 +651,11 @@ class Executor:
                 small.append(s)
         if small:
             lines.append(f"{'/'.join(small)}: bu sermayede emir yok (borsa minimum tutari)")
+        if gross_scale < 1.0:
+            lines.append(f"Toplam pozisyon {gross:.2f}x sermaye > {gross_cap:.2f}x ({lev}x kaldirac): hepsi x{gross_scale:.2f} kucultuldu")
         summary = self.day_summary(day, equity)
         self.st.update(day=day, equity_day=eq, equity_open=equity, coins=coins)
-        self.event(kind="PLAN", day=iso(day), equity=eq, mult=mult, coins={s: dict(target=c["target"], w=c["w"], why=c["why"]) for s, c in coins.items()})
+        self.event(kind="PLAN", day=iso(day), equity=eq, mult=mult, gross=round(gross, 6), gross_scale=round(gross_scale, 6), coins={s: dict(target=c["target"], w=c["w"], why=c["why"]) for s, c in coins.items()})
         self.say("\n".join(summary + [f"Bugun ({iso(day)[:10]}), sermaye {eq:.2f}$" + (f" | DVT x{mult:.2f}" if self.cfg["leg"] in ("B", "G") else "") + ":"] + lines))
         return True
 
