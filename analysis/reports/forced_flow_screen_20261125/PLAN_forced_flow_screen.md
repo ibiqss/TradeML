@@ -36,3 +36,11 @@ tam testte sabitlenir. Bu bir veri gözetleme adımıdır: tam test **ileri veri
 ## Araç
 `tools/forced_flow_screen.py` (+ `tests/test_forced_flow_screen.py`), `RESULTS_forced_flow_screen.md`, `raw/screen.json`, `raw/events.csv`.
 Defter: `FFS_<aile>` (bayrak `SCREEN`).
+
+## Değişiklik (fiyat verisinden önce, yalnız başlık ayrıştırmasına bakılarak)
+- **PERPLAUNCH:** 366 duyurunun 198'inde başlıkta ticker yok ("Multiple ... Contracts"). Bu yüzden olay listesi duyurudan değil, veriden
+  kurulur: `binance_um_1d_20261122`'deki her USDT perp'in ilk günü (2022-03-01 → 2026-10-14). Giriş: ilk 1h mumundan 1 saat sonra.
+- **MARGINADD:** 15 duyurunun 15'inde de başlıkta ticker yok ("New Pairs"). Gövdede çoğunlukla mevcut coinlere yeni karşı para birimi
+  ekleniyor (ödünç alınabilir yeni coin değil). Mekanizma zayıf → aile çıkarıldı.
+- **LEVTIER:** 159 başlığın 136'sı haftalık toplu güncelleme ("Collateral Ratio ... Tiers of USDⓈ-M Perpetual Contracts"), coin belirtmiyor.
+  Yalnız coin adı geçen duyurular kalır.
