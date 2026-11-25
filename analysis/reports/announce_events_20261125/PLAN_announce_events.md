@@ -24,12 +24,12 @@ T + 1 saat gecikmesi bilerek konuldu: duyuru anındaki ilk hareket botların. Bi
 ## Maliyet ve veri
 - Coin bacağı, taraf başı ölçülen maliyet (`gaps_20261123`, taker dahil), önceki 30 günün medyan günlük quote hacmine göre: < 10M 11.3,
   10–30M 8.5, 30–100M 8.0, > 100M 6.7 bps. BTC bacağı 5 bps. Gerçek funding (iki bacak), perp verisi pencere içinde biterse %1 ceza.
-- Fiyat: Binance Vision aylık 1h USD-M klines, her olayın [T − 2 gün, T + 8 gün] penceresi + BTCUSDT → `data/snapshots/announce_events_20261125`.
+- Fiyat: Binance Vision aylık 1h USD-M klines, her olayın [T − 50 gün, T + 55 gün] aylarının tamamı (kontrol için) + BTCUSDT → `data/snapshots/announce_events_20261125`.
 
 ## Kapılar (her kural ayrı; PAPER-İZLEME için hepsi)
 1. olay ≥ 30; 2. ortalama net > 0 ve haftalık kümeli t ile p ≤ 0.10; 3. üç kural üzerinde BH q ≤ 0.20;
-4. aynı coin, aynı takvim ayı, olaydan ±14 gün uzak rastgele giriş saatleri (200 çekiliş, aynı yön ve süre) → olay ortalaması rastgeleden
-   büyük, p ≤ 0.10; 5. 2 × maliyet > 0 ve en iyi 5 olay çıkınca ortalama > 0; 6. 2024–2026 ortalaması > 0.
+4. aynı coin, girişten 7–45 gün önce ya da sonra rastgele giriş saatleri (200 çekiliş, aynı yön, süre ve maliyet) → olay ortalaması
+   rastgeleden büyük, p ≤ 0.10 (değişiklik, sonuçlardan önce: "aynı takvim ayı, ±14 gün" bir ayın içinde neredeyse boş pencere bırakıyordu); 5. 2 × maliyet > 0 ve en iyi 5 olay çıkınca ortalama > 0; 6. 2024–2026 ortalaması > 0.
 Betimleyici: yıl kırılımı, medyan / isabet, T → T + 1 saat (bizim alamadığımız) ve T + 1 saat → çıkış yolları, F1 ile günlük MTM korelasyonu,
 sepete küçük ağırlıkla katkı.
 
