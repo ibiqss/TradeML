@@ -10,7 +10,8 @@ saklamak ve kuralı yalnız o bilgiyle uygulamak. Sıfır ağırlık: emir yok, 
   `tools/unlock_paper_universe.json`). Yeni coin eklenmez (eklenirse ayrı plan).
 - Olay: o günkü DefiLlama `emissions/<slug>` `documentedData` toplam kümülatif açılımında günlük göreli artış ≥ %1; coin içi 14 gün
   tekilleştirme. Olay günü T (UTC gün).
-- **Nokta-zaman şartı:** T günlük olayı, giriş anından (T − 6 gün 00:00 UTC) en az 24 saat önce alınmış bir takvim kopyasında görünmeli.
+- **Nokta-zaman şartı:** T günlük olayı, giriş gününden (T − 6) önceki bir UTC gününde alınmış takvim kopyasında görünmeli (kopya her gün 00:15'te
+  alınır; değişiklik 2026-11-26, ileri veri yokken: "24 saat" ifadesi günlük çekim saatiyle uyumlu hale getirildi).
   Sonradan eklenen / tarihi değişen olaylar ayrı sayılır, işleme girmez.
 - Likidite: [T − 40, T − 11] medyan günlük quote hacim ≥ 10M $ (en az 20 gün). Beta: [T − 70, T − 11] günlük getiri OLS, en az 40 gün,
   beta ≥ 0; değilse olay atlanır.
