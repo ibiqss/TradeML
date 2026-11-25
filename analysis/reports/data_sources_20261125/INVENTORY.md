@@ -53,3 +53,22 @@ olup olmadığını söylemiyor. EFS (funding yalnız BTC/ETH/SOL'de → yanlı�
 
 Her biri için kural: plan commit'lenir, geniş ve delist dahil evren, ölçülen maliyet, PBO / eşik platosu, F1 korelasyonu, sepete küçük
 ağırlıkla katkı ve son 2–3 yılın tutarlılığı.
+
+## D. Bağımsız bacak olarak bakılacak net alanlar (2026-11-25, kullanıcı kararı)
+Kural: hiçbiri F1 katmanı / filtresi / boyut çarpanı olarak test edilmez. Her biri **kendi pozisyonunu açan bir bacak**. Evren, mekanizmanın
+büyüklüğünün oluştuğu yer olmalı (EFS dersi). Ölçü: tek başına kapılar + F1 ile korelasyon + sepete küçük ağırlıkla katkı + son 2–3 yıl.
+Snapshot kontrolü: Coinbase ve Upbit verimiz **yalnız BTC/ETH/SOL** (`newdata_20261014/coinbase`, `newdata3_*/upbit`). Yani "yanlış evren"
+sorunu veride de var.
+
+| # | alan | bacak (kendi pozisyonu) | evren / ufuk | veri (ücretsiz) | not |
+|---|---|---|---|---|---|
+| 1 | **Kore primi, alt kesiti** | Upbit KRW fiyatı / Binance fiyatı × kur → alt bazında prim; prim uçlarında Binance perp'te fade ya da takip (kesitsel, piyasa nötr) | Upbit KRW'deki ~150 alt, günlük / 4s | Upbit candles API (tüm KRW marketleri), Binance Vision | KRW listeleme dönüşünün sürekli hali; olay sayısı sorunu yok |
+| 2 | **Coinbase primi, alt kesiti** | Coinbase USD / Binance USDT fiyat farkı alt bazında → ABD spot talebi olan altlar long, olmayanlar short | Coinbase'te listeli ~80 alt, günlük | Coinbase Exchange candles API | BTC'de F1 katmanı olarak RED; altlarda hiç bakılmadı |
+| 3 | **DefiLlama gelir / ücret / TVL momentumu** | protokol geliri ya da TVL büyüyen token long, küçülen short (fiyata göre normalize) | DeFi tokenları ~60, haftalık | DefiLlama API | XSM altyapısı hazır (evren, maliyet, PBO) |
+| 4 | **Stablecoin zincir akışı** | bir zincire net stablecoin girişi → o zincirin L1 token'ı long (kesitsel) | SOL, AVAX, SUI, APT, TRX, ARB, OP, NEAR… haftalık | DefiLlama stablecoins/chains | arz bacağı yalnız toplam arzla denenmişti |
+| 5 | **Alt ETF akışları** | günlük net akış uçlarında coin long / short | SOL, XRP, DOGE, LINK, LTC, HBAR… (2025–26) | cryptoetf eklentisi | geçmiş kısa; ileri kayıt adayı |
+| 6 | **CFTC COT pozisyon uçları** | kaldıraçlı fonların net pozisyon z-skoru uçlarında BTC/ETH haftalık yön | BTC, ETH, haftalık | CFTC (indirilmiş) | F1 boyutu olarak RED; bağımsız denenmedi |
+| 7 | **Alt likidasyon kaskadı** | büyük likidasyon dalgası sonrası alt perp'te dönüş | likidasyonu yüksek altlar, saatlik | cryptohftdata (2025-06'dan beri, indirilmiş) | BTC/ETH/SOL'de RED; altlarda kısa geçmiş |
+| — | ileri kayıt bekleyenler | delist short STOP30/50, kilit açılımı, EFS, Hyperliquid Reservoir | — | — | geçmişte bakıldı; yalnız ileri veriyle karar |
+
+Öncelik: **1 → 2 → 3** (kesitsel, olay sayısı bol, uzun geçmiş, bilgi kaynağı Binance dışı). 4–7 sonra.
