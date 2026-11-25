@@ -1,0 +1,218 @@
+{
+ "plan": "analysis/reports/forced_flow_screen_20261125/PLAN_forced_flow_screen.md",
+ "status": "SCREEN_NOT_EVIDENCE",
+ "counts": {
+  "NETUPG": 10,
+  "SWAP": 21,
+  "LEVTIER": 22,
+  "PERPLAUNCH": 537
+ },
+ "NETUPG": {
+  "n": 10,
+  "h24": {
+   "mean": -0.0079,
+   "median": -0.0103,
+   "hit_pos": 0.3,
+   "t_day": -0.6,
+   "ctrl_mean": -0.0016,
+   "p_ctrl": 0.564,
+   "half1": 0.0079,
+   "half2": -0.0238,
+   "y2025_26": NaN
+  },
+  "h72": {
+   "mean": -0.0112,
+   "median": -0.0131,
+   "hit_pos": 0.4,
+   "t_day": -0.74,
+   "ctrl_mean": -0.0069,
+   "p_ctrl": 0.792,
+   "half1": -0.0127,
+   "half2": -0.0097,
+   "y2025_26": NaN
+  },
+  "h168": {
+   "mean": -0.0276,
+   "median": -0.0415,
+   "hit_pos": 0.4,
+   "t_day": -1.31,
+   "ctrl_mean": -0.0211,
+   "p_ctrl": 0.832,
+   "half1": -0.0395,
+   "half2": -0.0156,
+   "y2025_26": NaN
+  },
+  "survives": false,
+  "direction": "SHORT",
+  "coins": 9
+ },
+ "SWAP": {
+  "n": 21,
+  "h24": {
+   "mean": -0.0099,
+   "median": -0.0127,
+   "hit_pos": 0.333,
+   "t_day": -1.07,
+   "ctrl_mean": -0.0005,
+   "p_ctrl": 0.396,
+   "half1": 0.0076,
+   "half2": -0.0258,
+   "y2025_26": NaN
+  },
+  "h72": {
+   "mean": 0.0292,
+   "median": -0.0064,
+   "hit_pos": 0.476,
+   "t_day": 0.68,
+   "ctrl_mean": -0.0054,
+   "p_ctrl": 0.069,
+   "half1": 0.0815,
+   "half2": -0.0183,
+   "y2025_26": NaN
+  },
+  "h168": {
+   "mean": 0.0454,
+   "median": -0.0503,
+   "hit_pos": 0.333,
+   "t_day": 0.49,
+   "ctrl_mean": -0.0163,
+   "p_ctrl": 0.03,
+   "half1": 0.1623,
+   "half2": -0.0715,
+   "y2025_26": NaN
+  },
+  "survives": false,
+  "direction": "LONG",
+  "coins": 14
+ },
+ "LEVTIER": {
+  "n": 22,
+  "h24": {
+   "mean": 0.0701,
+   "median": -0.0088,
+   "hit_pos": 0.364,
+   "t_day": 0.88,
+   "ctrl_mean": -0.0017,
+   "p_ctrl": 0.01,
+   "half1": 0.0214,
+   "half2": 0.1188,
+   "y2025_26": 0.2848
+  },
+  "h72": {
+   "mean": -0.009,
+   "median": -0.068,
+   "hit_pos": 0.364,
+   "t_day": -0.09,
+   "ctrl_mean": 0.0087,
+   "p_ctrl": 0.614,
+   "half1": -0.0713,
+   "half2": 0.0533,
+   "y2025_26": 0.1876
+  },
+  "h168": {
+   "mean": 0.5862,
+   "median": -0.0717,
+   "hit_pos": 0.364,
+   "t_day": 0.86,
+   "ctrl_mean": 0.0904,
+   "p_ctrl": 0.089,
+   "half1": -0.0798,
+   "half2": 1.2522,
+   "y2025_26": 2.8424
+  },
+  "survives": false,
+  "direction": "SHORT",
+  "coins": 22
+ },
+ "PERPLAUNCH": {
+  "n": 537,
+  "h24": {
+   "mean": -0.0064,
+   "median": -0.0432,
+   "hit_pos": 0.348,
+   "t_day": -0.49,
+   "ctrl_mean": -0.0013,
+   "p_ctrl": 0.307,
+   "half1": -0.0066,
+   "half2": -0.0062,
+   "y2025_26": -0.0074
+  },
+  "h72": {
+   "mean": -0.0183,
+   "median": -0.0804,
+   "hit_pos": 0.348,
+   "t_day": -1.05,
+   "ctrl_mean": -0.0039,
+   "p_ctrl": 0.099,
+   "half1": -0.0092,
+   "half2": -0.0273,
+   "y2025_26": -0.0374
+  },
+  "h168": {
+   "mean": -0.0388,
+   "median": -0.1299,
+   "hit_pos": 0.315,
+   "t_day": -1.73,
+   "ctrl_mean": -0.0073,
+   "p_ctrl": 0.069,
+   "half1": -0.0654,
+   "half2": -0.0122,
+   "y2025_26": -0.034
+  },
+  "survives": false,
+  "direction": "SHORT",
+  "coins": 537
+ },
+ "EXPIRY": {
+  "monthly": {
+   "pre": {
+    "n": 110,
+    "mean": -0.0024,
+    "other_fridays": 0.0019,
+    "z": -0.9,
+    "p": 0.367,
+    "hit_pos": 0.473
+   },
+   "post": {
+    "n": 110,
+    "mean": 0.0007,
+    "other_fridays": 0.0015,
+    "z": -0.15,
+    "p": 0.88,
+    "hit_pos": 0.5
+   }
+  },
+  "quarterly": {
+   "pre": {
+    "n": 38,
+    "mean": 0.0002,
+    "other_fridays": 0.0019,
+    "z": -0.27,
+    "p": 0.789,
+    "hit_pos": 0.474
+   },
+   "post": {
+    "n": 38,
+    "mean": 0.0086,
+    "other_fridays": 0.0015,
+    "z": 1.36,
+    "p": 0.173,
+    "hit_pos": 0.553
+   }
+  }
+ },
+ "bh_q": {
+  "NETUPG_h24": 0.737,
+  "NETUPG_h72": 0.832,
+  "NETUPG_h168": 0.832,
+  "SWAP_h24": 0.594,
+  "SWAP_h72": 0.198,
+  "SWAP_h168": 0.18,
+  "LEVTIER_h24": 0.12,
+  "LEVTIER_h72": 0.737,
+  "LEVTIER_h168": 0.198,
+  "PERPLAUNCH_h24": 0.526,
+  "PERPLAUNCH_h72": 0.198,
+  "PERPLAUNCH_h168": 0.198
+ }
+}
