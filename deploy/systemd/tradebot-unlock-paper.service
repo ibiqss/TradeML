@@ -1,0 +1,18 @@
+[Unit]
+Description=TradeBOTU unlock short paper recorder (UNLOCK_P1_PRE V0 + V1, zero weight; public DefiLlama + Binance data, no keys, no orders)
+After=network-online.target
+Wants=network-online.target
+OnFailure=tradebot-unit-alert@%n.service
+
+[Service]
+Type=oneshot
+User=tradebot
+Group=tradebot
+ExecStart=/usr/bin/python3 -I /opt/tradebot/unlock-paper/unlock_paper.py --state /var/lib/tradebot/crowd_paper --universe /opt/tradebot/unlock-paper/unlock_paper_universe.json
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/tradebot/crowd_paper
+TimeoutStartSec=1200
+Nice=10

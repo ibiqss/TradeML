@@ -1,0 +1,11 @@
+[Unit]
+Description=Unlock paper daily job: 00:15 UTC (calendar copy + decisions) and hourly retries at :45
+
+[Timer]
+OnCalendar=*-*-* 00:15:00 UTC
+OnCalendar=*-*-* *:45:00 UTC
+AccuracySec=30s
+Persistent=true
+
+[Install]
+WantedBy=timers.target
