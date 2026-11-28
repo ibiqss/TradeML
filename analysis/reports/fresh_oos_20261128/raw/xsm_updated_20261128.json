@@ -1,0 +1,629 @@
+{
+  "XSM_K4_NOSTOP": {
+    "hist": {
+      "days": 1688,
+      "comp_pct": 2466.52,
+      "sum_pct": 411.76,
+      "sharpe": 1.45,
+      "dd_pct": -50.78,
+      "pos_days": 868
+    },
+    "oct15_31": {
+      "days": 17,
+      "comp_pct": -10.4,
+      "sum_pct": -10.42,
+      "sharpe": -4.58,
+      "dd_pct": -13.65,
+      "pos_days": 6
+    },
+    "nov1_27": {
+      "days": 27,
+      "comp_pct": -22.11,
+      "sum_pct": -22.43,
+      "sharpe": -3.71,
+      "dd_pct": -30.61,
+      "pos_days": 14
+    },
+    "oos_44d": {
+      "days": 44,
+      "comp_pct": -30.2,
+      "sum_pct": -32.84,
+      "sharpe": -3.88,
+      "dd_pct": -31.46,
+      "pos_days": 20
+    },
+    "full": {
+      "days": 1733,
+      "comp_pct": 1636.61,
+      "sum_pct": 375.86,
+      "sharpe": 1.29,
+      "dd_pct": -50.78,
+      "pos_days": 888
+    },
+    "since_1124": {
+      "days": 4,
+      "comp_pct": -7.57,
+      "sum_pct": -7.4,
+      "sharpe": -6.91,
+      "dd_pct": -8.99,
+      "pos_days": 1
+    },
+    "yearly": {
+      "2022": -0.52,
+      "2023": 0.92,
+      "2024": 1.5,
+      "2025": 1.62,
+      "2026": 2.06
+    }
+  },
+  "XSM_K4_STOP50": {
+    "hist": {
+      "days": 1688,
+      "comp_pct": 2807.44,
+      "sum_pct": 412.95,
+      "sharpe": 1.55,
+      "dd_pct": -50.18,
+      "pos_days": 870
+    },
+    "oct15_31": {
+      "days": 17,
+      "comp_pct": -11.01,
+      "sum_pct": -11.11,
+      "sharpe": -4.87,
+      "dd_pct": -13.65,
+      "pos_days": 6
+    },
+    "nov1_27": {
+      "days": 27,
+      "comp_pct": -16.34,
+      "sum_pct": -15.8,
+      "sharpe": -2.9,
+      "dd_pct": -25.47,
+      "pos_days": 14
+    },
+    "oos_44d": {
+      "days": 44,
+      "comp_pct": -25.56,
+      "sum_pct": -26.91,
+      "sharpe": -3.46,
+      "dd_pct": -26.9,
+      "pos_days": 20
+    },
+    "full": {
+      "days": 1733,
+      "comp_pct": 1998.31,
+      "sum_pct": 382.99,
+      "sharpe": 1.39,
+      "dd_pct": -50.18,
+      "pos_days": 890
+    },
+    "since_1124": {
+      "days": 4,
+      "comp_pct": -0.65,
+      "sum_pct": -0.63,
+      "sharpe": -2.54,
+      "dd_pct": -1.86,
+      "pos_days": 1
+    },
+    "yearly": {
+      "2022": -0.49,
+      "2023": 0.88,
+      "2024": 1.67,
+      "2025": 2.43,
+      "2026": 1.64
+    }
+  },
+  "XSM_K4_CHAND4S": {
+    "hist": {
+      "days": 1688,
+      "comp_pct": 3501.7,
+      "sum_pct": 426.07,
+      "sharpe": 1.69,
+      "dd_pct": -44.13,
+      "pos_days": 849
+    },
+    "oct15_31": {
+      "days": 17,
+      "comp_pct": -7.1,
+      "sum_pct": -6.77,
+      "sharpe": -2.82,
+      "dd_pct": -13.11,
+      "pos_days": 6
+    },
+    "nov1_27": {
+      "days": 27,
+      "comp_pct": -14.24,
+      "sum_pct": -13.83,
+      "sharpe": -2.91,
+      "dd_pct": -22.39,
+      "pos_days": 13
+    },
+    "oos_44d": {
+      "days": 44,
+      "comp_pct": -20.33,
+      "sum_pct": -20.6,
+      "sharpe": -2.89,
+      "dd_pct": -22.39,
+      "pos_days": 19
+    },
+    "full": {
+      "days": 1733,
+      "comp_pct": 2681.77,
+      "sum_pct": 402.42,
+      "sharpe": 1.55,
+      "dd_pct": -48.91,
+      "pos_days": 868
+    },
+    "since_1124": {
+      "days": 4,
+      "comp_pct": -0.5,
+      "sum_pct": -0.48,
+      "sharpe": -1.94,
+      "dd_pct": -1.71,
+      "pos_days": 1
+    },
+    "yearly": {
+      "2022": -0.33,
+      "2023": 0.95,
+      "2024": 2.03,
+      "2025": 2.85,
+      "2026": 1.48
+    }
+  },
+  "XSM_K4_CHAND3S": {
+    "hist": {
+      "days": 1688,
+      "comp_pct": 2387.49,
+      "sum_pct": 386.31,
+      "sharpe": 1.56,
+      "dd_pct": -39.03,
+      "pos_days": 828
+    },
+    "oct15_31": {
+      "days": 17,
+      "comp_pct": -10.14,
+      "sum_pct": -10.25,
+      "sharpe": -5.18,
+      "dd_pct": -16.48,
+      "pos_days": 7
+    },
+    "nov1_27": {
+      "days": 27,
+      "comp_pct": -15.27,
+      "sum_pct": -15.01,
+      "sharpe": -3.14,
+      "dd_pct": -24.02,
+      "pos_days": 14
+    },
+    "oos_44d": {
+      "days": 44,
+      "comp_pct": -23.86,
+      "sum_pct": -25.26,
+      "sharpe": -3.71,
+      "dd_pct": -26.66,
+      "pos_days": 21
+    },
+    "full": {
+      "days": 1733,
+      "comp_pct": 1736.23,
+      "sum_pct": 358.0,
+      "sharpe": 1.41,
+      "dd_pct": -50.73,
+      "pos_days": 849
+    },
+    "since_1124": {
+      "days": 4,
+      "comp_pct": 0.02,
+      "sum_pct": 0.07,
+      "sharpe": 0.18,
+      "dd_pct": -1.7,
+      "pos_days": 2
+    },
+    "yearly": {
+      "2022": -0.34,
+      "2023": 0.71,
+      "2024": 1.65,
+      "2025": 2.73,
+      "2026": 1.52
+    }
+  },
+  "XSM_K4_HIVOL_HALF": {
+    "hist": {
+      "days": 1688,
+      "comp_pct": 1694.29,
+      "sum_pct": 334.82,
+      "sharpe": 1.62,
+      "dd_pct": -39.92,
+      "pos_days": 870
+    },
+    "oct15_31": {
+      "days": 17,
+      "comp_pct": -11.01,
+      "sum_pct": -11.11,
+      "sharpe": -4.87,
+      "dd_pct": -13.65,
+      "pos_days": 6
+    },
+    "nov1_27": {
+      "days": 27,
+      "comp_pct": -6.71,
+      "sum_pct": -5.5,
+      "sharpe": -1.19,
+      "dd_pct": -16.89,
+      "pos_days": 14
+    },
+    "oos_44d": {
+      "days": 44,
+      "comp_pct": -16.99,
+      "sum_pct": -16.6,
+      "sharpe": -2.4,
+      "dd_pct": -18.48,
+      "pos_days": 20
+    },
+    "full": {
+      "days": 1733,
+      "comp_pct": 1343.98,
+      "sum_pct": 315.16,
+      "sharpe": 1.47,
+      "dd_pct": -39.92,
+      "pos_days": 890
+    },
+    "since_1124": {
+      "days": 4,
+      "comp_pct": -0.32,
+      "sum_pct": -0.32,
+      "sharpe": -2.54,
+      "dd_pct": -0.93,
+      "pos_days": 1
+    },
+    "yearly": {
+      "2022": -0.05,
+      "2023": 1.03,
+      "2024": 1.88,
+      "2025": 2.05,
+      "2026": 1.92
+    }
+  },
+  "XSM_K4_EC90_HALF": {
+    "hist": {
+      "days": 1688,
+      "comp_pct": 2687.5,
+      "sum_pct": 401.43,
+      "sharpe": 1.58,
+      "dd_pct": -41.76,
+      "pos_days": 870
+    },
+    "oct15_31": {
+      "days": 17,
+      "comp_pct": -9.34,
+      "sum_pct": -9.31,
+      "sharpe": -4.32,
+      "dd_pct": -11.51,
+      "pos_days": 6
+    },
+    "nov1_27": {
+      "days": 27,
+      "comp_pct": -8.06,
+      "sum_pct": -7.9,
+      "sharpe": -2.9,
+      "dd_pct": -13.28,
+      "pos_days": 14
+    },
+    "oos_44d": {
+      "days": 44,
+      "comp_pct": -16.65,
+      "sum_pct": -17.21,
+      "sharpe": -3.55,
+      "dd_pct": -18.15,
+      "pos_days": 20
+    },
+    "full": {
+      "days": 1733,
+      "comp_pct": 2152.43,
+      "sum_pct": 381.16,
+      "sharpe": 1.47,
+      "dd_pct": -41.76,
+      "pos_days": 890
+    },
+    "since_1124": {
+      "days": 4,
+      "comp_pct": -0.32,
+      "sum_pct": -0.32,
+      "sharpe": -2.54,
+      "dd_pct": -0.93,
+      "pos_days": 1
+    },
+    "yearly": {
+      "2022": -0.59,
+      "2023": 1.03,
+      "2024": 1.86,
+      "2025": 2.36,
+      "2026": 1.68
+    }
+  },
+  "XSM_K4_CHAND4S_HIVOL": {
+    "hist": {
+      "days": 1688,
+      "comp_pct": 1987.49,
+      "sum_pct": 345.48,
+      "sharpe": 1.76,
+      "dd_pct": -35.31,
+      "pos_days": 849
+    },
+    "oct15_31": {
+      "days": 17,
+      "comp_pct": -7.1,
+      "sum_pct": -6.77,
+      "sharpe": -2.82,
+      "dd_pct": -13.11,
+      "pos_days": 6
+    },
+    "nov1_27": {
+      "days": 27,
+      "comp_pct": -4.44,
+      "sum_pct": -3.6,
+      "sharpe": -0.95,
+      "dd_pct": -13.52,
+      "pos_days": 13
+    },
+    "oos_44d": {
+      "days": 44,
+      "comp_pct": -11.23,
+      "sum_pct": -10.37,
+      "sharpe": -1.69,
+      "dd_pct": -13.52,
+      "pos_days": 19
+    },
+    "full": {
+      "days": 1733,
+      "comp_pct": 1696.46,
+      "sum_pct": 332.06,
+      "sharpe": 1.63,
+      "dd_pct": -36.98,
+      "pos_days": 868
+    },
+    "since_1124": {
+      "days": 4,
+      "comp_pct": -0.25,
+      "sum_pct": -0.24,
+      "sharpe": -1.94,
+      "dd_pct": -0.86,
+      "pos_days": 1
+    },
+    "yearly": {
+      "2022": 0.03,
+      "2023": 1.11,
+      "2024": 2.04,
+      "2025": 2.62,
+      "2026": 1.81
+    }
+  },
+  "XSM_ENS_STOP50": {
+    "hist": {
+      "days": 1688,
+      "comp_pct": 326.78,
+      "sum_pct": 173.86,
+      "sharpe": 1.06,
+      "dd_pct": -49.84,
+      "pos_days": 864
+    },
+    "oct15_31": {
+      "days": 17,
+      "comp_pct": -15.33,
+      "sum_pct": -16.21,
+      "sharpe": -8.72,
+      "dd_pct": -15.8,
+      "pos_days": 4
+    },
+    "nov1_27": {
+      "days": 27,
+      "comp_pct": -10.71,
+      "sum_pct": -9.96,
+      "sharpe": -2.23,
+      "dd_pct": -16.81,
+      "pos_days": 15
+    },
+    "oos_44d": {
+      "days": 44,
+      "comp_pct": -24.4,
+      "sum_pct": -26.17,
+      "sharpe": -4.09,
+      "dd_pct": -26.32,
+      "pos_days": 19
+    },
+    "full": {
+      "days": 1733,
+      "comp_pct": 216.51,
+      "sum_pct": 145.79,
+      "sharpe": 0.85,
+      "dd_pct": -49.84,
+      "pos_days": 883
+    },
+    "since_1124": {
+      "days": 4,
+      "comp_pct": 2.04,
+      "sum_pct": 2.03,
+      "sharpe": 12.09,
+      "dd_pct": -0.16,
+      "pos_days": 2
+    },
+    "yearly": {
+      "2022": -1.1,
+      "2023": -0.58,
+      "2024": 1.65,
+      "2025": 2.76,
+      "2026": 0.34
+    }
+  },
+  "XSM_ENS_CHAND4S": {
+    "hist": {
+      "days": 1688,
+      "comp_pct": 347.66,
+      "sum_pct": 177.03,
+      "sharpe": 1.11,
+      "dd_pct": -46.09,
+      "pos_days": 840
+    },
+    "oct15_31": {
+      "days": 17,
+      "comp_pct": -15.16,
+      "sum_pct": -16.08,
+      "sharpe": -9.79,
+      "dd_pct": -15.69,
+      "pos_days": 4
+    },
+    "nov1_27": {
+      "days": 27,
+      "comp_pct": -8.74,
+      "sum_pct": -8.09,
+      "sharpe": -2.05,
+      "dd_pct": -15.6,
+      "pos_days": 14
+    },
+    "oos_44d": {
+      "days": 44,
+      "comp_pct": -22.57,
+      "sum_pct": -24.18,
+      "sharpe": -4.25,
+      "dd_pct": -25.45,
+      "pos_days": 18
+    },
+    "full": {
+      "days": 1733,
+      "comp_pct": 240.04,
+      "sum_pct": 150.95,
+      "sharpe": 0.91,
+      "dd_pct": -46.09,
+      "pos_days": 858
+    },
+    "since_1124": {
+      "days": 4,
+      "comp_pct": 3.2,
+      "sum_pct": 3.18,
+      "sharpe": 16.08,
+      "dd_pct": -0.05,
+      "pos_days": 3
+    },
+    "yearly": {
+      "2022": -0.71,
+      "2023": -0.4,
+      "2024": 1.51,
+      "2025": 2.64,
+      "2026": 0.52
+    }
+  },
+  "XSM_ENS_HIVOL_HALF": {
+    "hist": {
+      "days": 1688,
+      "comp_pct": 260.47,
+      "sum_pct": 145.98,
+      "sharpe": 1.14,
+      "dd_pct": -39.51,
+      "pos_days": 863
+    },
+    "oct15_31": {
+      "days": 17,
+      "comp_pct": -15.33,
+      "sum_pct": -16.21,
+      "sharpe": -8.72,
+      "dd_pct": -15.8,
+      "pos_days": 4
+    },
+    "nov1_27": {
+      "days": 27,
+      "comp_pct": -9.75,
+      "sum_pct": -9.16,
+      "sharpe": -2.3,
+      "dd_pct": -15.08,
+      "pos_days": 15
+    },
+    "oos_44d": {
+      "days": 44,
+      "comp_pct": -23.59,
+      "sum_pct": -25.37,
+      "sharpe": -4.31,
+      "dd_pct": -24.79,
+      "pos_days": 19
+    },
+    "full": {
+      "days": 1733,
+      "comp_pct": 170.21,
+      "sum_pct": 118.71,
+      "sharpe": 0.88,
+      "dd_pct": -39.51,
+      "pos_days": 882
+    },
+    "since_1124": {
+      "days": 4,
+      "comp_pct": 1.02,
+      "sum_pct": 1.02,
+      "sharpe": 12.09,
+      "dd_pct": -0.08,
+      "pos_days": 2
+    },
+    "yearly": {
+      "2022": -0.6,
+      "2023": -0.65,
+      "2024": 1.86,
+      "2025": 2.45,
+      "2026": 0.45
+    }
+  },
+  "XSM_ENS_CHAND4S_HIVOL": {
+    "hist": {
+      "days": 1688,
+      "comp_pct": 248.14,
+      "sum_pct": 141.79,
+      "sharpe": 1.13,
+      "dd_pct": -37.0,
+      "pos_days": 835
+    },
+    "oct15_31": {
+      "days": 17,
+      "comp_pct": -15.16,
+      "sum_pct": -16.08,
+      "sharpe": -9.79,
+      "dd_pct": -15.69,
+      "pos_days": 4
+    },
+    "nov1_27": {
+      "days": 27,
+      "comp_pct": -8.13,
+      "sum_pct": -7.68,
+      "sharpe": -2.25,
+      "dd_pct": -13.69,
+      "pos_days": 14
+    },
+    "oos_44d": {
+      "days": 44,
+      "comp_pct": -22.05,
+      "sum_pct": -23.76,
+      "sharpe": -4.65,
+      "dd_pct": -23.76,
+      "pos_days": 18
+    },
+    "full": {
+      "days": 1733,
+      "comp_pct": 166.21,
+      "sum_pct": 116.12,
+      "sharpe": 0.88,
+      "dd_pct": -37.0,
+      "pos_days": 853
+    },
+    "since_1124": {
+      "days": 4,
+      "comp_pct": 1.59,
+      "sum_pct": 1.59,
+      "sharpe": 16.08,
+      "dd_pct": -0.03,
+      "pos_days": 3
+    },
+    "yearly": {
+      "2022": -0.26,
+      "2023": -0.51,
+      "2024": 1.69,
+      "2025": 2.16,
+      "2026": 0.61
+    }
+  }
+}
