@@ -73,6 +73,12 @@ def daily_due(state, now):
     prev = (pd.date.fromisoformat(d) - pd.timedelta(days=1)).isoformat()
     legs = pd.leg_days(state)
     ready = all(prev in legs.get(k, {}) for k in "ABFGCDE")
+    if ready and (state / "xsm_paper").exists():
+        xl = pd.load(state / "xsm_paper/ledger.json", {}) or {}
+        ready = (xl.get("last_final_day") or "") >= prev and (xl.get("now") or "")[:10] >= d
+    if ready and (state / "unlock_paper").exists():
+        us = pd.load(state / "unlock_paper/run_status.json", {}) or {}
+        ready = (us.get("now") or "")[:10] >= d
     late = time.strftime("%Y-%m-%d", now) > d or now.tm_hour >= FALLBACK_HOUR
     return d if (ready or late) else None
 

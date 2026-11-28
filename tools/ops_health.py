@@ -42,6 +42,16 @@ def checks(root, now):
         add("paper_steps", not st.get("failed"), f"failed steps: {st.get('failed')}")
     else:
         add("paper_ran", False, "run_status.json missing")
+    for name, rel in (("xsm_paper", "var/lib/tradebot/crowd_paper/xsm_paper/run_status.json"),
+                      ("unlock_paper", "var/lib/tradebot/crowd_paper/unlock_paper/run_status.json")):
+        p = r / rel
+        if p.exists():
+            st = json.loads(p.read_text(encoding="utf-8"))
+            age = iso_age(st["now"], now)
+            add(f"{name}_ran", age <= 2 * H, f"last run {age / 60:.0f} min ago")
+            add(f"{name}_errors", not st.get("errors"), f"errors: {st.get('errors')}")
+        else:
+            add(f"{name}_ran", False, "run_status.json missing")
     ls = r / "var/lib/tradebot/crowd_live/status.json"
     if ls.exists():
         age = iso_age(json.loads(ls.read_text(encoding="utf-8"))["now"], now)

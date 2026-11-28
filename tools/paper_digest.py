@@ -143,11 +143,14 @@ def lots_lines(state):
     return ["Hesap boyu (toplam): sinirsiz | 200$ | 1000$", *rows] if rows else []
 
 
-def weekly_lines(days, last):
+def weekly_lines(days, last, extra_days=None):
     end = date.fromisoformat(last)
     week = [(end - timedelta(days=i)).isoformat() for i in range(7)]
+    merged = dict(days)
+    if extra_days:
+        merged.update(extra_days)
     rank = []
-    for k, d in days.items():
+    for k, d in merged.items():
         vals = [d[x] for x in sorted(week) if x in d]
         if vals:
             rank.append((compound(vals), k, len(vals)))
@@ -155,6 +158,93 @@ def weekly_lines(days, last):
         return []
     rank.sort(reverse=True)
     return [f"Hafta ({tr_day(week[-1])} - {tr_day(last)}) siralama:"] + [f"  {i + 1}. {k} {pct(v, 1)}" + ("" if n == 7 else f" ({n} gun)") for i, (v, k, n) in enumerate(rank)]
+
+
+def new_leg_days(state):
+    """{book: {day: daily net (fraction)}} for zero-weight forward paper books (XSM_ENS, XSM_7D_K4)."""
+    out = {}
+    xl = load(Path(state) / "xsm_paper/ledger.json")
+    if xl:
+        for k in ("XSM_ENS", "XSM_7D_K4"):
+            daily = (xl.get("books") or {}).get(k, {}).get("daily") or []
+            if daily:
+                out[k] = {r["day"]: r["net"] for r in daily}
+    return out
+
+
+def new_legs_lines(state, last, decision):
+    """Summary lines for the zero-weight forward paper books (XSM + UNLOCK) when present."""
+    state = Path(state)
+    lines = []
+    xl = load(state / "xsm_paper/ledger.json")
+    if xl:
+        books = xl.get("books") or {}
+        for k, empty_note in (("XSM_ENS", "0 gun"), ("XSM_7D_K4", "0 gun (ilk Pazar bekleniyor)")):
+            b = books.get(k)
+            if not b:
+                continue
+            if not b.get("days"):
+                lines.append(f"  {k}: {empty_note}")
+            else:
+                by_day = {r["day"]: r["net"] for r in b.get("daily") or []}
+                dv = by_day.get(last)
+                tot = (b["equity"] - 1.0) * 100.0
+                dd = b["max_dd"] * 100.0
+                lines.append(f"  {k} ({b['days']}g): gun {pct(None if dv is None else dv * 100)} | toplam {pct(tot, 1)} | DD {dd:.1f}%")
+        k4s = [r for r in jsonl(state / "xsm_paper/decisions.jsonl") if not r.get("missed") and r.get("sub", "").startswith("K4_")]
+        pick = next((r for r in reversed(k4s) if decision and r.get("date") == decision), k4s[-1] if k4s else None)
+        if pick and pick.get("legs"):
+            longs = [s.removesuffix("USDT") for s, v in pick["legs"].items() if v.get("w", 0) > 0]
+            shorts = [s.removesuffix("USDT") for s, v in pick["legs"].items() if v.get("w", 0) < 0]
+            lines.append(f"  XSM {tr_day(pick['date'])} (K4): L {'/'.join(longs)} | S {'/'.join(shorts)}")
+        win = {x for x in (last, decision) if x}
+        recent_stops = {}
+        for s in jsonl(state / "xsm_paper/stops.jsonl"):
+            if s.get("at", "")[:10] in win:
+                key = (s.get("day0"), s.get("sym", ""))
+                rec = recent_stops.setdefault(key, dict(sym=s.get("sym", "").removesuffix("USDT"), n=0, slip=s.get("slip_bps")))
+                rec["n"] += 1
+        if recent_stops:
+            parts = [f"{v['sym']} ({v['n']} alt-kitap, kayma {v['slip']:+.1f} bps)" if v["slip"] is not None else f"{v['sym']} ({v['n']} alt-kitap)"
+                     for v in recent_stops.values()]
+            lines.append("  XSM stop: " + ", ".join(parts))
+
+    ul = load(state / "unlock_paper/ledger.json")
+    if ul:
+        sm = ul.get("summary") or {}
+        bk = ul.get("books") or {}
+        v0, v1 = bk.get("V0") or {}, bk.get("V1") or {}
+        us = load(state / "unlock_paper/run_status.json", {}) or {}
+        cal = us.get("calendar")
+        cal_txt = f" | takvim {cal[0]}/{cal[1]}" if isinstance(cal, list) and len(cal) == 2 else ""
+        v0_tot = (v0.get("equity", 1.0) - 1.0) * 100.0
+        v1_tot = (v1.get("equity", 1.0) - 1.0) * 100.0
+        v0_dd = v0.get("max_dd", 0.0) * 100.0
+        lines.append(f"  UNLOCK ({sm.get('open', 0)} acik, {sm.get('closed', 0)} kapali): V0 {pct(v0_tot, 1)} (DD {v0_dd:.1f}%) | V1 {pct(v1_tot, 1)}{cal_txt}")
+        if sm.get("closed"):
+            lines.append(f"  UNLOCK kapanan: ort V0 {pct(sm['mean_v0'] * 100)} | V1 {pct(sm['mean_v1'] * 100)} | isabet {sm['hit'] * 100:.0f}%")
+        opens = [e for e in (ul.get("events") or []) if not e.get("closed")]
+        if opens:
+            shown = ", ".join(f"{e['sym']} (T {tr_day(e['T'])})" for e in opens[:6])
+            more = f" +{len(opens) - 6}" if len(opens) > 6 else ""
+            lines.append(f"  UNLOCK acik: {shown}{more}")
+        win = {x for x in (last, decision) if x}
+        recent = [r for r in jsonl(state / "unlock_paper/decisions.jsonl") if r.get("decided_at", "")[:10] in win]
+        if recent:
+            entered = [r["sym"] for r in recent if r.get("status") == "entered"]
+            skips = {}
+            for r in recent:
+                if r.get("status") != "entered":
+                    skips[r.get("status", "skip")] = skips.get(r.get("status", "skip"), 0) + 1
+            parts = []
+            if entered:
+                parts.append("girdi: " + ", ".join(entered))
+            if skips:
+                parts.append("atlandi: " + ", ".join(f"{n} {k.removeprefix('skip_')}" for k, n in sorted(skips.items())))
+            if parts:
+                lines.append("  UNLOCK son karar: " + " | ".join(parts))
+
+    return ["Yeni bacaklar (0 agirlik):", *lines] if lines else []
 
 
 def build(state, live=None, extra=(), now=None):
@@ -173,13 +263,16 @@ def build(state, live=None, extra=(), now=None):
     lv = live_vs_paper(state, live)
     if lv:
         out += ["", "Canli vs paper (SOL):", lv]
+    nl = new_legs_lines(state, last, decision)
+    if nl:
+        out += ["", *nl]
     out += ["", f"Bacaklar: dun | toplam | DD" + (f" ({n} gun)" if n else ""), *leg_lines(days, summ, last)]
     lots = lots_lines(state)
     if lots:
         out += ["", *lots]
     now = now or time.gmtime()
     if time.strftime("%a", now) == "Mon":
-        out += ["", *weekly_lines(days, last)]
+        out += ["", *weekly_lines(days, last, extra_days=new_leg_days(state))]
     extra = [x for x in extra if x.strip()]
     if extra:
         out += ["", "Olaylar:", *extra]

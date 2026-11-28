@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
 [ValidateSet("smoke", "research", "runtime", "dashboard", "strategy", "governance", "mechanism", "production", "all")]
     [string]$Suite = "smoke",
@@ -43,6 +43,7 @@ $suites = @{
 $suites.production += @("tests/test_crowd_exchange_journal.py")
 $suites.production += @("tests/test_xsm_paper.py")
 $suites.production += @("tests/test_unlock_paper.py")
+$suites.production += @("tests/test_paper_telegram_digest.py")
 $suites.research += @("tests/test_registered_trial_reporting.py")
 $suites.research += @("tests/test_execution_assumptions.py")
 $suites.runtime += @("tests/test_execution_assumptions.py")

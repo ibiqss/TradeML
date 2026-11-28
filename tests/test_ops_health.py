@@ -22,6 +22,10 @@ def _system(root, age=600):
     paper = root / "var/lib/tradebot/crowd_paper"
     paper.mkdir(parents=True)
     (paper / "run_status.json").write_text(json.dumps(dict(run_at=_iso(t), failed=[])), encoding="utf-8")
+    for sub in ("xsm_paper", "unlock_paper"):
+        d = paper / sub
+        d.mkdir(parents=True)
+        (d / "run_status.json").write_text(json.dumps(dict(now=_iso(t), errors=[])), encoding="utf-8")
     live = root / "var/lib/tradebot/crowd_live"
     live.mkdir(parents=True)
     (live / "status.json").write_text(json.dumps(dict(now=_iso(t))), encoding="utf-8")
@@ -45,5 +49,16 @@ def test_stale_timer_and_failed_step_are_reported(tmp_path):
         json.dumps(dict(run_at=_iso(NOW - 600), failed=["k2c4"])), encoding="utf-8")
     res = oh.checks(tmp_path, NOW)
     assert not res["paper_steps"]["ok"] and res["paper_ran"]["ok"]
+    assert not res["xsm_paper_ran"]["ok"] and not res["unlock_paper_ran"]["ok"]
     assert not res["live_ran"]["ok"] and not res["xex_recorder"]["ok"] and not res["liquidation_collector"]["ok"]
     assert res["backup"]["ok"]                             # a 3 h old snapshot is fine
+
+
+def test_xsm_and_unlock_errors_and_missing_are_reported(tmp_path):
+    _system(tmp_path)
+    (tmp_path / "var/lib/tradebot/crowd_paper/xsm_paper/run_status.json").write_text(
+        json.dumps(dict(now=_iso(NOW - 300), errors=["funding: timeout"])), encoding="utf-8")
+    (tmp_path / "var/lib/tradebot/crowd_paper/unlock_paper/run_status.json").unlink()
+    res = oh.checks(tmp_path, NOW)
+    assert res["xsm_paper_ran"]["ok"] and not res["xsm_paper_errors"]["ok"]
+    assert not res["unlock_paper_ran"]["ok"] and "missing" in res["unlock_paper_ran"]["detail"]
