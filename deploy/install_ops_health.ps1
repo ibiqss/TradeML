@@ -1,4 +1,4 @@
-# Installs the hourly staleness check (2026-10-19 audit F7): tools/ops_health.py -> /opt/tradebot/backup, status -> /var/lib/tradebot-backup/ops_health.json,
+﻿# Installs the hourly staleness check (2026-10-19 audit F7): tools/ops_health.py -> /opt/tradebot/backup, status -> /var/lib/tradebot-backup/ops_health.json,
 # timer :40 UTC, OnFailure Telegram alert. Reads state only; the retired tradebot-shadow-healthcheck stays disabled (it watched the old runtime).
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -25,5 +25,6 @@ systemctl list-timers --no-pager | grep ops-health
 if ($LASTEXITCODE -ne 0) { throw 'Remote install failed.' }
 
 # Record the deployment: server sha256 must equal the local sources (deploy/deployments.jsonl)
-& (Join-Path $repoRoot '.venv\Scripts\python.exe') (Join-Path $repoRoot 'tools\record_deployment.py') ops-health 'tools/ops_health.py=/opt/tradebot/backup/ops_health.py', 'deploy/systemd/tradebot-ops-health.service=/etc/systemd/system/tradebot-ops-health.service', 'deploy/systemd/tradebot-ops-health.timer=/etc/systemd/system/tradebot-ops-health.timer'
+$pairs = @('tools/ops_health.py=/opt/tradebot/backup/ops_health.py', 'deploy/systemd/tradebot-ops-health.service=/etc/systemd/system/tradebot-ops-health.service', 'deploy/systemd/tradebot-ops-health.timer=/etc/systemd/system/tradebot-ops-health.timer')
+& (Join-Path $repoRoot '.venv\Scripts\python.exe') (Join-Path $repoRoot 'tools\record_deployment.py') ops-health @pairs
 if ($LASTEXITCODE -ne 0) { throw 'deployment record: server files differ from the local sources' }
