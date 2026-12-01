@@ -31,6 +31,19 @@ DAY = 86_400_000
 TAKER, PEN, SLIP, STOP, MIN_VOL = 0.0005, 0.01, 0.0005, 0.50, 10e6
 HORIZON, KEEP_DAYS, DECIDE_WINDOW = 7, 120, 6 * 3_600_000
 BOOKS = {"XSM_7D_K4": [(4, 6)], "XSM_ENS": [(k, wd) for k in range(3, 9) for wd in range(7)]}
+BTC_SYM = "BTCUSDT"
+LCAP_R7 = 0.50
+BTC_R30_THR = -0.07
+BTC_VOL20_THR = 0.55
+BH_MULT = 0.25
+SHADOW_K = 4
+SHADOW_SUB_TAGS = ("SBTC", "LCAP")
+SHADOW_BOOKS = {
+    "XSM_SBTC_BH": ("SBTC", True),
+    "XSM_LCAP_BH": ("LCAP", True),
+    "XSM_SBTC": ("SBTC", False),
+    "XSM_LCAP": ("LCAP", False),
+}
 
 
 def weekday(d):
@@ -95,6 +108,58 @@ def select(scores, k):
     base = lambda s: s[:-4] if s.endswith("USDT") else s  # noqa: E731
     top = sorted(scores, key=lambda s: (-scores[s], base(s)))[:k]
     bot = sorted(scores, key=lambda s: (scores[s], base(s)))[:k]
+    w = {s: -1.0 / (2 * k) for s in bot}
+    w.update({s: 1.0 / (2 * k) for s in top})
+    return w
+
+
+def ret7(kl, d):
+    """7-day trailing close return known strictly at day d 00:00 UTC."""
+    c0, c7 = close_at(kl, d), close_at(kl, d - 7)
+    return (c0 / c7 - 1.0) if (c0 is not None and c7 is not None and c7 > 0) else None
+
+
+def btc_regime(btc_kl, d):
+    """(btc_r30, btc_v20, brake, bh_mult) known strictly at day d 00:00 UTC from bars <= d - 1."""
+    if not btc_kl:
+        return None, None, False, 1.0
+    c0, c30 = close_at(btc_kl, d), close_at(btc_kl, d - 30)
+    r30 = (c0 / c30 - 1.0) if (c0 is not None and c30 is not None and c30 > 0) else None
+    rs = []
+    for t in range(d - 19, d + 1):
+        ct, cp = close_at(btc_kl, t), close_at(btc_kl, t - 1)
+        if ct is not None and cp is not None and cp > 0:
+            rs.append(ct / cp - 1.0)
+    v20 = statistics.stdev(rs) * math.sqrt(365.0) if len(rs) >= 15 else None
+    brake = (r30 is not None and r30 < BTC_R30_THR) or (v20 is not None and v20 > BTC_VOL20_THR)
+    return r30, v20, brake, (BH_MULT if brake else 1.0)
+
+
+def select_sbtc(scores, has_btc, k=SHADOW_K):
+    """Short bottom-k non-BTC eligible coins (-1/(2k) each) + long BTC (+0.5)."""
+    if not has_btc or len(scores) < 2 * k + 4:
+        return {}
+    base = lambda s: s[:-4] if s.endswith("USDT") else s  # noqa: E731
+    non_btc = [s for s in scores if s != BTC_SYM]
+    if len(non_btc) < k:
+        return {}
+    bot = sorted(non_btc, key=lambda s: (scores[s], base(s)))[:k]
+    w = {s: -1.0 / (2 * k) for s in bot}
+    w[BTC_SYM] = 0.5
+    return w
+
+
+def select_lcap(scores, r7s, k=SHADOW_K, r7_cap=LCAP_R7):
+    """Short bottom-k eligible coins (-1/(2k)) + long top-k eligible coins with r7 <= r7_cap (+1/(2k))."""
+    if len(scores) < 2 * k + 4:
+        return {}
+    base = lambda s: s[:-4] if s.endswith("USDT") else s  # noqa: E731
+    bot = sorted(scores, key=lambda s: (scores[s], base(s)))[:k]
+    bot_set = set(bot)
+    long_pool = [s for s in scores if s not in bot_set and r7s.get(s) is not None and r7s[s] <= r7_cap]
+    if len(long_pool) < k:
+        return {}
+    top = sorted(long_pool, key=lambda s: (-scores[s], base(s)))[:k]
     w = {s: -1.0 / (2 * k) for s in bot}
     w.update({s: 1.0 / (2 * k) for s in top})
     return w
@@ -227,28 +292,53 @@ def update_funding(st, syms):
 def decide(st, syms, now_ms, fetch=True):
     """Log every sub-book whose weekday is today, once, within the decision window."""
     D = now_ms // DAY
+    wd_today = weekday(D)
     done = {(r["sub"], r["day"]) for r in read_jsonl(st.decisions)}
-    subs = sorted({(k, wd) for v in BOOKS.values() for k, wd in v if wd == weekday(D) and (f"K{k}_W{wd}", D) not in done})
-    if not subs:
+    subs = sorted({(k, wd) for v in BOOKS.values() for k, wd in v if wd == wd_today and (f"K{k}_W{wd}", D) not in done})
+    shadow_subs = [tag for tag in SHADOW_SUB_TAGS if (f"{tag}_W{wd_today}", D) not in done]
+    if not subs and not shadow_subs:
         return 0
     if now_ms - D * DAY > DECIDE_WINDOW:
         for k, wd in subs:
             append_jsonl(st.decisions, dict(sub=f"K{k}_W{wd}", day=D, date=iso(D * DAY)[:10], made_at=iso(now_ms), missed=True, legs={}))
+        for tag in shadow_subs:
+            append_jsonl(st.decisions, dict(sub=f"{tag}_W{wd_today}", day=D, date=iso(D * DAY)[:10], made_at=iso(now_ms), missed=True, legs={}))
         return 0
     KL = {s: st.kl(s) for s in syms}
     if any(D - 1 not in kl for kl in KL.values() if kl and max(kl) >= D - 3):
         return 0  # yesterday's kline not stored yet for some live symbol: wait for the next run
     scores = {s: x for s, kl in KL.items() if (x := score(kl, D)) is not None}
     opens = {}
-    for k, wd in subs:
-        w = select(scores, k)
+
+    def ensure_opens(w):
         for s in w:
             if fetch and s not in opens:
                 r = get(f"/fapi/v1/klines?symbol={s}&interval=1d&startTime={D * DAY}&limit=1")
                 opens[s] = float(r[0][1]) if r and r[0][0] == D * DAY else None
+
+    for k, wd in subs:
+        w = select(scores, k)
+        ensure_opens(w)
         append_jsonl(st.decisions, dict(sub=f"K{k}_W{wd}", day=D, date=iso(D * DAY)[:10], made_at=iso(now_ms), n_scored=len(scores),
                                         legs={s: dict(w=x, open=opens.get(s)) for s, x in w.items()}))
-    return len(subs)
+    if shadow_subs:
+        btc_kl = KL.get(BTC_SYM)
+        r30, v20, brake, bh_mult = btc_regime(btc_kl, D)
+        has_btc = bool(btc_kl and close_at(btc_kl, D) is not None)
+        r7s = {s: ret7(KL[s], D) for s in scores}
+        reg_meta = dict(
+            btc_r30=None if r30 is None else round(r30, 5),
+            btc_v20=None if v20 is None else round(v20, 5),
+            btc_brake=brake,
+            bh_mult=bh_mult,
+        )
+        for tag in shadow_subs:
+            w = select_sbtc(scores, has_btc, SHADOW_K) if tag == "SBTC" else select_lcap(scores, r7s, SHADOW_K, LCAP_R7)
+            ensure_opens(w)
+            append_jsonl(st.decisions, dict(sub=f"{tag}_W{wd_today}", day=D, date=iso(D * DAY)[:10], made_at=iso(now_ms),
+                                            n_scored=len(scores), **reg_meta,
+                                            legs={s: dict(w=x, open=opens.get(s)) for s, x in w.items()}))
+    return len(subs) + len(shadow_subs)
 
 
 def open_legs(st, now_ms):
@@ -294,14 +384,19 @@ def fetch_m1(st, sym, t):
 
 
 def ledger(st, now_ms, fetch=True):
-    """Recompute both books from decisions + stored data. Day t is final once its kline is stored."""
+    """Recompute all books (frozen primary + zero-weight shadow books) from decisions + stored data."""
     last_final = now_ms // DAY - 1
     stops_obs = {(r["sub"], r["day0"], r["sym"]): r for r in read_jsonl(st.stops)}
     cache, fcache = {}, {}
-    sub_pnl, events = {}, []
+    sub_pnl, sub_pnl_bh, events = {}, {}, []
+    latest_btc_reg = None
     for r in read_jsonl(st.decisions):
         if r.get("missed"):
             continue
+        if "btc_brake" in r:
+            latest_btc_reg = dict(date=r.get("date"), btc_r30=r.get("btc_r30"), btc_v20=r.get("btc_v20"),
+                                  btc_brake=r.get("btc_brake"), bh_mult=r.get("bh_mult", 1.0))
+        bh_mult = float(r.get("bh_mult", 1.0))
         for s, x in r["legs"].items():
             kl = cache.setdefault(s, st.kl(s))
             fd = fcache.setdefault(s, st.fund(s))
@@ -322,20 +417,27 @@ def ledger(st, now_ms, fetch=True):
                 events.append(dict(sub=r["sub"], day0=r["day"], sym=s, side=side, how=how, **info,
                                    watcher_price=obs["price"] if obs else None, watcher_at=obs["at"] if obs else None))
             sp = sub_pnl.setdefault(r["sub"], {})
+            sp_bh = sub_pnl_bh.setdefault(r["sub"], {})
             for t, v in rows.items():
                 sp[t] = sp.get(t, 0.0) + abs(x["w"]) * v
-    out = dict(now=iso(now_ms), last_final_day=iso(last_final * DAY)[:10], books={}, stop_events=events)
-    for name, subs in BOOKS.items():
-        keys = [f"K{k}_W{wd}" for k, wd in subs]
-        days = sorted({t for kk in keys for t in sub_pnl.get(kk, {}) if t <= last_final})
+                sp_bh[t] = sp_bh.get(t, 0.0) + abs(x["w"]) * bh_mult * v
+
+    def summarize(keys, src):
+        days = sorted({t for kk in keys for t in src.get(kk, {}) if t <= last_final})
         eq, peak, dd, rows = 1.0, 1.0, 0.0, []
         for t in days:
-            v = sum(sub_pnl.get(kk, {}).get(t, 0.0) for kk in keys) / len(keys)
+            v = sum(src.get(kk, {}).get(t, 0.0) for kk in keys) / len(keys)
             eq *= 1 + v
             peak = max(peak, eq)
             dd = min(dd, eq / peak - 1)
             rows.append(dict(day=iso(t * DAY)[:10], net=round(v, 6), equity=round(eq, 6)))
-        out["books"][name] = dict(days=len(rows), equity=round(eq, 6), max_dd=round(dd, 4), half_scale_dd=round(dd * 0.5, 4), daily=rows)
+        return dict(days=len(rows), equity=round(eq, 6), max_dd=round(dd, 4), half_scale_dd=round(dd * 0.5, 4), daily=rows)
+
+    out = dict(now=iso(now_ms), last_final_day=iso(last_final * DAY)[:10], books={}, stop_events=events, btc_regime=latest_btc_reg)
+    for name, subs in BOOKS.items():
+        out["books"][name] = summarize([f"K{k}_W{wd}" for k, wd in subs], sub_pnl)
+    for name, (tag, use_bh) in SHADOW_BOOKS.items():
+        out["books"][name] = summarize([f"{tag}_W{wd}" for wd in range(7)], sub_pnl_bh if use_bh else sub_pnl)
     atomic_write(st.dir / "ledger.json", json.dumps(out, indent=1))
     return out
 
@@ -358,6 +460,7 @@ def main(argv=None):
         held = sorted({s for r in read_jsonl(st.decisions) if not r.get("missed") and r["day"] >= now // DAY - HORIZON - 1 for s in r["legs"]})
         status["klines_added"] = update_klines(st, sorted(set(syms) | set(held)), now)
         status["decided_subs"] = decide(st, syms, now)
+        held = sorted({s for r in read_jsonl(st.decisions) if not r.get("missed") and r["day"] >= now // DAY - HORIZON - 1 for s in r["legs"]})
         try:
             update_funding(st, held)
         except Exception as e:  # noqa: BLE001

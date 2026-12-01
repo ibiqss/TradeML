@@ -102,7 +102,7 @@ def test_ledger_end_to_end(tmp_path):
     n = 0
     for D in range(last - 20, last + 1):
         n += xp.decide(st, syms, D * DAYMS + 300_000, fetch=False)
-    assert n == 21 * 6  # 6 sub-books (k 3..8) decide every day; XSM_7D_K4 reuses sub-book K4_W6
+    assert n == 21 * 8  # 6 primary sub-books (k 3..8) + 2 shadow sub-books (SBTC, LCAP) per day
     assert xp.decide(st, syms, last * DAYMS + 300_000, fetch=False) == 0  # idempotent
     rows = xp.read_jsonl(st.decisions)
     for r in rows:  # entry open = kline open of the decision day
@@ -111,8 +111,87 @@ def test_ledger_end_to_end(tmp_path):
     st.decisions.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
     out = xp.ledger(st, (last + 1) * DAYMS + 600_000, fetch=False)
     assert out["books"]["XSM_7D_K4"]["days"] > 0 and out["books"]["XSM_ENS"]["days"] > 0
+    assert out["books"]["XSM_LCAP"]["days"] > 0 and out["books"]["XSM_LCAP_BH"]["days"] > 0
+    assert out["books"]["XSM_SBTC"]["days"] == 0  # no BTCUSDT in synthetic C00..C23 panel
     k4 = [r for r in rows if r["sub"] == "K4_W6"]
     assert k4 and all(len(r["legs"]) == 8 for r in k4)
+
+
+def test_btc_regime_matches_pandas_reference():
+    rng = np.random.default_rng(11)
+    idx = pd.date_range("2024-01-01", periods=90, freq="D", tz="UTC")
+    # Calm ~35% ann vol first 55 days (FULL), then steady -20% slide (BRAKE)
+    btc = pd.Series(np.exp(np.cumsum(rng.normal(0.002, 0.018, 90))) * 50_000, index=idx)
+    btc.iloc[55:] *= np.linspace(1.0, 0.78, len(btc) - 55)
+    close_df = pd.DataFrame({"BTCUSDT": btc})
+    qvol_df = pd.DataFrame({"BTCUSDT": np.full(90, 5e8)}, index=idx)
+    kl = to_kl(close_df, qvol_df)["BTCUSDT"]
+
+    r30_ref = btc.pct_change(30)
+    v20_ref = btc.pct_change().rolling(20, min_periods=15).std() * np.sqrt(365)
+    saw_brake, saw_full = False, False
+    for d in close_df.index[35:]:
+        D = int(d.value // 10**6 // DAYMS)
+        r30, v20, brake, mult = xp.btc_regime(kl, D)
+        assert abs(r30 - float(r30_ref.loc[d])) < 1e-12
+        assert abs(v20 - float(v20_ref.loc[d])) < 1e-12
+        want_brake = (r30 < -0.07) or (v20 > 0.55)
+        assert brake is want_brake and mult == (0.25 if want_brake else 1.0)
+        saw_brake |= brake
+        saw_full |= not brake
+    assert saw_brake and saw_full
+
+
+def test_shadow_selection_and_bh_scaling_parity(tmp_path):
+    close, qvol = panel(n_days=90, n_coins=20, seed=17)
+    # Rename coin 0 to BTCUSDT and make it fall -15% over last 30 days -> BTC brake active
+    close = close.rename(columns={"C00USDT": "BTCUSDT"})
+    qvol = qvol.rename(columns={"C00USDT": "BTCUSDT"})
+    close.loc[close.index[55]:, "BTCUSDT"] *= np.linspace(1.0, 0.80, len(close) - 55)
+    # Give BTCUSDT low volatility and steady negative return so BTC is even in bottom scores (tests exclusion!)
+    # Give C01USDT a +120% 7-day parabolic spike at day 70 so LCAP must exclude it from longs
+    close.loc[close.index[70], "C01USDT"] = close.loc[close.index[63], "C01USDT"] * 2.20
+    qvol["C01USDT"] = 50e6
+    qvol["BTCUSDT"] = 500e6
+
+    kl = to_kl(close, qvol)
+    d70 = close.index[70]
+    D70 = int(d70.value // 10**6 // DAYMS)
+    sc = {s: x for s, k in kl.items() if (x := xp.score(k, D70)) is not None}
+    r7s = {s: xp.ret7(kl[s], D70) for s in sc}
+    assert r7s["C01USDT"] > 0.50
+
+    w_base = xp.select(sc, 4)
+    w_lcap = xp.select_lcap(sc, r7s, 4, 0.50)
+    w_sbtc = xp.select_sbtc(sc, True, 4)
+
+    assert "C01USDT" in w_base and w_base["C01USDT"] > 0
+    assert "C01USDT" not in w_lcap  # parabolic >50% coin filtered out of LCAP longs
+    assert len([s for s, v in w_lcap.items() if v > 0]) == 4 and len([s for s, v in w_lcap.items() if v < 0]) == 4
+    assert w_sbtc["BTCUSDT"] == 0.5 and len([s for s, v in w_sbtc.items() if v < 0]) == 4
+
+    # End-to-end ledger: on a day with BTC brake active, XSM_SBTC_BH daily net == 0.25 * XSM_SBTC daily net
+    st = xp.Store(tmp_path)
+    for s, k in kl.items():
+        st.save_kl(s, k)
+    syms = list(close.columns)
+    D_dec = int(close.index[75].value // 10**6 // DAYMS)
+    _, _, brake, mult = xp.btc_regime(kl["BTCUSDT"], D_dec)
+    assert brake is True and mult == 0.25
+    xp.decide(st, syms, D_dec * DAYMS + 300_000, fetch=False)
+    rows = xp.read_jsonl(st.decisions)
+    for r in rows:
+        for s, x in r["legs"].items():
+            x["open"] = kl[s].get(r["day"], [None])[0]
+    st.decisions.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    out = xp.ledger(st, (D_dec + 5) * DAYMS + 600_000, fetch=False)
+    assert out["btc_regime"]["btc_brake"] is True and out["btc_regime"]["bh_mult"] == 0.25
+    for raw_k, bh_k in (("XSM_SBTC", "XSM_SBTC_BH"), ("XSM_LCAP", "XSM_LCAP_BH")):
+        r_raw = out["books"][raw_k]["daily"]
+        r_bh = out["books"][bh_k]["daily"]
+        assert len(r_raw) == 5 and len(r_bh) == 5
+        for a, b in zip(r_raw, r_bh):
+            assert a["day"] == b["day"] and abs(b["net"] - 0.25 * a["net"]) < 2e-6
 
 
 def test_universe_matches_research_filter():

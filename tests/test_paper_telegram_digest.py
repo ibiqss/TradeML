@@ -157,3 +157,32 @@ def test_new_legs_xsm_and_unlock_in_digest_and_runner_wait(tmp_path):
     # Monday ranking includes XSM_ENS
     mon_msg = pd.build(st, live=live, now=time.strptime("2026-11-23 03:00", "%Y-%m-%d %H:%M"))
     assert "XSM_ENS +3.8%" in mon_msg
+
+
+def test_xsm_shadow_books_and_btc_brake_in_digest(tmp_path):
+    st, live = fixture(tmp_path)
+    w(st / "xsm_paper/ledger.json", dict(
+        now="2026-11-20T00:08:00Z", last_final_day="2026-11-19",
+        btc_regime=dict(date="2026-11-20", btc_r30=-0.123, btc_v20=0.448, btc_brake=True, bh_mult=0.25),
+        books=dict(
+            XSM_ENS=dict(days=3, equity=1.038, max_dd=0.0, daily=[dict(day="2026-11-19", net=0.0127, equity=1.038)]),
+            XSM_7D_K4=dict(days=0, equity=1.0, max_dd=0.0, daily=[]),
+            XSM_SBTC_BH=dict(days=2, equity=1.015, max_dd=-0.002, daily=[dict(day="2026-11-19", net=0.004, equity=1.015)]),
+            XSM_LCAP_BH=dict(days=2, equity=1.021, max_dd=-0.003, daily=[dict(day="2026-11-19", net=0.006, equity=1.021)]),
+            XSM_SBTC=dict(days=2, equity=1.052, max_dd=-0.008, daily=[dict(day="2026-11-19", net=0.016, equity=1.052)]),
+            XSM_LCAP=dict(days=0, equity=1.0, max_dd=0.0, daily=[]),
+        ),
+    ))
+    w(st / "xsm_paper/decisions.jsonl", "\n".join(json.dumps(x) for x in (
+        dict(sub="K4_W3", day=20777, date="2026-11-20", legs=dict(EVAAUSDT=dict(w=0.125), WLFIUSDT=dict(w=-0.125))),
+        dict(sub="LCAP_W3", day=20777, date="2026-11-20", legs=dict(ARIAUSDT=dict(w=0.125), WLFIUSDT=dict(w=-0.125))),
+    )) + "\n")
+    msg = pd.build(st, live=live, now=THU_3UTC)
+    assert "XSM_SBTC_BH (2g): gun +0.40% | toplam +1.5% | DD -0.2%" in msg
+    assert "XSM_LCAP_BH (2g): gun +0.60% | toplam +2.1% | DD -0.3%" in msg
+    assert "XSM_SBTC (2g): gun +1.60% | toplam +5.2% | DD -0.8%" in msg
+    assert "XSM_LCAP: 0 gun (yeni)" in msg
+    assert "XSM BTC freni: ACIK (0.25x) | r30 -12.3% | v20 44.8%" in msg
+    assert "XSM 20 Kas (LCAP): L ARIA" in msg
+    mon_msg = pd.build(st, live=live, now=time.strptime("2026-11-23 03:00", "%Y-%m-%d %H:%M"))
+    assert "XSM_SBTC_BH +0.4%" in mon_msg and "XSM_LCAP_BH +0.6%" in mon_msg

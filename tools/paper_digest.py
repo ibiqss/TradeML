@@ -160,12 +160,22 @@ def weekly_lines(days, last, extra_days=None):
     return [f"Hafta ({tr_day(week[-1])} - {tr_day(last)}) siralama:"] + [f"  {i + 1}. {k} {pct(v, 1)}" + ("" if n == 7 else f" ({n} gun)") for i, (v, k, n) in enumerate(rank)]
 
 
+XSM_NEW_BOOKS = (
+    ("XSM_ENS", "0 gun"),
+    ("XSM_7D_K4", "0 gun (ilk Pazar bekleniyor)"),
+    ("XSM_SBTC_BH", "0 gun (yeni)"),
+    ("XSM_LCAP_BH", "0 gun (yeni)"),
+    ("XSM_SBTC", "0 gun (yeni)"),
+    ("XSM_LCAP", "0 gun (yeni)"),
+)
+
+
 def new_leg_days(state):
-    """{book: {day: daily net (fraction)}} for zero-weight forward paper books (XSM_ENS, XSM_7D_K4)."""
+    """{book: {day: daily net (fraction)}} for zero-weight forward paper books (XSM primary + shadow variants)."""
     out = {}
     xl = load(Path(state) / "xsm_paper/ledger.json")
     if xl:
-        for k in ("XSM_ENS", "XSM_7D_K4"):
+        for k, _ in XSM_NEW_BOOKS:
             daily = (xl.get("books") or {}).get(k, {}).get("daily") or []
             if daily:
                 out[k] = {r["day"]: r["net"] for r in daily}
@@ -179,7 +189,7 @@ def new_legs_lines(state, last, decision):
     xl = load(state / "xsm_paper/ledger.json")
     if xl:
         books = xl.get("books") or {}
-        for k, empty_note in (("XSM_ENS", "0 gun"), ("XSM_7D_K4", "0 gun (ilk Pazar bekleniyor)")):
+        for k, empty_note in XSM_NEW_BOOKS:
             b = books.get(k)
             if not b:
                 continue
@@ -191,12 +201,24 @@ def new_legs_lines(state, last, decision):
                 tot = (b["equity"] - 1.0) * 100.0
                 dd = b["max_dd"] * 100.0
                 lines.append(f"  {k} ({b['days']}g): gun {pct(None if dv is None else dv * 100)} | toplam {pct(tot, 1)} | DD {dd:.1f}%")
-        k4s = [r for r in jsonl(state / "xsm_paper/decisions.jsonl") if not r.get("missed") and r.get("sub", "").startswith("K4_")]
+        reg = xl.get("btc_regime")
+        if isinstance(reg, dict) and "btc_brake" in reg:
+            r30_s = "-" if reg.get("btc_r30") is None else f"{reg['btc_r30'] * 100:+.1f}%"
+            v20_s = "-" if reg.get("btc_v20") is None else f"{reg['btc_v20'] * 100:.1f}%"
+            st_txt = f"ACIK ({reg.get('bh_mult', 0.25):g}x)" if reg["btc_brake"] else "KAPALI (1x)"
+            lines.append(f"  XSM BTC freni: {st_txt} | r30 {r30_s} | v20 {v20_s}")
+        decs = jsonl(state / "xsm_paper/decisions.jsonl")
+        k4s = [r for r in decs if not r.get("missed") and r.get("sub", "").startswith("K4_")]
         pick = next((r for r in reversed(k4s) if decision and r.get("date") == decision), k4s[-1] if k4s else None)
         if pick and pick.get("legs"):
             longs = [s.removesuffix("USDT") for s, v in pick["legs"].items() if v.get("w", 0) > 0]
             shorts = [s.removesuffix("USDT") for s, v in pick["legs"].items() if v.get("w", 0) < 0]
             lines.append(f"  XSM {tr_day(pick['date'])} (K4): L {'/'.join(longs)} | S {'/'.join(shorts)}")
+        lcaps = [r for r in decs if not r.get("missed") and r.get("sub", "").startswith("LCAP_")]
+        lpick = next((r for r in reversed(lcaps) if decision and r.get("date") == decision), lcaps[-1] if lcaps else None)
+        if lpick and lpick.get("legs"):
+            llongs = [s.removesuffix("USDT") for s, v in lpick["legs"].items() if v.get("w", 0) > 0]
+            lines.append(f"  XSM {tr_day(lpick['date'])} (LCAP): L {'/'.join(llongs)}")
         win = {x for x in (last, decision) if x}
         recent_stops = {}
         for s in jsonl(state / "xsm_paper/stops.jsonl"):
