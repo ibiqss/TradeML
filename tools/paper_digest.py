@@ -132,14 +132,42 @@ def leg_lines(days, summ, last):
     return lines
 
 
+def _fmt_lot_cell(cell):
+    if not isinstance(cell, dict) or cell.get("total_pct") is None:
+        return "-"
+    s = pct(cell["total_pct"], 1)
+    tot = cell.get("total_sym_days") or cell.get("total_event_days") or cell.get("total_trades") or 0
+    sk = cell.get("skipped_sym_days") or cell.get("skipped_event_days") or cell.get("skipped_trades") or 0
+    if tot > 0 and sk >= tot:
+        return f"{s} (lot alti)"
+    return s
+
+
 def lots_lines(state):
-    """Account-size table from lots/lots.json: total % unlimited | 200 USD | 1000 USD (exchange lot limits applied)."""
-    lo = load(Path(state) / "lots/lots.json", {}) or {}
+    """Account-size table: total % unlimited | 200 USD | 1000 USD across F1, XSM, UNLOCK and K2C4 paper books."""
+    state = Path(state)
+    lo = load(state / "lots/lots.json", {}) or {}
     un, legs = lo.get("unlimited", {}), lo.get("legs", {})
     rows = []
     for k in LOTS_ORDER:
         if k in legs and k in un:
             rows.append(f"  {k}: {pct(un[k]['total_pct'], 1)} | {pct(legs[k]['200']['total_pct'], 1)} | {pct(legs[k]['1000']['total_pct'], 1)}")
+    xl = load(state / "xsm_paper/ledger.json") or {}
+    x_books, x_lots = xl.get("books") or {}, xl.get("lots") or {}
+    for k, _ in XSM_NEW_BOOKS:
+        if k in x_books and k in x_lots:
+            un_pct = (x_books[k].get("equity", 1.0) - 1.0) * 100.0
+            rows.append(f"  {k}: {pct(un_pct, 1)} | {_fmt_lot_cell(x_lots[k].get('200'))} | {_fmt_lot_cell(x_lots[k].get('1000'))}")
+    ul = load(state / "unlock_paper/ledger.json") or {}
+    u_books, u_lots = ul.get("books") or {}, ul.get("lots") or {}
+    for uk, lk in (("V0", "UNLOCK_V0"), ("V1", "UNLOCK_V1")):
+        if uk in u_books and lk in u_lots:
+            un_pct = (u_books[uk].get("equity", 1.0) - 1.0) * 100.0
+            rows.append(f"  {lk}: {pct(un_pct, 1)} | {_fmt_lot_cell(u_lots[lk].get('200'))} | {_fmt_lot_cell(u_lots[lk].get('1000'))}")
+    kl = load(state / "k2c4/k2c4.json") or {}
+    k_sum, k_lots = (kl.get("summary") or {}).get("K2C4"), (kl.get("lots") or {}).get("K2C4")
+    if k_sum and k_lots:
+        rows.append(f"  K2C4: {pct(k_sum.get('total_pct'), 1)} | {_fmt_lot_cell(k_lots.get('200'))} | {_fmt_lot_cell(k_lots.get('1000'))}")
     return ["Hesap boyu (toplam): sinirsiz | 200$ | 1000$", *rows] if rows else []
 
 

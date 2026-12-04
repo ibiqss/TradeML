@@ -108,3 +108,25 @@ def test_scaled_lot_leg_is_the_f_leg_at_k_times_the_weight():
     one = pl.book(rows, by_day, data, fills, t + 3 * cp.DAY, 1e9)["days"][0]["net_pct"]
     two = pl.book([dict(r, weight=r["weight"] * 2) for r in rows], by_day, data, fills, t + 3 * cp.DAY, 1e9)["days"][0]["net_pct"]
     assert two == pytest.approx(2 * one, rel=1e-6)
+
+
+def test_k2c4_lot_book_respects_min_notional_and_tracks_unlimited():
+    idx = pd.date_range("2026-10-18 00:00", periods=48, freq="h", tz="UTC")
+    close_btc = np.linspace(80000.0, 88000.0, len(idx))
+    close_sol = np.linspace(100.0, 110.0, len(idx))
+    data = {
+        "BTC": dict(_index=idx, close=close_btc, fund_hourly=np.zeros(len(idx))),
+        "SOL": dict(_index=idx, close=close_sol, fund_hourly=np.zeros(len(idx))),
+    }
+    # BTC at $80k: 0.25 * $200 = $50 -> round(50/80000/0.001) = 0.001 ($80 <= 2*$50 = $100) -> executes!
+    # At $100k: round(50/100000/0.001) = 0.001 ($100 <= $100), while at $120k $120 > 2*$50 -> skips.
+    trades = [
+        dict(playbook="C4", symbol="SOL", side=1.0, j=0, exit_j=24, exit=float(close_sol[24]), status="TIME"),
+    ]
+    b200 = kp.k2c4_lot_book(trades, data, pd.Timestamp("2026-10-18", tz="UTC"), 200.0)
+    b1000 = kp.k2c4_lot_book(trades, data, pd.Timestamp("2026-10-18", tz="UTC"), 1000.0)
+    mtm = kp.daily_mtm(trades, data)
+    un_pct = float(((1.0 + mtm).prod() - 1.0) * 100.0)
+    assert b200["skipped_trades"] == 0 and b1000["skipped_trades"] == 0
+    assert b1000["total_pct"] == pytest.approx(un_pct, abs=0.05)
+    assert b200["total_pct"] == pytest.approx(un_pct, abs=0.1)

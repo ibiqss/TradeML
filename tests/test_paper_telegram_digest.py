@@ -186,3 +186,40 @@ def test_xsm_shadow_books_and_btc_brake_in_digest(tmp_path):
     assert "XSM 20 Kas (LCAP): L ARIA" in msg
     mon_msg = pd.build(st, live=live, now=time.strptime("2026-11-23 03:00", "%Y-%m-%d %H:%M"))
     assert "XSM_SBTC_BH +0.4%" in mon_msg and "XSM_LCAP_BH +0.6%" in mon_msg
+
+
+def test_account_size_table_includes_xsm_unlock_and_k2c4(tmp_path):
+    st, live = fixture(tmp_path)
+    b = lambda v, **kw: dict(total_pct=v, **kw)  # noqa: E731
+    w(st / "lots/lots.json", dict(unlimited=dict(G=b(34.36)), legs=dict(G={"200": b(35.58), "1000": b(34.56)})))
+    w(st / "xsm_paper/ledger.json", dict(
+        now="2026-11-20T00:08:00Z", last_final_day="2026-11-19",
+        books=dict(
+            XSM_ENS=dict(days=5, equity=1.13, max_dd=-0.02, daily=[]),
+            XSM_7D_K4=dict(days=5, equity=1.112, max_dd=-0.015, daily=[]),
+            XSM_LCAP_BH=dict(days=2, equity=0.997, max_dd=-0.003, daily=[]),
+        ),
+        lots=dict(
+            XSM_ENS={"200": b(12.1, skipped_sym_days=4, total_sym_days=20), "1000": b(12.9, skipped_sym_days=0, total_sym_days=20)},
+            XSM_7D_K4={"200": b(11.4, skipped_sym_days=0, total_sym_days=40), "1000": b(11.2, skipped_sym_days=0, total_sym_days=40)},
+            XSM_LCAP_BH={"200": b(0.0, skipped_sym_days=16, total_sym_days=16), "1000": b(-0.2, skipped_sym_days=2, total_sym_days=16)},
+        ),
+    ))
+    w(st / "unlock_paper/ledger.json", dict(
+        summary=dict(open=0, closed=1, mean_v0=0.02, mean_v1=0.015, hit=1.0),
+        books=dict(V0=dict(days=6, equity=1.02, max_dd=0.0), V1=dict(days=6, equity=1.015, max_dd=0.0)),
+        lots=dict(
+            UNLOCK_V0={"200": b(0.0, skipped_event_days=6, total_event_days=6), "1000": b(2.0, skipped_event_days=0, total_event_days=6)},
+            UNLOCK_V1={"200": b(0.0, skipped_event_days=6, total_event_days=6), "1000": b(1.5, skipped_event_days=0, total_event_days=6)},
+        ),
+    ))
+    w(st / "k2c4/k2c4.json", dict(
+        summary=dict(PORTFOLIO_F1=dict(days=37, total_pct=14.2, max_dd_pct=-2.9), K2C4=dict(days=5, total_pct=2.4, max_dd_pct=-1.0)),
+        lots=dict(K2C4={"200": b(2.3, skipped_trades=0, total_trades=2), "1000": b(2.4, skipped_trades=0, total_trades=2)}),
+    ))
+    msg = pd.build(st, live=live, now=THU_3UTC)
+    assert "  XSM_ENS: +13.0% | +12.1% | +12.9%" in msg
+    assert "  XSM_7D_K4: +11.2% | +11.4% | +11.2%" in msg
+    assert "  XSM_LCAP_BH: -0.3% | +0.0% (lot alti) | -0.2%" in msg
+    assert "  UNLOCK_V0: +2.0% | +0.0% (lot alti) | +2.0%" in msg
+    assert "  K2C4: +2.4% | +2.3% | +2.4%" in msg

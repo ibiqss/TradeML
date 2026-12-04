@@ -35,6 +35,66 @@ W3 = dict(CROWD=0.503, K2C4=1.314, TREND=1.737)
 # CROWD-F1 (threshold 0.75, legs leg F) + K2C4 at equal risk, scaled to the CROWD risk level (same method; BASE check gives 0.677 / 1.769)
 W_F1 = dict(CROWD=0.728, K2C4=1.745)
 TREND_COST = 0.0006  # per unit of position change (maker-fallback level; research used the maker fill model)
+LOT_SIZES = (200.0, 1000.0)
+LOT_FILTERS = dict(BTC=(0.001, 0.001, 50.0), ETH=(0.001, 0.001, 20.0), SOL=(0.01, 0.01, 5.0))
+
+
+def target_qty(w, eq, px, sym):
+    if not w or not px or px <= 0 or eq <= 0:
+        return 0.0
+    step, min_qty, min_notional = LOT_FILTERS[sym]
+    notional = abs(w) * eq
+    q = round(float(np.floor(notional / px / step + 0.5)) * step, 8)
+    if q * px < min_notional or q < min_qty or q * px > 2.0 * notional:
+        return 0.0
+    return float(np.copysign(q, w))
+
+
+def k2c4_lot_book(trades, data, k_start_day, start_eq):
+    """Daily compounded K2C4 equity at account size start_eq with Binance BTC/ETH/SOL lot limits."""
+    per_trade = []
+    all_days = set()
+    for t in trades:
+        a = data[t["symbol"]]
+        e, k, side = t["j"], t["exit_j"], t["side"]
+        c = a["close"]
+        value = np.array([side * (c[i] / c[e] - 1) for i in range(e, k)] + [side * (t["exit"] / c[e] - 1)])
+        held = np.arange(k - e + 1) > 0
+        if t["status"] == "STOP":
+            held[-1] = False
+        pnl = np.diff(value, prepend=0.0) - side * np.nan_to_num(a["fund_hourly"][e:k + 1]) * held
+        pnl[0] -= core.COST / 2
+        if t["status"] != "PENDING":
+            pnl[-1] -= core.COST / 2
+        by_d = pd.Series(pnl, index=a["_index"][e:k + 1]).groupby(lambda ts: ts.floor("D")).sum()
+        by_d = by_d[by_d.index >= k_start_day]
+        if len(by_d):
+            d0 = by_d.index[0]
+            all_days.update(by_d.index)
+            per_trade.append((d0, t["symbol"], side, float(c[e]), by_d))
+    eq, peak, dd = float(start_eq), float(start_eq), 0.0
+    skipped, total_tr = 0, len(per_trade)
+    real_w = {}
+    days = sorted(all_days)
+    for d in days:
+        for idx, (d0, sym, side, px, _) in enumerate(per_trade):
+            if d0 == d and idx not in real_w:
+                q = target_qty(side * F, eq, px, sym)
+                if not q:
+                    skipped += 1
+                    real_w[idx] = 0.0
+                else:
+                    real_w[idx] = abs(q) * px / eq
+        day_net = 0.0
+        for idx, (_, _, _, _, by_d) in enumerate(per_trade):
+            if idx in real_w and real_w[idx] > 0.0 and d in by_d.index:
+                day_net += real_w[idx] * float(by_d.loc[d])
+        eq = max(0.0, eq * (1.0 + day_net))
+        peak = max(peak, eq)
+        dd = min(dd, (eq / peak - 1.0) if peak > 0 else -1.0)
+    tot_pct = (eq / start_eq - 1.0) * 100.0 if start_eq > 0 else 0.0
+    return dict(start=start_eq, equity=round(eq, 2), total_pct=round(tot_pct, 2), max_dd_pct=round(dd * 100.0, 2),
+                days=len(days), skipped_trades=skipped, total_trades=total_tr)
 
 
 def trend_long_daily(data, start):
@@ -234,8 +294,9 @@ def main():
         if not tg:  # not sent: retry these messages on the next run
             notified = before
     cp.atomic_write(out / "notified.json", json.dumps(sorted(notified)))
+    lots = dict(K2C4={str(int(c)): k2c4_lot_book(trades, data, k_start.floor("D"), c) for c in LOT_SIZES})
     res = dict(schema_version="k2c4_paper_v1", now=cp.iso(now_ms), k_start=str(k_start), errors=errs, new_decisions=len(new_dec), logged_decisions=len(logged),
-               skipped=skipped, summary=summary, trades=tr_out, telegram={True: "SENT", False: "FAILED", None: "NONE"}[tg],
+               skipped=skipped, summary=summary, lots=lots, trades=tr_out, telegram={True: "SENT", False: "FAILED", None: "NONE"}[tg],
                latest_inputs={s: {k: (None if not np.isfinite(data[s][k][-1]) else round(float(data[s][k][-1]), 4))
                                   for k in ("close", "tsmom", "ret_72h_z", "oi_72h_z", "funding_z", "cb_premium_z", "pcvd72_z")} for s in SYMBOLS},
                store_last={p.stem: str(pd.read_parquet(p)["timestamp"].max()) for p in store.glob("*.parquet")})

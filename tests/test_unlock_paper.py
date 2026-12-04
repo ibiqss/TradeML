@@ -156,3 +156,7 @@ def test_ledger_book_sums_to_event_net(tmp_path):
     # single active event: book weight 0.25 every day, so the book sums to 0.25 x event net (funding absent)
     assert sum(r["net"] for r in out["daily"]["V0"]["daily"]) == pytest.approx(0.25 * ev["net"], abs=1e-5)
     assert sum(r["net"] for r in out["daily"]["V1"]["daily"]) == pytest.approx(0.25 * 0.7 * ev["net"], abs=1e-5)
+    # Lot books: beta=0.8 -> BTC hedge at $200 is 0.25*0.8*200 = $40 < $50 -> skipped; at $1000 is $200 >= $50 -> traded!
+    assert out["lots"]["UNLOCK_V0"]["200"]["skipped_event_days"] == 6 and out["lots"]["UNLOCK_V0"]["200"]["total_pct"] == 0.0
+    assert out["lots"]["UNLOCK_V0"]["1000"]["skipped_event_days"] == 0
+    assert out["lots"]["UNLOCK_V0"]["1000"]["total_pct"] == pytest.approx((out["books"]["V0"]["equity"] - 1.0) * 100.0, abs=0.5)

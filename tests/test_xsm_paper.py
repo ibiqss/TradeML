@@ -199,3 +199,44 @@ def test_universe_matches_research_filter():
     info = dict(symbols=[mk("BTCUSDT"), mk("币安USDT"), mk("PAXGUSDT"), mk("XAUTUSDT"), dict(mk("ETHUSDT"), status="SETTLING"),
                          dict(mk("BTCUSDT_261225"), contractType="CURRENT_QUARTER"), dict(mk("ETHBTC"), quoteAsset="BTC")])
     assert xp.universe(info) == ["BTCUSDT"]
+
+
+def test_xsm_lot_books_filters_and_small_account_skips(tmp_path):
+    info = dict(symbols=[
+        dict(symbol="BTCUSDT", filters=[dict(filterType="LOT_SIZE", stepSize="0.001", minQty="0.001"), dict(filterType="MIN_NOTIONAL", notional="50")]),
+        dict(symbol="SOLUSDT", filters=[dict(filterType="LOT_SIZE", stepSize="0.01", minQty="0.01"), dict(filterType="MIN_NOTIONAL", notional="5")]),
+    ])
+    flts = xp.parse_exchange_filters(info)
+    assert flts["BTCUSDT"] == [0.001, 0.001, 50.0] and flts["SOLUSDT"] == [0.01, 0.01, 5.0]
+    # 0.125 * 200 = $25 < $50 BTC min notional -> skipped; $25 >= $5 SOL -> executes
+    assert xp.target_qty(0.125, 200.0, 60000.0, tuple(flts["BTCUSDT"])) == 0.0
+    assert xp.target_qty(0.125, 200.0, 100.0, tuple(flts["SOLUSDT"])) == 0.25
+
+    close, qvol = panel(seed=11)
+    kl = to_kl(close, qvol)
+    st = xp.Store(tmp_path)
+    for s, k in kl.items():
+        st.save_kl(s, k)
+    last = max(max(k) for k in kl.values())
+    for D in range(last - 10, last + 1):
+        xp.decide(st, list(close.columns), D * DAYMS + 300_000, fetch=False)
+    rows = xp.read_jsonl(st.decisions)
+    for r in rows:
+        for s, x in r["legs"].items():
+            x["open"] = kl[s].get(r["day"], [None])[0]
+    st.decisions.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    out = xp.ledger(st, (last + 1) * DAYMS + 600_000, fetch=False)
+    for book in ("XSM_7D_K4", "XSM_ENS", "XSM_SBTC_BH", "XSM_LCAP_BH", "XSM_SBTC", "XSM_LCAP"):
+        assert "200" in out["lots"][book] and "1000" in out["lots"][book]
+    # XSM_7D_K4 has 1 sub-book -> $25/leg at $200, fits every alt leg -> closely tracks unlimited!
+    un_pct = (out["books"]["XSM_7D_K4"]["equity"] - 1.0) * 100.0
+    assert out["lots"]["XSM_7D_K4"]["200"]["skipped_sym_days"] == 0
+    assert abs(out["lots"]["XSM_7D_K4"]["1000"]["total_pct"] - un_pct) < 0.05
+    # With huge equity, lot book matches unlimited XSM_7D_K4 to rounding precision
+    orig_sizes = xp.LOT_SIZES
+    try:
+        xp.LOT_SIZES = (1e9,)
+        out_big = xp.ledger(st, (last + 1) * DAYMS + 600_000, fetch=False)
+        assert abs(out_big["lots"]["XSM_7D_K4"]["1000000000"]["total_pct"] - un_pct) < 0.02
+    finally:
+        xp.LOT_SIZES = orig_sizes

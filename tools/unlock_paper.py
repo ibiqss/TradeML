@@ -38,6 +38,45 @@ TAKER, PEN, MIN_VOL, VOL_REF, POS_W = 0.0005, 0.01, 10e6, 0.05, 0.25
 DECIDE_WINDOW = 6 * 3_600_000
 CAL_BACK, CAL_FWD = 30, 120  # days kept around the copy day in each calendar copy
 HEDGE = "BTCUSDT"
+LOT_SIZES = (200.0, 1000.0)
+DEFAULT_FILTERS = {"BTCUSDT": (0.001, 0.001, 50.0), "ETHUSDT": (0.001, 0.001, 20.0)}
+ALT_DEFAULT_FILTER = (0.001, 0.001, 5.0)
+
+
+def parse_exchange_filters(info):
+    out = {}
+    for s in info.get("symbols", []):
+        sym = s.get("symbol")
+        if not sym:
+            continue
+        step, min_qty, min_not = DEFAULT_FILTERS.get(sym, ALT_DEFAULT_FILTER)
+        for f in s.get("filters", []):
+            ft = f.get("filterType")
+            if ft == "LOT_SIZE":
+                step = float(f.get("stepSize") or step)
+                min_qty = float(f.get("minQty") or min_qty)
+            elif ft == "MIN_NOTIONAL":
+                min_not = float(f.get("notional") or f.get("minNotional") or min_not)
+        out[sym] = [step, min_qty, min_not]
+    return out
+
+
+def symbol_filter(filters, sym):
+    v = (filters or {}).get(sym)
+    if v and len(v) == 3:
+        return (float(v[0]), float(v[1]), float(v[2]))
+    return DEFAULT_FILTERS.get(sym, ALT_DEFAULT_FILTER)
+
+
+def target_qty(w, eq, px, flt):
+    if not w or not px or px <= 0 or eq <= 0:
+        return 0.0
+    step, min_qty, min_notional = flt
+    notional = abs(w) * eq
+    q = round(math.floor(notional / px / step + 0.5) * step, 8)
+    if q * px < min_notional or q < min_qty or q * px > 2.0 * notional:
+        return 0.0
+    return math.copysign(q, w)
 
 
 def iso(ms):
@@ -208,6 +247,14 @@ class Store:
     def fund(self, sym):
         return read_json(self.dir / "funding" / f"{sym}.json", {})
 
+    def filters(self):
+        return read_json(self.dir / "filters.json", {})
+
+    def save_filters(self, flts):
+        cur = self.filters()
+        cur.update(flts)
+        atomic_write(self.dir / "filters.json", json.dumps(cur, separators=(",", ":")))
+
 
 def fetch_calendar(st, universe, now_ms):
     """Today's calendar copy: upcoming / recent events per coin. Failed slugs are retried on the next run of the same day."""
@@ -367,7 +414,7 @@ def ledger(st, now_ms):
     ex = {(r["sym"], r["T"]): r for r in read_jsonl(st.exits)}
     fh = st.fund(HEDGE)
     kl_h = st.kl(HEDGE)
-    events, book = [], {}
+    events, book, book_lot = [], {}, {}
     for r in entered(st):
         e = ex.get((r["sym"], r["T"]))
         fc = st.fund(f"{r['sym']}USDT")
@@ -388,17 +435,22 @@ def ledger(st, now_ms):
                 c1, h1 = kl_c[d][3], kl_h[d][3]
             else:
                 break
-            step = -(c1 - pc) / r["p_c0"] + r["beta"] * (h1 - ph) / r["p_h0"]
-            step += fund_sum(fc, d * DAY, (d + 1) * DAY) - r["beta"] * fund_sum(fh, d * DAY, (d + 1) * DAY)
+            step_c = -(c1 - pc) / r["p_c0"] + fund_sum(fc, d * DAY, (d + 1) * DAY)
+            step_h = (h1 - ph) / r["p_h0"] - fund_sum(fh, d * DAY, (d + 1) * DAY)
             if d == d0:
-                step -= (1 + r["beta"]) * TAKER
+                step_c -= TAKER
+                step_h -= TAKER
             if last_day:
-                step -= (1 + r["beta"]) * TAKER + (PEN if e["delisted"] else 0.0)
+                step_c -= TAKER + (PEN if e["delisted"] else 0.0)
+                step_h -= TAKER
+            step = step_c + r["beta"] * step_h
             book.setdefault(d, []).append((step, r["v1"]))
+            book_lot.setdefault(d, []).append((f"{r['sym']}USDT", step_c, step_h, r["p_c0"], r["p_h0"], r["beta"], r["v1"]))
             pc, ph = c1, h1
             if last_day:
                 break
-    curves = {}
+    curves, lots = {}, {}
+    flts = st.filters()
     for name, use_v1 in (("V0", False), ("V1", True)):
         eq, peak, dd, rows = 1.0, 1.0, 0.0, []
         for d in sorted(book):
@@ -409,6 +461,32 @@ def ledger(st, now_ms):
             dd = min(dd, eq / peak - 1)
             rows.append(dict(day=dstr(d), net=round(v, 6), equity=round(eq, 6), active=len(book[d])))
         curves[name] = dict(days=len(rows), equity=round(eq, 6), max_dd=round(dd, 4), daily=rows)
+        lot_key = f"UNLOCK_{name}"
+        lots[lot_key] = {}
+        for start_eq in LOT_SIZES:
+            leq, lpk, ldd = float(start_eq), float(start_eq), 0.0
+            skipped, total_ed = 0, 0
+            for d in sorted(book_lot):
+                evs = book_lot[d]
+                w = min(POS_W, 1.0 / len(evs))
+                day_net = 0.0
+                for sym_u, sc_s, sh_s, pc0, ph0, beta, v1 in evs:
+                    total_ed += 1
+                    sc = v1 if use_v1 else 1.0
+                    q_c = target_qty(-w * sc, leq, pc0, symbol_filter(flts, sym_u))
+                    q_h = target_qty(w * sc * beta, leq, ph0, symbol_filter(flts, HEDGE)) if beta > 0 else 0.0
+                    if not q_c or (beta > 0 and not q_h):
+                        skipped += 1
+                        continue
+                    day_net += (abs(q_c) * pc0 / leq) * sc_s + (abs(q_h) * ph0 / leq) * sh_s
+                leq = max(0.0, leq * (1.0 + day_net))
+                lpk = max(lpk, leq)
+                ldd = min(ldd, (leq / lpk - 1.0) if lpk > 0 else -1.0)
+            tot_pct = (leq / start_eq - 1.0) * 100.0 if start_eq > 0 else 0.0
+            lots[lot_key][str(int(start_eq))] = dict(
+                start=start_eq, equity=round(leq, 2), total_pct=round(tot_pct, 2), max_dd_pct=round(ldd * 100.0, 2),
+                days=len(book_lot), skipped_event_days=skipped, total_event_days=total_ed,
+            )
     cl = [x for x in events if x["closed"]]
     summ = dict(closed=len(cl), open=len(events) - len(cl))
     if cl:
@@ -422,7 +500,7 @@ def ledger(st, now_ms):
         status_counts[r["status"]] = status_counts.get(r["status"], 0) + 1
     out = dict(now=iso(now_ms), plan="analysis/reports/unlocks_wave2_20261125/PLAN_unlock_forward.md", summary=summ,
                decisions=status_counts, calendar_dropped=sum(1 for r in decs if r["status"] == "entered" and not r.get("in_today_copy")),
-               books={k: {x: v[x] for x in ("days", "equity", "max_dd")} for k, v in curves.items()}, events=events, daily=curves)
+               books={k: {x: v[x] for x in ("days", "equity", "max_dd")} for k, v in curves.items()}, lots=lots, events=events, daily=curves)
     atomic_write(st.dir / "ledger.json", json.dumps(out, indent=1))
     return out
 
@@ -445,7 +523,9 @@ def main(argv=None):
             except Exception as e:  # noqa: BLE001
                 status["errors"].append(f"{step}: {e}")
         try:
-            live = trading(get("/fapi/v1/exchangeInfo"))
+            info = get("/fapi/v1/exchangeInfo")
+            live = trading(info)
+            st.save_filters(parse_exchange_filters(info))
             status["decided"] = decide(st, now, live)
             status["exits"] = do_exits(st, now, live)
             status["errors"] += update_held(st, now, live)

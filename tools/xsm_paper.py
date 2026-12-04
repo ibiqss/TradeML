@@ -44,6 +44,47 @@ SHADOW_BOOKS = {
     "XSM_SBTC": ("SBTC", False),
     "XSM_LCAP": ("LCAP", False),
 }
+LOT_SIZES = (200.0, 1000.0)
+DEFAULT_FILTERS = {"BTCUSDT": (0.001, 0.001, 50.0), "ETHUSDT": (0.001, 0.001, 20.0)}
+ALT_DEFAULT_FILTER = (0.001, 0.001, 5.0)
+
+
+def parse_exchange_filters(info):
+    """Extract {symbol: [stepSize, minQty, minNotional]} from Binance /fapi/v1/exchangeInfo."""
+    out = {}
+    for s in info.get("symbols", []):
+        sym = s.get("symbol")
+        if not sym:
+            continue
+        step, min_qty, min_not = DEFAULT_FILTERS.get(sym, ALT_DEFAULT_FILTER)
+        for f in s.get("filters", []):
+            ft = f.get("filterType")
+            if ft == "LOT_SIZE":
+                step = float(f.get("stepSize") or step)
+                min_qty = float(f.get("minQty") or min_qty)
+            elif ft == "MIN_NOTIONAL":
+                min_not = float(f.get("notional") or f.get("minNotional") or min_not)
+        out[sym] = [step, min_qty, min_not]
+    return out
+
+
+def symbol_filter(filters, sym):
+    v = (filters or {}).get(sym)
+    if v and len(v) == 3:
+        return (float(v[0]), float(v[1]), float(v[2]))
+    return DEFAULT_FILTERS.get(sym, ALT_DEFAULT_FILTER)
+
+
+def target_qty(w, eq, px, flt):
+    """Signed coin quantity for account weight w at equity eq (same rule as crowd_paper_lots.py / crowd_live.py)."""
+    if not w or not px or px <= 0 or eq <= 0:
+        return 0.0
+    step, min_qty, min_notional = flt
+    notional = abs(w) * eq
+    q = round(math.floor(notional / px / step + 0.5) * step, 8)
+    if q * px < min_notional or q < min_qty or q * px > 2.0 * notional:
+        return 0.0
+    return math.copysign(q, w)
 
 
 def weekday(d):
@@ -246,6 +287,14 @@ class Store:
     def m1(self, sym, t):
         return read_json(self.dir / "m1" / f"{sym}_{t}.json", None)
 
+    def filters(self):
+        return read_json(self.dir / "filters.json", {})
+
+    def save_filters(self, flts):
+        cur = self.filters()
+        cur.update(flts)
+        atomic_write(self.dir / "filters.json", json.dumps(cur, separators=(",", ":")))
+
 
 EXCLUDE = {"PAXGUSDT", "XAUTUSDT"}  # as tools/binance_um_1d_download.py (research universe: gold tokens out, ASCII symbols only)
 
@@ -388,7 +437,7 @@ def ledger(st, now_ms, fetch=True):
     last_final = now_ms // DAY - 1
     stops_obs = {(r["sub"], r["day0"], r["sym"]): r for r in read_jsonl(st.stops)}
     cache, fcache = {}, {}
-    sub_pnl, sub_pnl_bh, events = {}, {}, []
+    sub_pnl, sub_pnl_bh, sub_sym, events = {}, {}, {}, []
     latest_btc_reg = None
     for r in read_jsonl(st.decisions):
         if r.get("missed"):
@@ -418,9 +467,14 @@ def ledger(st, now_ms, fetch=True):
                                    watcher_price=obs["price"] if obs else None, watcher_at=obs["at"] if obs else None))
             sp = sub_pnl.setdefault(r["sub"], {})
             sp_bh = sub_pnl_bh.setdefault(r["sub"], {})
+            ss_raw = sub_sym.setdefault((r["sub"], False), {})
+            ss_bh = sub_sym.setdefault((r["sub"], True), {})
             for t, v in rows.items():
                 sp[t] = sp.get(t, 0.0) + abs(x["w"]) * v
                 sp_bh[t] = sp_bh.get(t, 0.0) + abs(x["w"]) * bh_mult * v
+                px = kl[t][0] if t in kl else x.get("open")
+                ss_raw.setdefault(t, {}).setdefault(s, []).append((x["w"], v, px))
+                ss_bh.setdefault(t, {}).setdefault(s, []).append((x["w"] * bh_mult, v, px))
 
     def summarize(keys, src):
         days = sorted({t for kk in keys for t in src.get(kk, {}) if t <= last_final})
@@ -433,11 +487,53 @@ def ledger(st, now_ms, fetch=True):
             rows.append(dict(day=iso(t * DAY)[:10], net=round(v, 6), equity=round(eq, 6)))
         return dict(days=len(rows), equity=round(eq, 6), max_dd=round(dd, 4), half_scale_dd=round(dd * 0.5, 4), daily=rows)
 
-    out = dict(now=iso(now_ms), last_final_day=iso(last_final * DAY)[:10], books={}, stop_events=events, btc_regime=latest_btc_reg)
+    flts = st.filters()
+
+    def lot_book(keys, use_bh, start_eq):
+        src = sub_pnl_bh if use_bh else sub_pnl
+        days = sorted({t for kk in keys for t in src.get(kk, {}) if t <= last_final})
+        n_sub = len(keys)
+        eq, peak, dd = float(start_eq), float(start_eq), 0.0
+        skipped, total_sd = 0, 0
+        for t in days:
+            by_sym = {}
+            for kk in keys:
+                for sym, items in sub_sym.get((kk, use_bh), {}).get(t, {}).items():
+                    by_sym.setdefault(sym, []).extend(items)
+            day_net = 0.0
+            for sym, items in by_sym.items():
+                net_w = sum(sw for sw, _, _ in items) / n_sub
+                if abs(net_w) < 1e-12:
+                    continue
+                total_sd += 1
+                net_sign = 1.0 if net_w > 0 else -1.0
+                same = [(abs(sw), vr, px) for sw, vr, px in items if (sw > 0) == (net_sign > 0)]
+                w_same = sum(a for a, _, _ in same)
+                if w_same <= 0:
+                    continue
+                r_eff = sum(a * vr for a, vr, _ in same) / w_same
+                px = next((p for _, _, p in same if p and p > 0), None)
+                q = target_qty(net_w, eq, px, symbol_filter(flts, sym)) if px else 0.0
+                if not q:
+                    skipped += 1
+                    continue
+                day_net += (abs(q) * px / eq) * r_eff
+            eq = max(0.0, eq * (1.0 + day_net))
+            peak = max(peak, eq)
+            dd = min(dd, (eq / peak - 1.0) if peak > 0 else -1.0)
+        tot_pct = (eq / start_eq - 1.0) * 100.0 if start_eq > 0 else 0.0
+        return dict(start=start_eq, equity=round(eq, 2), total_pct=round(tot_pct, 2), max_dd_pct=round(dd * 100.0, 2),
+                    days=len(days), skipped_sym_days=skipped, total_sym_days=total_sd)
+
+    out = dict(now=iso(now_ms), last_final_day=iso(last_final * DAY)[:10], books={}, lots={}, stop_events=events, btc_regime=latest_btc_reg)
     for name, subs in BOOKS.items():
-        out["books"][name] = summarize([f"K{k}_W{wd}" for k, wd in subs], sub_pnl)
+        keys = [f"K{k}_W{wd}" for k, wd in subs]
+        out["books"][name] = summarize(keys, sub_pnl)
+        out["lots"][name] = {str(int(c)): lot_book(keys, False, c) for c in LOT_SIZES}
     for name, (tag, use_bh) in SHADOW_BOOKS.items():
-        out["books"][name] = summarize([f"{tag}_W{wd}" for wd in range(7)], sub_pnl_bh if use_bh else sub_pnl)
+        keys = [f"{tag}_W{wd}" for wd in range(7)]
+        out["books"][name] = summarize(keys, sub_pnl_bh if use_bh else sub_pnl)
+        out["lots"][name] = {str(int(c)): lot_book(keys, use_bh, c) for c in LOT_SIZES}
     atomic_write(st.dir / "ledger.json", json.dumps(out, indent=1))
     return out
 
@@ -456,7 +552,9 @@ def main(argv=None):
         return 0
     status = dict(now=iso(now), errors=[])
     if not a.no_fetch:
-        syms = symbols()
+        info = get("/fapi/v1/exchangeInfo")
+        syms = universe(info)
+        st.save_filters(parse_exchange_filters(info))
         held = sorted({s for r in read_jsonl(st.decisions) if not r.get("missed") and r["day"] >= now // DAY - HORIZON - 1 for s in r["legs"]})
         status["klines_added"] = update_klines(st, sorted(set(syms) | set(held)), now)
         status["decided_subs"] = decide(st, syms, now)
