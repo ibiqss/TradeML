@@ -135,3 +135,29 @@ def test_decide_and_ledger_end_to_end(tmp_path):
     # On $200 account with 1-2 active slots (tot_w=0.10..0.20 -> $20..$40 < $50 BTC min), BTC lot skips legs while SOL ($5 min) executes!
     assert lg["lots"]["NL_TP50_VT20_BTC"]["200"]["skipped_leg_days"] > 0
     assert lg["lots"]["NL_TP50_VT20_SOL"]["200"]["skipped_leg_days"] == 0
+
+
+def test_nl_paper_no_160d_wipe_missing_last_final_not_delist_and_vt20_scale_for_today(tmp_path):
+    # 1) save_kl must retain > 200 days without pruning older history
+    st = npap.Store(tmp_path)
+    big_kl = {20_000 + i: [100.0, 101.0, 99.0, 100.0, 50e6] for i in range(220)}
+    st.save_kl("BTCUSDT", big_kl)
+    reloaded = st.kl("BTCUSDT")
+    assert len(reloaded) == 220 and 20_000 in reloaded
+
+    # 2) Missing bar on last_final itself must be treated as "open" (fetch lag), NOT fake "delist"
+    coin_kl = {20_000: [10.0, 10.5, 9.5, 9.8, 20e6], 20_001: [9.8, 10.0, 9.2, 9.5, 20e6]}
+    hedge_kl = {20_000 + i: [100.0, 101.0, 99.0, 100.0, 50e6] for i in range(5)}
+    p_lag = npap.simulate_position(coin_kl, hedge_kl, {}, {}, 20_000, h_days=28, last_final=20_002)
+    assert p_lag["how"] == "open"
+    # Once last_final moves past 20_002 (now 20_003) and 20_002 is still missing -> legitimate delist!
+    p_del = npap.simulate_position(coin_kl, hedge_kl, {}, {}, 20_000, h_days=28, last_final=20_003)
+    assert p_del["how"] == "delist"
+
+    # 3) vt20_scale in ledger() must reflect today (last_final + 1), NOT stale last_final
+    days = list(range(20_000, 20_012))  # 12 finalized days; today = 20_012
+    # First 11 days calm (+-0.5%), day 11 (last_final) huge shock (-10%) -> scale(today=20_012) < scale(yesterday=20_011)
+    net_map = {20_000 + i: (0.005 if i % 2 else -0.005) for i in range(11)}
+    net_map[20_011] = -0.10
+    sc = npap.compute_vol20_scale(net_map, days + [20_012])
+    assert sc[20_012] < sc[20_011]

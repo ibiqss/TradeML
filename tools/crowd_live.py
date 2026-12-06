@@ -239,7 +239,7 @@ class Binance:
                                                               workingType="MARK_PRICE", clientAlgoId=cid), signed=True)
 
     def place_tp(self, s, side, qty, price, cid):
-        p = dict(symbol=f"{s}USDT", side=side, type="LIMIT", timeInForce="GTC", reduceOnly="true",
+        p = dict(symbol=f"{s}USDT", side=side, type="LIMIT", timeInForce="GTX", reduceOnly="true",
                  quantity=f"{qty:.8f}".rstrip("0").rstrip("."), price=f"{price:.8f}".rstrip("0").rstrip("."),
                  newClientOrderId=cid)
         return self._call("POST", "/fapi/v1/order", p, signed=True)
@@ -353,11 +353,7 @@ class DryBinance(Binance):
             if not live and not (stops and a["pos"].get(s)):
                 continue
             for ot, hi, lo in self.klines_1m(s, t0, t1):
-                for cid, o in live:
-                    if o["status"] == "NEW" and ot >= o["placed"] and (not o.get("reduce_only") or a["pos"].get(s, 0.0)) and \
-                            (lo < o["price"] * (1 - THROUGH) if o["side"] == "BUY" else hi > o["price"] * (1 + THROUGH)):
-                        o["status"], o["executedQty"] = "FILLED", str(o["qty"])
-                        self._fill(s, o["side"], o["qty"], o["price"], MAKER_FEE, "LIMIT", cid)
+                # 1) Conservative stop-first tie-break on the same 1m bar
                 pos = a["pos"].get(s, 0.0)
                 for cid, x in list(a["stops"].items()):
                     if x["symbol"] != s or ot < x.get("placed", 0) or not pos:
@@ -366,7 +362,16 @@ class DryBinance(Binance):
                         self._fill(s, "SELL" if pos > 0 else "BUY", abs(pos), x["triggerPrice"], TAKER_FEE, "STOP", cid)
                         a["stops"].pop(cid)
                         a.setdefault("fired", {})[cid] = ot
+                        for ocid, oo in live:
+                            if oo["status"] == "NEW" and oo.get("reduce_only"):
+                                oo["status"] = "CANCELED"
                         pos = 0.0
+                # 2) Resting LIMIT fills (entry limits or reduce-only TP)
+                for cid, o in live:
+                    if o["status"] == "NEW" and ot >= o["placed"] and (not o.get("reduce_only") or a["pos"].get(s, 0.0)) and \
+                            (lo < o["price"] * (1 - THROUGH) if o["side"] == "BUY" else hi > o["price"] * (1 + THROUGH)):
+                        o["status"], o["executedQty"] = "FILLED", str(o["qty"])
+                        self._fill(s, o["side"], o["qty"], o["price"], MAKER_FEE, "LIMIT", cid)
         a["last_tick"] = t1
         self._save()
 
@@ -645,14 +650,25 @@ class Executor:
                 self.event(kind="PLAN_REJECTED", day=iso(day), reasons=bad)
                 self.say(f"UYARI {iso(day)[:10]} karari reddedildi ({'; '.join(bad)}); emir yok, 02:00'den sonra acik pozisyon kapatilir")
             return False
-        # Cancel any resting TP order from the previous day before reading positions and entering the new day.
+        # Cancel any resting TP orders (tracked or orphaned ct*) from previous days before reading positions and entering the new day.
         for s in self.symbols:
+            cids = set()
             prev_tp = (self.st.get("coins") or {}).get(s, {}).get("tp_cid")
             if prev_tp:
+                cids.add(prev_tp)
+            try:
+                for o in self.ex.open_orders(s):
+                    ocid = str(o.get("clientOrderId", ""))
+                    if ocid.startswith("ct"):
+                        cids.add(ocid)
+            except Exception as e:
+                self.event(kind="TP_CANCEL_ERROR", symbol=s, cid=prev_tp, error=str(e))
+                return False
+            for cid in sorted(cids):
                 try:
-                    self.ex.cancel(s, prev_tp)
+                    self.ex.cancel(s, cid)
                 except Exception as e:
-                    self.event(kind="TP_CANCEL_ERROR", symbol=s, cid=prev_tp, error=str(e))
+                    self.event(kind="TP_CANCEL_ERROR", symbol=s, cid=cid, error=str(e))
                     return False
         eq = min(equity, self.cfg["equity_cap"]) if self.cfg["equity_cap"] else equity
         lev = self.cfg.get("leverage", LEVERAGE)
@@ -1161,8 +1177,8 @@ class Executor:
                     "FORCED": f"UYARI {s}: pozisyonu borsa zorla kapatti (tasfiye / ADL){res}"}.get(info["kind"], f"{s}: pozisyon kapandi, sebep belirlenemedi{res}")
             self.say(text + "; bir sonraki karara kadar duz")
             return
-        if not c["stopped"] and held and abs(pos - held) < f["step"] / 2 and c.get("stop_cid") and not c.get("stop_error"):
-            try:  # the position is open but its exchange stop is gone (cancelled by hand or by Binance): put it back
+        if not c["stopped"] and abs(pos) >= f["step"] / 2 and c.get("stop_cid") and not c.get("stop_error"):
+            try:  # the position is open (even after a partial fill) but its exchange stop is gone: put it back
                 present = any(x["clientAlgoId"] == c["stop_cid"] for x in self.ex.stops(s))
             except Exception as e:  # unknown: checked again on the next run
                 self.event(kind="STOP_CHECK_ERROR", symbol=s, error=str(e))
@@ -1179,7 +1195,7 @@ class Executor:
                                                                              else f"yeniden kondu ({c['stop_trigger']:g})"))
                 if c.get("stop_error"):
                     return self.protection_failure(s, c["stop_error"])
-            if self.cfg.get("exit_mode") == "SPIKE30_VOLCAP10":
+            if held and abs(pos - held) < f["step"] / 2 and str(self.cfg.get("exit_mode") or "").startswith("SPIKE30_VOLCAP10"):
                 self.place_tp(s, c)
         expected = 0.0 if c["stopped"] else c["held"]
         if abs(pos - expected) >= f["step"] / 2 and not c["alerted"]:

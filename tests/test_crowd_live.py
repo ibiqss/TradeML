@@ -945,3 +945,76 @@ def test_pb15_paper_mode_boosts_size_on_adverse_1sigma_bounce(tmp_path, monkeypa
     s = run(Fake(equity=1000.0), tmp_path, D + 3 * 60_000, cfg_pb)
     # Base SOL w = -1/3 * 1.0 = -0.3333; PB15 x1.5 -> -0.50
     assert s["coins"]["SOL"]["w"] == pytest.approx(-0.5)
+
+
+def test_place_tp_uses_gtx_post_only_and_new_day_cancels_orphan_ct(tmp_path, monkeypatch):
+    # 1) Verify Binance.place_tp sends timeInForce="GTX" (Post-Only)
+    captured = []
+    b = cl.Binance("https://fapi.binance.com", "k", "s")
+    monkeypatch.setattr(b, "_call", lambda m, p, params, signed=False: captured.append((m, p, params)) or {})
+    b.place_tp("SOL", "BUY", 0.5, 65.12, "ct1206SOL1")
+    assert captured and captured[0][2]["timeInForce"] == "GTX" and captured[0][2]["reduceOnly"] == "true"
+
+    # 2) Verify new_day() cancels orphaned ct* TP order even when state.tp_cid is None!
+    p = _h_sol_setup(tmp_path, monkeypatch, h_mult=1.0, sol_px=70.0, z24=2.1, spike_vol=False)
+    cfg = dict(CFG, leg="H", symbols=("SOL",), leverage=2, scale=3.0, gross_cap=1.5, exit_mode="SPIKE30_VOLCAP10", kill_dd=0.5)
+    ex = Fake(equity=24.5)
+    ex.fill_limits = True
+    s1 = run(ex, tmp_path, D + 3 * 60_000, cfg)
+    assert s1["coins"]["SOL"]["phase"] == "SETTLED"
+    # Inject an orphaned ct* order that state doesn't know about (simulates timeout clearing tp_cid)
+    ex.orders["ctORPHAN1"] = dict(s="SOL", side="BUY", qty=0.35, origQty="0.35", price="65.0", status="NEW")
+    st_path = tmp_path / "live" / "state.json"
+    st_data = json.loads(st_path.read_text(encoding="utf-8"))
+    st_data["coins"]["SOL"]["tp_cid"] = None
+    st_path.write_text(json.dumps(st_data), encoding="utf-8")
+
+    # Day 2 starts -> orphan ctORPHAN1 MUST be canceled!
+    with (p / "decisions.jsonl").open("a", encoding="utf-8") as fh:
+        for sym in cl.SYMBOLS:
+            fh.write(json.dumps(dict(symbol=sym, time=cl.iso(D + DAY), CROWD_MA200=0.0,
+                                     close_at_decision_time=PRICES[sym], z24=0.1)) + "\n")
+    ext = json.loads((p / "ext" / "ext.json").read_text(encoding="utf-8"))
+    ext["days"].append(dict(time=cl.iso(D + DAY), mult={sym: dict(C=1.0, D=1.0, E=1.0, H=0.0) for sym in cl.SYMBOLS}))
+    (p / "ext" / "ext.json").write_text(json.dumps(ext), encoding="utf-8")
+    run(ex, tmp_path, D + DAY + 3 * 60_000, cfg)
+    assert ex.orders["ctORPHAN1"]["status"] == "CANCELED"
+
+
+def test_partial_fill_still_restores_missing_stop_and_pb15_reconciles_tp(tmp_path, monkeypatch):
+    _h_sol_setup(tmp_path, monkeypatch, h_mult=1.0, sol_px=70.0, z24=2.1, spike_vol=False)
+    cfg = dict(CFG, leg="H", symbols=("SOL",), leverage=2, scale=3.0, gross_cap=1.5, exit_mode="SPIKE30_VOLCAP10_PB15", kill_dd=0.5)
+    ex = Fake(equity=24.5)
+    ex.fill_limits = True
+    s1 = run(ex, tmp_path, D + 3 * 60_000, cfg)
+    # 1) PB15 reconcile recovers TP after TP was missing
+    old_tp = s1["coins"]["SOL"]["tp_cid"]
+    ex.orders.pop(old_tp, None)
+    s1r = run(ex, tmp_path, D + 2 * H, cfg)
+    assert s1r["coins"]["SOL"]["tp_cid"] and s1r["coins"]["SOL"]["tp_cid"] != old_tp
+
+    # 2) Partial fill (pos shrinks from -0.35 to -0.15) + exchange stop disappears -> stop MUST STILL be restored!
+    ex.pos["SOL"] = -0.15
+    ex.algo.clear()
+    s2 = run(ex, tmp_path, D + 4 * H, cfg)
+    assert ex.stops("SOL"), "disaster stop must be restored even after a partial fill!"
+    assert any(e["kind"] == "STOP_MISSING" for e in s2["events"])
+    assert any(e["kind"] == "MISMATCH" for e in s2["events"])
+
+
+def test_dry_binance_sync_time_enforces_stop_before_tp_on_same_bar(tmp_path, monkeypatch):
+    dry = cl.DryBinance("https://fapi.binance.com", tmp_path / "dry.json", 1000.0, D)
+    dry.acct["pos"]["SOL"] = 10.0
+    dry.acct["entry"]["SOL"] = 100.0
+    dry.acct["last_tick"] = D
+    dry.acct["stops"]["cs1"] = dict(symbol="SOL", side="SELL", triggerPrice=90.0, placed=D)
+    dry.acct["orders"]["ct1"] = dict(symbol="SOL", side="SELL", qty=10.0, price=110.0, status="NEW", placed=D, reduce_only=True)
+    monkeypatch.setattr(dry, "funding_rates", lambda s, a, b: [])
+    # Single 1m bar hits BOTH stop (lo=88 <= 90) and TP (hi=112 > 110) -> STOP MUST WIN & TP CANCELED!
+    monkeypatch.setattr(dry, "klines_1m", lambda s, a, b: [(D + 60_000, 112.0, 88.0)] if s == "SOL" else [])
+    dry.now = D + 120_000
+    dry.sync_time()
+    assert dry.acct["pos"]["SOL"] == 0.0
+    assert "cs1" in dry.acct["fired"]
+    assert dry.acct["orders"]["ct1"]["status"] == "CANCELED"
+    assert dry.acct["fills"][-1]["kind"] == "STOP"

@@ -192,7 +192,8 @@ def simulate_position(
             break
         bar = kl_coin.get(t)
         if bar is None:
-            how = "delist"
+            # Missing bar on last_final itself may be a transient fetch lag -> keep open; only mark delist once t < last_final (or offline).
+            how = "open" if (last_final is not None and t >= last_final) else "delist"
             break
         o, hi, lo, cl = float(bar[0]), float(bar[1]), float(bar[2]), float(bar[3])
         hbar = kl_hedge.get(t)
@@ -308,8 +309,8 @@ class Store:
         return {int(t): v for t, v in read_json(self.dir / "klines" / f"{sym}.json", {}).items()}
 
     def save_kl(self, sym: str, kl: dict[int, list[float]]) -> None:
-        lo = max(kl) - KEEP_DAYS if kl else 0
-        atomic_write(self.dir / "klines" / f"{sym}.json", json.dumps({str(t): kl[t] for t in sorted(kl) if t >= lo}, separators=(",", ":")))
+        # Keep full append-only daily history so ledger() replay from first_day never drops older closed trades.
+        atomic_write(self.dir / "klines" / f"{sym}.json", json.dumps({str(t): kl[t] for t in sorted(kl)}, separators=(",", ":")))
 
     def fund(self, sym: str) -> dict[int, float]:
         raw = read_json(self.dir / "funding" / f"{sym}.json", {})
@@ -516,9 +517,9 @@ def ledger(st: Store, now_ms: int) -> dict:
                         symbol=r["symbol"], entry=r["date"], how=p["how"],
                         days=len(p["pnl"]), tp_day=iso(p["tp_day"] * DAY)[:10] if p["tp_day"] else None,
                     ))
-        dscale = compute_vol20_scale(tp50_base_net[h_sym], days) if use_vt else None
+        dscale = compute_vol20_scale(tp50_base_net[h_sym], days + [last_final + 1]) if use_vt else None
         if use_vt and days and h_sym not in out["vt20_scale"]:
-            out["vt20_scale"][h_sym] = round(dscale[days[-1]], 4)
+            out["vt20_scale"][h_sym] = round(dscale[last_final + 1], 4)
         net_m, w_m = build_book(ps, days, daily_scale=dscale, coin_tp_cost=tp_cost, last_final=last_final)
         out["books"][name] = summarize_daily(net_m, days)
         out["lots"][name] = {
