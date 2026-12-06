@@ -21,6 +21,12 @@ import crowd_live as cl
 LEGS = ("A", "B", "C", "D", "E", "F", "G")
 SIZES = (200, 1000)
 SCALED = (("F", 2.0), ("F", 3.0))
+# 2026-12-06: BTC/ETH/SOL $1000 side-by-side paper tracks for H vs H+SPIKE30_VOLCAP10 vs H+SPK30_VC10_PB15
+QUANT_PAPER = (
+    ("H_1000", "H", 1000, 1.0, "NONE"),
+    ("H_SPK_1000", "H", 1000, 1.0, "SPIKE30_VOLCAP10"),
+    ("H_PB15_1000", "H", 1000, 1.0, "SPIKE30_VOLCAP10_PB15"),
+)
 
 
 def name(leg, size, scale=1.0):
@@ -28,20 +34,24 @@ def name(leg, size, scale=1.0):
 
 
 def instances():
-    """(leg, size, scale) for every account."""
+    """(leg, size, scale) for every standard fleet account."""
     return [(leg, size, 1.0) for leg in LEGS for size in SIZES] + [(leg, size, k) for leg, k in SCALED for size in SIZES]
 
 
-def child_env(leg, size, scale=1.0):
-    return dict(PATH=os.environ.get("PATH", "/usr/bin:/bin"), CROWD_LIVE_MODE="dry", CROWD_LIVE_LEG=leg, CROWD_LIVE_DRY_EQUITY=str(size), CROWD_LIVE_SCALE=str(scale),
-                CROWD_LIVE_KILL_DD="0.35", CROWD_LIVE_EQUITY_CAP="0")
+def child_env(leg, size, scale=1.0, exit_mode="NONE"):
+    env = dict(PATH=os.environ.get("PATH", "/usr/bin:/bin"), CROWD_LIVE_MODE="dry", CROWD_LIVE_LEG=leg,
+               CROWD_LIVE_DRY_EQUITY=str(size), CROWD_LIVE_SCALE=str(scale), CROWD_LIVE_KILL_DD="0.35", CROWD_LIVE_EQUITY_CAP="0")
+    if exit_mode != "NONE":
+        env["CROWD_LIVE_EXIT_MODE"] = exit_mode
+    return env
 
 
-def run_one(script, root, paper, leg, size, timeout, scale=1.0):
+def run_one(script, root, paper, leg, size, timeout, scale=1.0, key=None, exit_mode="NONE"):
     """(return code, stderr tail) of one account's run."""
+    acct_key = key or name(leg, size, scale)
     try:
-        p = subprocess.run([sys.executable, str(script), "--state", str(root / name(leg, size, scale)), "--paper-state", str(paper), "--no-telegram"],
-                           capture_output=True, text=True, timeout=timeout, env=child_env(leg, size, scale))
+        p = subprocess.run([sys.executable, str(script), "--state", str(root / acct_key), "--paper-state", str(paper), "--no-telegram"],
+                           capture_output=True, text=True, timeout=timeout, env=child_env(leg, size, scale, exit_mode=exit_mode))
         return p.returncode, None if p.returncode == 0 else (p.stderr or p.stdout)[-400:]
     except subprocess.TimeoutExpired:
         return "TIMEOUT", f"timed out after {timeout} s"
@@ -66,6 +76,12 @@ def message(day, table):
             a = table.get(name(leg, z, k))
             cells.append(f"{a['equity']:.2f} ({a['total_pct']:+.2f}%)" + (" KILL" if a["killed"] else "") if a else "-")
         lines.append(f"{label}: " + " | ".join(cells))
+    q_cells = []
+    for key, _, _, _, _ in QUANT_PAPER:
+        a = table.get(key)
+        lbl = key.replace("_1000", "")
+        q_cells.append(f"{lbl} {a['equity']:.2f} ({a['total_pct']:+.2f}%)" if a else f"{lbl} -")
+    lines.append("H quant (1000$ BTC/ETH/SOL): " + " | ".join(q_cells))
     lines.append("Kuru mod: gercek emir yok. x2 / x3: tasfiye modellenmiyor.")
     return "\n".join(lines)
 
@@ -89,8 +105,12 @@ def main():
     root.mkdir(parents=True, exist_ok=True)
     live = [(leg, size, k) for leg, size, k in instances() if k == 1.0 or scaled_open]
     runs = {name(leg, size, k): run_one(Path(a.code) / "crowd_live.py", root, a.paper, leg, size, a.timeout, k) for leg, size, k in live}
+    for key, leg, size, k, exit_mode in QUANT_PAPER:
+        runs[key] = run_one(Path(a.code) / "crowd_live.py", root, a.paper, leg, size, a.timeout, k, key=key, exit_mode=exit_mode)
     failed = {key: dict(rc=rc, tail=tail) for key, (rc, tail) in runs.items() if rc != 0}
     table = {name(leg, size, k): account(root, name(leg, size, k), size) for leg, size, k in instances()}
+    for key, _, size, _, _ in QUANT_PAPER:
+        table[key] = account(root, key, size)
     today = time.strftime("%Y-%m-%d", time.gmtime(now))
     done = root / "notified.txt"
     tg = None

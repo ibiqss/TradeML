@@ -96,6 +96,12 @@ class Fake(cl.Binance):
         self.algo[cid] = dict(s=s, side=side, trigger=trigger, triggerPrice=str(trigger), algoStatus="NEW",
                               orderType="STOP_MARKET", closePosition=True, workingType="MARK_PRICE")
 
+    def place_tp(self, s, side, qty, price, cid):
+        assert cid not in self.orders, "client order id reused"
+        self.log.append(dict(s=s, side=side, qty=qty, kind="TP_LIMIT", reduce_only=True, price=price, cid=cid))
+        self.orders[cid] = dict(s=s, side=side, qty=qty, origQty=str(qty), price=str(price), status="NEW")
+        return dict(clientOrderId=cid, status="NEW")
+
     def cancel_stop(self, s, cid):
         self.algo.pop(cid, None)
         self.cancelled = (self.cancelled or []) + [cid]
@@ -791,3 +797,151 @@ def test_gross_cap_ignores_coins_the_account_does_not_trade(tmp_path, monkeypatc
     s = run(Fake(equity=20.0), tmp_path, D + 3 * 60_000, dict(CFG, leg="G", scale=1.5, equity_cap=20.0, symbols=("SOL",), leverage=1))
     assert s["coins"]["SOL"]["w"] == pytest.approx(-1 / 3 * 1.14 * 1.5)
     assert next(e for e in s["events"] if e["kind"] == "PLAN")["gross_scale"] == 1.0
+
+
+def _h_sol_setup(tmp_path, monkeypatch, h_mult=1.8, sol_px=70.0, z24=2.1, spike_vol=False):
+    monkeypatch.setitem(PRICES, "SOL", sol_px)
+    p = paper(tmp_path, w=dict(BTC=-1.0, ETH=-1.0, SOL=-1.0))
+    rows = [json.loads(x) for x in (p / "decisions.jsonl").read_text(encoding="utf-8").splitlines()]
+    (p / "decisions.jsonl").write_text("".join(json.dumps(dict(r, z24=z24)) + "\n" for r in rows), encoding="utf-8")
+    (p / "ext").mkdir(exist_ok=True)
+    ext_day = dict(time=cl.iso(D), mult={s: dict(C=1.0, D=1.0, E=1.0, H=h_mult) for s in cl.SYMBOLS})
+    (p / "ext" / "ext.json").write_text(json.dumps(dict(days=[ext_day])), encoding="utf-8")
+    if spike_vol:
+        # Quiet 50d (+-1%), volatile last 10d (+-6%) -> vr10 >> 1.50
+        k = {}
+        px = sol_px
+        for i in range(60, -1, -1):
+            t_open = D - H - i * DAY
+            mv = (0.06 if i % 2 else -0.06) if i <= 10 else (0.01 if i % 2 else -0.01)
+            px = sol_px * (1.0 + mv)
+            k[str(t_open)] = px
+        (p / "store_SOL.json").write_text(json.dumps(dict(kline=k)), encoding="utf-8")
+    return p
+
+
+def test_leg_h_single_coin_sol_gross_cap_1_5_and_volcap10(tmp_path, monkeypatch):
+    _h_sol_setup(tmp_path, monkeypatch, h_mult=1.8, sol_px=70.0, z24=2.1, spike_vol=False)
+    cfg = dict(CFG, leg="H", symbols=("SOL",), leverage=2, scale=3.0, gross_cap=1.5, exit_mode="SPIKE30_VOLCAP10", kill_dd=0.5)
+    s = run(Fake(equity=24.5), tmp_path, D + 3 * 60_000, cfg)
+    # raw w = -1/3 * 1.8 * 3.0 = -1.8 -> capped at -1.5x => notional ~ 36.75$ / 70 = -0.53 SOL
+    assert s["coins"]["SOL"]["w"] == pytest.approx(-1.5)
+    assert s["coins"]["SOL"]["target"] == pytest.approx(-0.53)
+    assert s["coins"]["SOL"]["volcap"] == 1.0
+
+    # Now with volatile last 10d -> VOLCAP_10D trims weight strictly below 1.5
+    tmp2 = tmp_path / "volspike"
+    tmp2.mkdir()
+    _h_sol_setup(tmp2, monkeypatch, h_mult=1.0, sol_px=70.0, z24=2.1, spike_vol=True)
+    s2 = run(Fake(equity=24.5), tmp2, D + 3 * 60_000, cfg)
+    assert 0.35 <= s2["coins"]["SOL"]["volcap"] < 0.85
+    assert abs(s2["coins"]["SOL"]["w"]) < 0.85
+
+
+def test_spike30_tp_placed_filled_intraday_cancels_stop_and_reenters_next_day(tmp_path, monkeypatch):
+    sent = []
+    monkeypatch.setattr(cl, "telegram", lambda text: sent.append(text) or True)
+    p = _h_sol_setup(tmp_path, monkeypatch, h_mult=1.0, sol_px=70.0, z24=2.1, spike_vol=False)
+    cfg = dict(CFG, mode="live", leg="H", symbols=("SOL",), leverage=2, scale=3.0, gross_cap=1.5,
+               exit_mode="SPIKE30_VOLCAP10", kill_dd=0.5, telegram=True)
+    ex = Fake(equity=24.5)
+    ex.fill_limits = True
+
+    # Day 1 00:03: entry limit fills -> settles -> disaster stop + 3-sigma limit TP both placed
+    s1 = run(ex, tmp_path, D + 3 * 60_000, cfg)
+    c1 = s1["coins"]["SOL"]
+    assert c1["phase"] == "SETTLED" and c1["held"] == pytest.approx(-0.35)
+    assert c1["stop_cid"] and c1["tp_cid"] and c1["tp_cid"].startswith("ct")
+    # sigma ~ 2.02% -> 3*sigma ~ 6.06% -> TP price for SHORT below 70*(1-0.06) = 65.80
+    assert c1["tp_price"] < 65.90
+    assert any(o["kind"] == "TP_LIMIT" and o["side"] == "BUY" and o["reduce_only"] for o in ex.log)
+    assert "| TP " in sent[-1]
+
+    # Day 1 12:00: TP fills intraday on Binance -> position becomes 0, stop canceled, TP_FILLED reported
+    tp_cid = c1["tp_cid"]
+    ex.pos["SOL"] = 0.0
+    ex.orders[tp_cid]["status"] = "FILLED"
+    ex.fills = [dict(symbol="SOLUSDT", side="BUY", qty="0.35", price=str(c1["tp_price"]),
+                     realizedPnl="1.50", commission="0.004", orderId="777", cid=tp_cid)]
+    s_mid = run(ex, tmp_path, D + 12 * H, cfg)
+    assert s_mid["coins"]["SOL"]["stopped"] is True
+    assert not ex.stops("SOL")
+    assert any(e["kind"] == "TP_FILLED" for e in s_mid["events"])
+    assert "KAR AL SOL: 3σ limit TP doldu" in sent[-1]
+
+    # Day 2 00:03: signal persists -> cleanly re-enters a fresh SHORT position
+    with (p / "decisions.jsonl").open("a", encoding="utf-8") as fh:
+        for sym in cl.SYMBOLS:
+            fh.write(json.dumps(dict(symbol=sym, time=cl.iso(D + DAY), CROWD_MA200=-1.0,
+                                     close_at_decision_time=PRICES[sym], z24=2.1)) + "\n")
+    ext = json.loads((p / "ext" / "ext.json").read_text(encoding="utf-8"))
+    ext["days"].append(dict(time=cl.iso(D + DAY), mult={sym: dict(C=1.0, D=1.0, E=1.0, H=1.0) for sym in cl.SYMBOLS}))
+    (p / "ext" / "ext.json").write_text(json.dumps(ext), encoding="utf-8")
+    k_sol = json.loads((p / "store_SOL.json").read_text(encoding="utf-8"))["kline"]
+    k_sol[str(D + DAY - H)] = 67.0
+    (p / "store_SOL.json").write_text(json.dumps(dict(kline=k_sol)), encoding="utf-8")
+    ex.fills = []
+    s2 = run(ex, tmp_path, D + DAY + 3 * 60_000, cfg)
+    assert s2["coins"]["SOL"]["phase"] == "SETTLED" and s2["coins"]["SOL"]["held"] == pytest.approx(-0.35)
+    assert s2["coins"]["SOL"]["tp_cid"] and s2["coins"]["SOL"]["tp_cid"] != tp_cid
+
+
+def test_spike30_stale_tp_canceled_on_new_day_and_rejected_tp_does_not_kill(tmp_path, monkeypatch):
+    p = _h_sol_setup(tmp_path, monkeypatch, h_mult=1.0, sol_px=70.0, z24=2.1, spike_vol=False)
+    cfg = dict(CFG, leg="H", symbols=("SOL",), leverage=2, scale=3.0, gross_cap=1.5, exit_mode="SPIKE30_VOLCAP10", kill_dd=0.5)
+    ex = Fake(equity=24.5)
+    ex.fill_limits = True
+
+    # Reject TP at settle -> position MUST stay protected & NOT killed, retries on reconcile
+    orig_tp = ex.place_tp
+    ex.place_tp = lambda *a, **k: (_ for _ in ()).throw(cl.ApiError(400, -1000, "temp_tp_err"))
+    s1 = run(ex, tmp_path, D + 3 * 60_000, cfg)
+    assert not s1["killed"] and s1["coins"]["SOL"]["held"] == pytest.approx(-0.35) and s1["coins"]["SOL"]["tp_cid"] is None
+    assert any(e["kind"] == "TP_REJECTED" for e in s1["events"])
+
+    # Reconcile succeeds when API recovers
+    ex.place_tp = orig_tp
+    s1r = run(ex, tmp_path, D + 4 * H, cfg)
+    old_tp = s1r["coins"]["SOL"]["tp_cid"]
+    assert old_tp and ex.orders[old_tp]["status"] == "NEW"
+
+    # Day 2 starts while Day 1 TP is still open -> old TP is canceled cleanly before Day 2 sizing
+    with (p / "decisions.jsonl").open("a", encoding="utf-8") as fh:
+        for sym in cl.SYMBOLS:
+            fh.write(json.dumps(dict(symbol=sym, time=cl.iso(D + DAY), CROWD_MA200=0.0,
+                                     close_at_decision_time=PRICES[sym], z24=0.1)) + "\n")
+    ext = json.loads((p / "ext" / "ext.json").read_text(encoding="utf-8"))
+    ext["days"].append(dict(time=cl.iso(D + DAY), mult={sym: dict(C=1.0, D=1.0, E=1.0, H=0.0) for sym in cl.SYMBOLS}))
+    (p / "ext" / "ext.json").write_text(json.dumps(ext), encoding="utf-8")
+    s2 = run(ex, tmp_path, D + DAY + 3 * 60_000, cfg)
+    assert ex.orders[old_tp]["status"] == "CANCELED"
+    assert s2["coins"]["SOL"]["held"] == 0.0 and not s2["killed"]
+
+
+def test_config_validates_gross_cap_and_exit_mode(tmp_path, monkeypatch):
+    monkeypatch.setenv("CROWD_LIVE_MODE", "dry")
+    monkeypatch.setenv("CROWD_LIVE_LEG", "H")
+    monkeypatch.setenv("CROWD_LIVE_LEVERAGE", "2")
+    monkeypatch.setenv("CROWD_LIVE_GROSS_CAP", "2.5")
+    with pytest.raises(SystemExit):
+        cl.config(tmp_path)
+    monkeypatch.setenv("CROWD_LIVE_GROSS_CAP", "1.5")
+    monkeypatch.setenv("CROWD_LIVE_EXIT_MODE", "BOGUS")
+    with pytest.raises(SystemExit):
+        cl.config(tmp_path)
+    monkeypatch.setenv("CROWD_LIVE_EXIT_MODE", "SPIKE30_VOLCAP10")
+    cfg = cl.config(tmp_path)
+    assert cfg["leg"] == "H" and cfg["gross_cap"] == 1.5 and cfg["exit_mode"] == "SPIKE30_VOLCAP10"
+
+
+def test_pb15_paper_mode_boosts_size_on_adverse_1sigma_bounce(tmp_path, monkeypatch):
+    p = _h_sol_setup(tmp_path, monkeypatch, h_mult=1.0, sol_px=70.0, z24=2.1, spike_vol=False)
+    # SHORT position: yesterday bounced +4% against us (~2 sigma > 1 sigma) -> PB15 boosts weight by 1.5x
+    k = json.loads((p / "store_SOL.json").read_text(encoding="utf-8"))["kline"]
+    k[str(D - H - DAY)] = 67.0
+    k[str(D - H)] = 70.0
+    (p / "store_SOL.json").write_text(json.dumps(dict(kline=k)), encoding="utf-8")
+    cfg_pb = dict(CFG, leg="H", symbols=("BTC", "ETH", "SOL"), leverage=2, scale=1.0, exit_mode="SPIKE30_VOLCAP10_PB15")
+    s = run(Fake(equity=1000.0), tmp_path, D + 3 * 60_000, cfg_pb)
+    # Base SOL w = -1/3 * 1.0 = -0.3333; PB15 x1.5 -> -0.50
+    assert s["coins"]["SOL"]["w"] == pytest.approx(-0.5)

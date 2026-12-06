@@ -240,3 +240,82 @@ def test_xsm_lot_books_filters_and_small_account_skips(tmp_path):
         assert abs(out_big["lots"]["XSM_7D_K4"]["1000000000"]["total_pct"] - un_pct) < 0.02
     finally:
         xp.LOT_SIZES = orig_sizes
+
+
+def test_leg_spike_matches_research_exact():
+    import xsm_quant_harvest as xqh
+    close, qvol = panel(seed=13)
+    kl = to_kl(close, qvol)
+    rule = dict(xqh.RULES[0][2])  # BOTH_SPIKE_30S
+    checked, tp_count = 0, 0
+    for s in close.columns[:10]:
+        k = kl[s]
+        ks = pd.DataFrame({t: dict(zip(("open", "high", "low", "close"), v[:4])) for t, v in k.items()}).T
+        ks.index = pd.to_datetime(ks.index.astype("int64") * DAYMS, unit="ms", utc=True)
+        fd = {t: 0.0001 * (t % 3) for t in k}
+        fds = pd.Series({pd.Timestamp(t * DAYMS, unit="ms", tz="UTC"): v for t, v in fd.items()})
+        for d0 in list(k)[35:95:7]:
+            sig = xp.sigma30(k, d0)
+            for side in (1.0, -1.0):
+                a, how_a, _ = xp.leg_spike(k, fd, d0, side, sig)
+                b, meta_b = xqh.simulate_xsm_leg(ks, fds, pd.Timestamp(d0 * DAYMS, unit="ms", tz="UTC"), side, sig or 0.05, rule)
+                assert how_a == meta_b["how"]
+                assert len(a) == len(b)
+                if a:
+                    assert max(abs(a[t] - b[pd.Timestamp(t * DAYMS, unit="ms", tz="UTC")]) for t in a) < 1e-12
+                checked += 1
+                if how_a == "tp":
+                    tp_count += 1
+    assert checked > 50 and tp_count > 0
+
+
+def test_leg_spike_stop_first_and_through_fill():
+    # Single synthetic coin with sig30=0.05 -> dist = clip(3*0.05, 0.10, 0.45) = 0.15 -> long TP at 115.0, stop at 50.0
+    # Case 1: Both stop (lo=45) and TP (hi=120) hit on day 0 -> conservative stop-first tie-break wins!
+    kl_both = {10: [100.0, 120.0, 45.0, 80.0, 20e6]}
+    rows, how, info = xp.leg_spike(kl_both, {}, 10, 1.0, 0.05)
+    assert how == "stop" and info["kind"] == "stop" and abs(rows[10] - (-0.50 - 2 * xp.TAKER - xp.SLIP)) < 1e-12
+
+    # Case 2: High hits 115.20 (+17 bps past 115.0) -> maker fills, through50 (needs 115.575) does NOT fill!
+    kl_touch = {10: [100.0, 115.20, 99.0, 102.0, 20e6], 11: [102.0, 103.0, 101.0, 102.0, 20e6]}
+    r_m, h_m, _ = xp.leg_spike(kl_touch, {}, 10, 1.0, 0.05, last_final=11, tp_cost=xp.MAKER_TP, through_bps=0.0)
+    r_t, h_t, _ = xp.leg_spike(kl_touch, {}, 10, 1.0, 0.05, last_final=11, tp_cost=xp.TAKER, through_bps=0.0050)
+    assert h_m == "tp" and len(r_m) == 1 and abs(r_m[10] - (0.15 - xp.MAKER_TP - xp.TAKER)) < 1e-12
+    assert h_t == "open" and len(r_t) == 2
+
+    # Case 3: High hits 116.0 (+87 bps past 115.0) -> both fill at 115.0, through50 pays TAKER instead of MAKER_TP
+    kl_pass = {10: [100.0, 116.0, 99.0, 102.0, 20e6]}
+    r_m2, h_m2, _ = xp.leg_spike(kl_pass, {}, 10, 1.0, 0.05, tp_cost=xp.MAKER_TP, through_bps=0.0)
+    r_t2, h_t2, _ = xp.leg_spike(kl_pass, {}, 10, 1.0, 0.05, tp_cost=xp.TAKER, through_bps=0.0050)
+    assert h_m2 == "tp" and h_t2 == "tp"
+    assert abs((r_m2[10] - r_t2[10]) - (xp.TAKER - xp.MAKER_TP)) < 1e-12
+
+
+def test_ledger_spike_books_and_legacy_decisions_backcompat(tmp_path):
+    close, qvol = panel(seed=19)
+    kl = to_kl(close, qvol)
+    st = xp.Store(tmp_path)
+    for s, k in kl.items():
+        st.save_kl(s, k)
+    last = max(max(k) for k in kl.values())
+    for D in range(last - 14, last + 1):
+        xp.decide(st, list(close.columns), D * DAYMS + 300_000, fetch=False)
+    rows = xp.read_jsonl(st.decisions)
+    for r in rows:
+        for s, x in r["legs"].items():
+            x["open"] = kl[s].get(r["day"], [None])[0]
+    st.decisions.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    out_with_sig = xp.ledger(st, (last + 1) * DAYMS + 600_000, fetch=False)
+
+    # Strip sig30 (simulates historical server decisions.jsonl before this upgrade) -> identical ledger!
+    for r in rows:
+        for x in r["legs"].values():
+            x.pop("sig30", None)
+    st.decisions.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    out_legacy = xp.ledger(st, (last + 1) * DAYMS + 600_000, fetch=False)
+
+    for book in ("XSM_7D_K4_SPK30", "XSM_ALL7_SPK30", "XSM_ALL7_SPK30_50BP", "XSM_ENS_SPK30"):
+        assert book in out_with_sig["books"] and out_with_sig["books"][book]["days"] > 0
+        assert "200" in out_with_sig["lots"][book] and "1000" in out_with_sig["lots"][book]
+        assert abs(out_with_sig["books"][book]["equity"] - out_legacy["books"][book]["equity"]) < 1e-5
+    assert isinstance(out_with_sig["tp_events"], list) and len(out_with_sig["tp_events"]) > 0

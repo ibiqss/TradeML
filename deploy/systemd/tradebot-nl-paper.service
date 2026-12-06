@@ -1,0 +1,18 @@
+[Unit]
+Description=TradeBOTU NL paper recorder (NL_D10_H28 + NL_TP50 + NL_DAILY_VT20, zero weight; public Binance data, no keys, no orders)
+After=network-online.target
+Wants=network-online.target
+OnFailure=tradebot-unit-alert@%n.service
+
+[Service]
+Type=oneshot
+User=tradebot
+Group=tradebot
+ExecStart=/usr/bin/python3 -I /opt/tradebot/nl-paper/nl_paper.py --state /var/lib/tradebot/crowd_paper
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/tradebot/crowd_paper
+TimeoutStartSec=300
+Nice=10

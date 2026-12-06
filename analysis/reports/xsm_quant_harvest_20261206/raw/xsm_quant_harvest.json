@@ -1,0 +1,1348 @@
+{
+  "schema_version": "xsm_quant_harvest_v1",
+  "plan": "analysis/reports/xsm_quant_harvest_20261206/PLAN_xsm_quant_harvest.md",
+  "parity": {
+    "leg_max_abs_diff": 0.0
+  },
+  "references": {
+    "ALL7": {
+      "perf": {
+        "sharpe": 1.08,
+        "total_pct": 422.0,
+        "cagr_pct": 43.0,
+        "ex20_total_pct": 5.6,
+        "max_dd_pct": -53.1,
+        "worst_day_pct": -9.5,
+        "underwater_days": 1021,
+        "pos_month_pct": 50.0,
+        "ann_vol_pct": 40.4,
+        "periods": {
+          "half1": -0.64,
+          "half2": 2.46,
+          "test": 1.05,
+          "last3m": 1.9
+        }
+      },
+      "pain": {
+        "ulcer": 25.58,
+        "uw_days_pct": 94.0,
+        "max_uw_days": 1021,
+        "pos_wk_pct": 50.0,
+        "pos_mo_pct": 50.0,
+        "worst_mo_pct": -20.7
+      },
+      "stats": {
+        "legs": 13444,
+        "tp_fills": 0,
+        "stops": 453,
+        "giveback_pct": 95.4,
+        "mfe20_ended_neg_pct": 15.8
+      }
+    },
+    "SUN": {
+      "perf": {
+        "sharpe": 1.54,
+        "total_pct": 2754.4,
+        "cagr_pct": 106.4,
+        "ex20_total_pct": 150.9,
+        "max_dd_pct": -50.2,
+        "worst_day_pct": -12.8,
+        "underwater_days": 640,
+        "pos_month_pct": 58.9,
+        "ann_vol_pct": 57.8,
+        "periods": {
+          "half1": 0.27,
+          "half2": 2.12,
+          "test": 2.25,
+          "last3m": 1.33
+        }
+      },
+      "pain": {
+        "ulcer": 19.82,
+        "uw_days_pct": 91.5,
+        "max_uw_days": 640,
+        "pos_wk_pct": 55.0,
+        "pos_mo_pct": 58.9,
+        "worst_mo_pct": -24.4
+      }
+    },
+    "H_SPK_plus_05_ALL7": {
+      "perf": {
+        "sharpe": 2.51,
+        "total_pct": 8955.5,
+        "cagr_pct": 164.9,
+        "ex20_total_pct": 1094.8,
+        "max_dd_pct": -23.9,
+        "worst_day_pct": -9.9,
+        "underwater_days": 177,
+        "pos_month_pct": 75.0,
+        "ann_vol_pct": 42.3,
+        "periods": {
+          "half1": 2.27,
+          "half2": 2.65,
+          "test": 2.77,
+          "last3m": 3.61
+        }
+      },
+      "pain": {
+        "ulcer": 8.04,
+        "uw_days_pct": 84.9,
+        "max_uw_days": 177,
+        "pos_wk_pct": 60.3,
+        "pos_mo_pct": 75.0,
+        "worst_mo_pct": -9.3
+      }
+    },
+    "H_SPK_plus_05_SUN": {
+      "perf": {
+        "sharpe": 2.69,
+        "total_pct": 22723.5,
+        "cagr_pct": 223.6,
+        "ex20_total_pct": 2374.3,
+        "max_dd_pct": -24.5,
+        "worst_day_pct": -10.2,
+        "underwater_days": 153,
+        "pos_month_pct": 78.6,
+        "ann_vol_pct": 48.0,
+        "periods": {
+          "half1": 2.42,
+          "half2": 2.56,
+          "test": 3.35,
+          "last3m": 3.45
+        }
+      },
+      "pain": {
+        "ulcer": 7.99,
+        "uw_days_pct": 83.1,
+        "max_uw_days": 153,
+        "pos_wk_pct": 60.3,
+        "pos_mo_pct": 78.6,
+        "worst_mo_pct": -14.9
+      }
+    }
+  },
+  "variants": {
+    "BOTH_SPIKE_30S": {
+      "family": "xsm_spike_tp_v1",
+      "rule": {
+        "tp_kind": "SPIKE",
+        "sides": "BOTH",
+        "mult": 3.0,
+        "lo": 0.1,
+        "hi": 0.45,
+        "frac": 1.0,
+        "inv_vol": false
+      },
+      "stats": {
+        "legs": 13444,
+        "tp_fills": 2826,
+        "stops": 397,
+        "giveback_pct": 92.4,
+        "mfe20_ended_neg_pct": 9.3
+      },
+      "ALL7": {
+        "perf": {
+          "sharpe": 1.84,
+          "total_pct": 1185.2,
+          "cagr_pct": 73.7,
+          "ex20_total_pct": 297.1,
+          "max_dd_pct": -33.3,
+          "worst_day_pct": -6.0,
+          "underwater_days": 710,
+          "pos_month_pct": 69.6,
+          "ann_vol_pct": 32.9,
+          "periods": {
+            "half1": 0.04,
+            "half2": 2.96,
+            "test": 2.4,
+            "last3m": 4.74
+          }
+        },
+        "pain": {
+          "ulcer": 14.72,
+          "uw_days_pct": 85.8,
+          "max_uw_days": 710,
+          "pos_wk_pct": 56.2,
+          "pos_mo_pct": 69.6,
+          "worst_mo_pct": -19.0
+        }
+      },
+      "SUN": {
+        "perf": {
+          "sharpe": 1.72,
+          "total_pct": 2451.7,
+          "cagr_pct": 101.5,
+          "ex20_total_pct": 410.1,
+          "max_dd_pct": -44.7,
+          "worst_day_pct": -12.8,
+          "underwater_days": 582,
+          "pos_month_pct": 67.9,
+          "ann_vol_pct": 47.2,
+          "periods": {
+            "half1": 0.76,
+            "half2": 2.37,
+            "test": 1.96,
+            "last3m": 1.51
+          }
+        },
+        "pain": {
+          "ulcer": 15.27,
+          "uw_days_pct": 87.6,
+          "max_uw_days": 582,
+          "pos_wk_pct": 57.0,
+          "pos_mo_pct": 67.9,
+          "worst_mo_pct": -20.8
+        },
+        "gain": 0.18,
+        "p": 0.2745
+      },
+      "paired": {
+        "gain": 0.759,
+        "p": 0.0005
+      },
+      "period_gains": {
+        "half1": 0.68,
+        "half2": 0.5,
+        "test": 1.351,
+        "last3m": 2.833
+      },
+      "taker_sharpe": 1.83,
+      "taker_gain": 0.75,
+      "equal_vol_dd_pct": -39.5,
+      "dd_delta_vs_base": 13.6,
+      "gain_ex_best5": 0.565,
+      "H_SPK_plus_05_ALL7": {
+        "perf": {
+          "sharpe": 2.89,
+          "total_pct": 13923.9,
+          "cagr_pct": 191.2,
+          "ex20_total_pct": 1845.2,
+          "max_dd_pct": -18.8,
+          "worst_day_pct": -7.1,
+          "underwater_days": 118,
+          "pos_month_pct": 78.6,
+          "ann_vol_pct": 39.6,
+          "periods": {
+            "half1": 2.77,
+            "half2": 2.8,
+            "test": 3.33,
+            "last3m": 4.89
+          }
+        },
+        "pain": {
+          "ulcer": 5.78,
+          "uw_days_pct": 79.5,
+          "max_uw_days": 118,
+          "pos_wk_pct": 64.9,
+          "pos_mo_pct": 78.6,
+          "worst_mo_pct": -8.0
+        }
+      },
+      "H_SPK_plus_05_SUN": {
+        "perf": {
+          "sharpe": 2.89,
+          "total_pct": 20939.4,
+          "cagr_pct": 217.9,
+          "ex20_total_pct": 2679.4,
+          "max_dd_pct": -17.8,
+          "worst_day_pct": -8.0,
+          "underwater_days": 118,
+          "pos_month_pct": 82.1,
+          "ann_vol_pct": 43.3,
+          "periods": {
+            "half1": 2.94,
+            "half2": 2.72,
+            "test": 3.22,
+            "last3m": 3.6
+          }
+        },
+        "pain": {
+          "ulcer": 5.75,
+          "uw_days_pct": 79.2,
+          "max_uw_days": 118,
+          "pos_wk_pct": 66.1,
+          "pos_mo_pct": 82.1,
+          "worst_mo_pct": -10.6
+        }
+      },
+      "q": 0.0015,
+      "gates": {
+        "p": true,
+        "q": true,
+        "periods": true,
+        "eq_dd": true,
+        "taker": true,
+        "ex5": true
+      },
+      "status": "PAPER-IZLEME"
+    },
+    "BOTH_SPIKE_25S_HALF": {
+      "family": "xsm_spike_tp_v1",
+      "rule": {
+        "tp_kind": "SPIKE",
+        "sides": "BOTH",
+        "mult": 2.5,
+        "lo": 0.08,
+        "hi": 0.4,
+        "frac": 0.5,
+        "inv_vol": false
+      },
+      "stats": {
+        "legs": 13444,
+        "tp_fills": 3981,
+        "stops": 453,
+        "giveback_pct": 95.1,
+        "mfe20_ended_neg_pct": 10.0
+      },
+      "ALL7": {
+        "perf": {
+          "sharpe": 1.39,
+          "total_pct": 561.5,
+          "cagr_pct": 50.5,
+          "ex20_total_pct": 105.1,
+          "max_dd_pct": -40.8,
+          "worst_day_pct": -6.7,
+          "underwater_days": 730,
+          "pos_month_pct": 55.4,
+          "ann_vol_pct": 33.4,
+          "periods": {
+            "half1": -0.36,
+            "half2": 2.56,
+            "test": 1.74,
+            "last3m": 3.18
+          }
+        },
+        "pain": {
+          "ulcer": 19.11,
+          "uw_days_pct": 90.8,
+          "max_uw_days": 730,
+          "pos_wk_pct": 55.4,
+          "pos_mo_pct": 55.4,
+          "worst_mo_pct": -19.0
+        }
+      },
+      "SUN": {
+        "perf": {
+          "sharpe": 1.7,
+          "total_pct": 2360.7,
+          "cagr_pct": 99.9,
+          "ex20_total_pct": 338.6,
+          "max_dd_pct": -49.1,
+          "worst_day_pct": -12.7,
+          "underwater_days": 572,
+          "pos_month_pct": 60.7,
+          "ann_vol_pct": 47.2,
+          "periods": {
+            "half1": 0.48,
+            "half2": 2.11,
+            "test": 2.61,
+            "last3m": 1.39
+          }
+        },
+        "pain": {
+          "ulcer": 16.63,
+          "uw_days_pct": 89.2,
+          "max_uw_days": 572,
+          "pos_wk_pct": 57.4,
+          "pos_mo_pct": 60.7,
+          "worst_mo_pct": -21.7
+        },
+        "gain": 0.164,
+        "p": 0.146
+      },
+      "paired": {
+        "gain": 0.305,
+        "p": 0.004
+      },
+      "period_gains": {
+        "half1": 0.274,
+        "half2": 0.094,
+        "test": 0.689,
+        "last3m": 1.274
+      },
+      "taker_sharpe": 1.38,
+      "taker_gain": 0.298,
+      "equal_vol_dd_pct": -47.5,
+      "dd_delta_vs_base": 5.6,
+      "gain_ex_best5": 0.223,
+      "H_SPK_plus_05_ALL7": {
+        "perf": {
+          "sharpe": 2.69,
+          "total_pct": 9925.2,
+          "cagr_pct": 170.8,
+          "ex20_total_pct": 1286.0,
+          "max_dd_pct": -20.0,
+          "worst_day_pct": -8.4,
+          "underwater_days": 153,
+          "pos_month_pct": 75.0,
+          "ann_vol_pct": 40.0,
+          "periods": {
+            "half1": 2.57,
+            "half2": 2.61,
+            "test": 3.08,
+            "last3m": 4.2
+          }
+        },
+        "pain": {
+          "ulcer": 6.76,
+          "uw_days_pct": 83.1,
+          "max_uw_days": 153,
+          "pos_wk_pct": 62.0,
+          "pos_mo_pct": 75.0,
+          "worst_mo_pct": -8.6
+        }
+      },
+      "H_SPK_plus_05_SUN": {
+        "perf": {
+          "sharpe": 2.83,
+          "total_pct": 20233.4,
+          "cagr_pct": 215.6,
+          "ex20_total_pct": 2457.6,
+          "max_dd_pct": -21.8,
+          "worst_day_pct": -9.1,
+          "underwater_days": 149,
+          "pos_month_pct": 78.6,
+          "ann_vol_pct": 44.0,
+          "periods": {
+            "half1": 2.73,
+            "half2": 2.51,
+            "test": 3.55,
+            "last3m": 3.55
+          }
+        },
+        "pain": {
+          "ulcer": 6.72,
+          "uw_days_pct": 80.7,
+          "max_uw_days": 149,
+          "pos_wk_pct": 64.5,
+          "pos_mo_pct": 78.6,
+          "worst_mo_pct": -12.8
+        }
+      },
+      "q": 0.006,
+      "gates": {
+        "p": true,
+        "q": true,
+        "periods": true,
+        "eq_dd": true,
+        "taker": true,
+        "ex5": true
+      },
+      "status": "PAPER-IZLEME"
+    },
+    "SHORT_SPIKE_25S": {
+      "family": "xsm_spike_tp_v1",
+      "rule": {
+        "tp_kind": "SPIKE",
+        "sides": "SHORT",
+        "mult": 2.5,
+        "lo": 0.08,
+        "hi": 0.4,
+        "frac": 1.0,
+        "inv_vol": false
+      },
+      "stats": {
+        "legs": 13444,
+        "tp_fills": 1453,
+        "stops": 437,
+        "giveback_pct": 94.2,
+        "mfe20_ended_neg_pct": 14.9
+      },
+      "ALL7": {
+        "perf": {
+          "sharpe": 1.31,
+          "total_pct": 711.9,
+          "cagr_pct": 57.3,
+          "ex20_total_pct": 53.3,
+          "max_dd_pct": -49.7,
+          "worst_day_pct": -8.4,
+          "underwater_days": 728,
+          "pos_month_pct": 57.1,
+          "ann_vol_pct": 40.9,
+          "periods": {
+            "half1": -0.29,
+            "half2": 2.83,
+            "test": 1.0,
+            "last3m": 2.35
+          }
+        },
+        "pain": {
+          "ulcer": 23.04,
+          "uw_days_pct": 92.6,
+          "max_uw_days": 728,
+          "pos_wk_pct": 54.1,
+          "pos_mo_pct": 57.1,
+          "worst_mo_pct": -26.1
+        }
+      },
+      "SUN": {
+        "perf": {
+          "sharpe": 1.6,
+          "total_pct": 3224.9,
+          "cagr_pct": 113.3,
+          "ex20_total_pct": 175.7,
+          "max_dd_pct": -52.6,
+          "worst_day_pct": -12.8,
+          "underwater_days": 634,
+          "pos_month_pct": 58.9,
+          "ann_vol_pct": 57.6,
+          "periods": {
+            "half1": 0.43,
+            "half2": 2.5,
+            "test": 1.74,
+            "last3m": 0.11
+          }
+        },
+        "pain": {
+          "ulcer": 20.77,
+          "uw_days_pct": 91.6,
+          "max_uw_days": 634,
+          "pos_wk_pct": 56.6,
+          "pos_mo_pct": 58.9,
+          "worst_mo_pct": -25.9
+        },
+        "gain": 0.06,
+        "p": 0.3765
+      },
+      "paired": {
+        "gain": 0.224,
+        "p": 0.08
+      },
+      "period_gains": {
+        "half1": 0.348,
+        "half2": 0.366,
+        "test": -0.045,
+        "last3m": 0.45
+      },
+      "taker_sharpe": 1.31,
+      "taker_gain": 0.22,
+      "equal_vol_dd_pct": -49.2,
+      "dd_delta_vs_base": 3.9,
+      "gain_ex_best5": 0.024,
+      "H_SPK_plus_05_ALL7": {
+        "perf": {
+          "sharpe": 2.69,
+          "total_pct": 11453.5,
+          "cagr_pct": 179.3,
+          "ex20_total_pct": 1472.1,
+          "max_dd_pct": -22.0,
+          "worst_day_pct": -7.5,
+          "underwater_days": 177,
+          "pos_month_pct": 76.8,
+          "ann_vol_pct": 41.3,
+          "periods": {
+            "half1": 2.49,
+            "half2": 2.88,
+            "test": 2.8,
+            "last3m": 3.76
+          }
+        },
+        "pain": {
+          "ulcer": 7.48,
+          "uw_days_pct": 83.8,
+          "max_uw_days": 177,
+          "pos_wk_pct": 61.2,
+          "pos_mo_pct": 76.8,
+          "worst_mo_pct": -9.7
+        }
+      },
+      "H_SPK_plus_05_SUN": {
+        "perf": {
+          "sharpe": 2.8,
+          "total_pct": 25206.8,
+          "cagr_pct": 230.9,
+          "ex20_total_pct": 2757.0,
+          "max_dd_pct": -24.8,
+          "worst_day_pct": -8.5,
+          "underwater_days": 173,
+          "pos_month_pct": 80.4,
+          "ann_vol_pct": 46.5,
+          "periods": {
+            "half1": 2.64,
+            "half2": 2.82,
+            "test": 3.12,
+            "last3m": 2.76
+          }
+        },
+        "pain": {
+          "ulcer": 7.6,
+          "uw_days_pct": 82.0,
+          "max_uw_days": 173,
+          "pos_wk_pct": 61.2,
+          "pos_mo_pct": 80.4,
+          "worst_mo_pct": -12.1
+        }
+      },
+      "q": 0.08,
+      "gates": {
+        "p": true,
+        "q": true,
+        "periods": false,
+        "eq_dd": true,
+        "taker": true,
+        "ex5": true
+      },
+      "status": "RED"
+    },
+    "LONG_TP_25": {
+      "family": "xsm_asym_tp_v1",
+      "rule": {
+        "tp_kind": "FIXED",
+        "sides": "LONG",
+        "tp": 0.25,
+        "frac": 1.0,
+        "inv_vol": false
+      },
+      "stats": {
+        "legs": 13444,
+        "tp_fills": 1780,
+        "stops": 386,
+        "giveback_pct": 94.3,
+        "mfe20_ended_neg_pct": 8.2
+      },
+      "ALL7": {
+        "perf": {
+          "sharpe": 1.47,
+          "total_pct": 561.0,
+          "cagr_pct": 50.4,
+          "ex20_total_pct": 149.6,
+          "max_dd_pct": -32.6,
+          "worst_day_pct": -10.6,
+          "underwater_days": 730,
+          "pos_month_pct": 58.9,
+          "ann_vol_pct": 31.1,
+          "periods": {
+            "half1": -0.21,
+            "half2": 2.58,
+            "test": 1.94,
+            "last3m": 2.89
+          }
+        },
+        "pain": {
+          "ulcer": 15.88,
+          "uw_days_pct": 88.8,
+          "max_uw_days": 730,
+          "pos_wk_pct": 55.4,
+          "pos_mo_pct": 58.9,
+          "worst_mo_pct": -14.8
+        }
+      },
+      "SUN": {
+        "perf": {
+          "sharpe": 1.63,
+          "total_pct": 1861.3,
+          "cagr_pct": 90.3,
+          "ex20_total_pct": 351.1,
+          "max_dd_pct": -44.8,
+          "worst_day_pct": -13.2,
+          "underwater_days": 347,
+          "pos_month_pct": 64.3,
+          "ann_vol_pct": 46.1,
+          "periods": {
+            "half1": 0.36,
+            "half2": 1.73,
+            "test": 3.14,
+            "last3m": 2.32
+          }
+        },
+        "pain": {
+          "ulcer": 15.95,
+          "uw_days_pct": 88.3,
+          "max_uw_days": 347,
+          "pos_wk_pct": 56.2,
+          "pos_mo_pct": 64.3,
+          "worst_mo_pct": -17.0
+        },
+        "gain": 0.089,
+        "p": 0.368
+      },
+      "paired": {
+        "gain": 0.385,
+        "p": 0.0525
+      },
+      "period_gains": {
+        "half1": 0.424,
+        "half2": 0.118,
+        "test": 0.891,
+        "last3m": 0.985
+      },
+      "taker_sharpe": 1.46,
+      "taker_gain": 0.378,
+      "equal_vol_dd_pct": -41.2,
+      "dd_delta_vs_base": 11.9,
+      "gain_ex_best5": 0.223,
+      "H_SPK_plus_05_ALL7": {
+        "perf": {
+          "sharpe": 2.68,
+          "total_pct": 9757.5,
+          "cagr_pct": 169.8,
+          "ex20_total_pct": 1190.7,
+          "max_dd_pct": -22.6,
+          "worst_day_pct": -9.7,
+          "underwater_days": 147,
+          "pos_month_pct": 73.2,
+          "ann_vol_pct": 40.0,
+          "periods": {
+            "half1": 2.59,
+            "half2": 2.55,
+            "test": 3.09,
+            "last3m": 4.14
+          }
+        },
+        "pain": {
+          "ulcer": 6.65,
+          "uw_days_pct": 81.8,
+          "max_uw_days": 147,
+          "pos_wk_pct": 62.0,
+          "pos_mo_pct": 73.2,
+          "worst_mo_pct": -7.7
+        }
+      },
+      "H_SPK_plus_05_SUN": {
+        "perf": {
+          "sharpe": 2.75,
+          "total_pct": 17764.0,
+          "cagr_pct": 206.9,
+          "ex20_total_pct": 2025.2,
+          "max_dd_pct": -25.4,
+          "worst_day_pct": -9.7,
+          "underwater_days": 105,
+          "pos_month_pct": 75.0,
+          "ann_vol_pct": 44.3,
+          "periods": {
+            "half1": 2.62,
+            "half2": 2.27,
+            "test": 3.73,
+            "last3m": 3.96
+          }
+        },
+        "pain": {
+          "ulcer": 7.19,
+          "uw_days_pct": 81.1,
+          "max_uw_days": 105,
+          "pos_wk_pct": 62.0,
+          "pos_mo_pct": 75.0,
+          "worst_mo_pct": -12.4
+        }
+      },
+      "q": 0.0525,
+      "gates": {
+        "p": true,
+        "q": true,
+        "periods": true,
+        "eq_dd": true,
+        "taker": true,
+        "ex5": true
+      },
+      "status": "PAPER-IZLEME"
+    },
+    "LONG_TP_35": {
+      "family": "xsm_asym_tp_v1",
+      "rule": {
+        "tp_kind": "FIXED",
+        "sides": "LONG",
+        "tp": 0.35,
+        "frac": 1.0,
+        "inv_vol": false
+      },
+      "stats": {
+        "legs": 13444,
+        "tp_fills": 1167,
+        "stops": 403,
+        "giveback_pct": 94.5,
+        "mfe20_ended_neg_pct": 12.0
+      },
+      "ALL7": {
+        "perf": {
+          "sharpe": 1.43,
+          "total_pct": 573.1,
+          "cagr_pct": 51.0,
+          "ex20_total_pct": 137.5,
+          "max_dd_pct": -36.7,
+          "worst_day_pct": -10.7,
+          "underwater_days": 729,
+          "pos_month_pct": 62.5,
+          "ann_vol_pct": 32.6,
+          "periods": {
+            "half1": -0.21,
+            "half2": 2.52,
+            "test": 1.87,
+            "last3m": 3.13
+          }
+        },
+        "pain": {
+          "ulcer": 16.37,
+          "uw_days_pct": 89.9,
+          "max_uw_days": 729,
+          "pos_wk_pct": 51.7,
+          "pos_mo_pct": 62.5,
+          "worst_mo_pct": -16.4
+        }
+      },
+      "SUN": {
+        "perf": {
+          "sharpe": 1.7,
+          "total_pct": 2484.9,
+          "cagr_pct": 102.0,
+          "ex20_total_pct": 404.1,
+          "max_dd_pct": -44.9,
+          "worst_day_pct": -12.8,
+          "underwater_days": 250,
+          "pos_month_pct": 66.1,
+          "ann_vol_pct": 48.1,
+          "periods": {
+            "half1": 0.62,
+            "half2": 2.03,
+            "test": 2.65,
+            "last3m": 1.77
+          }
+        },
+        "pain": {
+          "ulcer": 14.39,
+          "uw_days_pct": 87.6,
+          "max_uw_days": 250,
+          "pos_wk_pct": 59.1,
+          "pos_mo_pct": 66.1,
+          "worst_mo_pct": -20.2
+        },
+        "gain": 0.164,
+        "p": 0.2295
+      },
+      "paired": {
+        "gain": 0.343,
+        "p": 0.0355
+      },
+      "period_gains": {
+        "half1": 0.425,
+        "half2": 0.062,
+        "test": 0.824,
+        "last3m": 1.229
+      },
+      "taker_sharpe": 1.42,
+      "taker_gain": 0.339,
+      "equal_vol_dd_pct": -44.1,
+      "dd_delta_vs_base": 9.0,
+      "gain_ex_best5": 0.208,
+      "H_SPK_plus_05_ALL7": {
+        "perf": {
+          "sharpe": 2.67,
+          "total_pct": 9903.7,
+          "cagr_pct": 170.7,
+          "ex20_total_pct": 1241.9,
+          "max_dd_pct": -22.7,
+          "worst_day_pct": -9.5,
+          "underwater_days": 153,
+          "pos_month_pct": 71.4,
+          "ann_vol_pct": 40.3,
+          "periods": {
+            "half1": 2.56,
+            "half2": 2.56,
+            "test": 3.1,
+            "last3m": 4.23
+          }
+        },
+        "pain": {
+          "ulcer": 6.92,
+          "uw_days_pct": 83.5,
+          "max_uw_days": 153,
+          "pos_wk_pct": 61.2,
+          "pos_mo_pct": 71.4,
+          "worst_mo_pct": -8.1
+        }
+      },
+      "H_SPK_plus_05_SUN": {
+        "perf": {
+          "sharpe": 2.8,
+          "total_pct": 20627.3,
+          "cagr_pct": 216.9,
+          "ex20_total_pct": 2417.5,
+          "max_dd_pct": -24.0,
+          "worst_day_pct": -9.7,
+          "underwater_days": 125,
+          "pos_month_pct": 76.8,
+          "ann_vol_pct": 44.8,
+          "periods": {
+            "half1": 2.7,
+            "half2": 2.46,
+            "test": 3.53,
+            "last3m": 3.69
+          }
+        },
+        "pain": {
+          "ulcer": 7.0,
+          "uw_days_pct": 81.8,
+          "max_uw_days": 125,
+          "pos_wk_pct": 64.5,
+          "pos_mo_pct": 76.8,
+          "worst_mo_pct": -11.8
+        }
+      },
+      "q": 0.0525,
+      "gates": {
+        "p": true,
+        "q": true,
+        "periods": true,
+        "eq_dd": true,
+        "taker": true,
+        "ex5": true
+      },
+      "status": "PAPER-IZLEME"
+    },
+    "LONG_TP_25_HALF": {
+      "family": "xsm_asym_tp_v1",
+      "rule": {
+        "tp_kind": "FIXED",
+        "sides": "LONG",
+        "tp": 0.25,
+        "frac": 0.5,
+        "inv_vol": false
+      },
+      "stats": {
+        "legs": 13444,
+        "tp_fills": 1780,
+        "stops": 453,
+        "giveback_pct": 95.3,
+        "mfe20_ended_neg_pct": 10.5
+      },
+      "ALL7": {
+        "perf": {
+          "sharpe": 1.31,
+          "total_pct": 504.2,
+          "cagr_pct": 47.5,
+          "ex20_total_pct": 91.8,
+          "max_dd_pct": -43.6,
+          "worst_day_pct": -10.1,
+          "underwater_days": 742,
+          "pos_month_pct": 55.4,
+          "ann_vol_pct": 34.3,
+          "periods": {
+            "half1": -0.46,
+            "half2": 2.62,
+            "test": 1.51,
+            "last3m": 2.46
+          }
+        },
+        "pain": {
+          "ulcer": 20.29,
+          "uw_days_pct": 91.0,
+          "max_uw_days": 742,
+          "pos_wk_pct": 52.5,
+          "pos_mo_pct": 55.4,
+          "worst_mo_pct": -17.7
+        }
+      },
+      "SUN": {
+        "perf": {
+          "sharpe": 1.67,
+          "total_pct": 2434.7,
+          "cagr_pct": 101.2,
+          "ex20_total_pct": 350.9,
+          "max_dd_pct": -47.4,
+          "worst_day_pct": -13.0,
+          "underwater_days": 575,
+          "pos_month_pct": 64.3,
+          "ann_vol_pct": 49.1,
+          "periods": {
+            "half1": 0.32,
+            "half2": 2.06,
+            "test": 2.81,
+            "last3m": 1.92
+          }
+        },
+        "pain": {
+          "ulcer": 16.45,
+          "uw_days_pct": 88.9,
+          "max_uw_days": 575,
+          "pos_wk_pct": 56.6,
+          "pos_mo_pct": 64.3,
+          "worst_mo_pct": -20.7
+        },
+        "gain": 0.13,
+        "p": 0.142
+      },
+      "paired": {
+        "gain": 0.222,
+        "p": 0.0185
+      },
+      "period_gains": {
+        "half1": 0.172,
+        "half2": 0.163,
+        "test": 0.465,
+        "last3m": 0.558
+      },
+      "taker_sharpe": 1.3,
+      "taker_gain": 0.219,
+      "equal_vol_dd_pct": -49.7,
+      "dd_delta_vs_base": 3.4,
+      "gain_ex_best5": 0.152,
+      "H_SPK_plus_05_ALL7": {
+        "perf": {
+          "sharpe": 2.62,
+          "total_pct": 9415.6,
+          "cagr_pct": 167.8,
+          "ex20_total_pct": 1162.6,
+          "max_dd_pct": -21.6,
+          "worst_day_pct": -9.8,
+          "underwater_days": 176,
+          "pos_month_pct": 75.0,
+          "ann_vol_pct": 40.8,
+          "periods": {
+            "half1": 2.44,
+            "half2": 2.63,
+            "test": 2.95,
+            "last3m": 3.9
+          }
+        },
+        "pain": {
+          "ulcer": 7.17,
+          "uw_days_pct": 84.4,
+          "max_uw_days": 176,
+          "pos_wk_pct": 62.8,
+          "pos_mo_pct": 75.0,
+          "worst_mo_pct": -8.5
+        }
+      },
+      "H_SPK_plus_05_SUN": {
+        "perf": {
+          "sharpe": 2.77,
+          "total_pct": 20450.9,
+          "cagr_pct": 216.3,
+          "ex20_total_pct": 2316.9,
+          "max_dd_pct": -22.9,
+          "worst_day_pct": -10.0,
+          "underwater_days": 149,
+          "pos_month_pct": 76.8,
+          "ann_vol_pct": 45.3,
+          "periods": {
+            "half1": 2.54,
+            "half2": 2.47,
+            "test": 3.61,
+            "last3m": 3.77
+          }
+        },
+        "pain": {
+          "ulcer": 7.26,
+          "uw_days_pct": 81.2,
+          "max_uw_days": 149,
+          "pos_wk_pct": 62.4,
+          "pos_mo_pct": 76.8,
+          "worst_mo_pct": -13.7
+        }
+      },
+      "q": 0.0525,
+      "gates": {
+        "p": true,
+        "q": true,
+        "periods": true,
+        "eq_dd": true,
+        "taker": true,
+        "ex5": true
+      },
+      "status": "PAPER-IZLEME"
+    },
+    "INV_VOL_LEGS": {
+      "family": "xsm_invvol_combo_v1",
+      "rule": {
+        "tp_kind": null,
+        "sides": null,
+        "inv_vol": true
+      },
+      "stats": {
+        "legs": 13444,
+        "tp_fills": 0,
+        "stops": 453,
+        "giveback_pct": 95.4,
+        "mfe20_ended_neg_pct": 15.8
+      },
+      "ALL7": {
+        "perf": {
+          "sharpe": 0.71,
+          "total_pct": 138.8,
+          "cagr_pct": 20.7,
+          "ex20_total_pct": -37.6,
+          "max_dd_pct": -48.6,
+          "worst_day_pct": -8.3,
+          "underwater_days": 854,
+          "pos_month_pct": 53.6,
+          "ann_vol_pct": 34.9,
+          "periods": {
+            "half1": -0.74,
+            "half2": 2.4,
+            "test": -0.27,
+            "last3m": 0.8
+          }
+        },
+        "pain": {
+          "ulcer": 24.47,
+          "uw_days_pct": 95.1,
+          "max_uw_days": 854,
+          "pos_wk_pct": 49.2,
+          "pos_mo_pct": 53.6,
+          "worst_mo_pct": -19.2
+        }
+      },
+      "SUN": {
+        "perf": {
+          "sharpe": 1.29,
+          "total_pct": 1060.9,
+          "cagr_pct": 69.9,
+          "ex20_total_pct": 25.9,
+          "max_dd_pct": -49.9,
+          "worst_day_pct": -14.9,
+          "underwater_days": 334,
+          "pos_month_pct": 60.7,
+          "ann_vol_pct": 51.2,
+          "periods": {
+            "half1": 0.58,
+            "half2": 1.9,
+            "test": 1.14,
+            "last3m": 0.76
+          }
+        },
+        "pain": {
+          "ulcer": 18.48,
+          "uw_days_pct": 93.1,
+          "max_uw_days": 334,
+          "pos_wk_pct": 55.4,
+          "pos_mo_pct": 60.7,
+          "worst_mo_pct": -20.3
+        },
+        "gain": -0.252,
+        "p": 0.9275
+      },
+      "paired": {
+        "gain": -0.372,
+        "p": 0.986
+      },
+      "period_gains": {
+        "half1": -0.108,
+        "half2": -0.064,
+        "test": -1.318,
+        "last3m": -1.102
+      },
+      "taker_sharpe": 0.71,
+      "taker_gain": -0.372,
+      "equal_vol_dd_pct": -54.2,
+      "dd_delta_vs_base": -1.1,
+      "gain_ex_best5": -0.455,
+      "H_SPK_plus_05_ALL7": {
+        "perf": {
+          "sharpe": 2.36,
+          "total_pct": 5883.7,
+          "cagr_pct": 142.2,
+          "ex20_total_pct": 704.7,
+          "max_dd_pct": -22.7,
+          "worst_day_pct": -9.9,
+          "underwater_days": 177,
+          "pos_month_pct": 75.0,
+          "ann_vol_pct": 41.0,
+          "periods": {
+            "half1": 2.3,
+            "half2": 2.56,
+            "test": 2.25,
+            "last3m": 3.06
+          }
+        },
+        "pain": {
+          "ulcer": 8.26,
+          "uw_days_pct": 85.7,
+          "max_uw_days": 177,
+          "pos_wk_pct": 59.5,
+          "pos_mo_pct": 75.0,
+          "worst_mo_pct": -10.2
+        }
+      },
+      "H_SPK_plus_05_SUN": {
+        "perf": {
+          "sharpe": 2.54,
+          "total_pct": 13857.7,
+          "cagr_pct": 190.9,
+          "ex20_total_pct": 1424.0,
+          "max_dd_pct": -24.2,
+          "worst_day_pct": -10.9,
+          "underwater_days": 119,
+          "pos_month_pct": 75.0,
+          "ann_vol_pct": 46.2,
+          "periods": {
+            "half1": 2.59,
+            "half2": 2.42,
+            "test": 2.73,
+            "last3m": 3.15
+          }
+        },
+        "pain": {
+          "ulcer": 8.13,
+          "uw_days_pct": 84.4,
+          "max_uw_days": 119,
+          "pos_wk_pct": 60.3,
+          "pos_mo_pct": 75.0,
+          "worst_mo_pct": -12.4
+        }
+      },
+      "q": 0.986,
+      "gates": {
+        "p": false,
+        "q": false,
+        "periods": false,
+        "eq_dd": true,
+        "taker": false,
+        "ex5": false
+      },
+      "status": "RED"
+    },
+    "INV_VOL_SPIKE30": {
+      "family": "xsm_invvol_combo_v1",
+      "rule": {
+        "tp_kind": "SPIKE",
+        "sides": "BOTH",
+        "mult": 3.0,
+        "lo": 0.1,
+        "hi": 0.45,
+        "frac": 1.0,
+        "inv_vol": true
+      },
+      "stats": {
+        "legs": 13444,
+        "tp_fills": 2826,
+        "stops": 397,
+        "giveback_pct": 92.4,
+        "mfe20_ended_neg_pct": 9.3
+      },
+      "ALL7": {
+        "perf": {
+          "sharpe": 1.43,
+          "total_pct": 460.3,
+          "cagr_pct": 45.2,
+          "ex20_total_pct": 97.1,
+          "max_dd_pct": -29.7,
+          "worst_day_pct": -7.1,
+          "underwater_days": 675,
+          "pos_month_pct": 66.1,
+          "ann_vol_pct": 29.1,
+          "periods": {
+            "half1": 0.03,
+            "half2": 2.8,
+            "test": 0.98,
+            "last3m": 3.46
+          }
+        },
+        "pain": {
+          "ulcer": 12.52,
+          "uw_days_pct": 89.2,
+          "max_uw_days": 675,
+          "pos_wk_pct": 54.5,
+          "pos_mo_pct": 66.1,
+          "worst_mo_pct": -17.6
+        }
+      },
+      "SUN": {
+        "perf": {
+          "sharpe": 1.42,
+          "total_pct": 926.9,
+          "cagr_pct": 65.5,
+          "ex20_total_pct": 155.5,
+          "max_dd_pct": -46.3,
+          "worst_day_pct": -12.8,
+          "underwater_days": 520,
+          "pos_month_pct": 67.9,
+          "ann_vol_pct": 41.6,
+          "periods": {
+            "half1": 1.05,
+            "half2": 1.91,
+            "test": 1.08,
+            "last3m": 1.03
+          }
+        },
+        "pain": {
+          "ulcer": 14.37,
+          "uw_days_pct": 88.7,
+          "max_uw_days": 520,
+          "pos_wk_pct": 53.7,
+          "pos_mo_pct": 67.9,
+          "worst_mo_pct": -21.5
+        },
+        "gain": -0.12,
+        "p": 0.6315
+      },
+      "paired": {
+        "gain": 0.341,
+        "p": 0.1325
+      },
+      "period_gains": {
+        "half1": 0.668,
+        "half2": 0.334,
+        "test": -0.067,
+        "last3m": 1.557
+      },
+      "taker_sharpe": 1.41,
+      "taker_gain": 0.33,
+      "equal_vol_dd_pct": -39.1,
+      "dd_delta_vs_base": 14.0,
+      "gain_ex_best5": 0.131,
+      "H_SPK_plus_05_ALL7": {
+        "perf": {
+          "sharpe": 2.7,
+          "total_pct": 9043.5,
+          "cagr_pct": 165.5,
+          "ex20_total_pct": 1184.6,
+          "max_dd_pct": -20.7,
+          "worst_day_pct": -7.0,
+          "underwater_days": 116,
+          "pos_month_pct": 78.6,
+          "ann_vol_pct": 38.9,
+          "periods": {
+            "half1": 2.81,
+            "half2": 2.68,
+            "test": 2.74,
+            "last3m": 4.04
+          }
+        },
+        "pain": {
+          "ulcer": 6.44,
+          "uw_days_pct": 80.9,
+          "max_uw_days": 116,
+          "pos_wk_pct": 62.8,
+          "pos_mo_pct": 78.6,
+          "worst_mo_pct": -7.6
+        }
+      },
+      "H_SPK_plus_05_SUN": {
+        "perf": {
+          "sharpe": 2.73,
+          "total_pct": 12897.3,
+          "cagr_pct": 186.5,
+          "ex20_total_pct": 1652.8,
+          "max_dd_pct": -19.6,
+          "worst_day_pct": -7.8,
+          "underwater_days": 114,
+          "pos_month_pct": 82.1,
+          "ann_vol_pct": 41.7,
+          "periods": {
+            "half1": 3.13,
+            "half2": 2.41,
+            "test": 2.78,
+            "last3m": 3.36
+          }
+        },
+        "pain": {
+          "ulcer": 6.51,
+          "uw_days_pct": 80.5,
+          "max_uw_days": 114,
+          "pos_wk_pct": 63.6,
+          "pos_mo_pct": 82.1,
+          "worst_mo_pct": -10.8
+        }
+      },
+      "q": 0.265,
+      "gates": {
+        "p": false,
+        "q": false,
+        "periods": false,
+        "eq_dd": true,
+        "taker": true,
+        "ex5": true
+      },
+      "status": "RED"
+    }
+  }
+}

@@ -1,4 +1,4 @@
-# Install a fresh dry executor, or update a settled live installation under the executor lock.
+﻿# Install a fresh dry executor, or update a settled live installation under the executor lock.
 [CmdletBinding()]
 param([switch]$UpdateOnly)
 $ErrorActionPreference = 'Stop'
@@ -46,7 +46,9 @@ api = Binance("https://fapi.binance.com", env["BINANCE_API_KEY"], env["BINANCE_A
 api.sync_time()
 qty = api.position("SOL")
 assert qty == (0 if coin["stopped"] else coin["held"])
-assert api._call("GET","/fapi/v1/openOrders",{"symbol":"SOLUSDT"},signed=True) == []
+open_reg = api._call("GET","/fapi/v1/openOrders",{"symbol":"SOLUSDT"},signed=True)
+allowed_tp = coin.get("tp_cid") if qty else None
+assert all(o.get("clientOrderId") == allowed_tp for o in open_reg)
 if qty:
     assert any(x["clientAlgoId"] == coin["stop_cid"] and x["algoStatus"] == "NEW"
                and x["side"] == ("BUY" if qty < 0 else "SELL") and x["orderType"] == "STOP_MARKET"

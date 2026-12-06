@@ -23,6 +23,10 @@ def test_fleet_accounts_are_always_dry_and_get_no_keys(monkeypatch):
     env = fl.child_env("C", 1000)
     assert env["CROWD_LIVE_MODE"] == "dry" and env["CROWD_LIVE_LEG"] == "C" and env["CROWD_LIVE_DRY_EQUITY"] == "1000"
     assert not {k for k in env if "BINANCE" in k or k == "CROWD_LIVE_CONFIRM"}
+    env_pb = fl.child_env("H", 1000, 1.0, exit_mode="SPIKE30_VOLCAP10_PB15")
+    assert env_pb["CROWD_LIVE_MODE"] == "dry" and env_pb["CROWD_LIVE_LEG"] == "H" and env_pb["CROWD_LIVE_EXIT_MODE"] == "SPIKE30_VOLCAP10_PB15"
+    assert not {k for k in env_pb if "BINANCE" in k or k == "CROWD_LIVE_CONFIRM"}
+    assert [x[0] for x in fl.QUANT_PAPER] == ["H_1000", "H_SPK_1000", "H_PB15_1000"]
 
 
 def test_failed_account_is_reported(tmp_path):

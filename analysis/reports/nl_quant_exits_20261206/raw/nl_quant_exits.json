@@ -1,0 +1,420 @@
+{
+ "plan": "analysis/reports/nl_quant_exits_20261206/PLAN_nl_quant_exits.md",
+ "parity_max_err": 9.974659986866641e-17,
+ "events": 461,
+ "base": {
+  "metrics": {
+   "sharpe": 1.035,
+   "tot_pct": 566.7,
+   "dd_pct": -54.3,
+   "ulcer": 22.77,
+   "pos_mo_pct": 68.5,
+   "worst_day_pct": -15.3,
+   "h1": 1.175,
+   "h2": 1.156,
+   "test": 0.761,
+   "l3m": 2.149
+  },
+  "standalone_p": 0.004,
+  "ctrl_p": 0.0635,
+  "corr_h": 0.012,
+  "corr_xsm": 0.044
+ },
+ "results": {
+  "NL_TP40": {
+   "family": "nl_deep_tp_v1",
+   "cfg": {
+    "hedge": "BTCUSDT",
+    "tp_drop": 0.4,
+    "tp_frac": 1.0
+   },
+   "events": 461,
+   "tp_fills": 162,
+   "stops": 124,
+   "hit": 0.644,
+   "median_bps": 1674.1,
+   "metrics": {
+    "sharpe": 1.218,
+    "tot_pct": 761.5,
+    "dd_pct": -49.6,
+    "ulcer": 21.91,
+    "pos_mo_pct": 69.8,
+    "worst_day_pct": -13.47,
+    "h1": 1.595,
+    "h2": 1.357,
+    "test": 0.604,
+    "l3m": 2.429
+   },
+   "taker_sharpe": 1.21,
+   "delta_sharpe": 0.184,
+   "delta_taker_sharpe": 0.175,
+   "delta_ex5_sharpe": 0.143,
+   "paired_p": 0.132,
+   "standalone_p": 0.001,
+   "control": null,
+   "corr_h": 0.004,
+   "corr_xsm": 0.038,
+   "family_q": 0.176,
+   "gates": {
+    "paired_p": false,
+    "family_q": true,
+    "periods_ok": true,
+    "risk_ok": true,
+    "taker_ok": true,
+    "ex5_ok": true
+   },
+   "n_gates": 5,
+   "status": "RED"
+  },
+  "NL_TP45": {
+   "family": "nl_deep_tp_v1",
+   "cfg": {
+    "hedge": "BTCUSDT",
+    "tp_drop": 0.45,
+    "tp_frac": 1.0
+   },
+   "events": 461,
+   "tp_fills": 134,
+   "stops": 126,
+   "hit": 0.631,
+   "median_bps": 1540.7,
+   "metrics": {
+    "sharpe": 1.264,
+    "tot_pct": 923.8,
+    "dd_pct": -48.5,
+    "ulcer": 19.65,
+    "pos_mo_pct": 67.9,
+    "worst_day_pct": -13.47,
+    "h1": 1.362,
+    "h2": 1.439,
+    "test": 0.938,
+    "l3m": 2.727
+   },
+   "taker_sharpe": 1.258,
+   "delta_sharpe": 0.23,
+   "delta_taker_sharpe": 0.223,
+   "delta_ex5_sharpe": 0.196,
+   "paired_p": 0.0415,
+   "standalone_p": 0.0005,
+   "control": null,
+   "corr_h": 0.006,
+   "corr_xsm": 0.04,
+   "family_q": 0.083,
+   "gates": {
+    "paired_p": true,
+    "family_q": true,
+    "periods_ok": true,
+    "risk_ok": true,
+    "taker_ok": true,
+    "ex5_ok": true
+   },
+   "n_gates": 6,
+   "status": "PAPER-IZLEME"
+  },
+  "NL_TP50": {
+   "family": "nl_deep_tp_v1",
+   "cfg": {
+    "hedge": "BTCUSDT",
+    "tp_drop": 0.5,
+    "tp_frac": 1.0
+   },
+   "events": 461,
+   "tp_fills": 106,
+   "stops": 126,
+   "hit": 0.625,
+   "median_bps": 1453.1,
+   "metrics": {
+    "sharpe": 1.293,
+    "tot_pct": 1073.1,
+    "dd_pct": -50.0,
+    "ulcer": 19.02,
+    "pos_mo_pct": 69.8,
+    "worst_day_pct": -14.76,
+    "h1": 1.322,
+    "h2": 1.451,
+    "test": 1.126,
+    "l3m": 2.126
+   },
+   "taker_sharpe": 1.289,
+   "delta_sharpe": 0.259,
+   "delta_taker_sharpe": 0.254,
+   "delta_ex5_sharpe": 0.239,
+   "paired_p": 0.0175,
+   "standalone_p": 0.0,
+   "control": null,
+   "corr_h": 0.005,
+   "corr_xsm": 0.034,
+   "family_q": 0.07,
+   "gates": {
+    "paired_p": true,
+    "family_q": true,
+    "periods_ok": true,
+    "risk_ok": true,
+    "taker_ok": true,
+    "ex5_ok": true
+   },
+   "n_gates": 6,
+   "status": "PAPER-IZLEME"
+  },
+  "NL_PARTIAL50_35": {
+   "family": "nl_deep_tp_v1",
+   "cfg": {
+    "hedge": "BTCUSDT",
+    "tp_drop": 0.35,
+    "tp_frac": 0.5
+   },
+   "events": 461,
+   "tp_fills": 206,
+   "stops": 128,
+   "hit": 0.638,
+   "median_bps": 1526.2,
+   "metrics": {
+    "sharpe": 1.098,
+    "tot_pct": 608.2,
+    "dd_pct": -51.8,
+    "ulcer": 22.64,
+    "pos_mo_pct": 68.5,
+    "worst_day_pct": -14.41,
+    "h1": 1.323,
+    "h2": 1.28,
+    "test": 0.575,
+    "l3m": 2.201
+   },
+   "taker_sharpe": 1.093,
+   "delta_sharpe": 0.063,
+   "delta_taker_sharpe": 0.058,
+   "delta_ex5_sharpe": 0.042,
+   "paired_p": 0.2105,
+   "standalone_p": 0.0025,
+   "control": null,
+   "corr_h": 0.013,
+   "corr_xsm": 0.041,
+   "family_q": 0.2105,
+   "gates": {
+    "paired_p": false,
+    "family_q": false,
+    "periods_ok": true,
+    "risk_ok": true,
+    "taker_ok": true,
+    "ex5_ok": true
+   },
+   "n_gates": 4,
+   "status": "RED"
+  },
+  "NL_HEDGE_ETH": {
+   "family": "nl_small_hedge_v1",
+   "cfg": {
+    "hedge": "ETHUSDT",
+    "tp_drop": null,
+    "tp_frac": 1.0
+   },
+   "events": 461,
+   "tp_fills": 0,
+   "stops": 128,
+   "hit": 0.607,
+   "median_bps": 924.6,
+   "metrics": {
+    "sharpe": 0.998,
+    "tot_pct": 485.8,
+    "dd_pct": -56.2,
+    "ulcer": 25.07,
+    "pos_mo_pct": 61.1,
+    "worst_day_pct": -14.77,
+    "h1": 0.843,
+    "h2": 1.316,
+    "test": 0.567,
+    "l3m": 2.348
+   },
+   "taker_sharpe": 0.998,
+   "delta_sharpe": -0.037,
+   "delta_taker_sharpe": -0.037,
+   "delta_ex5_sharpe": -0.113,
+   "paired_p": 0.5795,
+   "standalone_p": 0.016,
+   "control": {
+    "events": 461,
+    "mean_event_bps": 575.8,
+    "mean_ctrl_bps": 153.4,
+    "mean_diff_bps": 422.5,
+    "p_diff_le_0": 0.0375
+   },
+   "corr_h": 0.029,
+   "corr_xsm": 0.0,
+   "family_q": 0.016,
+   "gates": {
+    "standalone_p": true,
+    "family_q": true,
+    "ctrl_p": true,
+    "test_pos": true,
+    "dd_ok": true,
+    "corr_ok": true
+   },
+   "n_gates": 6,
+   "status": "PAPER-IZLEME"
+  },
+  "NL_HEDGE_SOL": {
+   "family": "nl_small_hedge_v1",
+   "cfg": {
+    "hedge": "SOLUSDT",
+    "tp_drop": null,
+    "tp_frac": 1.0
+   },
+   "events": 461,
+   "tp_fills": 0,
+   "stops": 128,
+   "hit": 0.592,
+   "median_bps": 1242.9,
+   "metrics": {
+    "sharpe": 1.202,
+    "tot_pct": 986.2,
+    "dd_pct": -56.2,
+    "ulcer": 24.89,
+    "pos_mo_pct": 64.8,
+    "worst_day_pct": -16.45,
+    "h1": 1.709,
+    "h2": 1.284,
+    "test": 0.275,
+    "l3m": 2.27
+   },
+   "taker_sharpe": 1.202,
+   "delta_sharpe": 0.167,
+   "delta_taker_sharpe": 0.167,
+   "delta_ex5_sharpe": -0.028,
+   "paired_p": 0.282,
+   "standalone_p": 0.002,
+   "control": {
+    "events": 461,
+    "mean_event_bps": 755.2,
+    "mean_ctrl_bps": 449.1,
+    "mean_diff_bps": 306.1,
+    "p_diff_le_0": 0.095
+   },
+   "corr_h": 0.014,
+   "corr_xsm": 0.038,
+   "family_q": 0.004,
+   "gates": {
+    "standalone_p": true,
+    "family_q": true,
+    "ctrl_p": true,
+    "test_pos": true,
+    "dd_ok": true,
+    "corr_ok": true
+   },
+   "n_gates": 6,
+   "status": "PAPER-IZLEME"
+  }
+ },
+ "descriptive": {
+  "NL_TP50_BTC": {
+   "metrics": {
+    "sharpe": 1.293,
+    "tot_pct": 1073.1,
+    "dd_pct": -50.0,
+    "ulcer": 19.02,
+    "pos_mo_pct": 69.8,
+    "worst_day_pct": -14.76,
+    "h1": 1.322,
+    "h2": 1.451,
+    "test": 1.126,
+    "l3m": 2.126
+   },
+   "taker_sharpe": 1.289,
+   "corr_h": 0.005,
+   "corr_xsm": 0.034
+  },
+  "SYNERGY_H_XSM_03_NL_TP50_BTC": {
+   "sharpe": 3.147,
+   "tot_pct": 33038.7,
+   "dd_pct": -15.0,
+   "ulcer": 5.03,
+   "pos_mo_pct": 85.7,
+   "worst_day_pct": -8.81,
+   "h1": 3.008,
+   "h2": 3.063,
+   "test": 3.586,
+   "l3m": 5.03
+  },
+  "NL_TP50_ETH": {
+   "metrics": {
+    "sharpe": 1.252,
+    "tot_pct": 913.0,
+    "dd_pct": -54.6,
+    "ulcer": 21.52,
+    "pos_mo_pct": 66.0,
+    "worst_day_pct": -14.85,
+    "h1": 1.016,
+    "h2": 1.574,
+    "test": 0.959,
+    "l3m": 2.315
+   },
+   "taker_sharpe": 1.247,
+   "corr_h": 0.027,
+   "corr_xsm": -0.013
+  },
+  "SYNERGY_H_XSM_03_NL_TP50_ETH": {
+   "sharpe": 3.13,
+   "tot_pct": 31440.9,
+   "dd_pct": -14.8,
+   "ulcer": 5.13,
+   "pos_mo_pct": 85.7,
+   "worst_day_pct": -8.18,
+   "h1": 2.933,
+   "h2": 3.056,
+   "test": 3.627,
+   "l3m": 5.077
+  },
+  "NL_TP50_SOL": {
+   "metrics": {
+    "sharpe": 1.451,
+    "tot_pct": 1842.4,
+    "dd_pct": -51.9,
+    "ulcer": 21.51,
+    "pos_mo_pct": 66.0,
+    "worst_day_pct": -15.56,
+    "h1": 1.812,
+    "h2": 1.582,
+    "test": 0.639,
+    "l3m": 2.214
+   },
+   "taker_sharpe": 1.447,
+   "corr_h": 0.012,
+   "corr_xsm": 0.02
+  },
+  "SYNERGY_H_XSM_03_NL_TP50_SOL": {
+   "sharpe": 3.208,
+   "tot_pct": 38932.3,
+   "dd_pct": -15.7,
+   "ulcer": 5.21,
+   "pos_mo_pct": 82.1,
+   "worst_day_pct": -8.25,
+   "h1": 3.19,
+   "h2": 3.067,
+   "test": 3.553,
+   "l3m": 4.989
+  },
+  "SYNERGY_H_XSM_ONLY": {
+   "sharpe": 2.895,
+   "tot_pct": 13923.9,
+   "dd_pct": -18.8,
+   "ulcer": 5.78,
+   "pos_mo_pct": 78.6,
+   "worst_day_pct": -7.13,
+   "h1": 2.772,
+   "h2": 2.805,
+   "test": 3.332,
+   "l3m": 4.895
+  },
+  "SYNERGY_H_XSM_03_BASE_BTC": {
+   "sharpe": 3.04,
+   "tot_pct": 28134.3,
+   "dd_pct": -18.4,
+   "ulcer": 5.47,
+   "pos_mo_pct": 83.9,
+   "worst_day_pct": -8.81,
+   "h1": 2.97,
+   "h2": 2.896,
+   "test": 3.48,
+   "l3m": 5.031
+  }
+ }
+}

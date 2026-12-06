@@ -1,0 +1,11 @@
+[Unit]
+Description=NL paper daily job: 00:11 UTC (decisions) and hourly retries at :33
+
+[Timer]
+OnCalendar=*-*-* 00:11:00 UTC
+OnCalendar=*-*-* *:33:00 UTC
+AccuracySec=30s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

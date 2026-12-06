@@ -43,6 +43,10 @@ BASES = dict(live="https://fapi.binance.com", demo="https://demo-fapi.binance.co
              dry="https://fapi.binance.com")
 MAX_LIMIT, MAX_MARKET = 4, 2
 STOP_SIGMA, SIGMA_DAYS = 4.0, 60
+TP_SPIKE_MULT, TP_SPIKE_LO, TP_SPIKE_HI = 3.0, 0.06, 0.35
+VOLCAP_WIN, VOLCAP_MIN, VOLCAP_THR, VOLCAP_FLOOR = 10, 7, 1.50, 0.35
+EXIT_MODES = ("NONE", "SPIKE30_VOLCAP10", "SPIKE30_VOLCAP10_PB15")
+PB_THR, PB_MULT = -1.0, 1.50
 FALLBACK_STOP = 0.15  # stop distance when sigma is missing (4 sigma is ~9-13 %); far inside the 2x isolated liquidation distance
 ONE_X_BUFFER = 0.97  # at CROWD_LIVE_LEVERAGE=1 the position is sized to 97 % of the capital (fee and price drift room)
 MAX_WEIGHT, MAX_PRICE_GAP = 1.0, 0.20  # plan sanity: per-coin |weight| and decision close vs current mark
@@ -234,6 +238,12 @@ class Binance:
                                                               triggerPrice=f"{trigger:.8f}".rstrip("0").rstrip("."), closePosition="true",
                                                               workingType="MARK_PRICE", clientAlgoId=cid), signed=True)
 
+    def place_tp(self, s, side, qty, price, cid):
+        p = dict(symbol=f"{s}USDT", side=side, type="LIMIT", timeInForce="GTC", reduceOnly="true",
+                 quantity=f"{qty:.8f}".rstrip("0").rstrip("."), price=f"{price:.8f}".rstrip("0").rstrip("."),
+                 newClientOrderId=cid)
+        return self._call("POST", "/fapi/v1/order", p, signed=True)
+
     def cancel_stop(self, s, cid):
         try:
             self._call("DELETE", "/fapi/v1/algoOrder", dict(symbol=f"{s}USDT", clientAlgoId=cid), signed=True)
@@ -344,7 +354,7 @@ class DryBinance(Binance):
                 continue
             for ot, hi, lo in self.klines_1m(s, t0, t1):
                 for cid, o in live:
-                    if o["status"] == "NEW" and ot >= o["placed"] and \
+                    if o["status"] == "NEW" and ot >= o["placed"] and (not o.get("reduce_only") or a["pos"].get(s, 0.0)) and \
                             (lo < o["price"] * (1 - THROUGH) if o["side"] == "BUY" else hi > o["price"] * (1 + THROUGH)):
                         o["status"], o["executedQty"] = "FILLED", str(o["qty"])
                         self._fill(s, o["side"], o["qty"], o["price"], MAKER_FEE, "LIMIT", cid)
@@ -425,6 +435,9 @@ class DryBinance(Binance):
                                       closePosition=True, algoStatus="NEW", orderType="STOP_MARKET", workingType="MARK_PRICE")
         self._save()
 
+    def place_tp(self, s, side, qty, price, cid):
+        return self.order(s, side, qty, "LIMIT", cid, price=price, reduce_only=True)
+
     def cancel_stop(self, s, cid):
         self.acct["stops"].pop(cid, None)
         self._save()
@@ -473,6 +486,35 @@ def sigma(paper, s, t):
         return None
     m = sum(r) / len(r)
     return math.sqrt(sum((x - m) ** 2 for x in r) / (len(r) - 1))
+
+
+def vol_ratio_10(paper, s, t):
+    """Strictly causal fast/slow vol ratio (sigma_10 / sigma_60) up to decision close t; None when history is short."""
+    p = paper / f"store_{s}.json"
+    if not p.exists():
+        return None
+    k = json.loads(p.read_text(encoding="utf-8"))["kline"]
+    c60 = [k.get(str(t - H - i * DAY)) for i in range(SIGMA_DAYS + 1)][::-1]
+    r60 = [b / a - 1 for a, b in zip(c60, c60[1:]) if a and b]
+    c10 = [k.get(str(t - H - i * DAY)) for i in range(VOLCAP_WIN + 1)][::-1]
+    r10 = [b / a - 1 for a, b in zip(c10, c10[1:]) if a and b]
+    if len(r60) < SIGMA_DAYS // 2 or len(r10) < VOLCAP_MIN:
+        return None
+    m60 = sum(r60) / len(r60)
+    s60 = math.sqrt(sum((x - m60) ** 2 for x in r60) / (len(r60) - 1))
+    m10 = sum(r10) / len(r10)
+    s10 = math.sqrt(sum((x - m10) ** 2 for x in r10) / (len(r10) - 1))
+    return (s10 / s60) if s60 > 0 else None
+
+
+def prev_1d_ret(paper, s, t):
+    """Strictly causal previous 24h close-to-close return ending at t (None if missing)."""
+    p = paper / f"store_{s}.json"
+    if not p.exists():
+        return None
+    k = json.loads(p.read_text(encoding="utf-8"))["kline"]
+    c0, cp = k.get(str(t - H)), k.get(str(t - H - DAY))
+    return (c0 / cp - 1.0) if (c0 and cp and cp > 0) else None
 
 
 def decisions_for(paper, day_ms):
@@ -574,15 +616,16 @@ class Executor:
             if mult is None:
                 return False
         coin_mult = None
-        if self.cfg["leg"] in ("C", "D", "E"):
+        if self.cfg["leg"] in ("C", "D", "E", "H"):
             coin_mult = ext_mult(self.paper, day, self.cfg["leg"])
             if coin_mult is None:
                 return False
-        bad = []  # a corrupt decision row must not size an order: signal in [-1, 1], weight <= MAX_WEIGHT, price near the mark
+        max_w = MAX_WEIGHT * max(1.0, self.cfg["scale"] / 1.5) * (1.5 if self.cfg["leg"] == "H" else 1.0)
+        bad = []  # a corrupt decision row must not size an order: signal in [-1, 1], weight <= max_w, price near the mark
         for s in self.symbols:
             try:
                 sig, P0, mk = float(dec[s]["CROWD_MA200"]), float(dec[s]["close_at_decision_time"]), self.ex.mark(s)
-                if self.cfg["leg"] in ("F", "G") and not math.isfinite(float(dec[s]["z24"])):
+                if self.cfg["leg"] in ("F", "G", "H") and not math.isfinite(float(dec[s]["z24"])):
                     raise ValueError("invalid z24")
             except (KeyError, TypeError, ValueError):
                 bad.append(f"{s} eksik / bozuk alan")
@@ -592,7 +635,7 @@ class Executor:
                     or dec[s].get("inputs_complete") is False or dec[s].get("decided_at") and
                     not iso(day) <= dec[s]["decided_at"] <= iso(min(self.now, day + H))):
                 bad.append(f"{s} karar gec veya eksik")
-            elif not abs(sig) <= 1.0 or not abs(w0) <= MAX_WEIGHT:
+            elif not abs(sig) <= 1.0 or not abs(w0) <= max_w:
                 bad.append(f"{s} sinyal {sig:g} agirlik {w0:g}")
             elif self.cfg["mode"] not in ("testnet", "demo") and not (P0 > 0 and abs(P0 / mk - 1) <= MAX_PRICE_GAP):
                 bad.append(f"{s} karar fiyati {P0:g} guncel fiyat {mk:g}")
@@ -602,27 +645,49 @@ class Executor:
                 self.event(kind="PLAN_REJECTED", day=iso(day), reasons=bad)
                 self.say(f"UYARI {iso(day)[:10]} karari reddedildi ({'; '.join(bad)}); emir yok, 02:00'den sonra acik pozisyon kapatilir")
             return False
+        # Cancel any resting TP order from the previous day before reading positions and entering the new day.
+        for s in self.symbols:
+            prev_tp = (self.st.get("coins") or {}).get(s, {}).get("tp_cid")
+            if prev_tp:
+                try:
+                    self.ex.cancel(s, prev_tp)
+                except Exception as e:
+                    self.event(kind="TP_CANCEL_ERROR", symbol=s, cid=prev_tp, error=str(e))
+                    return False
         eq = min(equity, self.cfg["equity_cap"]) if self.cfg["equity_cap"] else equity
         lev = self.cfg.get("leverage", LEVERAGE)
-        raw = {}
+        exit_mode = self.cfg.get("exit_mode", "NONE")
+        raw, volcaps = {}, {}
         for s in self.cfg.get("symbols", SYMBOLS):
             w = dec[s]["CROWD_MA200"] / 3 * mult * (coin_mult[s] if coin_mult else 1.0) * self.cfg["scale"]
-            if self.cfg["leg"] in ("F", "G") and abs(float(dec[s].get("z24") or 0.0)) < F1_THRESHOLD:
+            if self.cfg["leg"] in ("F", "G", "H") and abs(float(dec[s].get("z24") or 0.0)) < F1_THRESHOLD:
                 w = 0.0
-            raw[s] = w
+            vc = 1.0
+            if w != 0.0 and exit_mode.startswith("SPIKE30_VOLCAP10"):
+                vr10 = vol_ratio_10(self.paper, s, day)
+                if vr10 is not None and vr10 > VOLCAP_THR:
+                    vc = max(VOLCAP_FLOOR, min(1.0, VOLCAP_THR / vr10))
+                    w *= vc
+                if exit_mode == "SPIKE30_VOLCAP10_PB15":
+                    sg_d = sigma(self.paper, s, day) or 0.04
+                    r1_prev = prev_1d_ret(self.paper, s, day)
+                    if r1_prev is not None and (1.0 if w > 0 else -1.0) * r1_prev / sg_d <= PB_THR:
+                        w *= PB_MULT
+            raw[s], volcaps[s] = w, vc
         # 2026-11-24 gross cap: coins are sized one by one, so on a day when all three trade at full signal sum |w| can pass what the margin
         # covers (1.71 x equity at scale 1.5, DVT 1.14; up to 3 x at DVT 2) and the exchange would reject whichever order comes last.
-        # Every coin is scaled by the same factor so that sum |w| <= leverage (1x: the per-coin 3 % buffer below still applies;
-        # above 1x the 3 % fee room is taken here): sides and coin ratios stay as the signal says.
+        # Every coin is scaled by the same factor so that sum |w| <= gross_cap: sides and coin ratios stay as the signal says.
         gross = sum(abs(w) for w in raw.values())
-        gross_cap = lev if lev <= 1 else lev * ONE_X_BUFFER
+        default_cap = lev if lev <= 1 else lev * ONE_X_BUFFER
+        cfg_cap = self.cfg.get("gross_cap")
+        gross_cap = min(cfg_cap, default_cap) if cfg_cap else default_cap
         gross_scale = min(1.0, gross_cap / gross) if gross > 0 else 1.0
         coins, lines, small = {}, [], []
         for s in SYMBOLS:
             d = dec[s]
             if s not in self.cfg.get("symbols", SYMBOLS):  # CROWD_LIVE_SYMBOLS: coins this account does not trade stay flat, no message
                 coins[s] = dict(P=float(d["close_at_decision_time"]), w=0.0, target=0.0, why="NOT_TRADED", sigma=None, phase="LIMIT", n_limit=0,
-                                n_market=0, cid=None, stop_cid=None, stopped=False, alerted=False, start_pos=None)
+                                n_market=0, cid=None, stop_cid=None, tp_cid=None, tp_price=None, n_tp=0, volcap=1.0, stopped=False, alerted=False, start_pos=None)
                 continue
             P = float(d["close_at_decision_time"]) if self.cfg["mode"] not in ("testnet", "demo") else self.ex.mark(s)  # demo prices differ
             w = raw[s] * gross_scale
@@ -639,11 +704,12 @@ class Executor:
                 q, why = 0.0, "ROUNDING_TOO_COARSE"
             sg = sigma(self.paper, s, day)
             coins[s] = dict(P=P, w=w, target=q, why=why, sigma=sg, phase="LIMIT", n_limit=0, n_market=0, cid=None, stop_cid=None,
-                            stopped=False, alerted=False, start_pos=self.ex.position(s))
+                            tp_cid=None, tp_price=None, n_tp=0, volcap=round(volcaps[s], 4), stopped=False, alerted=False, start_pos=self.ex.position(s))
             z = float(d.get("z24") or 0.0)
+            vc_txt = f" | volcap x{volcaps[s]:.2f}" if volcaps[s] < 0.9999 else ""
             if q:
-                lines.append(f"{s}: {'LONG' if q > 0 else 'SHORT'} {abs(q):g} hedef (~{abs(q) * P:.2f}$) | z24 {z:+.2f}")
-            elif not w and self.cfg["leg"] in ("F", "G"):
+                lines.append(f"{s}: {'LONG' if q > 0 else 'SHORT'} {abs(q):g} hedef (~{abs(q) * P:.2f}$) | z24 {z:+.2f}{vc_txt}")
+            elif not w and self.cfg["leg"] in ("F", "G", "H"):
                 lines.append(f"{s}: sinyal yok (|z24| {abs(z):.2f} < {F1_THRESHOLD}), pozisyon yok")
             elif not w:
                 lines.append(f"{s}: pozisyon yok")
@@ -655,8 +721,10 @@ class Executor:
             lines.append(f"Toplam pozisyon {gross:.2f}x sermaye > {gross_cap:.2f}x ({lev}x kaldirac): hepsi x{gross_scale:.2f} kucultuldu")
         summary = self.day_summary(day, equity)
         self.st.update(day=day, equity_day=eq, equity_open=equity, coins=coins)
-        self.event(kind="PLAN", day=iso(day), equity=eq, mult=mult, gross=round(gross, 6), gross_scale=round(gross_scale, 6), coins={s: dict(target=c["target"], w=c["w"], why=c["why"]) for s, c in coins.items()})
-        self.say("\n".join(summary + [f"Bugun ({iso(day)[:10]}), sermaye {eq:.2f}$" + (f" | DVT x{mult:.2f}" if self.cfg["leg"] in ("B", "G") else "") + ":"] + lines))
+        self.event(kind="PLAN", day=iso(day), equity=eq, mult=mult, gross=round(gross, 6), gross_scale=round(gross_scale, 6),
+                   exit_mode=exit_mode, coins={s: dict(target=c["target"], w=c["w"], why=c["why"], volcap=c["volcap"]) for s, c in coins.items()})
+        hdr_extra = f" | DVT x{mult:.2f}" if self.cfg["leg"] in ("B", "G") else (f" | H x{coin_mult[self.symbols[0]]:.2f}" if self.cfg["leg"] == "H" and len(self.symbols) == 1 else "")
+        self.say("\n".join(summary + [f"Bugun ({iso(day)[:10]}), sermaye {eq:.2f}${hdr_extra}:"] + lines))
         return True
 
     def day_summary(self, day, equity):
@@ -878,6 +946,8 @@ class Executor:
         c["held"] = self.ex.position(s)
         if c["held"] and (c["stopped"] or not c.get("stop_cid")):
             return self.protection_failure(s, "settlement found unprotected exposure")
+        if self.cfg.get("exit_mode", "NONE").startswith("SPIKE30_VOLCAP10"):
+            self.place_tp(s, c)
         c["phase"], c["cid"] = "SETTLED", None
         c["settled_at"] = self.now
         self.event(kind="SETTLED", symbol=s, position=c["held"], target=c["target"])
@@ -890,6 +960,8 @@ class Executor:
         a, b = c.get("start_pos", 0.0) or 0.0, c["held"]
         side = lambda q: "LONG" if q > 0 else "SHORT"
         stop = f" | stop {c['stop_trigger']:g}" if c.get("stop_cid") and c.get("stop_trigger") else ""
+        tp = f" | TP {c['tp_price']:g}" if c.get("tp_cid") and c.get("tp_price") else ""
+        stop = stop + tp
         try:
             px = self.ex.entry_price(s) if b else self.ex.mark(s)
         except Exception:
@@ -983,6 +1055,45 @@ class Executor:
         c["stop_cid"], c["stop_error"], c["stop_trigger"] = cid, None, trig
         self.event(kind="STOP", symbol=s, trigger=trig, sigma=c["sigma"], cid=cid)
 
+    def place_tp(self, s, c):
+        """Place or verify the resting intraday 3-sigma reduce-only LIMIT TP (non-fatal if rejected: disaster stop stays active)."""
+        pos = self.ex.position(s)
+        f = self.filters[s]
+        if not pos or c["stopped"]:
+            if c.get("tp_cid"):
+                try:
+                    self.ex.cancel(s, c["tp_cid"])
+                except Exception as e:
+                    self.event(kind="TP_CANCEL_ERROR", symbol=s, cid=c["tp_cid"], error=str(e))
+            c.update(tp_cid=None, tp_price=None)
+            return
+        sg = c["sigma"] or sigma(self.paper, s, self.st["day"]) or 0.04
+        dist = min(TP_SPIKE_HI, max(TP_SPIKE_LO, TP_SPIKE_MULT * sg))
+        tick = f["tick"]
+        side = "SELL" if pos > 0 else "BUY"
+        tp_px = round_step(c["P"] * (1.0 + dist), tick, ROUND_CEILING) if pos > 0 else round_step(c["P"] * (1.0 - dist), tick, ROUND_FLOOR)
+        qty = abs(pos)
+        try:
+            open_reg = self.ex.open_orders(s)
+            for o in open_reg:
+                ocid = str(o.get("clientOrderId", ""))
+                if ocid == c.get("tp_cid") and o.get("side") == side and abs(float(o.get("origQty", o.get("qty", 0))) - qty) < f["step"] / 2 and abs(float(o.get("price") or 0) - tp_px) < tick / 2:
+                    c["tp_price"] = tp_px
+                    return
+            for o in open_reg:
+                ocid = str(o.get("clientOrderId", ""))
+                if ocid.startswith("ct"):
+                    self.ex.cancel(s, ocid)
+            c["n_tp"] = c.get("n_tp", 0) + 1
+            cid = f"ct{iso(self.st['day'])[5:10].replace('-', '')}{s}{c['n_tp']}"
+            c["tp_cid"], c["tp_price"] = cid, tp_px
+            self.save()
+            self.ex.place_tp(s, side, qty, tp_px, cid)
+            self.event(kind="TP_PLACED", symbol=s, side=side, qty=qty, price=tp_px, dist=round(dist, 4), cid=cid)
+        except Exception as e:
+            c["tp_cid"] = None
+            self.event(kind="TP_REJECTED", symbol=s, price=tp_px, error=str(e))
+
     def closure(self, s, c):
         """Why a held position is gone (reporting only; the executor stays flat until the next decision whatever the answer).
         STOP only when the stop's algo record shows a trigger (triggerTime / actualOrderId); otherwise the closing fill's order id says
@@ -1006,7 +1117,9 @@ class Executor:
                 if out["kind"] != "STOP":
                     low = cid.lower()
                     app = next((p for p in APP_PREFIXES if low.startswith(p + "_")), None)
-                    if app:
+                    if cid == c.get("tp_cid") or low.startswith("ct"):
+                        out["kind"] = "TP"
+                    elif app:
                         out.update(kind="MANUAL", app=app)
                     elif "autoclose" in low or low.startswith("adl"):
                         out["kind"] = "FORCED"
@@ -1026,18 +1139,24 @@ class Executor:
         held = c.get("held") or 0.0
         if not c["stopped"] and held and abs(pos) < f["step"] / 2:  # closed outside the executor: stop, Binance app, liquidation
             c["stopped"] = True
-            try:  # a closePosition stop left with nothing to protect
+            try:  # a closePosition stop or resting TP left with nothing to protect
                 if c.get("stop_cid") and any(x["clientAlgoId"] == c["stop_cid"] for x in self.ex.stops(s)):
                     self.ex.cancel_stop(s, c["stop_cid"])
             except Exception as e:
                 self.event(kind="STOP_CANCEL_ERROR", symbol=s, error=str(e))
+            if c.get("tp_cid"):
+                try:
+                    self.ex.cancel(s, c["tp_cid"])
+                except Exception as e:
+                    self.event(kind="TP_CANCEL_ERROR", symbol=s, cid=c["tp_cid"], error=str(e))
             info = self.closure(s, c)
-            self.event(kind={"STOP": "STOPPED", "MANUAL": "CLOSED_MANUAL", "FORCED": "CLOSED_FORCED"}.get(info["kind"], "CLOSED_UNKNOWN"),
+            self.event(kind={"STOP": "STOPPED", "TP": "TP_FILLED", "MANUAL": "CLOSED_MANUAL", "FORCED": "CLOSED_FORCED"}.get(info["kind"], "CLOSED_UNKNOWN"),
                        symbol=s, **{k: v for k, v in info.items() if k != "kind"})
             res = ""
             if "px" in info:
                 res = f" @ {info['px']:g} | kar/zarar {info['pnl']:+.2f}$ | ucret {-info['fee']:+.3f}$"
             text = {"STOP": f"STOP {s}: felaket stopu tetiklendi" + (res or (f" (~{c['stop_trigger']:g})" if c.get("stop_trigger") else "")),
+                    "TP": f"KAR AL {s}: 3σ limit TP doldu" + (res or (f" (~{c['tp_price']:g})" if c.get("tp_price") else "")),
                     "MANUAL": f"{s}: pozisyon elle kapatildi ({info.get('app')}){res}",
                     "FORCED": f"UYARI {s}: pozisyonu borsa zorla kapatti (tasfiye / ADL){res}"}.get(info["kind"], f"{s}: pozisyon kapandi, sebep belirlenemedi{res}")
             self.say(text + "; bir sonraki karara kadar duz")
@@ -1060,6 +1179,8 @@ class Executor:
                                                                              else f"yeniden kondu ({c['stop_trigger']:g})"))
                 if c.get("stop_error"):
                     return self.protection_failure(s, c["stop_error"])
+            if self.cfg.get("exit_mode") == "SPIKE30_VOLCAP10":
+                self.place_tp(s, c)
         expected = 0.0 if c["stopped"] else c["held"]
         if abs(pos - expected) >= f["step"] / 2 and not c["alerted"]:
             c["alerted"] = True
@@ -1188,20 +1309,32 @@ def config(code_dir, preflight=False):
         if os.environ.get("CROWD_LIVE_CONFIRM") != "I_ACCEPT_REAL_ORDERS" or auth.get("allow_live_orders") is not True:
             raise SystemExit("live mode is locked: missing confirmation or CROWD live authorization")
     leg = os.environ.get("CROWD_LIVE_LEG", "A")
-    if leg not in ("A", "B", "C", "D", "E", "F", "G"):
-        raise SystemExit("CROWD_LIVE_LEG must be one of A, B, C, D, E, F, G")
+    if leg not in ("A", "B", "C", "D", "E", "F", "G", "H"):
+        raise SystemExit("CROWD_LIVE_LEG must be one of A, B, C, D, E, F, G, H")
     leverage = int(os.environ.get("CROWD_LIVE_LEVERAGE", str(LEVERAGE)))
     if not 1 <= leverage <= 5:
         raise SystemExit("CROWD_LIVE_LEVERAGE must be 1..5")
+    gross_cap_raw = os.environ.get("CROWD_LIVE_GROSS_CAP", "").strip()
+    gross_cap = float(gross_cap_raw) if gross_cap_raw else None
+    if gross_cap is not None and not (0.0 < gross_cap <= leverage):
+        raise SystemExit("CROWD_LIVE_GROSS_CAP must be in (0, leverage]")
+    exit_mode = os.environ.get("CROWD_LIVE_EXIT_MODE", "NONE").strip().upper()
+    if exit_mode not in EXIT_MODES:
+        raise SystemExit(f"CROWD_LIVE_EXIT_MODE must be one of {', '.join(EXIT_MODES)}")
     symbols = tuple(x.strip().upper() for x in os.environ.get("CROWD_LIVE_SYMBOLS", ",".join(SYMBOLS)).split(",") if x.strip())
     if not symbols or any(s not in SYMBOLS for s in symbols):
         raise SystemExit(f"CROWD_LIVE_SYMBOLS must be a subset of {','.join(SYMBOLS)}")
-    cfg = dict(mode=mode, leg=leg, symbols=symbols, leverage=leverage, scale=float(os.environ.get("CROWD_LIVE_SCALE", "1.0")), kill_dd=float(os.environ.get("CROWD_LIVE_KILL_DD", "0.35")),
-                equity_cap=float(os.environ.get("CROWD_LIVE_EQUITY_CAP", "0") or 0), base=os.environ.get("CROWD_LIVE_BASE_URL", BASES[mode]),
-                dry_equity=float(os.environ.get("CROWD_LIVE_DRY_EQUITY", "100")), telegram=True)
+    cfg = dict(mode=mode, leg=leg, symbols=symbols, leverage=leverage, scale=float(os.environ.get("CROWD_LIVE_SCALE", "1.0")),
+               gross_cap=gross_cap, exit_mode=exit_mode, kill_dd=float(os.environ.get("CROWD_LIVE_KILL_DD", "0.35")),
+               equity_cap=float(os.environ.get("CROWD_LIVE_EQUITY_CAP", "0") or 0), base=os.environ.get("CROWD_LIVE_BASE_URL", BASES[mode]),
+               dry_equity=float(os.environ.get("CROWD_LIVE_DRY_EQUITY", "100")), telegram=True)
     if mode == "live" and not preflight:
         profile = {k: cfg[k] for k in ("leg", "scale", "leverage", "kill_dd", "equity_cap")}
         profile["symbols"] = list(symbols)
+        if cfg["gross_cap"] is not None:
+            profile["gross_cap"] = cfg["gross_cap"]
+        if cfg["exit_mode"] != "NONE":
+            profile["exit_mode"] = cfg["exit_mode"]
         if profile != auth.get("live_profile") or cfg["base"] != BASES["live"]:
             raise SystemExit("live runtime settings differ from the approved CROWD profile")
     return cfg

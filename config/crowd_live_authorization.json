@@ -2,11 +2,20 @@
   "schema_version": "crowd_live_authorization_v1",
   "allow_live_orders": true,
   "scope": "tools/crowd_live.py only (systemd tradebot-crowd-live); config/pipeline_freeze.json stays frozen for the retired live_trading runtime and shadow signals",
-  "strategy": "2026-11-16 (user): leg G = CROWD-F1 (|z24| >= 0.75) x DVT60 volatility multiplier clip(0.25, 2) from the paper legs; earlier leg F",
-  "capital_usd": 20,
-  "live_profile": {"leg": "G", "symbols": ["SOL"], "leverage": 1, "scale": 1.5, "equity_cap": 20, "kill_dd": 0.35},
-  "expected_positions": "2026-11-16 (user, final): SOL only, half size, no leverage: CROWD_LIVE_SYMBOLS=SOL, CROWD_LIVE_SCALE=1.5, CROWD_LIVE_LEVERAGE=1 -> about 9.5 USD (0.13 SOL at 72.7) on full-signal days; half-signal (against the 200-day trend) days fall under the 5 USD minimum and are not traded",
-  "required_env": "CROWD_LIVE_MODE=live, CROWD_LIVE_CONFIRM=I_ACCEPT_REAL_ORDERS, CROWD_LIVE_LEG=G, CROWD_LIVE_EQUITY_CAP=20, CROWD_LIVE_SYMBOLS=SOL, CROWD_LIVE_SCALE=1.5, CROWD_LIVE_LEVERAGE=1",
-  "approved_by": "user (chat 2026-11-15: 20 USD live start, loss of the 20 USD accepted)",
-  "approved_at": "2026-11-15"
+  "strategy": "2026-12-06 (user): leg H = CROWD-F1 (|z24| >= 0.75) x DVT60 x BTC on-chain fee mult from paper ext/ext.json, with quant exit SPIKE30_VOLCAP10 (3-sigma intraday reduceOnly LIMIT TP + 10d/60d fast vol-cap > 1.50; RESULTS_f1_quant_harvest.md 6/6 PAPER-IZLEME, 8/13 altcoins clean)",
+  "capital_usd": 24.5,
+  "live_profile": {
+    "leg": "H",
+    "symbols": ["SOL"],
+    "leverage": 2,
+    "scale": 3.0,
+    "gross_cap": 1.5,
+    "exit_mode": "SPIKE30_VOLCAP10",
+    "equity_cap": 0,
+    "kill_dd": 0.5
+  },
+  "expected_positions": "2026-12-06 (user): SOL only, full single-coin H weight (scale=3.0 cancels /3) capped at 1.5x gross on 2x exchange leverage, compounded real balance (~24.5 USD), intraday 3-sigma reduceOnly LIMIT TP + 10d/60d fast vol-cap brake, 4-sigma exchange disaster stop, 50% account kill-switch",
+  "required_env": "CROWD_LIVE_MODE=live, CROWD_LIVE_CONFIRM=I_ACCEPT_REAL_ORDERS, CROWD_LIVE_LEG=H, CROWD_LIVE_SYMBOLS=SOL, CROWD_LIVE_LEVERAGE=2, CROWD_LIVE_SCALE=3.0, CROWD_LIVE_GROSS_CAP=1.5, CROWD_LIVE_EXIT_MODE=SPIKE30_VOLCAP10, CROWD_LIVE_EQUITY_CAP=0, CROWD_LIVE_KILL_DD=0.5",
+  "approved_by": "user (chat 2026-12-06: SOL only, leg H + SPIKE30_VOLCAP10, 1.5x cap on ~24.5 USD account)",
+  "approved_at": "2026-12-06"
 }

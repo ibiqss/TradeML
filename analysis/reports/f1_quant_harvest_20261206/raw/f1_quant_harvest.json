@@ -1,0 +1,1298 @@
+{
+  "schema_version": "f1_quant_harvest_v1",
+  "plan": "analysis/reports/f1_quant_harvest_20261206/PLAN_f1_quant_harvest.md",
+  "parity": {
+    "hourly_mtm_max_abs_diff": 0.0
+  },
+  "references": {
+    "F1": {
+      "perf": {
+        "sharpe": 1.79,
+        "total_pct": 991.4,
+        "cagr_pct": 67.7,
+        "ex20_total_pct": 122.5,
+        "max_dd_pct": -21.7,
+        "worst_day_pct": -8.1,
+        "underwater_days": 277,
+        "pos_month_pct": 62.5,
+        "ann_vol_pct": 31.5,
+        "periods": {
+          "half1": 2.53,
+          "half2": 0.89,
+          "test": 1.67,
+          "last3m": 1.68
+        }
+      },
+      "pain": {
+        "ulcer": 8.26,
+        "uw_days_pct": 86.3,
+        "max_uw_days": 277,
+        "pos_wk_pct": 53.7,
+        "pos_mo_pct": 62.5,
+        "worst_mo_pct": -9.8
+      },
+      "taker_sharpe": 1.73
+    },
+    "G": {
+      "perf": {
+        "sharpe": 1.94,
+        "total_pct": 1580.1,
+        "cagr_pct": 84.1,
+        "ex20_total_pct": 173.4,
+        "max_dd_pct": -25.7,
+        "worst_day_pct": -8.2,
+        "underwater_days": 340,
+        "pos_month_pct": 66.1,
+        "ann_vol_pct": 34.5,
+        "periods": {
+          "half1": 2.61,
+          "half2": 0.89,
+          "test": 2.43,
+          "last3m": 2.21
+        }
+      },
+      "pain": {
+        "ulcer": 7.93,
+        "uw_days_pct": 86.0,
+        "max_uw_days": 340,
+        "pos_wk_pct": 53.3,
+        "pos_mo_pct": 66.1,
+        "worst_mo_pct": -11.6
+      }
+    },
+    "H": {
+      "perf": {
+        "sharpe": 2.15,
+        "total_pct": 3585.7,
+        "cagr_pct": 118.1,
+        "ex20_total_pct": 281.4,
+        "max_dd_pct": -18.1,
+        "worst_day_pct": -8.3,
+        "underwater_days": 121,
+        "pos_month_pct": 60.7,
+        "ann_vol_pct": 39.8,
+        "periods": {
+          "half1": 2.67,
+          "half2": 1.33,
+          "test": 2.51,
+          "last3m": 2.63
+        }
+      },
+      "pain": {
+        "ulcer": 6.86,
+        "uw_days_pct": 84.2,
+        "max_uw_days": 121,
+        "pos_wk_pct": 55.4,
+        "pos_mo_pct": 60.7,
+        "worst_mo_pct": -8.4
+      },
+      "SOL": {
+        "sharpe": 1.68,
+        "total_pct": 7663.4,
+        "cagr_pct": 156.3,
+        "ex20_total_pct": 118.1,
+        "max_dd_pct": -50.2,
+        "worst_day_pct": -17.6,
+        "underwater_days": 545,
+        "pos_month_pct": 55.4,
+        "ann_vol_pct": 69.3,
+        "periods": {
+          "half1": 2.06,
+          "half2": 0.47,
+          "test": 2.62,
+          "last3m": 3.4
+        }
+      },
+      "SOL_pain": {
+        "ulcer": 17.4,
+        "uw_days_pct": 90.0,
+        "max_uw_days": 545,
+        "pos_wk_pct": 44.2,
+        "pos_mo_pct": 55.4,
+        "worst_mo_pct": -18.9
+      }
+    }
+  },
+  "variants": {
+    "CLIMAX_CLOSE_HALF": {
+      "family": "climax_close_counter_v1",
+      "rule": {
+        "climax_mult": 0.5,
+        "vol_win": null,
+        "spike": null
+      },
+      "stats": {
+        "fills": 0,
+        "climax_days": 154,
+        "volcap_days": 0,
+        "total_events": 154
+      },
+      "perf": {
+        "sharpe": 1.83,
+        "total_pct": 864.9,
+        "cagr_pct": 63.3,
+        "ex20_total_pct": 123.8,
+        "max_dd_pct": -20.9,
+        "worst_day_pct": -5.8,
+        "underwater_days": 274,
+        "pos_month_pct": 64.3,
+        "ann_vol_pct": 29.0,
+        "periods": {
+          "half1": 2.66,
+          "half2": 0.94,
+          "test": 1.61,
+          "last3m": 1.36
+        }
+      },
+      "pain": {
+        "ulcer": 7.6,
+        "uw_days_pct": 86.6,
+        "max_uw_days": 274,
+        "pos_wk_pct": 53.3,
+        "pos_mo_pct": 64.3,
+        "worst_mo_pct": -9.8
+      },
+      "taker_sharpe": 1.76,
+      "taker_gain": 0.029,
+      "paired": {
+        "gain": 0.039,
+        "p": 0.2875
+      },
+      "period_gains": {
+        "half1": 0.128,
+        "half2": 0.049,
+        "test": -0.06,
+        "last3m": -0.319
+      },
+      "equal_vol_dd_pct": -22.6,
+      "dd_delta_vs_base": -0.9,
+      "gain_ex_best5": -0.066,
+      "on_G": {
+        "perf": {
+          "sharpe": 1.92,
+          "total_pct": 1271.9,
+          "cagr_pct": 76.2,
+          "ex20_total_pct": 162.1,
+          "max_dd_pct": -24.2,
+          "worst_day_pct": -8.2,
+          "underwater_days": 277,
+          "pos_month_pct": 66.1,
+          "ann_vol_pct": 32.2,
+          "periods": {
+            "half1": 2.64,
+            "half2": 0.95,
+            "test": 2.3,
+            "last3m": 1.91
+          }
+        },
+        "pain": {
+          "ulcer": 7.43,
+          "uw_days_pct": 85.5,
+          "max_uw_days": 277,
+          "pos_wk_pct": 52.5,
+          "pos_mo_pct": 66.1,
+          "worst_mo_pct": -11.6
+        },
+        "gain": -0.019,
+        "p": 0.6075
+      },
+      "on_H": {
+        "perf": {
+          "sharpe": 2.16,
+          "total_pct": 2734.3,
+          "cagr_pct": 106.1,
+          "ex20_total_pct": 265.7,
+          "max_dd_pct": -17.1,
+          "worst_day_pct": -7.1,
+          "underwater_days": 120,
+          "pos_month_pct": 66.1,
+          "ann_vol_pct": 36.4,
+          "periods": {
+            "half1": 2.85,
+            "half2": 1.32,
+            "test": 2.4,
+            "last3m": 2.45
+          }
+        },
+        "pain": {
+          "ulcer": 6.18,
+          "uw_days_pct": 84.3,
+          "max_uw_days": 120,
+          "pos_wk_pct": 56.6,
+          "pos_mo_pct": 66.1,
+          "worst_mo_pct": -9.2
+        },
+        "gain": 0.015,
+        "p": 0.421
+      },
+      "SOL_H": {
+        "sharpe": 1.69,
+        "total_pct": 5149.6,
+        "cagr_pct": 135.5,
+        "ex20_total_pct": 110.9,
+        "max_dd_pct": -45.4,
+        "worst_day_pct": -17.6,
+        "underwater_days": 357,
+        "pos_month_pct": 58.9,
+        "ann_vol_pct": 61.1,
+        "periods": {
+          "half1": 2.16,
+          "half2": 0.57,
+          "test": 2.48,
+          "last3m": 3.47
+        }
+      },
+      "SOL_H_pain": {
+        "ulcer": 15.1,
+        "uw_days_pct": 89.9,
+        "max_uw_days": 357,
+        "pos_wk_pct": 45.0,
+        "pos_mo_pct": 58.9,
+        "worst_mo_pct": -18.9
+      },
+      "per_coin": {
+        "BTC": {
+          "sh": 1.36,
+          "delta": 0.022
+        },
+        "ETH": {
+          "sh": 1.31,
+          "delta": 0.09
+        },
+        "SOL": {
+          "sh": 1.45,
+          "delta": 0.013
+        }
+      },
+      "portfolio_contrib": {
+        "corr_F1": 0.93,
+        "portfolio_delta_sel": 0.05,
+        "portfolio_delta_test": 0.01
+      },
+      "q": 0.575,
+      "gates": {
+        "p": false,
+        "q": false,
+        "periods": false,
+        "eq_dd": true,
+        "taker": true,
+        "ex5": false
+      },
+      "status": "RED"
+    },
+    "CLIMAX_CLOSE_FLAT": {
+      "family": "climax_close_counter_v1",
+      "rule": {
+        "climax_mult": 0.0,
+        "vol_win": null,
+        "spike": null
+      },
+      "stats": {
+        "fills": 0,
+        "climax_days": 154,
+        "volcap_days": 0,
+        "total_events": 154
+      },
+      "perf": {
+        "sharpe": 1.77,
+        "total_pct": 734.4,
+        "cagr_pct": 58.2,
+        "ex20_total_pct": 98.0,
+        "max_dd_pct": -20.5,
+        "worst_day_pct": -5.8,
+        "underwater_days": 258,
+        "pos_month_pct": 69.6,
+        "ann_vol_pct": 28.2,
+        "periods": {
+          "half1": 2.55,
+          "half2": 0.98,
+          "test": 1.49,
+          "last3m": 0.89
+        }
+      },
+      "pain": {
+        "ulcer": 7.24,
+        "uw_days_pct": 84.4,
+        "max_uw_days": 258,
+        "pos_wk_pct": 54.5,
+        "pos_mo_pct": 69.6,
+        "worst_mo_pct": -9.8
+      },
+      "taker_sharpe": 1.68,
+      "taker_gain": -0.047,
+      "paired": {
+        "gain": -0.029,
+        "p": 0.5845
+      },
+      "period_gains": {
+        "half1": 0.014,
+        "half2": 0.084,
+        "test": -0.181,
+        "last3m": -0.787
+      },
+      "equal_vol_dd_pct": -22.8,
+      "dd_delta_vs_base": -1.1,
+      "gain_ex_best5": -0.233,
+      "on_G": {
+        "perf": {
+          "sharpe": 1.82,
+          "total_pct": 998.0,
+          "cagr_pct": 67.9,
+          "ex20_total_pct": 123.0,
+          "max_dd_pct": -23.2,
+          "worst_day_pct": -8.2,
+          "underwater_days": 258,
+          "pos_month_pct": 69.6,
+          "ann_vol_pct": 31.1,
+          "periods": {
+            "half1": 2.49,
+            "half2": 0.99,
+            "test": 2.08,
+            "last3m": 1.37
+          }
+        },
+        "pain": {
+          "ulcer": 7.38,
+          "uw_days_pct": 85.4,
+          "max_uw_days": 258,
+          "pos_wk_pct": 53.7,
+          "pos_mo_pct": 69.6,
+          "worst_mo_pct": -11.6
+        },
+        "gain": -0.121,
+        "p": 0.8245
+      },
+      "on_H": {
+        "perf": {
+          "sharpe": 2.05,
+          "total_pct": 2006.4,
+          "cagr_pct": 93.3,
+          "ex20_total_pct": 203.3,
+          "max_dd_pct": -17.0,
+          "worst_day_pct": -7.2,
+          "underwater_days": 171,
+          "pos_month_pct": 66.1,
+          "ann_vol_pct": 35.0,
+          "periods": {
+            "half1": 2.76,
+            "half2": 1.3,
+            "test": 2.2,
+            "last3m": 1.96
+          }
+        },
+        "pain": {
+          "ulcer": 6.0,
+          "uw_days_pct": 81.9,
+          "max_uw_days": 171,
+          "pos_wk_pct": 55.8,
+          "pos_mo_pct": 66.1,
+          "worst_mo_pct": -10.0
+        },
+        "gain": -0.094,
+        "p": 0.78
+      },
+      "SOL_H": {
+        "sharpe": 1.56,
+        "total_pct": 3051.7,
+        "cagr_pct": 110.9,
+        "ex20_total_pct": 52.2,
+        "max_dd_pct": -42.1,
+        "worst_day_pct": -17.6,
+        "underwater_days": 352,
+        "pos_month_pct": 62.5,
+        "ann_vol_pct": 58.2,
+        "periods": {
+          "half1": 1.95,
+          "half2": 0.66,
+          "test": 2.23,
+          "last3m": 3.31
+        }
+      },
+      "SOL_H_pain": {
+        "ulcer": 14.23,
+        "uw_days_pct": 89.3,
+        "max_uw_days": 352,
+        "pos_wk_pct": 44.2,
+        "pos_mo_pct": 62.5,
+        "worst_mo_pct": -18.9
+      },
+      "per_coin": {
+        "BTC": {
+          "sh": 1.32,
+          "delta": -0.02
+        },
+        "ETH": {
+          "sh": 1.36,
+          "delta": 0.136
+        },
+        "SOL": {
+          "sh": 1.34,
+          "delta": -0.093
+        }
+      },
+      "portfolio_contrib": {
+        "corr_F1": 0.83,
+        "portfolio_delta_sel": 0.1,
+        "portfolio_delta_test": -0.01
+      },
+      "q": 0.5845,
+      "gates": {
+        "p": false,
+        "q": false,
+        "periods": false,
+        "eq_dd": true,
+        "taker": false,
+        "ex5": false
+      },
+      "status": "RED"
+    },
+    "VOLCAP_10D": {
+      "family": "fast_vol_cap_v1",
+      "rule": {
+        "climax_mult": null,
+        "vol_win": 10,
+        "vol_thr": 1.5,
+        "vol_floor": 0.35,
+        "spike": null
+      },
+      "stats": {
+        "fills": 0,
+        "climax_days": 0,
+        "volcap_days": 212,
+        "total_events": 212
+      },
+      "perf": {
+        "sharpe": 1.81,
+        "total_pct": 963.7,
+        "cagr_pct": 66.7,
+        "ex20_total_pct": 124.1,
+        "max_dd_pct": -21.3,
+        "worst_day_pct": -7.4,
+        "underwater_days": 274,
+        "pos_month_pct": 62.5,
+        "ann_vol_pct": 30.8,
+        "periods": {
+          "half1": 2.56,
+          "half2": 0.91,
+          "test": 1.71,
+          "last3m": 1.68
+        }
+      },
+      "pain": {
+        "ulcer": 8.11,
+        "uw_days_pct": 86.2,
+        "max_uw_days": 274,
+        "pos_wk_pct": 53.7,
+        "pos_mo_pct": 62.5,
+        "worst_mo_pct": -9.8
+      },
+      "taker_sharpe": 1.75,
+      "taker_gain": 0.016,
+      "paired": {
+        "gain": 0.018,
+        "p": 0.1325
+      },
+      "period_gains": {
+        "half1": 0.022,
+        "half2": 0.016,
+        "test": 0.036,
+        "last3m": 0.0
+      },
+      "equal_vol_dd_pct": -21.8,
+      "dd_delta_vs_base": -0.1,
+      "gain_ex_best5": -0.006,
+      "on_G": {
+        "perf": {
+          "sharpe": 1.95,
+          "total_pct": 1556.1,
+          "cagr_pct": 83.5,
+          "ex20_total_pct": 176.6,
+          "max_dd_pct": -25.0,
+          "worst_day_pct": -8.1,
+          "underwater_days": 339,
+          "pos_month_pct": 66.1,
+          "ann_vol_pct": 34.0,
+          "periods": {
+            "half1": 2.62,
+            "half2": 0.92,
+            "test": 2.45,
+            "last3m": 2.21
+          }
+        },
+        "pain": {
+          "ulcer": 7.79,
+          "uw_days_pct": 85.9,
+          "max_uw_days": 339,
+          "pos_wk_pct": 53.3,
+          "pos_mo_pct": 66.1,
+          "worst_mo_pct": -11.6
+        },
+        "gain": 0.016,
+        "p": 0.129
+      },
+      "on_H": {
+        "perf": {
+          "sharpe": 2.17,
+          "total_pct": 3476.2,
+          "cagr_pct": 116.7,
+          "ex20_total_pct": 285.7,
+          "max_dd_pct": -17.5,
+          "worst_day_pct": -7.6,
+          "underwater_days": 120,
+          "pos_month_pct": 60.7,
+          "ann_vol_pct": 39.1,
+          "periods": {
+            "half1": 2.71,
+            "half2": 1.33,
+            "test": 2.53,
+            "last3m": 2.64
+          }
+        },
+        "pain": {
+          "ulcer": 6.7,
+          "uw_days_pct": 84.0,
+          "max_uw_days": 120,
+          "pos_wk_pct": 55.4,
+          "pos_mo_pct": 60.7,
+          "worst_mo_pct": -8.5
+        },
+        "gain": 0.019,
+        "p": 0.0475
+      },
+      "SOL_H": {
+        "sharpe": 1.7,
+        "total_pct": 7050.8,
+        "cagr_pct": 151.8,
+        "ex20_total_pct": 132.0,
+        "max_dd_pct": -50.2,
+        "worst_day_pct": -17.6,
+        "underwater_days": 545,
+        "pos_month_pct": 55.4,
+        "ann_vol_pct": 66.4,
+        "periods": {
+          "half1": 2.13,
+          "half2": 0.48,
+          "test": 2.61,
+          "last3m": 3.39
+        }
+      },
+      "SOL_H_pain": {
+        "ulcer": 17.24,
+        "uw_days_pct": 89.7,
+        "max_uw_days": 545,
+        "pos_wk_pct": 44.2,
+        "pos_mo_pct": 55.4,
+        "worst_mo_pct": -18.9
+      },
+      "per_coin": {
+        "BTC": {
+          "sh": 1.36,
+          "delta": 0.028
+        },
+        "ETH": {
+          "sh": 1.25,
+          "delta": 0.026
+        },
+        "SOL": {
+          "sh": 1.46,
+          "delta": 0.028
+        }
+      },
+      "portfolio_contrib": {
+        "corr_F1": 0.97,
+        "portfolio_delta_sel": 0.0,
+        "portfolio_delta_test": 0.04
+      },
+      "q": 0.265,
+      "gates": {
+        "p": false,
+        "q": false,
+        "periods": true,
+        "eq_dd": true,
+        "taker": true,
+        "ex5": false
+      },
+      "status": "RED"
+    },
+    "VOLCAP_5D": {
+      "family": "fast_vol_cap_v1",
+      "rule": {
+        "climax_mult": null,
+        "vol_win": 5,
+        "vol_thr": 1.6,
+        "vol_floor": 0.35,
+        "spike": null
+      },
+      "stats": {
+        "fills": 0,
+        "climax_days": 0,
+        "volcap_days": 200,
+        "total_events": 200
+      },
+      "perf": {
+        "sharpe": 1.8,
+        "total_pct": 888.8,
+        "cagr_pct": 64.1,
+        "ex20_total_pct": 119.1,
+        "max_dd_pct": -21.1,
+        "worst_day_pct": -6.5,
+        "underwater_days": 274,
+        "pos_month_pct": 64.3,
+        "ann_vol_pct": 30.0,
+        "periods": {
+          "half1": 2.54,
+          "half2": 0.92,
+          "test": 1.73,
+          "last3m": 1.61
+        }
+      },
+      "pain": {
+        "ulcer": 8.0,
+        "uw_days_pct": 86.6,
+        "max_uw_days": 274,
+        "pos_wk_pct": 53.7,
+        "pos_mo_pct": 64.3,
+        "worst_mo_pct": -9.8
+      },
+      "taker_sharpe": 1.73,
+      "taker_gain": 0.004,
+      "paired": {
+        "gain": 0.007,
+        "p": 0.384
+      },
+      "period_gains": {
+        "half1": 0.006,
+        "half2": 0.025,
+        "test": 0.056,
+        "last3m": -0.063
+      },
+      "equal_vol_dd_pct": -22.1,
+      "dd_delta_vs_base": -0.4,
+      "gain_ex_best5": -0.028,
+      "on_G": {
+        "perf": {
+          "sharpe": 1.94,
+          "total_pct": 1462.7,
+          "cagr_pct": 81.2,
+          "ex20_total_pct": 172.7,
+          "max_dd_pct": -24.5,
+          "worst_day_pct": -7.6,
+          "underwater_days": 338,
+          "pos_month_pct": 66.1,
+          "ann_vol_pct": 33.4,
+          "periods": {
+            "half1": 2.59,
+            "half2": 0.94,
+            "test": 2.45,
+            "last3m": 2.15
+          }
+        },
+        "pain": {
+          "ulcer": 7.68,
+          "uw_days_pct": 86.1,
+          "max_uw_days": 338,
+          "pos_wk_pct": 53.3,
+          "pos_mo_pct": 66.1,
+          "worst_mo_pct": -11.4
+        },
+        "gain": 0.005,
+        "p": 0.4205
+      },
+      "on_H": {
+        "perf": {
+          "sharpe": 2.16,
+          "total_pct": 3132.6,
+          "cagr_pct": 112.0,
+          "ex20_total_pct": 274.0,
+          "max_dd_pct": -17.4,
+          "worst_day_pct": -7.1,
+          "underwater_days": 120,
+          "pos_month_pct": 60.7,
+          "ann_vol_pct": 38.0,
+          "periods": {
+            "half1": 2.72,
+            "half2": 1.33,
+            "test": 2.54,
+            "last3m": 2.6
+          }
+        },
+        "pain": {
+          "ulcer": 6.53,
+          "uw_days_pct": 84.6,
+          "max_uw_days": 120,
+          "pos_wk_pct": 55.4,
+          "pos_mo_pct": 60.7,
+          "worst_mo_pct": -8.4
+        },
+        "gain": 0.011,
+        "p": 0.317
+      },
+      "SOL_H": {
+        "sharpe": 1.69,
+        "total_pct": 5764.2,
+        "cagr_pct": 141.2,
+        "ex20_total_pct": 126.1,
+        "max_dd_pct": -50.0,
+        "worst_day_pct": -17.6,
+        "underwater_days": 542,
+        "pos_month_pct": 55.4,
+        "ann_vol_pct": 63.2,
+        "periods": {
+          "half1": 2.13,
+          "half2": 0.5,
+          "test": 2.61,
+          "last3m": 3.41
+        }
+      },
+      "SOL_H_pain": {
+        "ulcer": 17.08,
+        "uw_days_pct": 89.9,
+        "max_uw_days": 542,
+        "pos_wk_pct": 43.4,
+        "pos_mo_pct": 55.4,
+        "worst_mo_pct": -18.9
+      },
+      "per_coin": {
+        "BTC": {
+          "sh": 1.35,
+          "delta": 0.011
+        },
+        "ETH": {
+          "sh": 1.27,
+          "delta": 0.047
+        },
+        "SOL": {
+          "sh": 1.45,
+          "delta": 0.018
+        }
+      },
+      "portfolio_contrib": {
+        "corr_F1": 0.96,
+        "portfolio_delta_sel": 0.0,
+        "portfolio_delta_test": 0.05
+      },
+      "q": 0.384,
+      "gates": {
+        "p": false,
+        "q": false,
+        "periods": true,
+        "eq_dd": true,
+        "taker": true,
+        "ex5": false
+      },
+      "status": "RED"
+    },
+    "SPIKE30_VOLCAP10": {
+      "family": "quant_harvest_combo_v1",
+      "rule": {
+        "climax_mult": null,
+        "vol_win": 10,
+        "vol_thr": 1.5,
+        "vol_floor": 0.35,
+        "spike": {
+          "kind": "DAY_SPIKE",
+          "mult": 3.0,
+          "lo": 0.06,
+          "hi": 0.35
+        }
+      },
+      "stats": {
+        "fills": 102,
+        "climax_days": 0,
+        "volcap_days": 212,
+        "total_events": 314
+      },
+      "perf": {
+        "sharpe": 1.96,
+        "total_pct": 1023.5,
+        "cagr_pct": 68.7,
+        "ex20_total_pct": 219.6,
+        "max_dd_pct": -20.9,
+        "worst_day_pct": -7.4,
+        "underwater_days": 265,
+        "pos_month_pct": 62.5,
+        "ann_vol_pct": 28.8,
+        "periods": {
+          "half1": 2.68,
+          "half2": 1.24,
+          "test": 1.72,
+          "last3m": 1.96
+        }
+      },
+      "pain": {
+        "ulcer": 7.4,
+        "uw_days_pct": 86.6,
+        "max_uw_days": 265,
+        "pos_wk_pct": 55.4,
+        "pos_mo_pct": 62.5,
+        "worst_mo_pct": -9.8
+      },
+      "taker_sharpe": 1.88,
+      "taker_gain": 0.148,
+      "paired": {
+        "gain": 0.164,
+        "p": 0.0795
+      },
+      "period_gains": {
+        "half1": 0.146,
+        "half2": 0.346,
+        "test": 0.044,
+        "last3m": 0.283
+      },
+      "equal_vol_dd_pct": -22.6,
+      "dd_delta_vs_base": -0.9,
+      "gain_ex_best5": 0.034,
+      "on_G": {
+        "perf": {
+          "sharpe": 2.13,
+          "total_pct": 1851.4,
+          "cagr_pct": 90.1,
+          "ex20_total_pct": 323.3,
+          "max_dd_pct": -20.3,
+          "worst_day_pct": -8.1,
+          "underwater_days": 193,
+          "pos_month_pct": 64.3,
+          "ann_vol_pct": 32.6,
+          "periods": {
+            "half1": 2.76,
+            "half2": 1.3,
+            "test": 2.51,
+            "last3m": 2.51
+          }
+        },
+        "pain": {
+          "ulcer": 6.63,
+          "uw_days_pct": 85.3,
+          "max_uw_days": 193,
+          "pos_wk_pct": 55.0,
+          "pos_mo_pct": 64.3,
+          "worst_mo_pct": -10.4
+        },
+        "gain": 0.195,
+        "p": 0.0325
+      },
+      "on_H": {
+        "perf": {
+          "sharpe": 2.32,
+          "total_pct": 3566.8,
+          "cagr_pct": 117.9,
+          "ex20_total_pct": 429.4,
+          "max_dd_pct": -17.5,
+          "worst_day_pct": -7.6,
+          "underwater_days": 116,
+          "pos_month_pct": 66.1,
+          "ann_vol_pct": 36.3,
+          "periods": {
+            "half1": 2.87,
+            "half2": 1.61,
+            "test": 2.62,
+            "last3m": 3.0
+          }
+        },
+        "pain": {
+          "ulcer": 6.37,
+          "uw_days_pct": 83.1,
+          "max_uw_days": 116,
+          "pos_wk_pct": 57.0,
+          "pos_mo_pct": 66.1,
+          "worst_mo_pct": -8.5
+        },
+        "gain": 0.175,
+        "p": 0.0245
+      },
+      "SOL_H": {
+        "sharpe": 1.84,
+        "total_pct": 7725.8,
+        "cagr_pct": 156.7,
+        "ex20_total_pct": 285.4,
+        "max_dd_pct": -50.2,
+        "worst_day_pct": -17.6,
+        "underwater_days": 354,
+        "pos_month_pct": 58.9,
+        "ann_vol_pct": 61.4,
+        "periods": {
+          "half1": 2.26,
+          "half2": 0.78,
+          "test": 2.69,
+          "last3m": 3.78
+        }
+      },
+      "SOL_H_pain": {
+        "ulcer": 15.55,
+        "uw_days_pct": 89.0,
+        "max_uw_days": 354,
+        "pos_wk_pct": 45.0,
+        "pos_mo_pct": 58.9,
+        "worst_mo_pct": -18.9
+      },
+      "per_coin": {
+        "BTC": {
+          "sh": 1.41,
+          "delta": 0.071
+        },
+        "ETH": {
+          "sh": 1.31,
+          "delta": 0.09
+        },
+        "SOL": {
+          "sh": 1.61,
+          "delta": 0.174
+        }
+      },
+      "portfolio_contrib": {
+        "corr_F1": 0.9,
+        "portfolio_delta_sel": 0.1,
+        "portfolio_delta_test": 0.04
+      },
+      "q": 0.159,
+      "gates": {
+        "p": true,
+        "q": true,
+        "periods": true,
+        "eq_dd": true,
+        "taker": true,
+        "ex5": true
+      },
+      "status": "PAPER-IZLEME"
+    },
+    "CLIMAX_VOLCAP10": {
+      "family": "quant_harvest_combo_v1",
+      "rule": {
+        "climax_mult": 0.5,
+        "vol_win": 10,
+        "vol_thr": 1.5,
+        "vol_floor": 0.35,
+        "spike": null
+      },
+      "stats": {
+        "fills": 0,
+        "climax_days": 154,
+        "volcap_days": 212,
+        "total_events": 366
+      },
+      "perf": {
+        "sharpe": 1.84,
+        "total_pct": 838.2,
+        "cagr_pct": 62.3,
+        "ex20_total_pct": 123.8,
+        "max_dd_pct": -20.6,
+        "worst_day_pct": -5.8,
+        "underwater_days": 274,
+        "pos_month_pct": 64.3,
+        "ann_vol_pct": 28.6,
+        "periods": {
+          "half1": 2.66,
+          "half2": 0.95,
+          "test": 1.64,
+          "last3m": 1.35
+        }
+      },
+      "pain": {
+        "ulcer": 7.51,
+        "uw_days_pct": 86.4,
+        "max_uw_days": 274,
+        "pos_wk_pct": 53.3,
+        "pos_mo_pct": 64.3,
+        "worst_mo_pct": -9.8
+      },
+      "taker_sharpe": 1.76,
+      "taker_gain": 0.032,
+      "paired": {
+        "gain": 0.042,
+        "p": 0.2655
+      },
+      "period_gains": {
+        "half1": 0.124,
+        "half2": 0.062,
+        "test": -0.039,
+        "last3m": -0.323
+      },
+      "equal_vol_dd_pct": -22.6,
+      "dd_delta_vs_base": -0.9,
+      "gain_ex_best5": -0.055,
+      "on_G": {
+        "perf": {
+          "sharpe": 1.92,
+          "total_pct": 1249.5,
+          "cagr_pct": 75.5,
+          "ex20_total_pct": 162.3,
+          "max_dd_pct": -23.8,
+          "worst_day_pct": -8.1,
+          "underwater_days": 277,
+          "pos_month_pct": 67.9,
+          "ann_vol_pct": 31.8,
+          "periods": {
+            "half1": 2.63,
+            "half2": 0.97,
+            "test": 2.31,
+            "last3m": 1.91
+          }
+        },
+        "pain": {
+          "ulcer": 7.37,
+          "uw_days_pct": 85.0,
+          "max_uw_days": 277,
+          "pos_wk_pct": 52.9,
+          "pos_mo_pct": 67.9,
+          "worst_mo_pct": -11.6
+        },
+        "gain": -0.013,
+        "p": 0.5755
+      },
+      "on_H": {
+        "perf": {
+          "sharpe": 2.17,
+          "total_pct": 2645.9,
+          "cagr_pct": 104.7,
+          "ex20_total_pct": 264.4,
+          "max_dd_pct": -17.1,
+          "worst_day_pct": -7.1,
+          "underwater_days": 120,
+          "pos_month_pct": 66.1,
+          "ann_vol_pct": 36.0,
+          "periods": {
+            "half1": 2.86,
+            "half2": 1.33,
+            "test": 2.42,
+            "last3m": 2.46
+          }
+        },
+        "pain": {
+          "ulcer": 6.09,
+          "uw_days_pct": 83.6,
+          "max_uw_days": 120,
+          "pos_wk_pct": 56.6,
+          "pos_mo_pct": 66.1,
+          "worst_mo_pct": -9.2
+        },
+        "gain": 0.017,
+        "p": 0.401
+      },
+      "SOL_H": {
+        "sharpe": 1.69,
+        "total_pct": 4742.5,
+        "cagr_pct": 131.4,
+        "ex20_total_pct": 119.3,
+        "max_dd_pct": -45.4,
+        "worst_day_pct": -17.6,
+        "underwater_days": 357,
+        "pos_month_pct": 58.9,
+        "ann_vol_pct": 59.7,
+        "periods": {
+          "half1": 2.19,
+          "half2": 0.56,
+          "test": 2.47,
+          "last3m": 3.46
+        }
+      },
+      "SOL_H_pain": {
+        "ulcer": 15.06,
+        "uw_days_pct": 89.8,
+        "max_uw_days": 357,
+        "pos_wk_pct": 45.0,
+        "pos_mo_pct": 58.9,
+        "worst_mo_pct": -18.9
+      },
+      "per_coin": {
+        "BTC": {
+          "sh": 1.37,
+          "delta": 0.032
+        },
+        "ETH": {
+          "sh": 1.33,
+          "delta": 0.11
+        },
+        "SOL": {
+          "sh": 1.45,
+          "delta": 0.022
+        }
+      },
+      "portfolio_contrib": {
+        "corr_F1": 0.93,
+        "portfolio_delta_sel": 0.05,
+        "portfolio_delta_test": 0.02
+      },
+      "q": 0.2655,
+      "gates": {
+        "p": false,
+        "q": false,
+        "periods": false,
+        "eq_dd": true,
+        "taker": true,
+        "ex5": false
+      },
+      "status": "RED"
+    }
+  },
+  "alt13_transfer": {
+    "summary": {
+      "CLIMAX_CLOSE_HALF": {
+        "improved_count": 8,
+        "total_alts": 13,
+        "med_delta_sharpe": 0.03,
+        "mean_delta_sharpe": 0.038,
+        "med_sharpe": 0.65,
+        "base_med_sharpe": 0.56
+      },
+      "CLIMAX_CLOSE_FLAT": {
+        "improved_count": 8,
+        "total_alts": 13,
+        "med_delta_sharpe": 0.05,
+        "mean_delta_sharpe": 0.058,
+        "med_sharpe": 0.63,
+        "base_med_sharpe": 0.56
+      },
+      "VOLCAP_10D": {
+        "improved_count": 6,
+        "total_alts": 13,
+        "med_delta_sharpe": 0.0,
+        "mean_delta_sharpe": 0.002,
+        "med_sharpe": 0.57,
+        "base_med_sharpe": 0.56
+      },
+      "VOLCAP_5D": {
+        "improved_count": 8,
+        "total_alts": 13,
+        "med_delta_sharpe": 0.01,
+        "mean_delta_sharpe": 0.006,
+        "med_sharpe": 0.54,
+        "base_med_sharpe": 0.56
+      },
+      "SPIKE30_VOLCAP10": {
+        "improved_count": 8,
+        "total_alts": 13,
+        "med_delta_sharpe": 0.03,
+        "mean_delta_sharpe": 0.044,
+        "med_sharpe": 0.66,
+        "base_med_sharpe": 0.56
+      },
+      "CLIMAX_VOLCAP10": {
+        "improved_count": 8,
+        "total_alts": 13,
+        "med_delta_sharpe": 0.05,
+        "mean_delta_sharpe": 0.035,
+        "med_sharpe": 0.64,
+        "base_med_sharpe": 0.56
+      }
+    },
+    "per_coin": {
+      "AVAX": {
+        "F1": 0.53,
+        "CLIMAX_CLOSE_HALF": 0.56,
+        "CLIMAX_CLOSE_FLAT": 0.58,
+        "VOLCAP_10D": 0.57,
+        "VOLCAP_5D": 0.54,
+        "SPIKE30_VOLCAP10": 0.66,
+        "CLIMAX_VOLCAP10": 0.6
+      },
+      "LTC": {
+        "F1": -0.18,
+        "CLIMAX_CLOSE_HALF": -0.2,
+        "CLIMAX_CLOSE_FLAT": -0.22,
+        "VOLCAP_10D": -0.17,
+        "VOLCAP_5D": -0.16,
+        "SPIKE30_VOLCAP10": -0.22,
+        "CLIMAX_VOLCAP10": -0.19
+      },
+      "DOT": {
+        "F1": 0.56,
+        "CLIMAX_CLOSE_HALF": 0.65,
+        "CLIMAX_CLOSE_FLAT": 0.73,
+        "VOLCAP_10D": 0.56,
+        "VOLCAP_5D": 0.53,
+        "SPIKE30_VOLCAP10": 0.66,
+        "CLIMAX_VOLCAP10": 0.64
+      },
+      "NEAR": {
+        "F1": 0.71,
+        "CLIMAX_CLOSE_HALF": 0.67,
+        "CLIMAX_CLOSE_FLAT": 0.6,
+        "VOLCAP_10D": 0.7,
+        "VOLCAP_5D": 0.72,
+        "SPIKE30_VOLCAP10": 0.7,
+        "CLIMAX_VOLCAP10": 0.65
+      },
+      "BCH": {
+        "F1": 0.48,
+        "CLIMAX_CLOSE_HALF": 0.56,
+        "CLIMAX_CLOSE_FLAT": 0.63,
+        "VOLCAP_10D": 0.41,
+        "VOLCAP_5D": 0.4,
+        "SPIKE30_VOLCAP10": 0.4,
+        "CLIMAX_VOLCAP10": 0.5
+      },
+      "TRX": {
+        "F1": 0.57,
+        "CLIMAX_CLOSE_HALF": 0.68,
+        "CLIMAX_CLOSE_FLAT": 0.78,
+        "VOLCAP_10D": 0.58,
+        "VOLCAP_5D": 0.57,
+        "SPIKE30_VOLCAP10": 0.6,
+        "CLIMAX_VOLCAP10": 0.68
+      },
+      "ATOM": {
+        "F1": 0.15,
+        "CLIMAX_CLOSE_HALF": 0.25,
+        "CLIMAX_CLOSE_FLAT": 0.36,
+        "VOLCAP_10D": 0.14,
+        "VOLCAP_5D": 0.07,
+        "SPIKE30_VOLCAP10": 0.14,
+        "CLIMAX_VOLCAP10": 0.24
+      },
+      "ETC": {
+        "F1": 0.89,
+        "CLIMAX_CLOSE_HALF": 0.96,
+        "CLIMAX_CLOSE_FLAT": 0.99,
+        "VOLCAP_10D": 0.87,
+        "VOLCAP_5D": 0.93,
+        "SPIKE30_VOLCAP10": 0.94,
+        "CLIMAX_VOLCAP10": 0.94
+      },
+      "XRP": {
+        "F1": 0.34,
+        "CLIMAX_CLOSE_HALF": 0.32,
+        "CLIMAX_CLOSE_FLAT": 0.27,
+        "VOLCAP_10D": 0.34,
+        "VOLCAP_5D": 0.41,
+        "SPIKE30_VOLCAP10": 0.56,
+        "CLIMAX_VOLCAP10": 0.31
+      },
+      "BNB": {
+        "F1": 0.24,
+        "CLIMAX_CLOSE_HALF": 0.26,
+        "CLIMAX_CLOSE_FLAT": 0.27,
+        "VOLCAP_10D": 0.2,
+        "VOLCAP_5D": 0.18,
+        "SPIKE30_VOLCAP10": 0.31,
+        "CLIMAX_VOLCAP10": 0.21
+      },
+      "DOGE": {
+        "F1": 1.11,
+        "CLIMAX_CLOSE_HALF": 1.24,
+        "CLIMAX_CLOSE_FLAT": 1.33,
+        "VOLCAP_10D": 1.12,
+        "VOLCAP_5D": 1.14,
+        "SPIKE30_VOLCAP10": 1.1,
+        "CLIMAX_VOLCAP10": 1.25
+      },
+      "ADA": {
+        "F1": 0.93,
+        "CLIMAX_CLOSE_HALF": 0.88,
+        "CLIMAX_CLOSE_FLAT": 0.78,
+        "VOLCAP_10D": 0.99,
+        "VOLCAP_5D": 1.03,
+        "SPIKE30_VOLCAP10": 1.02,
+        "CLIMAX_VOLCAP10": 0.91
+      },
+      "LINK": {
+        "F1": 0.7,
+        "CLIMAX_CLOSE_HALF": 0.7,
+        "CLIMAX_CLOSE_FLAT": 0.69,
+        "VOLCAP_10D": 0.75,
+        "VOLCAP_5D": 0.75,
+        "SPIKE30_VOLCAP10": 0.73,
+        "CLIMAX_VOLCAP10": 0.75
+      }
+    }
+  }
+}

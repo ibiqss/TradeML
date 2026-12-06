@@ -28,9 +28,16 @@ from pathlib import Path
 
 API = "https://fapi.binance.com"
 DAY = 86_400_000
-TAKER, PEN, SLIP, STOP, MIN_VOL = 0.0005, 0.01, 0.0005, 0.50, 10e6
+TAKER, MAKER_TP, PEN, SLIP, STOP, MIN_VOL = 0.0005, 0.00018, 0.01, 0.0005, 0.50, 10e6
+SPIKE_MULT, SPIKE_LO, SPIKE_HI, SPIKE_THROUGH_BPS = 3.0, 0.10, 0.45, 0.0050
 HORIZON, KEEP_DAYS, DECIDE_WINDOW = 7, 120, 6 * 3_600_000
 BOOKS = {"XSM_7D_K4": [(4, 6)], "XSM_ENS": [(k, wd) for k in range(3, 9) for wd in range(7)]}
+SPIKE_BOOKS = {
+    "XSM_7D_K4_SPK30": ([(4, 6)], "maker"),
+    "XSM_ALL7_SPK30": ([(4, wd) for wd in range(7)], "maker"),
+    "XSM_ALL7_SPK30_50BP": ([(4, wd) for wd in range(7)], "through50"),
+    "XSM_ENS_SPK30": ([(k, wd) for k in range(3, 9) for wd in range(7)], "maker"),
+}
 BTC_SYM = "BTCUSDT"
 LCAP_R7 = 0.50
 BTC_R30_THR = -0.07
@@ -126,6 +133,21 @@ def close_at(kl, t):
     return r[3] if r else None
 
 
+def sigma30(kl, d):
+    """30-day trailing close-to-close return sample stdev known strictly at day d 00:00 UTC, or None."""
+    cs = [close_at(kl, t) for t in range(d - 29, d + 1)]
+    prev = close_at(kl, d - 30)
+    r1 = []
+    for i, c in enumerate(cs):
+        p = cs[i - 1] if i else prev
+        if c is not None and p is not None and p > 0:
+            r1.append(c / p - 1.0)
+    if len(r1) < 20:
+        return None
+    sig = statistics.stdev(r1)
+    return sig if (sig > 0 and math.isfinite(sig)) else None
+
+
 def score(kl, d):
     """r7 / sigma30 at day d, or None when not eligible (kl: kline open day -> [o, h, l, c, quote volume])."""
     cs = [close_at(kl, t) for t in range(d - 29, d + 1)]
@@ -133,12 +155,10 @@ def score(kl, d):
         return None
     if statistics.median(kl[t - 1][4] for t in range(d - 29, d + 1)) < MIN_VOL:
         return None
-    prev = close_at(kl, d - 30)
-    r1 = [(cs[i] / (cs[i - 1] if i else prev) - 1) for i in range(30) if (i or prev is not None)]
-    if len(r1) < 20:
+    sig = sigma30(kl, d)
+    if sig is None:
         return None
-    sig = statistics.stdev(r1)
-    s = (cs[-1] / cs[-8] - 1) / sig if sig > 0 else math.inf
+    s = (cs[-1] / cs[-8] - 1) / sig
     return s if math.isfinite(s) else None
 
 
@@ -259,6 +279,59 @@ def leg(kl, fund, d0, side, fill=None, last_final=None):
     return rows, how, info
 
 
+def leg_spike(kl, fund, d0, side, sig30, fill=None, last_final=None, tp_cost=MAKER_TP, through_bps=0.0):
+    """7-day XSM leg with STOP50 + causal daily resting LIMIT reduceOnly TP (BOTH_SPIKE_30S; stop-first tie-break)."""
+    if d0 not in kl:
+        return {}, "missing", None
+    entry = kl[d0][0]
+    if not entry or entry <= 0:
+        return {}, "missing", None
+    stop_lvl = entry * (1 - STOP) if side > 0 else entry * (1 + STOP)
+    s30 = float(sig30) if (sig30 is not None and sig30 > 0 and math.isfinite(sig30)) else 0.05
+    dist = max(SPIKE_LO, min(SPIKE_HI, SPIKE_MULT * s30))
+    pc, rows, how, info = entry, {}, "time", None
+    for i in range(HORIZON):
+        t = d0 + i
+        if last_final is not None and t > last_final:
+            return rows, "open", info
+        if t not in kl:
+            how = "delist"
+            if rows:
+                rows[max(rows)] -= PEN
+            break
+        o, h, lo, c = kl[t][:4]
+        fr = fund.get(t, 0.0)
+        # 1) STOP50 checked FIRST (conservative stop-first tie-break)
+        gap = i > 0 and (o <= stop_lvl if side > 0 else o >= stop_lvl)
+        stop_hit = gap or (lo <= stop_lvl if side > 0 else h >= stop_lvl)
+        if stop_hit:
+            px = (min(o, stop_lvl) if side > 0 else max(o, stop_lvl)) if gap else stop_lvl
+            m = fill(t, stop_lvl) if fill else None
+            slip = 0.0 if m is not None else SLIP
+            info = dict(day=t, level=stop_lvl, kind="stop", daily_px=px, minute_fill=m)
+            px = m if m is not None else px
+            rows[t] = side * (px / pc - 1.0) - side * fr - (TAKER if i == 0 else 0.0) - TAKER - slip
+            how = "stop"
+            break
+        # 2) Causal resting LIMIT reduceOnly TP relative to previous close pc
+        tp_px = pc * (1.0 + side * dist)
+        tp_thr = tp_px * (1.0 + side * through_bps)
+        tp_hit = (h >= tp_thr) if side > 0 else (lo <= tp_thr)
+        if tp_hit:
+            rows[t] = side * (tp_px / pc - 1.0) - tp_cost - side * fr - (TAKER if i == 0 else 0.0)
+            info = dict(day=t, level=tp_px, kind="tp", dist=round(dist, 4), through_bps=round(through_bps * 1e4, 1))
+            how = "tp"
+            break
+        # 3) Normal hold day
+        rows[t] = side * (c / pc - 1.0) - side * fr - (TAKER if i == 0 else 0.0)
+        pc = c
+    if not rows:
+        return {}, "missing", None
+    if how == "time":
+        rows[max(rows)] -= TAKER
+    return rows, how, info
+
+
 # ---------- state ----------
 class Store:
     def __init__(self, state):
@@ -357,6 +430,7 @@ def decide(st, syms, now_ms, fetch=True):
     if any(D - 1 not in kl for kl in KL.values() if kl and max(kl) >= D - 3):
         return 0  # yesterday's kline not stored yet for some live symbol: wait for the next run
     scores = {s: x for s, kl in KL.items() if (x := score(kl, D)) is not None}
+    sig30s = {s: sigma30(KL[s], D) for s in scores}
     opens = {}
 
     def ensure_opens(w):
@@ -369,7 +443,8 @@ def decide(st, syms, now_ms, fetch=True):
         w = select(scores, k)
         ensure_opens(w)
         append_jsonl(st.decisions, dict(sub=f"K{k}_W{wd}", day=D, date=iso(D * DAY)[:10], made_at=iso(now_ms), n_scored=len(scores),
-                                        legs={s: dict(w=x, open=opens.get(s)) for s, x in w.items()}))
+                                        legs={s: dict(w=x, open=opens.get(s), sig30=None if sig30s.get(s) is None else round(sig30s[s], 6))
+                                              for s, x in w.items()}))
     if shadow_subs:
         btc_kl = KL.get(BTC_SYM)
         r30, v20, brake, bh_mult = btc_regime(btc_kl, D)
@@ -438,6 +513,9 @@ def ledger(st, now_ms, fetch=True):
     stops_obs = {(r["sub"], r["day0"], r["sym"]): r for r in read_jsonl(st.stops)}
     cache, fcache = {}, {}
     sub_pnl, sub_pnl_bh, sub_sym, events = {}, {}, {}, []
+    spk_pnl = {"maker": {}, "through50": {}}
+    spk_sym = {"maker": {}, "through50": {}}
+    tp_events = []
     latest_btc_reg = None
     for r in read_jsonl(st.decisions):
         if r.get("missed"):
@@ -446,6 +524,7 @@ def ledger(st, now_ms, fetch=True):
             latest_btc_reg = dict(date=r.get("date"), btc_r30=r.get("btc_r30"), btc_v20=r.get("btc_v20"),
                                   btc_brake=r.get("btc_brake"), bh_mult=r.get("bh_mult", 1.0))
         bh_mult = float(r.get("bh_mult", 1.0))
+        is_primary_sub = r["sub"].startswith("K")
         for s, x in r["legs"].items():
             kl = cache.setdefault(s, st.kl(s))
             fd = fcache.setdefault(s, st.fund(s))
@@ -476,6 +555,21 @@ def ledger(st, now_ms, fetch=True):
                 ss_raw.setdefault(t, {}).setdefault(s, []).append((x["w"], v, px))
                 ss_bh.setdefault(t, {}).setdefault(s, []).append((x["w"] * bh_mult, v, px))
 
+            if is_primary_sub:
+                s30 = x.get("sig30")
+                if s30 is None:
+                    s30 = sigma30(kl, r["day"])
+                for mode, tc, tb in (("maker", MAKER_TP, 0.0), ("through50", TAKER, SPIKE_THROUGH_BPS)):
+                    srows, show, sinfo = leg_spike(kl, fd, r["day"], side, s30, mfill, last_final, tp_cost=tc, through_bps=tb)
+                    if mode == "maker" and show == "tp" and sinfo:
+                        tp_events.append(dict(sub=r["sub"], day0=r["day"], sym=s, side=side, **sinfo))
+                    ssp = spk_pnl[mode].setdefault(r["sub"], {})
+                    sss = spk_sym[mode].setdefault(r["sub"], {})
+                    for t, v in srows.items():
+                        ssp[t] = ssp.get(t, 0.0) + abs(x["w"]) * v
+                        px = kl[t][0] if t in kl else x.get("open")
+                        sss.setdefault(t, {}).setdefault(s, []).append((x["w"], v, px))
+
     def summarize(keys, src):
         days = sorted({t for kk in keys for t in src.get(kk, {}) if t <= last_final})
         eq, peak, dd, rows = 1.0, 1.0, 0.0, []
@@ -489,8 +583,8 @@ def ledger(st, now_ms, fetch=True):
 
     flts = st.filters()
 
-    def lot_book(keys, use_bh, start_eq):
-        src = sub_pnl_bh if use_bh else sub_pnl
+    def lot_book(keys, use_bh, start_eq, pnl_src=None, sym_src=None):
+        src = pnl_src if pnl_src is not None else (sub_pnl_bh if use_bh else sub_pnl)
         days = sorted({t for kk in keys for t in src.get(kk, {}) if t <= last_final})
         n_sub = len(keys)
         eq, peak, dd = float(start_eq), float(start_eq), 0.0
@@ -498,7 +592,8 @@ def ledger(st, now_ms, fetch=True):
         for t in days:
             by_sym = {}
             for kk in keys:
-                for sym, items in sub_sym.get((kk, use_bh), {}).get(t, {}).items():
+                smap = sym_src.get(kk, {}) if sym_src is not None else sub_sym.get((kk, use_bh), {})
+                for sym, items in smap.get(t, {}).items():
                     by_sym.setdefault(sym, []).extend(items)
             day_net = 0.0
             for sym, items in by_sym.items():
@@ -525,11 +620,16 @@ def ledger(st, now_ms, fetch=True):
         return dict(start=start_eq, equity=round(eq, 2), total_pct=round(tot_pct, 2), max_dd_pct=round(dd * 100.0, 2),
                     days=len(days), skipped_sym_days=skipped, total_sym_days=total_sd)
 
-    out = dict(now=iso(now_ms), last_final_day=iso(last_final * DAY)[:10], books={}, lots={}, stop_events=events, btc_regime=latest_btc_reg)
+    out = dict(now=iso(now_ms), last_final_day=iso(last_final * DAY)[:10], books={}, lots={}, stop_events=events,
+               tp_events=tp_events, btc_regime=latest_btc_reg)
     for name, subs in BOOKS.items():
         keys = [f"K{k}_W{wd}" for k, wd in subs]
         out["books"][name] = summarize(keys, sub_pnl)
         out["lots"][name] = {str(int(c)): lot_book(keys, False, c) for c in LOT_SIZES}
+    for name, (subs, mode) in SPIKE_BOOKS.items():
+        keys = [f"K{k}_W{wd}" for k, wd in subs]
+        out["books"][name] = summarize(keys, spk_pnl[mode])
+        out["lots"][name] = {str(int(c)): lot_book(keys, False, c, pnl_src=spk_pnl[mode], sym_src=spk_sym[mode]) for c in LOT_SIZES}
     for name, (tag, use_bh) in SHADOW_BOOKS.items():
         keys = [f"{tag}_W{wd}" for wd in range(7)]
         out["books"][name] = summarize(keys, sub_pnl_bh if use_bh else sub_pnl)
@@ -566,6 +666,7 @@ def main(argv=None):
     lg = ledger(st, now, fetch=not a.no_fetch)
     status["books"] = {k: {x: v[x] for x in ("days", "equity", "max_dd")} for k, v in lg["books"].items()}
     status["stop_events"] = len(lg["stop_events"])
+    status["tp_events"] = len(lg["tp_events"])
     atomic_write(st.dir / "run_status.json", json.dumps(status, indent=1))
     print(json.dumps(status))
     return 1 if status["errors"] else 0

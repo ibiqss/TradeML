@@ -1,0 +1,137 @@
+"""nl_paper (stdlib recorder) must reproduce the research rules (NL_D10_H28, NL_TP50, NL_DAILY_VT20) exactly."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import nl_dd_control as ndc  # noqa: E402
+import nl_paper as npap  # noqa: E402
+import nl_quant_exits as nqe  # noqa: E402
+
+DAYMS = 86_400_000
+
+
+def _panel(n_days=70, n_coins=12, seed=21):
+    rng = np.random.default_rng(seed)
+    idx = pd.date_range("2025-01-01", periods=n_days, freq="D", tz="UTC")
+    dfs, kls, fds, fdicts = {}, {}, {}, {}
+    for sym in ("BTCUSDT", "ETHUSDT", "SOLUSDT") + tuple(f"NEW{i:02d}USDT" for i in range(n_coins)):
+        is_maj = sym in npap.HEDGES
+        sig = 0.025 if is_maj else 0.12
+        mu = 0.001 if is_maj else -0.02
+        c = np.exp(np.cumsum(rng.normal(mu, sig, n_days))) * (50_000 if sym == "BTCUSDT" else 10.0)
+        o = np.r_[c[0], c[:-1]]
+        hi = np.maximum(o, c) * (1.0 + rng.uniform(0.0, 0.22 if not is_maj else 0.03, n_days))
+        lo = np.minimum(o, c) * (1.0 - rng.uniform(0.0, 0.22 if not is_maj else 0.03, n_days))
+        qv = rng.uniform(15e6, 80e6, n_days)
+        df = pd.DataFrame({"open": o, "high": hi, "low": lo, "close": c, "quote_volume": qv}, index=idx)
+        if sym == "NEW05USDT":
+            df = df.iloc[:35]  # simulated delist
+        dfs[sym] = df
+        kls[sym] = {
+            int(t.value // 10**6 // DAYMS): [float(r.open), float(r.high), float(r.low), float(r.close), float(r.quote_volume)]
+            for t, r in df.iterrows()
+        }
+        fr = pd.Series(rng.normal(0.0001, 0.0004, len(df)), index=df.index)
+        fds[sym] = fr
+        fdicts[sym] = {int(t.value // 10**6 // DAYMS): float(v) for t, v in fr.items()}
+    return idx, dfs, kls, fds, fdicts
+
+
+def test_parity_with_research_base_tp50_and_daily_vt20():
+    idx, dfs, kls, fds, fdicts = _panel()
+    day_ints = [int(t.value // 10**6 // DAYMS) for t in idx]
+    entries = [(f"NEW{i:02d}USDT", idx[i * 2], day_ints[i * 2]) for i in range(12)]
+
+    for tp_drop in (None, 0.50):
+        pos_res, pos_pap = [], []
+        for sym, ts_e, d_e in entries:
+            p_r = nqe.simulate_position(dfs[sym], dfs["BTCUSDT"], fds[sym], fds["BTCUSDT"], ts_e, 28, 1.50, tp_drop=tp_drop)
+            p_p = npap.simulate_position(kls[sym], kls["BTCUSDT"], fdicts[sym], fdicts["BTCUSDT"], d_e, 28, 1.50, tp_drop=tp_drop)
+            assert p_r["how"] == p_p["how"]
+            pos_res.append(p_r)
+            pos_pap.append(p_p)
+
+        net_r, _ = ndc.build_scaled_book(pos_res, idx, coin_tp_cost=npap.MAKER_TP)
+        net_p, _ = npap.build_book(pos_pap, day_ints, coin_tp_cost=npap.MAKER_TP)
+        err = max(abs(float(net_r.iloc[k]) - net_p[d]) for k, d in enumerate(day_ints))
+        assert err < 1e-12
+
+        if tp_drop == 0.50:
+            # Verify NL_DAILY_VT20 parity including exact 20 bps rebalance costs!
+            vol20 = net_r.rolling(20, min_periods=10).std().shift(1) * np.sqrt(365.0)
+            dscale_r = (0.20 / vol20).clip(0.25, 1.0).fillna(1.0)
+            vt_r, _ = ndc.build_scaled_book(pos_res, idx, daily_scale=dscale_r, coin_tp_cost=npap.MAKER_TP)
+            dscale_p = npap.compute_vol20_scale(net_p, day_ints, 0.20, 0.25)
+            vt_p, _ = npap.build_book(pos_pap, day_ints, daily_scale=dscale_p, coin_tp_cost=npap.MAKER_TP)
+            err_vt = max(abs(float(vt_r.iloc[k]) - vt_p[d]) for k, d in enumerate(day_ints))
+            assert err_vt < 1e-12
+            # Also check taker exit stress parity
+            vt_rt, _ = ndc.build_scaled_book(pos_res, idx, daily_scale=dscale_r, coin_tp_cost=npap.COIN_SIDE)
+            vt_pt, _ = npap.build_book(pos_pap, day_ints, daily_scale=dscale_p, coin_tp_cost=npap.COIN_SIDE)
+            err_tkr = max(abs(float(vt_rt.iloc[k]) - vt_pt[d]) for k, d in enumerate(day_ints))
+            assert err_tkr < 1e-12
+
+
+def test_parse_listings_excludes_renamed_relisted_majors_and_gold():
+    d0 = 20_000 * DAYMS
+    mk = lambda sym, off, st="TRADING": dict(symbol=sym, contractType="PERPETUAL", quoteAsset="USDT", status=st, onboardDate=d0 + off * DAYMS)  # noqa: E731
+    info = dict(symbols=[
+        mk("BTCUSDT", 0), mk("ETHUSDT", 0), mk("SOLUSDT", 0), mk("PAXGUSDT", 0), mk("币安USDT", 0),
+        mk("POLUSDT", 5),        # renamed
+        mk("PEPEUSDT", 1, "SETTLING"),
+        mk("1000PEPEUSDT", 10),  # relisted normalized base PEPE
+        mk("FRESHUSDT", 12),     # eligible!
+    ])
+    parsed = npap.parse_listings(info)
+    assert "BTCUSDT" not in parsed and "PAXGUSDT" not in parsed and "币安USDT" not in parsed
+    assert parsed["POLUSDT"]["excluded"] == "renamed"
+    assert parsed["1000PEPEUSDT"]["excluded"] == "relisted"
+    assert parsed["FRESHUSDT"]["excluded"] is None and parsed["FRESHUSDT"]["trading"] is True
+
+
+def test_decide_and_ledger_end_to_end(tmp_path):
+    idx, dfs, kls, fds, fdicts = _panel(n_days=50, n_coins=4, seed=31)
+    day_ints = [int(t.value // 10**6 // DAYMS) for t in idx]
+    st = npap.Store(tmp_path)
+    st.save_filters({"BTCUSDT": [0.001, 0.001, 50.0], "ETHUSDT": [0.001, 0.001, 20.0], "SOLUSDT": [0.01, 0.01, 5.0]})
+    for sym, kl in kls.items():
+        # Make NEW01USDT illiquid (<$10M) to verify liquidity filter
+        if sym == "NEW01USDT":
+            kl = {t: v[:4] + [2e6] for t, v in kl.items()}
+        st.save_kl(sym, kl)
+        raw_f = {str((t + 1) * DAYMS): v for t, v in fdicts[sym].items()}
+        (st.dir / "funding" / f"{sym}.json").write_text(json.dumps(raw_f), encoding="utf-8")
+
+    # NEW00 listed day 0 -> entry day 10; NEW01 illiquid -> skipped; NEW02 listed day 5 -> upcoming at day 10
+    listings = {
+        "NEW00USDT": dict(list_day=day_ints[0], trading=True, excluded=None),
+        "NEW01USDT": dict(list_day=day_ints[0], trading=True, excluded=None),
+        "NEW02USDT": dict(list_day=day_ints[5], trading=True, excluded=None),
+    }
+    added, upcoming = npap.decide(st, listings, day_ints[10] * DAYMS + 300_000, fetch=False)
+    assert added == 1
+    assert any(u["symbol"] == "NEW02USDT" and u["days_left"] == 5 for u in upcoming)
+    # Idempotent second call on same day
+    added2, _ = npap.decide(st, listings, day_ints[10] * DAYMS + 600_000, fetch=False)
+    assert added2 == 0
+    rows = npap.read_jsonl(st.decisions)
+    by_s = {r["symbol"]: r["status"] for r in rows}
+    assert by_s["NEW00USDT"] == "active" and by_s["NEW01USDT"] == "skipped_liquidity"
+
+    # Decide NEW02 on day 15 too, then run ledger on day 45
+    added3, _ = npap.decide(st, listings, day_ints[15] * DAYMS + 300_000, fetch=False)
+    assert added3 == 1
+    lg = npap.ledger(st, day_ints[45] * DAYMS + 600_000)
+    assert lg["active_decisions"] == 2
+    for name, *_ in npap.BOOKS:
+        assert name in lg["books"] and lg["books"][name]["days"] > 20
+        assert "200" in lg["lots"][name] and "1000" in lg["lots"][name]
+    # On $200 account with 1-2 active slots (tot_w=0.10..0.20 -> $20..$40 < $50 BTC min), BTC lot skips legs while SOL ($5 min) executes!
+    assert lg["lots"]["NL_TP50_VT20_BTC"]["200"]["skipped_leg_days"] > 0
+    assert lg["lots"]["NL_TP50_VT20_SOL"]["200"]["skipped_leg_days"] == 0
