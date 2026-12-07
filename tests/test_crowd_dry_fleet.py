@@ -14,7 +14,8 @@ from test_crowd_live_dry import Sim  # noqa: E402
 
 
 def test_fleet_accounts_are_always_dry_and_get_no_keys(monkeypatch):
-    assert len(fl.instances()) == 18 and fl.name("F", 200, 3.0) == "Fx3_200"
+    assert len(fl.instances()) == 2 and fl.instances() == [("F", 1000, 1.0), ("G", 1000, 1.0)]
+    assert fl.name("F", 200, 3.0) == "Fx3_200"
     assert float(fl.child_env("F", 200, 3.0)["CROWD_LIVE_SCALE"]) == 3.0
     monkeypatch.setenv("BINANCE_API_KEY", "x")
     monkeypatch.setenv("BINANCE_API_SECRET", "y")
@@ -26,7 +27,18 @@ def test_fleet_accounts_are_always_dry_and_get_no_keys(monkeypatch):
     env_pb = fl.child_env("H", 1000, 1.0, exit_mode="SPIKE30_VOLCAP10_PB15")
     assert env_pb["CROWD_LIVE_MODE"] == "dry" and env_pb["CROWD_LIVE_LEG"] == "H" and env_pb["CROWD_LIVE_EXIT_MODE"] == "SPIKE30_VOLCAP10_PB15"
     assert not {k for k in env_pb if "BINANCE" in k or k == "CROWD_LIVE_CONFIRM"}
-    assert [x[0] for x in fl.QUANT_PAPER] == ["H_1000", "H_SPK_1000", "H_PB15_1000"]
+    assert [x[0] for x in fl.QUANT_PAPER] == ["H_1000", "H_SPK_1000", "H_PB15_1000", "H_SOL_25", "H_SOL_SPK_25"]
+    # Live SOL mirror env matches live authorization exactly (always dry, zero keys!)
+    sol_cfg = dict(fl.QUANT_PAPER)["H_SOL_SPK_25"]
+    env_sol = fl.child_env(
+        sol_cfg["leg"], sol_cfg["size"], sol_cfg["scale"], exit_mode=sol_cfg["exit_mode"],
+        symbols=sol_cfg["symbols"], leverage=sol_cfg["leverage"], gross_cap=sol_cfg["gross_cap"], kill_dd=sol_cfg["kill_dd"],
+    )
+    assert env_sol["CROWD_LIVE_MODE"] == "dry" and env_sol["CROWD_LIVE_SYMBOLS"] == "SOL"
+    assert env_sol["CROWD_LIVE_SCALE"] == "3.0" and env_sol["CROWD_LIVE_GROSS_CAP"] == "1.5"
+    assert env_sol["CROWD_LIVE_LEVERAGE"] == "2" and env_sol["CROWD_LIVE_KILL_DD"] == "0.5"
+    assert env_sol["CROWD_LIVE_EXIT_MODE"] == "SPIKE30_VOLCAP10"
+    assert not {k for k in env_sol if "BINANCE" in k or k == "CROWD_LIVE_CONFIRM"}
 
 
 def test_failed_account_is_reported(tmp_path):

@@ -319,3 +319,35 @@ def test_ledger_spike_books_and_legacy_decisions_backcompat(tmp_path):
         assert "200" in out_with_sig["lots"][book] and "1000" in out_with_sig["lots"][book]
         assert abs(out_with_sig["books"][book]["equity"] - out_legacy["books"][book]["equity"]) < 1e-5
     assert isinstance(out_with_sig["tp_events"], list) and len(out_with_sig["tp_events"]) > 0
+
+
+def test_watch_records_tp_touches_isolated_from_stops_and_deduplicates_api(tmp_path, monkeypatch):
+    st = xp.Store(tmp_path)
+    d0 = 20_000
+    # Two primary sub-books holding the SAME long coin (sig30=0.05 -> dist=0.15 -> tp_px=115.0)
+    for sub in ("K4_W6", "K5_W6"):
+        xp.append_jsonl(st.decisions, dict(sub=sub, day=d0, date="2024-10-04",
+                                           legs={"AAAUSDT": dict(w=0.125, open=100.0, sig30=0.05)}))
+    calls = []
+
+    def fake_get(path):
+        calls.append(path)
+        if path == "/fapi/v1/ticker/price":
+            return [{"symbol": "AAAUSDT", "price": "116.0"}]
+        if "/klines" in path:
+            return [[d0 * DAYMS, "115.5", "116.2", "115.0", "116.0"]]
+        if "/depth" in path:
+            return {"bids": [["115.9", "50"]], "asks": [["116.1", "40"]]}
+        raise AssertionError(path)
+
+    monkeypatch.setattr(xp, "get", fake_get)
+    n_stop, n_tp = xp.watch(st, d0 * DAYMS + 3600_000)
+    assert n_stop == 0 and n_tp == 2
+    assert not st.stops.exists()  # stops.jsonl completely untouched!
+    rows = xp.read_jsonl(st.tp_touches)
+    assert len(rows) == 2 and all(r["tp_px"] == 115.0 and r["through_bps"] > 80 for r in rows)
+    # Deduplicated: only ONE /klines and ONE /depth fetch even though 2 sub-books touched AAAUSDT!
+    assert sum("/depth" in c for c in calls) == 1 and sum("/klines" in c for c in calls) == 1
+    # Idempotent on second watch call
+    n_stop2, n_tp2 = xp.watch(st, d0 * DAYMS + 3660_000)
+    assert n_stop2 == 0 and n_tp2 == 0

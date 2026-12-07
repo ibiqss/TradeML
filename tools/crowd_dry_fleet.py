@@ -18,14 +18,18 @@ from pathlib import Path
 
 import crowd_live as cl
 
-LEGS = ("A", "B", "C", "D", "E", "F", "G")
-SIZES = (200, 1000)
-SCALED = (("F", 2.0), ("F", 3.0))
-# 2026-12-06: BTC/ETH/SOL $1000 side-by-side paper tracks for H vs H+SPIKE30_VOLCAP10 vs H+SPK30_VC10_PB15
+LEGS = ("F", "G")
+SIZES = (1000,)
+SCALED = ()
+# Active clean comparison tracks (2026-12-07):
+# - BTC/ETH/SOL $1000: F_1000, G_1000, H_1000, H_SPK_1000, H_PB15_1000
+# - SOL-only $25 live mirror (scale=3.0, gross_cap=1.5, lev=2, kill_dd=0.5): H_SOL_25 vs H_SOL_SPK_25
 QUANT_PAPER = (
-    ("H_1000", "H", 1000, 1.0, "NONE"),
-    ("H_SPK_1000", "H", 1000, 1.0, "SPIKE30_VOLCAP10"),
-    ("H_PB15_1000", "H", 1000, 1.0, "SPIKE30_VOLCAP10_PB15"),
+    ("H_1000",       dict(leg="H", size=1000, scale=1.0, exit_mode="NONE")),
+    ("H_SPK_1000",   dict(leg="H", size=1000, scale=1.0, exit_mode="SPIKE30_VOLCAP10")),
+    ("H_PB15_1000",  dict(leg="H", size=1000, scale=1.0, exit_mode="SPIKE30_VOLCAP10_PB15")),
+    ("H_SOL_25",     dict(leg="H", size=25, scale=3.0, symbols="SOL", leverage=2, gross_cap=1.5, kill_dd=0.5, exit_mode="NONE")),
+    ("H_SOL_SPK_25", dict(leg="H", size=25, scale=3.0, symbols="SOL", leverage=2, gross_cap=1.5, kill_dd=0.5, exit_mode="SPIKE30_VOLCAP10")),
 )
 
 
@@ -38,20 +42,27 @@ def instances():
     return [(leg, size, 1.0) for leg in LEGS for size in SIZES] + [(leg, size, k) for leg, k in SCALED for size in SIZES]
 
 
-def child_env(leg, size, scale=1.0, exit_mode="NONE"):
+def child_env(leg, size, scale=1.0, exit_mode="NONE", symbols=None, leverage=None, gross_cap=None, kill_dd=0.35):
     env = dict(PATH=os.environ.get("PATH", "/usr/bin:/bin"), CROWD_LIVE_MODE="dry", CROWD_LIVE_LEG=leg,
-               CROWD_LIVE_DRY_EQUITY=str(size), CROWD_LIVE_SCALE=str(scale), CROWD_LIVE_KILL_DD="0.35", CROWD_LIVE_EQUITY_CAP="0")
+               CROWD_LIVE_DRY_EQUITY=str(size), CROWD_LIVE_SCALE=str(scale), CROWD_LIVE_KILL_DD=str(kill_dd), CROWD_LIVE_EQUITY_CAP="0")
     if exit_mode != "NONE":
         env["CROWD_LIVE_EXIT_MODE"] = exit_mode
+    if symbols:
+        env["CROWD_LIVE_SYMBOLS"] = str(symbols)
+    if leverage is not None:
+        env["CROWD_LIVE_LEVERAGE"] = str(leverage)
+    if gross_cap is not None:
+        env["CROWD_LIVE_GROSS_CAP"] = str(gross_cap)
     return env
 
 
-def run_one(script, root, paper, leg, size, timeout, scale=1.0, key=None, exit_mode="NONE"):
+def run_one(script, root, paper, leg, size, timeout, scale=1.0, key=None, exit_mode="NONE", symbols=None, leverage=None, gross_cap=None, kill_dd=0.35):
     """(return code, stderr tail) of one account's run."""
     acct_key = key or name(leg, size, scale)
     try:
         p = subprocess.run([sys.executable, str(script), "--state", str(root / acct_key), "--paper-state", str(paper), "--no-telegram"],
-                           capture_output=True, text=True, timeout=timeout, env=child_env(leg, size, scale, exit_mode=exit_mode))
+                           capture_output=True, text=True, timeout=timeout,
+                           env=child_env(leg, size, scale, exit_mode=exit_mode, symbols=symbols, leverage=leverage, gross_cap=gross_cap, kill_dd=kill_dd))
         return p.returncode, None if p.returncode == 0 else (p.stderr or p.stdout)[-400:]
     except subprocess.TimeoutExpired:
         return "TIMEOUT", f"timed out after {timeout} s"
@@ -68,21 +79,18 @@ def account(root, key, size):
 
 
 def message(day, table):
-    lines = [f"📄 KURU hesaplar, haftalik (gercek emir yok) | {day}", "bacak: 200$ | 1000$ (bakiye, toplam %)"]
-    rows = [(leg, leg, 1.0) for leg in LEGS] + [(f"{leg} x{k:g}", leg, k) for leg, k in SCALED]
-    for label, leg, k in rows:
-        cells = []
-        for z in SIZES:
-            a = table.get(name(leg, z, k))
-            cells.append(f"{a['equity']:.2f} ({a['total_pct']:+.2f}%)" + (" KILL" if a["killed"] else "") if a else "-")
-        lines.append(f"{label}: " + " | ".join(cells))
-    q_cells = []
-    for key, _, _, _, _ in QUANT_PAPER:
+    def fmt(key, label):
         a = table.get(key)
-        lbl = key.replace("_1000", "")
-        q_cells.append(f"{lbl} {a['equity']:.2f} ({a['total_pct']:+.2f}%)" if a else f"{lbl} -")
-    lines.append("H quant (1000$ BTC/ETH/SOL): " + " | ".join(q_cells))
-    lines.append("Kuru mod: gercek emir yok. x2 / x3: tasfiye modellenmiyor.")
+        return f"{label} {a['equity']:.2f}$ ({a['total_pct']:+.2f}%)" + (" KILL" if a["killed"] else "") if a else f"{label} -"
+
+    lines = [
+        f"📄 KURU hesaplar, haftalik (gercek emir yok) | {day}",
+        "1000$ BTC/ETH/SOL: " + " | ".join([
+            fmt("F_1000", "F"), fmt("G_1000", "G"), fmt("H_1000", "H"), fmt("H_SPK_1000", "H_SPK"), fmt("H_PB15_1000", "H_PB15"),
+        ]),
+        "25$ SOL canli ayna: " + " | ".join([fmt("H_SOL_25", "H_SOL"), fmt("H_SOL_SPK_25", "H_SOL_SPK")]),
+        "Kuru mod: gercek emir yok.",
+    ]
     return "\n".join(lines)
 
 
@@ -105,12 +113,18 @@ def main():
     root.mkdir(parents=True, exist_ok=True)
     live = [(leg, size, k) for leg, size, k in instances() if k == 1.0 or scaled_open]
     runs = {name(leg, size, k): run_one(Path(a.code) / "crowd_live.py", root, a.paper, leg, size, a.timeout, k) for leg, size, k in live}
-    for key, leg, size, k, exit_mode in QUANT_PAPER:
-        runs[key] = run_one(Path(a.code) / "crowd_live.py", root, a.paper, leg, size, a.timeout, k, key=key, exit_mode=exit_mode)
+    for key, cfg in QUANT_PAPER:
+        runs[key] = run_one(
+            Path(a.code) / "crowd_live.py", root, a.paper,
+            cfg["leg"], cfg["size"], a.timeout, cfg.get("scale", 1.0),
+            key=key, exit_mode=cfg.get("exit_mode", "NONE"),
+            symbols=cfg.get("symbols"), leverage=cfg.get("leverage"),
+            gross_cap=cfg.get("gross_cap"), kill_dd=cfg.get("kill_dd", 0.35),
+        )
     failed = {key: dict(rc=rc, tail=tail) for key, (rc, tail) in runs.items() if rc != 0}
     table = {name(leg, size, k): account(root, name(leg, size, k), size) for leg, size, k in instances()}
-    for key, _, size, _, _ in QUANT_PAPER:
-        table[key] = account(root, key, size)
+    for key, cfg in QUANT_PAPER:
+        table[key] = account(root, key, cfg["size"])
     today = time.strftime("%Y-%m-%d", time.gmtime(now))
     done = root / "notified.txt"
     tg = None

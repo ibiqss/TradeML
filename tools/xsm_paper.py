@@ -340,6 +340,7 @@ class Store:
             (self.dir / sub).mkdir(parents=True, exist_ok=True)
         self.decisions = self.dir / "decisions.jsonl"
         self.stops = self.dir / "stops.jsonl"
+        self.tp_touches = self.dir / "tp_touches.jsonl"
 
     def kl(self, sym):
         return {int(t): v for t, v in read_json(self.dir / "klines" / f"{sym}.json", {}).items()}
@@ -477,23 +478,70 @@ def open_legs(st, now_ms):
                 yield r["sub"], r["day"], s, side, x["open"] * (1 - STOP) if side > 0 else x["open"] * (1 + STOP)
 
 
+def open_tp_legs(st, now_ms):
+    """Active primary K* legs eligible for causal 3-sigma spike TP observation (never touches stops.jsonl)."""
+    D = now_ms // DAY
+    stopped = {(r["sub"], r["day0"], r["sym"]) for r in read_jsonl(st.stops)}
+    seen_tp = {(r["sub"], r["day0"], r["sym"]) for r in read_jsonl(st.tp_touches)}
+    kl_cache = {}
+    for r in read_jsonl(st.decisions):
+        if r.get("missed") or not r["sub"].startswith("K") or not (r["day"] <= D < r["day"] + HORIZON):
+            continue
+        for s, x in r["legs"].items():
+            key = (r["sub"], r["day"], s)
+            if not x.get("open") or key in stopped or key in seen_tp:
+                continue
+            kl = kl_cache.setdefault(s, st.kl(s))
+            pc = kl[D - 1][3] if (D > r["day"] and (D - 1) in kl) else x["open"]
+            if not pc or pc <= 0:
+                continue
+            s30 = x.get("sig30")
+            if s30 is None:
+                s30 = sigma30(kl, r["day"])
+            s30 = float(s30) if (s30 is not None and s30 > 0 and math.isfinite(s30)) else 0.05
+            dist = max(SPIKE_LO, min(SPIKE_HI, SPIKE_MULT * s30))
+            side = 1.0 if x["w"] > 0 else -1.0
+            tp_px = pc * (1.0 + side * dist)
+            yield r["sub"], r["day"], s, side, tp_px, round(dist, 4)
+
+
 def watch(st, now_ms):
     legs = list(open_legs(st, now_ms))
-    if not legs:
-        return 0
+    tp_legs = list(open_tp_legs(st, now_ms))
+    if not legs and not tp_legs:
+        return 0, 0
     px = {x["symbol"]: float(x["price"]) for x in get("/fapi/v1/ticker/price")}
-    n = 0
+    m = now_ms // 60_000 * 60_000
+    snap_cache = {}
+
+    def fetch_snap(s):
+        if s not in snap_cache:
+            bar = get(f"/fapi/v1/klines?symbol={s}&interval=1m&startTime={m - 60_000}&limit=2")
+            book = get(f"/fapi/v1/depth?symbol={s}&limit=20")
+            snap_cache[s] = (bar, book)
+        return snap_cache[s]
+
+    n_stop = 0
     for sub, d0, s, side, lvl in legs:
         p = px.get(s)
         if p is None or not (p <= lvl if side > 0 else p >= lvl):
             continue
-        m = now_ms // 60_000 * 60_000
-        bar = get(f"/fapi/v1/klines?symbol={s}&interval=1m&startTime={m - 60_000}&limit=2")
-        book = get(f"/fapi/v1/depth?symbol={s}&limit=20")
+        bar, book = fetch_snap(s)
         append_jsonl(st.stops, dict(sub=sub, day0=d0, sym=s, side=side, level=lvl, price=p, at=iso(now_ms), at_ms=now_ms,
                                     slip_bps=round(side * (lvl - p) / lvl * 1e4, 1), bars=bar, bids=book.get("bids"), asks=book.get("asks")))
-        n += 1
-    return n
+        n_stop += 1
+
+    n_tp = 0
+    for sub, d0, s, side, tp_px, dist in tp_legs:
+        p = px.get(s)
+        if p is None or not (p >= tp_px if side > 0 else p <= tp_px):
+            continue
+        bar, book = fetch_snap(s)
+        append_jsonl(st.tp_touches, dict(sub=sub, day0=d0, sym=s, side=side, tp_px=round(tp_px, 8), price=p, dist=dist,
+                                         through_bps=round(side * (p - tp_px) / tp_px * 1e4, 1),
+                                         at=iso(now_ms), at_ms=now_ms, bars=bar, bids=book.get("bids"), asks=book.get("asks")))
+        n_tp += 1
+    return n_stop, n_tp
 
 
 def fetch_m1(st, sym, t):
@@ -648,7 +696,8 @@ def main(argv=None):
     now = a.now_ms or int(time.time() * 1000)
     st = Store(a.state)
     if a.watch:
-        print(json.dumps(dict(now=iso(now), stops=watch(st, now))))
+        n_stop, n_tp = watch(st, now)
+        print(json.dumps(dict(now=iso(now), stops=n_stop, tp_touches=n_tp)))
         return 0
     status = dict(now=iso(now), errors=[])
     if not a.no_fetch:
