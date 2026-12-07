@@ -42,6 +42,8 @@ COIN_SIDE = 0.0015
 HEDGE_SIDE = 0.0005
 MAKER_TP = 0.00018
 DELIST_PEN = 0.01
+STOP_SLIP = 0.0015
+INTRADAY_FUND_FRAC = 0.5
 VT_TARGET = 0.20
 VT_FLOOR = 0.25
 VT_WIN = 20
@@ -63,6 +65,10 @@ BOOKS = (
     ("NL_TP50_VT20_ETH",      "ETHUSDT", TP_DROP, True,  MAKER_TP),
     ("NL_TP50_VT20_SOL",      "SOLUSDT", TP_DROP, True,  MAKER_TP),
     ("NL_TP50_VT20_BTC_TAKER", "BTCUSDT", TP_DROP, True, COIN_SIDE),
+)
+FQ_BOOKS = (
+    ("NL_TP50_VT20_BTC_FQ", "BTCUSDT", TP_DROP, True, MAKER_TP),
+    ("NL_TP50_VT20_SOL_FQ", "SOLUSDT", TP_DROP, True, MAKER_TP),
 )
 
 
@@ -227,6 +233,112 @@ def simulate_position(
     return dict(pnl=rows, how=how, tp_day=tp_day)
 
 
+def simulate_position_fq(
+    kl_coin: dict[int, list[float]],
+    kl_hedge: dict[int, list[float]],
+    fc: dict[int, float],
+    fh: dict[int, float],
+    d0: int,
+    h_days: int = H_DAYS,
+    stop: float = STOP,
+    tp_drop: float | None = TP_DROP,
+    stop_slip: float = STOP_SLIP,
+    intraday_fund_frac: float = INTRADAY_FUND_FRAC,
+    last_final: int | None = None,
+) -> dict | None:
+    """True fixed-qty short coin / long hedge from d0 00:00 UTC (q_c = -1/entry_c, q_h = +1/entry_h; zero daily reset)."""
+    if d0 not in kl_coin or d0 not in kl_hedge:
+        return None
+    entry_c = float(kl_coin[d0][0])
+    entry_h = float(kl_hedge[d0][0])
+    if not (entry_c > 0.0 and math.isfinite(entry_c) and entry_h > 0.0 and math.isfinite(entry_h)):
+        return None
+    q_c = -1.0 / entry_c
+    q_h = 1.0 / entry_h
+    pc, pb = entry_c, entry_h
+    stop_lvl = entry_c * float(stop)
+    tp_lvl = entry_c * (1.0 - float(tp_drop)) if tp_drop is not None else None
+    rows: dict[int, float] = {}
+    mark_c: dict[int, float] = {}
+    mark_h: dict[int, float] = {}
+    how = "time"
+    tp_day = None
+    exit_px_c = entry_c
+    exit_px_h = entry_h
+
+    for i in range(h_days):
+        t = d0 + i
+        if last_final is not None and t > last_final:
+            how = "open"
+            break
+        bar = kl_coin.get(t)
+        if bar is None:
+            how = "open" if (last_final is not None and t >= last_final) else "delist"
+            break
+        o, hi, lo, cl = float(bar[0]), float(bar[1]), float(bar[2]), float(bar[3])
+        if not (math.isfinite(o) and math.isfinite(hi) and math.isfinite(lo) and math.isfinite(cl)):
+            how = "open" if (last_final is not None and t >= last_final) else "delist"
+            break
+        hbar = kl_hedge.get(t)
+        cb = float(hbar[3]) if (hbar is not None and math.isfinite(hbar[3])) else pb
+        fr_c_raw = fc.get(t, 0.0) if fc else 0.0
+        fr_h_raw = fh.get(t, 0.0) if fh else 0.0
+        fr_c = float(fr_c_raw) if (fr_c_raw is not None and math.isfinite(fr_c_raw)) else 0.0
+        fr_h = float(fr_h_raw) if (fr_h_raw is not None and math.isfinite(fr_h_raw)) else 0.0
+
+        mark_c_start = pc / entry_c
+        mark_h_start = pb / entry_h
+        mark_c[t] = mark_c_start
+        mark_h[t] = mark_h_start
+        full_fund = mark_c_start * fr_c - mark_h_start * fr_h
+
+        # 1) STOP50 checked FIRST (conservative stop-first tie-break)
+        stop_hit = (i > 0 and o >= stop_lvl) or hi >= stop_lvl
+        if stop_hit:
+            px = o if (i > 0 and o >= stop_lvl) else stop_lvl
+            coin_pnl = q_c * (px - pc)
+            hedge_pnl = q_h * (cb - pb)
+            fund_pnl = intraday_fund_frac * full_fund
+            rows[t] = coin_pnl + hedge_pnl + fund_pnl
+            exit_px_c, exit_px_h = px, cb
+            how = "stop"
+            break
+
+        # 2) Optional resting LIMIT reduceOnly coin TP
+        if tp_lvl is not None and lo <= tp_lvl:
+            tp_px = tp_lvl
+            coin_pnl = q_c * (tp_px - pc)
+            hedge_pnl = q_h * (cb - pb)
+            fund_pnl = intraday_fund_frac * full_fund
+            rows[t] = coin_pnl + hedge_pnl + fund_pnl
+            exit_px_c, exit_px_h = tp_px, cb
+            tp_day = t
+            how = "tp"
+            break
+
+        # 3) Normal hold day
+        coin_pnl = q_c * (cl - pc)
+        hedge_pnl = q_h * (cb - pb)
+        rows[t] = coin_pnl + hedge_pnl + full_fund
+        pc, pb = cl, cb
+        exit_px_c, exit_px_h = cl, cb
+
+    if not rows:
+        return None
+    return dict(
+        pnl=rows,
+        mark_c=mark_c,
+        mark_h=mark_h,
+        how=how,
+        tp_day=tp_day,
+        entry_c=entry_c,
+        entry_h=entry_h,
+        exit_c_notional=exit_px_c / entry_c,
+        exit_h_notional=exit_px_h / entry_h,
+        stop_slip=float(stop_slip),
+    )
+
+
 def compute_vol20_scale(daily_net: dict[int, float], days: list[int], target: float = VT_TARGET, floor: float = VT_FLOOR) -> dict[int, float]:
     """Causal 20-day realized portfolio vol scale for day t using returns strictly <= t - 1."""
     out = {}
@@ -293,6 +405,89 @@ def build_book(
             if p["how"] == "delist" and is_last_held:
                 pen += w * DELIST_PEN
         net[t] = gross - cost - pen
+    return net, weights
+
+
+def build_book_fq(
+    positions: list[dict],
+    days: list[int],
+    daily_scale: dict[int, float] | None = None,
+    coin_tp_cost: float = MAKER_TP,
+    last_final: int | None = None,
+    entry_mults: list[float] | None = None,
+    coin_side: float = COIN_SIDE,
+    hedge_side: float = HEDGE_SIDE,
+    delist_pen: float = DELIST_PEN,
+    cost_mult: float = 1.0,
+) -> tuple[dict[int, float], dict[int, dict[int, float]]]:
+    """Fixed-qty portfolio daily net & weights matching tools/nl_fixed_qty_audit.build_fixed_qty_book."""
+    if not positions or not days:
+        return {t: 0.0 for t in days}, {t: {} for t in days}
+
+    weights: dict[int, dict[int, float]] = {}
+    for t in days:
+        active = [i for i, p in enumerate(positions) if t in p["pnl"]]
+        if not active:
+            weights[t] = {}
+            continue
+        sc_raw = daily_scale.get(t, 1.0) if daily_scale is not None else 1.0
+        sc = float(sc_raw) if (sc_raw is not None and math.isfinite(sc_raw)) else 1.0
+        if entry_mults is None:
+            w_eff = min(SLOT, 1.0 / len(active)) * sc
+            weights[t] = {i: w_eff for i in active}
+        else:
+            raw = [float(entry_mults[i]) * SLOT for i in active]
+            gross_raw = sum(raw)
+            cap = min(1.0, 1.0 / gross_raw) if gross_raw > 0.0 else 0.0
+            weights[t] = {i: r * cap * sc for i, r in zip(active, raw)}
+
+    gross: dict[int, float] = {t: 0.0 for t in days}
+    cost: dict[int, float] = {t: 0.0 for t in days}
+    pen: dict[int, float] = {t: 0.0 for t in days}
+
+    for k, t in enumerate(days):
+        wt = weights[t]
+        w_prev = weights[days[k - 1]] if k > 0 else {}
+        g_day = 0.0
+        c_open = 0.0
+        h_open = 0.0
+        for i, w in wt.items():
+            p = positions[i]
+            g_day += w * p["pnl"][t]
+            if w > 0.0:
+                wp = w_prev.get(i, 0.0)
+                if wp == 0.0:
+                    c_open += w
+                    h_open += w
+                else:
+                    dw = abs(w - wp)
+                    c_open += dw * p["mark_c"][t]
+                    h_open += dw * p["mark_h"][t]
+        gross[t] = g_day
+        cost[t] = (c_open * coin_side + h_open * hedge_side) * cost_mult
+
+    for i, p in enumerate(positions):
+        if p["how"] == "open" or not p["pnl"]:
+            continue
+        last_d = max(p["pnl"])
+        if last_d not in weights:
+            continue
+        w_last = weights[last_d].get(i, 0.0)
+        if w_last <= 0.0:
+            continue
+        c_not = w_last * p["exit_c_notional"]
+        h_not = w_last * p["exit_h_notional"]
+        if p["how"] == "tp":
+            c_rate = coin_tp_cost
+        elif p["how"] == "stop":
+            c_rate = coin_side + p["stop_slip"]
+        else:
+            c_rate = coin_side
+        cost[last_d] += (c_not * c_rate + h_not * hedge_side) * cost_mult
+        if p["how"] == "delist":
+            pen[last_d] += c_not * delist_pen
+
+    net = {t: gross[t] - cost[t] - pen[t] for t in days}
     return net, weights
 
 
@@ -524,6 +719,27 @@ def ledger(st: Store, now_ms: int) -> dict:
         out["books"][name] = summarize_daily(net_m, days)
         out["lots"][name] = {
             str(int(c)): lot_simulate(ps, psyms, h_sym, kl_cache, w_m, net_m, days, flts, c)
+            for c in LOT_SIZES
+        }
+
+    for name, h_sym, tp_drop, use_vt, tp_cost in FQ_BOOKS:
+        ps_fq, psyms_fq = [], []
+        for r in decs:
+            p = simulate_position_fq(
+                kl_cache[r["symbol"]], kl_cache[h_sym], fd_cache[r["symbol"]], fd_cache[h_sym],
+                r["entry_day"], H_DAYS, STOP, tp_drop, STOP_SLIP, INTRADAY_FUND_FRAC, last_final=last_final,
+            )
+            if p is not None:
+                ps_fq.append(p)
+                psyms_fq.append(r["symbol"])
+        dscale_fq = None
+        if use_vt:
+            bnet_fq, _ = build_book_fq(ps_fq, days, daily_scale=None, coin_tp_cost=MAKER_TP, last_final=last_final)
+            dscale_fq = compute_vol20_scale(bnet_fq, days + [last_final + 1])
+        net_fq, w_fq = build_book_fq(ps_fq, days, daily_scale=dscale_fq, coin_tp_cost=tp_cost, last_final=last_final)
+        out["books"][name] = summarize_daily(net_fq, days)
+        out["lots"][name] = {
+            str(int(c)): lot_simulate(ps_fq, psyms_fq, h_sym, kl_cache, w_fq, net_fq, days, flts, c)
             for c in LOT_SIZES
         }
 

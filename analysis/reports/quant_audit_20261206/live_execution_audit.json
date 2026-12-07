@@ -1,0 +1,368 @@
+{
+  "schema_version": "execution_audit_v1",
+  "generated_at": "2026-12-07T12:59:26Z",
+  "live_vs_mirror": {
+    "mirror_key": "H_SOL_SPK_25",
+    "raw_mirror_key": "H_SOL_25",
+    "live": {
+      "dir": "/var/lib/tradebot/crowd_live",
+      "present": true,
+      "mode": "live",
+      "leg": "H",
+      "day": "2026-12-07T00:00:00Z",
+      "now": "2026-12-07T12:47:05Z",
+      "equity": 24.531708,
+      "start_equity": 22.907892,
+      "return_pct": 7.0885,
+      "peak": 25.416966,
+      "killed": false,
+      "fills": {
+        "total": 0,
+        "limit": 0,
+        "market": 0,
+        "other": 0,
+        "lm_total": 0,
+        "market_fallback_ratio": null,
+        "limit_placed": 2,
+        "market_placed": 1
+      },
+      "tp": {
+        "placed": 0,
+        "filled": 0,
+        "rejected": 0,
+        "cancel_errors": 0,
+        "fill_rate": null
+      },
+      "stops": {
+        "placed": 21,
+        "triggered": 1,
+        "rejected": 0,
+        "missing": 0,
+        "fallback": 0
+      },
+      "anomalies": {
+        "mismatch": 0,
+        "protection_failure": 0,
+        "flatten": 0,
+        "closed_manual": 1,
+        "closed_forced": 0,
+        "closed_unknown": 0,
+        "plan_rejected": 0,
+        "limit_rejected": 0,
+        "market_rejected": 0,
+        "other_errors": 4,
+        "total_errors": 4
+      },
+      "entry_slippage_bps": {
+        "count": 0,
+        "mean": null,
+        "median": null,
+        "p90": null,
+        "min": null,
+        "max": null,
+        "by_type": {
+          "LIMIT": {
+            "count": 0,
+            "mean": null,
+            "median": null
+          },
+          "MARKET": {
+            "count": 0,
+            "mean": null,
+            "median": null
+          }
+        }
+      },
+      "costs": {
+        "source": "exchange_journal",
+        "commission_available": true,
+        "commission_paid_usd": 0.012646,
+        "commission_by_asset": {
+          "USDT": 0.012646
+        },
+        "funding_available": true,
+        "funding_net_usd": 0.005941,
+        "funding_by_asset": {
+          "USDT": 0.005941
+        },
+        "realized_pnl_usd": 1.6334
+      },
+      "events_count": 94,
+      "equity_points": 2230
+    },
+    "mirror": {
+      "dir": "/var/lib/tradebot/crowd_live/fleet/H_SOL_SPK_25",
+      "present": true,
+      "mode": "dry",
+      "leg": "H",
+      "day": "2026-12-07T00:00:00Z",
+      "now": "2026-12-07T12:04:20Z",
+      "equity": 25.0,
+      "start_equity": 25.0,
+      "return_pct": 0.0,
+      "peak": 25.0,
+      "killed": false,
+      "fills": {
+        "total": 0,
+        "limit": 0,
+        "market": 0,
+        "other": 0,
+        "lm_total": 0,
+        "market_fallback_ratio": null,
+        "limit_placed": 0,
+        "market_placed": 0
+      },
+      "tp": {
+        "placed": 0,
+        "filled": 0,
+        "rejected": 0,
+        "cancel_errors": 0,
+        "fill_rate": null
+      },
+      "stops": {
+        "placed": 0,
+        "triggered": 0,
+        "rejected": 0,
+        "missing": 0,
+        "fallback": 0
+      },
+      "anomalies": {
+        "mismatch": 0,
+        "protection_failure": 0,
+        "flatten": 0,
+        "closed_manual": 0,
+        "closed_forced": 0,
+        "closed_unknown": 0,
+        "plan_rejected": 0,
+        "limit_rejected": 0,
+        "market_rejected": 0,
+        "other_errors": 0,
+        "total_errors": 0
+      },
+      "entry_slippage_bps": {
+        "count": 0,
+        "mean": null,
+        "median": null,
+        "p90": null,
+        "min": null,
+        "max": null,
+        "by_type": {
+          "LIMIT": {
+            "count": 0,
+            "mean": null,
+            "median": null
+          },
+          "MARKET": {
+            "count": 0,
+            "mean": null,
+            "median": null
+          }
+        }
+      },
+      "costs": {
+        "source": "none",
+        "commission_available": true,
+        "commission_paid_usd": 0.0,
+        "commission_by_asset": {},
+        "funding_available": false,
+        "funding_net_usd": null,
+        "funding_by_asset": {},
+        "realized_pnl_usd": null
+      },
+      "events_count": 0,
+      "equity_points": 6
+    },
+    "raw_mirror": {
+      "dir": "/var/lib/tradebot/crowd_live/fleet/H_SOL_25",
+      "present": true,
+      "mode": "dry",
+      "leg": "H",
+      "day": "2026-12-07T00:00:00Z",
+      "now": "2026-12-07T12:04:18Z",
+      "equity": 25.0,
+      "start_equity": 25.0,
+      "return_pct": 0.0,
+      "peak": 25.0,
+      "killed": false,
+      "fills": {
+        "total": 0,
+        "limit": 0,
+        "market": 0,
+        "other": 0,
+        "lm_total": 0,
+        "market_fallback_ratio": null,
+        "limit_placed": 0,
+        "market_placed": 0
+      },
+      "tp": {
+        "placed": 0,
+        "filled": 0,
+        "rejected": 0,
+        "cancel_errors": 0,
+        "fill_rate": null
+      },
+      "stops": {
+        "placed": 0,
+        "triggered": 0,
+        "rejected": 0,
+        "missing": 0,
+        "fallback": 0
+      },
+      "anomalies": {
+        "mismatch": 0,
+        "protection_failure": 0,
+        "flatten": 0,
+        "closed_manual": 0,
+        "closed_forced": 0,
+        "closed_unknown": 0,
+        "plan_rejected": 0,
+        "limit_rejected": 0,
+        "market_rejected": 0,
+        "other_errors": 0,
+        "total_errors": 0
+      },
+      "entry_slippage_bps": {
+        "count": 0,
+        "mean": null,
+        "median": null,
+        "p90": null,
+        "min": null,
+        "max": null,
+        "by_type": {
+          "LIMIT": {
+            "count": 0,
+            "mean": null,
+            "median": null
+          },
+          "MARKET": {
+            "count": 0,
+            "mean": null,
+            "median": null
+          }
+        }
+      },
+      "costs": {
+        "source": "none",
+        "commission_available": true,
+        "commission_paid_usd": 0.0,
+        "commission_by_asset": {},
+        "funding_available": false,
+        "funding_net_usd": null,
+        "funding_by_asset": {},
+        "realized_pnl_usd": null
+      },
+      "events_count": 0,
+      "equity_points": 6
+    },
+    "comparison": {
+      "live_vs_mirror": {
+        "equity_diff_usd": -0.468292,
+        "equity_diff_pct": -1.8732,
+        "return_diff_pct": 7.0885,
+        "fill_count_diff": 0,
+        "market_fallback_ratio_diff": null,
+        "tp_filled_diff": 0,
+        "entry_slippage_diff_bps": null
+      },
+      "live_vs_raw_mirror": {
+        "equity_diff_usd": -0.468292,
+        "equity_diff_pct": -1.8732,
+        "return_diff_pct": 7.0885
+      },
+      "mirror_vs_raw_mirror": {
+        "equity_diff_usd": 0.0,
+        "equity_diff_pct": 0.0,
+        "return_diff_pct": 0.0
+      }
+    }
+  },
+  "xsm_watch": {
+    "xsm_dir": "/var/lib/tradebot/crowd_paper/xsm_paper",
+    "stops": {
+      "count": 15,
+      "raw_count": 80,
+      "slip_bps": {
+        "count": 15,
+        "mean": 2436.4733,
+        "median": 176.7,
+        "p90": 6197.04,
+        "min": 0.0,
+        "max": 6368.4
+      },
+      "fillable_usd": {
+        "count": 15,
+        "mean": 116986.9049,
+        "median": 7278.8409,
+        "min": 1438.0512
+      },
+      "book_impact": {
+        "25": {
+          "order_usd": 25.0,
+          "n_with_book": 15,
+          "mean_bps": 793.7852,
+          "median_bps": 60.5097,
+          "p90_bps": 3031.3161,
+          "max_bps": 3583.0932,
+          "mean_vs_level_bps": 2752.8304,
+          "fits_top20_count": 15,
+          "fits_top20_rate": 1.0
+        },
+        "100": {
+          "order_usd": 100.0,
+          "n_with_book": 15,
+          "mean_bps": 798.792,
+          "median_bps": 62.9461,
+          "p90_bps": 3036.5683,
+          "max_bps": 3583.0932,
+          "mean_vs_level_bps": 2755.1147,
+          "fits_top20_count": 15,
+          "fits_top20_rate": 1.0
+        },
+        "500": {
+          "order_usd": 500.0,
+          "n_with_book": 15,
+          "mean_bps": 808.8576,
+          "median_bps": 63.6813,
+          "p90_bps": 3086.0054,
+          "max_bps": 3589.0373,
+          "mean_vs_level_bps": 2759.4335,
+          "fits_top20_count": 15,
+          "fits_top20_rate": 1.0
+        }
+      }
+    },
+    "tp_touches": {
+      "count": 0,
+      "raw_count": 0,
+      "through_bps": {
+        "count": 0,
+        "mean": null,
+        "median": null,
+        "p90": null,
+        "min": null,
+        "max": null
+      },
+      "pass_rates": {
+        "gte_0_bps": null,
+        "gte_25_bps": null,
+        "gte_50_bps": null,
+        "counts": {
+          "total": 0,
+          "gte_0_bps": 0,
+          "gte_25_bps": 0,
+          "gte_50_bps": 0
+        }
+      },
+      "queue_liquidity_usd": {
+        "n_with_book": 0,
+        "nonzero_count": 0,
+        "nonzero_rate": null,
+        "mean": null,
+        "median": null,
+        "p90": null,
+        "min": null,
+        "max": null
+      }
+    }
+  }
+}

@@ -1,0 +1,228 @@
+{
+  "schema_version": "data_goldmine_audit_v1",
+  "generated_at": "2026-12-07T13:00:04.766739+00:00",
+  "overall_summary": {
+    "ready_for_oos_streams": [],
+    "pilot_ready_streams": [],
+    "collecting_streams": [
+      "xex_crowd",
+      "deribit_quotes",
+      "liquidation_archive"
+    ],
+    "missing_streams": []
+  },
+  "streams": {
+    "xex_crowd": {
+      "stream": "xex_crowd",
+      "directory": "/var/lib/tradebot/xex_crowd",
+      "exists": true,
+      "total_files": 56,
+      "total_size_bytes": 185934306,
+      "total_size_mb": 177.3208,
+      "first_ts": "2026-10-13T20:05:27.857994+00:00",
+      "last_ts": "2026-12-07T12:07:42.098090+00:00",
+      "date_range": "2026-10-13T20:05:27.857994+00:00 -> 2026-12-07T12:07:42.098090+00:00",
+      "unique_days": 56,
+      "calendar_span_days": 56,
+      "unique_exchanges": [
+        "binance",
+        "bitget",
+        "bybit",
+        "gate",
+        "htx",
+        "okx"
+      ],
+      "unique_symbols": [
+        "BTC",
+        "ETH",
+        "SOL"
+      ],
+      "unique_endpoints": [
+        "account_long_short_1h",
+        "account_ratio_1h",
+        "account_ratio_ccy_1H",
+        "account_ratio_contract_1H",
+        "account_ratio_contract_5m",
+        "contract_stats_1h",
+        "elite_account_ratio_60min",
+        "elite_position_ratio_60min",
+        "global_account_ratio_5m",
+        "open_interest_hist_5m",
+        "position_long_short_1h",
+        "taker_buy_sell_ratio_5m",
+        "top_account_ratio_5m",
+        "top_account_ratio_contract_1H",
+        "top_position_ratio_5m",
+        "top_position_ratio_contract_1H"
+      ],
+      "total_records": 49560,
+      "valid_records": 49555,
+      "parse_errors": 0,
+      "error_null_count": 5,
+      "empty_payload_count": 0,
+      "error_null_ratio": 0.000101,
+      "expected_hours": 1313,
+      "observed_hours": 1313,
+      "hourly_gap_count": 0,
+      "contiguous_gap_events": 0,
+      "longest_gap_hours": 0,
+      "hourly_coverage_pct": 100.0,
+      "daily_coverage_pct": 100.0,
+      "readiness_status": "COLLECTING",
+      "days_remaining_to_180": 124,
+      "estimated_180d_date": "2027-04-10",
+      "estimated_180d_date_at_observed_rate": "2027-04-10",
+      "readiness_note": "Collecting toward 60d pilot / 180d OOS thresholds."
+    },
+    "deribit_quotes": {
+      "stream": "deribit_quotes",
+      "directory": "/var/lib/tradebot/deribit_quotes",
+      "exists": true,
+      "total_files": 27,
+      "total_size_bytes": 64132624,
+      "total_size_mb": 61.1616,
+      "first_ts": "2026-11-11T15:47:04.006873+00:00",
+      "last_ts": "2026-12-07T13:00:22.561629+00:00",
+      "date_range": "2026-11-11T15:47:04.006873+00:00 -> 2026-12-07T13:00:22.561629+00:00",
+      "unique_days": 27,
+      "calendar_span_days": 27,
+      "unique_friday_10_utc_snapshots": 4,
+      "clean_friday_10_utc_snapshots": 4,
+      "expected_fridays_in_span": 4,
+      "friday_10_utc_coverage_pct": 100.0,
+      "friday_10_utc_dates": [
+        "2026-11-13",
+        "2026-11-20",
+        "2026-11-27",
+        "2026-12-04"
+      ],
+      "clean_friday_10_utc_dates": [
+        "2026-11-13",
+        "2026-11-20",
+        "2026-11-27",
+        "2026-12-04"
+      ],
+      "unique_currencies": [
+        "BTC",
+        "ETH"
+      ],
+      "expected_hours": 623,
+      "observed_hours": 623,
+      "hourly_gap_count": 0,
+      "contiguous_gap_events": 0,
+      "longest_gap_hours": 0,
+      "hourly_coverage_pct": 100.0,
+      "total_snapshots": 1246,
+      "failed_snapshots": 4,
+      "empty_snapshots": 0,
+      "total_quote_rows": 312990,
+      "null_quote_rows": 21509,
+      "null_empty_quote_rate": 0.068733,
+      "quote_row_null_rate": 0.068721,
+      "snapshot_error_empty_rate": 0.00321,
+      "parse_errors": 0,
+      "readiness_status": "COLLECTING",
+      "fridays_remaining_to_26": 22,
+      "estimated_ready_date": "2027-05-10",
+      "readiness_note": "Collecting toward 8 pilot / 26 OOS clean Friday 10:00 UTC snapshots."
+    },
+    "liquidation_archive": {
+      "stream": "liquidation_archive",
+      "directory": "/opt/tradebot/data/stream_archive",
+      "exists": true,
+      "total_files": 171,
+      "file_types": {
+        ".jsonl": 171
+      },
+      "total_size_bytes": 82056780,
+      "total_size_mb": 78.2554,
+      "total_size_gb": 0.076421,
+      "heartbeat": {
+        "found": true,
+        "path": "/opt/tradebot/data/stream_archive/liquidation_collector_heartbeat.json",
+        "freshness": "FRESH",
+        "age_seconds": 0.0,
+        "age_minutes": 0.0,
+        "status": "running",
+        "updated_at": "2026-12-07T13:00:18.357130+00:00",
+        "content": {
+          "archive": {
+            "default_retention_days": 400,
+            "last_error": null,
+            "last_path": {
+              "forceOrder": "/opt/tradebot/current/data/stream_archive/forceOrder/BTCUSDT/2026-12-07.jsonl"
+            },
+            "last_write_at": {
+              "forceOrder": "2026-12-07T12:58:38.207177+00:00"
+            },
+            "retention_days_by_stream": {
+              "forceOrder": 400
+            },
+            "root": "/opt/tradebot/current/data/stream_archive",
+            "write_counts": {
+              "forceOrder": 42138
+            },
+            "write_failures": 0
+          },
+          "connected_at": "2026-12-03T06:38:44.657537+00:00",
+          "last_error": null,
+          "last_event_at": "2026-12-07T12:58:38.207201+00:00",
+          "schema_version": "liquidation_collector_heartbeat_v1",
+          "status": "running",
+          "symbols": [
+            "BTCUSDT",
+            "ETHUSDT",
+            "SOLUSDT"
+          ],
+          "total_archived": 42138,
+          "total_filtered": 331300,
+          "total_seen": 373438,
+          "updated_at": "2026-12-07T13:00:18.357130+00:00",
+          "websocket_url": "wss://fstream.binance.com/market/ws/!forceOrder@arr"
+        }
+      },
+      "first_date": "2026-10-12",
+      "last_date": "2026-12-07",
+      "date_range": "2026-10-12 -> 2026-12-07",
+      "date_span_days": 57,
+      "unique_days": 57,
+      "daily_file_coverage_pct": 100.0,
+      "coverage_scope": "all_files",
+      "total_parsed_records": 201812,
+      "parse_errors": 0,
+      "unique_symbols": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT"
+      ],
+      "by_stream": {
+        "forceOrder": {
+          "files": 171,
+          "size_mb": 78.2554,
+          "unique_days": 57,
+          "first_date": "2026-10-12",
+          "last_date": "2026-12-07",
+          "daily_coverage_pct": 100.0,
+          "parsed_records": 201812
+        }
+      },
+      "disk_growth_mb_per_day": 1.372903,
+      "recent_7d_mb_per_day": 2.737514,
+      "drive_capacity_gb": 45.0,
+      "disk_target_pct": 80.0,
+      "disk_target_gb": 36.0,
+      "projected_days_to_80pct_45gb": 6655.8,
+      "projected_days_to_80pct_45gb_with_20gb_base": 11876.8,
+      "host_disk_usage": {
+        "total_gb": 44.07,
+        "used_gb": 26.05,
+        "free_gb": 18.0,
+        "used_pct": 59.12
+      },
+      "readiness_status": "COLLECTING",
+      "days_remaining_to_180": 123,
+      "estimated_180d_date": "2027-04-09",
+      "readiness_note": "Collecting toward 60d pilot / 180d OOS thresholds."
+    }
+  }
+}

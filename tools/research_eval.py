@@ -36,6 +36,7 @@ import regime_direction_rules as rd  # noqa: E402
 import regime_manager as rm  # noqa: E402
 
 LEDGER = ROOT / "analysis/reports/trial_ledger.jsonl"
+_DEFAULT_LEDGER = LEDGER
 FORWARD_COLUMNS = ("norm",)  # known only after the hold; signals never see them
 ROUND_TRIP = 0.001
 BIG = 1.5
@@ -206,8 +207,132 @@ def read_ledger(path):
     return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()] if p.exists() else []
 
 
-def append_ledger(path, row):
+def _is_valid_number(value) -> bool:
+    if value is None or isinstance(value, bool) or not isinstance(value, (int, float, np.number)):
+        return False
+    return math.isfinite(float(value))
+
+
+def _numeric_ledger_sharpes(ledger_path) -> list[float]:
+    if ledger_path is None:
+        return []
+    vals: list[float] = []
+    for row in read_ledger(ledger_path):
+        if not isinstance(row, dict):
+            continue
+        raw = row.get("sharpe")
+        if _is_valid_number(raw):
+            vals.append(float(raw))
+    return vals
+
+
+def compute_global_dsr(
+    returns,
+    ledger_path: Path | str | None = LEDGER,
+    pre_ledger: int = PRIOR_TRIALS,
+    ann: float = 365.0,
+) -> dict:
+    """Compute Bailey & Lopez de Prado (2014) PSR and Global DSR for a per-period return series.
+
+    Uses standard zero-skill null variance ``V_sr = 1 / T`` at ``n_trials_total`` for ``dsr``
+    (deterministic, scale-invariant, and immune to small-sample overlay outliers), and also reports
+    ``dsr_empirical`` using cross-sectional ledger variance when at least 2 numeric Sharpe rows exist.
+    Returns ``dsr=0.0, psr=0.0`` cleanly when ``returns`` has zero variance or fewer than 4 finite observations.
+    """
+    import global_dsr_audit as gda
+
+    ann_f = float(ann)
+    if ann_f <= 0.0 or not math.isfinite(ann_f):
+        raise ValueError(f"ann must be finite and > 0; got {ann}")
+
+    resolved_ledger = LEDGER if ledger_path is _DEFAULT_LEDGER else ledger_path
+    sharpes = _numeric_ledger_sharpes(resolved_ledger)
+    n_ledger_trials = len(sharpes)
+    n_trials_total = max(1, n_ledger_trials + int(pre_ledger))
+    v_emp = (
+        float(np.var(np.asarray([s / math.sqrt(ann_f) for s in sharpes], dtype=float), ddof=1))
+        if n_ledger_trials >= 2
+        else None
+    )
+
+    if returns is None:
+        arr = np.empty(0, dtype=float)
+    else:
+        raw = np.asarray(
+            list(returns) if not isinstance(returns, (np.ndarray, pd.Series)) else returns,
+            dtype=float,
+        ).ravel()
+        arr = raw[~np.isnan(raw)]
+
+    finite_ok = bool(np.all(np.isfinite(arr)))
+    n_obs = int(len(arr)) if finite_ok else int(np.sum(np.isfinite(arr)))
+    emax_z = float(gda.expected_max_sr_z(n_trials_total))
+    sr_0_emp_ann = float(math.sqrt(v_emp * ann_f) * emax_z) if v_emp is not None else None
+
+    def _zero_result() -> dict:
+        sr_0_ann = float(math.sqrt((1.0 / n_obs) * ann_f) * emax_z) if n_obs >= 1 else 0.0
+        return {
+            "n_obs": n_obs,
+            "n_ledger_trials": n_ledger_trials,
+            "pre_ledger": int(pre_ledger),
+            "n_trials_total": n_trials_total,
+            "ann": ann_f,
+            "sr_hat": 0.0,
+            "sr_ann": 0.0,
+            "g3": 0.0,
+            "g4": 3.0,
+            "se_sr": 0.0,
+            "expected_max_z": emax_z,
+            "psr": 0.0,
+            "dsr": 0.0,
+            "sr_0_ann": sr_0_ann,
+            "v_sr": float(1.0 / n_obs) if n_obs >= 1 else 0.0,
+            "dsr_empirical": 0.0 if v_emp is not None else None,
+            "sr_0_empirical_ann": sr_0_emp_ann,
+            "v_sr_empirical": v_emp,
+            "min_trl_95": None,
+        }
+
+    if not finite_ok or n_obs < 4 or float(np.ptp(arr)) <= 0.0 or float(np.std(arr, ddof=1)) <= 0.0:
+        return _zero_result()
+
+    try:
+        res_null = gda.compute_dsr(arr, n_trials=n_trials_total, sr_var=1.0 / n_obs, ann=ann_f)
+        res_emp = (
+            gda.compute_dsr(arr, n_trials=n_trials_total, sr_var=v_emp, ann=ann_f)
+            if v_emp is not None
+            else None
+        )
+    except ValueError:
+        return _zero_result()
+
+    return {
+        "n_obs": int(res_null["n_obs"]),
+        "n_ledger_trials": n_ledger_trials,
+        "pre_ledger": int(pre_ledger),
+        "n_trials_total": n_trials_total,
+        "ann": ann_f,
+        "sr_hat": float(res_null["sr_hat"]),
+        "sr_ann": float(res_null["sr_ann"]),
+        "g3": float(res_null["g3"]),
+        "g4": float(res_null["g4"]),
+        "se_sr": float(res_null["se_sr"]),
+        "expected_max_z": float(res_null["expected_max_z"]),
+        "psr": float(res_null["psr"]),
+        "dsr": float(res_null["dsr"]),
+        "sr_0_ann": float(res_null["sr_0_ann"]),
+        "v_sr": float(res_null["sr_var"]),
+        "dsr_empirical": float(res_emp["dsr"]) if res_emp is not None else None,
+        "sr_0_empirical_ann": float(res_emp["sr_0_ann"]) if res_emp is not None else None,
+        "v_sr_empirical": v_emp,
+        "min_trl_95": res_null["min_trl_95"],
+    }
+
+
+def append_ledger(path, row, strict_dsr: bool = False):
     """Append-only; a trial with the same name, code and plan is not counted twice. Returns True when written."""
+    if strict_dsr and not _is_valid_number(row.get("dsr")):
+        raise ValueError("append_ledger(strict_dsr=True) requires a finite numeric 'dsr'")
     rows = read_ledger(path)
     if any((x["name"], x["code_sha"], x["plan"]) == (row["name"], row["code_sha"], row["plan"]) for x in rows):
         return False
@@ -409,7 +534,7 @@ class Ctx:
         out["drop_best"] = {str(k): dict(actual=round(float(drop_best(gross - ROUND_TRIP, k)) * 1e4, 1), random=round(float(np.mean(drop_best(Rg - ROUND_TRIP, k))) * 1e4, 1)) for k in (3, 5, 10, 20) if k < n}
         return out
 
-    def evaluate(self, c, n_trials, trial_std):
+    def evaluate(self, c, n_trials, trial_std, ledger_path=_DEFAULT_LEDGER):
         rc = self.rc
         idxs = np.linspace(400, len(self.days) - 2, 25).astype(int)
         ok, fail = causal_ok(c.signal, self.frames, idxs)
@@ -423,7 +548,7 @@ class Ctx:
         rc_, H1, H2, TEST = rc, (full.index < rc.HALF), ((full.index >= rc.HALF) & (full.index < rc.SEL1)), (full.index >= rc.SEL1)
         s = lambda y: round(rc_.sharpe(y), 2)  # noqa: E731
         sides = np.array([q["side"] for q in rows])
-        rep = self.series_report(full, c.name, [q["t"] for q in rows], n_trials, trial_std, keys={(q["coin"], q["t"], q["side"]) for q in rows})
+        rep = self.series_report(full, c.name, [q["t"] for q in rows], n_trials, trial_std, keys={(q["coin"], q["t"], q["side"]) for q in rows}, ledger_path=ledger_path)
         lk = self.luck(rows, c.hold, c.exits)
         rob = dict(sharpe=s(full), taker=s(self.run(c.signal, c.hold, mode="taker", exits=c.exits)["net"]), cost2=s(self.run(c.signal, c.hold, cost_mult=2.0, exits=c.exits)["net"]))
         for d_ in (1, 2):
@@ -432,7 +557,7 @@ class Ctx:
         return dict(name=c.name, family=c.family, plan=c.plan, source=c.source, mechanism=c.mechanism, hold=c.hold, posthoc=c.posthoc, code_sha=code_sha(c), net=full, exits=repr(c.exits),
                     trades=len(rows), long_share=round(float(np.mean(sides > 0)), 3), one_sided=bool(max(np.mean(sides > 0), np.mean(sides < 0)) > ONE_SIDED), robustness=rob, luck=lk, lots=self.lot_check(c.signal, c.hold, c.exits), **rep)
 
-    def series_report(self, full, name, trade_times, n_trials, trial_std, keys=None):
+    def series_report(self, full, name, trade_times, n_trials, trial_std, keys=None, ledger_path=_DEFAULT_LEDGER):
         """Everything that needs only a daily net series: periods, risk card, source check, portfolio, regimes, exposures, stress, DSR."""
         rc = self.rc
         H1, H2, TEST = (full.index < rc.HALF), ((full.index >= rc.HALF) & (full.index < rc.SEL1)), (full.index >= rc.SEL1)
@@ -450,21 +575,40 @@ class Ctx:
         refs = pd.DataFrame({k: v.reindex(full.index).fillna(0.0) for k, v in self.ref_net.items() if k != name})
         Y = pd.DataFrame(dict(F1=self.sl["CROWD_F1"], TREND=self.sl["TREND_LONG"]))[self.mask].assign(CAND=full)
         selm = Y.index < rc.SEL1
-        B, A = rc.combine(Y, ("F1", "TREND"), selm), rc.combine(Y, ("F1", "TREND", "CAND"), selm, scale_to=rc.combine(Y, ("F1", "TREND"), selm))
+        B = rc.combine(Y, ("F1", "TREND"), selm)
         from gate_reeval import paired_gain
-        contrib = dict(base=(s(B[selm]), s(B[TEST])), with_candidate=(s(A[selm]), s(A[TEST])), paired=paired_gain(B.to_numpy(), A.to_numpy()), effective_bets=dict(without=round(pi.effective_bets(refs.corr()), 2), with_candidate=round(pi.effective_bets(refs.assign(CAND=full).corr()), 2)))
+        if float(full[selm].std()) > 0.0:
+            A = rc.combine(Y, ("F1", "TREND", "CAND"), selm, scale_to=B)
+            contrib = dict(base=(s(B[selm]), s(B[TEST])), with_candidate=(s(A[selm]), s(A[TEST])), paired=paired_gain(B.to_numpy(), A.to_numpy()), effective_bets=dict(without=round(pi.effective_bets(refs.corr()), 2), with_candidate=round(pi.effective_bets(refs.assign(CAND=full).corr()), 2)))
+            contribution = rc.contribution(full.reindex(self.sl.index).fillna(0.0), self.sl)
+        else:
+            contrib = dict(base=(s(B[selm]), s(B[TEST])), with_candidate=(s(B[selm]), s(B[TEST])), paired=paired_gain(B.to_numpy(), B.to_numpy()), effective_bets=dict(without=round(pi.effective_bets(refs.corr()), 2), with_candidate=round(pi.effective_bets(refs.corr()), 2)))
+            contribution = {"status": "NOT_ESTIMABLE_ZERO_SELECTION_VOLATILITY"}
         reg = self.reg[self.mask].reindex(full.index)
         tt = pd.DatetimeIndex(trade_times)
         cells = {cl: dict(days=int((reg == cl).sum()), sum_pct=round(float(full[(reg == cl).to_numpy()].sum()) * 100, 2), sharpe=s(full[(reg == cl).to_numpy()]) if (reg == cl).sum() > 20 and full[(reg == cl).to_numpy()].std() > 0 else None, trades=int(sum(self.reg.get(t, "NA") == cl for t in tt))) for cl in rm.CELLS}
+        gdsr = compute_global_dsr(full, ledger_path=ledger_path)
         return dict(p=round(b.p_mean_le_zero(full, self.draws, self.rng), 4), periods={k: round(v, 2) for k, v in periods.items()}, period_sharpe=dict(half1=s(full[H1]), half2=s(full[H2]), test=s(full[TEST])), risk=pi.profile(full, self.market[self.mask], rc),
                     source_check=dict(corr_selection=cor, corr_test=tcor, entry_overlap=ov, same_source=source_match(cor, ov)), portfolio=contrib, regime=cells, regime_dimensions={k: mr.regime_table(full, self.dims[k][self.mask], list(trade_times)) for k in self.dims.columns},
-                    exposures=factor_exposures(full, self.factors, rc.nw_ols), stress=stress_tail(full, refs, self.market[self.mask].reindex(full.index)), trial_count=n_trials, trial_sharpe_std=round(trial_std, 3), dsr=round(rc.dsr(full, n_trials, trial_std / math.sqrt(365)), 3), psr=round(rc.psr(full), 3), contribution=rc.contribution(full.reindex(self.sl.index).fillna(0.0), self.sl))
+                    exposures=factor_exposures(full, self.factors, rc.nw_ols), stress=stress_tail(full, refs, self.market[self.mask].reindex(full.index)), trial_count=n_trials, trial_sharpe_std=round(trial_std, 3),
+                    dsr=float(gdsr["dsr"]), psr=float(gdsr["psr"]), dsr_empirical=gdsr["dsr_empirical"], n_trials_total=int(gdsr["n_trials_total"]), n_ledger_trials=int(gdsr["n_ledger_trials"]), sr_0_ann=float(gdsr["sr_0_ann"]), sr_0_empirical_ann=gdsr["sr_0_empirical_ann"],
+                    contribution=contribution)
 
     def evaluate_series(self, name, net, trades, trial_times=(), n_trials=None, trial_std=None, q=0.0):
         """Gate for rules that are not one-leg daily trades (two-leg carry, later intraday): daily net already built by its own simulator. No side-based luck control exists for them."""
         led = trial_counts(read_ledger(LEDGER))
         full = pd.Series(net).reindex(self.sl.index).fillna(0.0)[self.mask]
         rep = self.series_report(full, name, list(trial_times), n_trials or led[0], trial_std if trial_std is not None else led[1])
+        gdsr = compute_global_dsr(full, ledger_path=LEDGER)
+        rep.update(
+            dsr=float(gdsr["dsr"]),
+            psr=float(gdsr["psr"]),
+            dsr_empirical=gdsr["dsr_empirical"],
+            n_trials_total=int(gdsr["n_trials_total"]),
+            n_ledger_trials=int(gdsr["n_ledger_trials"]),
+            sr_0_ann=float(gdsr["sr_0_ann"]),
+            sr_0_empirical_ann=gdsr["sr_0_empirical_ann"],
+        )
         status, gates = decide(dict(p=rep["p"], periods=rep["periods"], trades=trades, one_sided=False, posthoc=False, random_p=0.0, same_source=rep["source_check"]["same_source"]), q)
         return dict(name=name, status=status, gates=gates, trades=trades, **rep)
 
@@ -711,7 +855,7 @@ def main():
             raise SystemExit(f"{path} exists; reports are not overwritten")
         cs = [c for c in reg.FAMILIES[fam] if not only or c.name in only]
         n, std = trial_counts(read_ledger(a.ledger))
-        res = [ctx.evaluate(c, n + i + 1, std) for i, c in enumerate(cs)]
+        res = [ctx.evaluate(c, n + i + 1, std, ledger_path=a.ledger) for i, c in enumerate(cs)]
         valid = [r for r in res if r["status"] != "INVALID"] if any("status" in r for r in res) else res
         valid = [r for r in res if r.get("status") != "INVALID"]
         q = b.bh({r["name"]: r["p"] for r in valid}) if valid else {}

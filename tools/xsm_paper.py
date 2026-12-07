@@ -29,6 +29,7 @@ from pathlib import Path
 API = "https://fapi.binance.com"
 DAY = 86_400_000
 TAKER, MAKER_TP, PEN, SLIP, STOP, MIN_VOL = 0.0005, 0.00018, 0.01, 0.0005, 0.50, 10e6
+INTRADAY_FUND_FRAC = 0.5
 SPIKE_MULT, SPIKE_LO, SPIKE_HI, SPIKE_THROUGH_BPS = 3.0, 0.10, 0.45, 0.0050
 HORIZON, KEEP_DAYS, DECIDE_WINDOW = 7, 120, 6 * 3_600_000
 BOOKS = {"XSM_7D_K4": [(4, 6)], "XSM_ENS": [(k, wd) for k in range(3, 9) for wd in range(7)]}
@@ -37,6 +38,10 @@ SPIKE_BOOKS = {
     "XSM_ALL7_SPK30": ([(4, wd) for wd in range(7)], "maker"),
     "XSM_ALL7_SPK30_50BP": ([(4, wd) for wd in range(7)], "through50"),
     "XSM_ENS_SPK30": ([(k, wd) for k in range(3, 9) for wd in range(7)], "maker"),
+}
+FQ_BOOKS = {
+    "XSM_7D_K4_SPK30_FQ": [(4, 6)],
+    "XSM_ALL7_SPK30_FQ": [(4, wd) for wd in range(7)],
 }
 BTC_SYM = "BTCUSDT"
 LCAP_R7 = 0.50
@@ -332,6 +337,84 @@ def leg_spike(kl, fund, d0, side, sig30, fill=None, last_final=None, tp_cost=MAK
     return rows, how, info
 
 
+def leg_spike_fq(kl, fund, d0, side, sig30, fill=None, last_final=None, tp_cost=MAKER_TP, through_bps=0.0, intraday_fund_frac=INTRADAY_FUND_FRAC):
+    """7-day XSM leg with locked contract quantity (q = side / entry, zero daily notional reset) + STOP50 + resting 3-sigma TP."""
+    if d0 not in kl:
+        return {}, "missing", None
+    entry = kl[d0][0]
+    if not entry or not math.isfinite(entry) or entry <= 0:
+        return {}, "missing", None
+    side = float(side)
+    q = side / entry
+    stop_lvl = entry * (1 - STOP) if side > 0 else entry * (1 + STOP)
+    s30 = float(sig30) if (sig30 is not None and sig30 > 0 and math.isfinite(sig30)) else 0.05
+    dist = max(SPIKE_LO, min(SPIKE_HI, SPIKE_MULT * s30))
+    pc, rows, how, info = entry, {}, "time", None
+    for i in range(HORIZON):
+        t = d0 + i
+        if last_final is not None and t > last_final:
+            return rows, "open", info
+        if t not in kl:
+            how = "delist"
+            if rows:
+                rows[max(rows)] -= (pc / entry) * PEN
+            break
+        o, h, lo, c = kl[t][:4]
+        if not (math.isfinite(o) and math.isfinite(h) and math.isfinite(lo) and math.isfinite(c)):
+            how = "delist"
+            if rows:
+                rows[max(rows)] -= (pc / entry) * PEN
+            break
+        raw_fr = fund.get(t, 0.0) if fund else 0.0
+        fr = float(raw_fr) if (raw_fr is not None and math.isfinite(raw_fr)) else 0.0
+        # 1) STOP50 checked FIRST (conservative stop-first tie-break)
+        gap = i > 0 and (o <= stop_lvl if side > 0 else o >= stop_lvl)
+        stop_hit = gap or (lo <= stop_lvl if side > 0 else h >= stop_lvl)
+        if stop_hit:
+            px = (min(o, stop_lvl) if side > 0 else max(o, stop_lvl)) if gap else stop_lvl
+            m = fill(t, stop_lvl) if fill else None
+            slip = 0.0 if m is not None else SLIP
+            info = dict(day=t, level=stop_lvl, kind="stop", daily_px=px, minute_fill=m)
+            px = m if m is not None else px
+            day_net = (
+                q * (px - pc)
+                - side * (pc / entry) * fr * intraday_fund_frac
+                - (px / entry) * (TAKER + slip)
+            )
+            if i == 0:
+                day_net -= TAKER
+            rows[t] = day_net
+            how = "stop"
+            break
+        # 2) Causal resting LIMIT reduceOnly TP relative to previous close pc
+        tp_px = pc * (1.0 + side * dist)
+        tp_thr = tp_px * (1.0 + side * through_bps)
+        tp_hit = (h >= tp_thr) if side > 0 else (lo <= tp_thr)
+        if tp_hit:
+            day_net = (
+                q * (tp_px - pc)
+                - side * (pc / entry) * fr * intraday_fund_frac
+                - (tp_px / entry) * tp_cost
+            )
+            if i == 0:
+                day_net -= TAKER
+            rows[t] = day_net
+            info = dict(day=t, level=tp_px, kind="tp", dist=round(dist, 4), through_bps=round(through_bps * 1e4, 1))
+            how = "tp"
+            break
+        # 3) Normal hold / time exit at horizon end
+        day_net = q * (c - pc) - side * (pc / entry) * fr * 1.0
+        if i == 0:
+            day_net -= TAKER
+        if i == HORIZON - 1:
+            day_net -= (c / entry) * TAKER
+        rows[t] = day_net
+        pc = c
+    if not rows:
+        return {}, "missing", None
+    return rows, how, info
+
+
 # ---------- state ----------
 class Store:
     def __init__(self, state):
@@ -563,6 +646,8 @@ def ledger(st, now_ms, fetch=True):
     sub_pnl, sub_pnl_bh, sub_sym, events = {}, {}, {}, []
     spk_pnl = {"maker": {}, "through50": {}}
     spk_sym = {"maker": {}, "through50": {}}
+    fq_subs = {f"K{k}_W{wd}" for subs in FQ_BOOKS.values() for k, wd in subs}
+    fq_pnl, fq_sym = {}, {}
     tp_events = []
     latest_btc_reg = None
     for r in read_jsonl(st.decisions):
@@ -617,6 +702,15 @@ def ledger(st, now_ms, fetch=True):
                         ssp[t] = ssp.get(t, 0.0) + abs(x["w"]) * v
                         px = kl[t][0] if t in kl else x.get("open")
                         sss.setdefault(t, {}).setdefault(s, []).append((x["w"], v, px))
+                if r["sub"] in fq_subs:
+                    fq_rows, _, _ = leg_spike_fq(kl, fd, r["day"], side, s30, mfill, last_final,
+                                                 tp_cost=MAKER_TP, through_bps=0.0, intraday_fund_frac=INTRADAY_FUND_FRAC)
+                    fqp = fq_pnl.setdefault(r["sub"], {})
+                    fqs = fq_sym.setdefault(r["sub"], {})
+                    for t, v in fq_rows.items():
+                        fqp[t] = fqp.get(t, 0.0) + abs(x["w"]) * v
+                        px = kl[t][0] if t in kl else x.get("open")
+                        fqs.setdefault(t, {}).setdefault(s, []).append((x["w"], v, px))
 
     def summarize(keys, src):
         days = sorted({t for kk in keys for t in src.get(kk, {}) if t <= last_final})
@@ -678,6 +772,10 @@ def ledger(st, now_ms, fetch=True):
         keys = [f"K{k}_W{wd}" for k, wd in subs]
         out["books"][name] = summarize(keys, spk_pnl[mode])
         out["lots"][name] = {str(int(c)): lot_book(keys, False, c, pnl_src=spk_pnl[mode], sym_src=spk_sym[mode]) for c in LOT_SIZES}
+    for name, subs in FQ_BOOKS.items():
+        keys = [f"K{k}_W{wd}" for k, wd in subs]
+        out["books"][name] = summarize(keys, fq_pnl)
+        out["lots"][name] = {str(int(c)): lot_book(keys, False, c, pnl_src=fq_pnl, sym_src=fq_sym) for c in LOT_SIZES}
     for name, (tag, use_bh) in SHADOW_BOOKS.items():
         keys = [f"{tag}_W{wd}" for wd in range(7)]
         out["books"][name] = summarize(keys, sub_pnl_bh if use_bh else sub_pnl)

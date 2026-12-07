@@ -351,3 +351,133 @@ def test_watch_records_tp_touches_isolated_from_stops_and_deduplicates_api(tmp_p
     # Idempotent on second watch call
     n_stop2, n_tp2 = xp.watch(st, d0 * DAYMS + 3660_000)
     assert n_stop2 == 0 and n_tp2 == 0
+
+
+def test_leg_spike_fq_matches_audit_exact():
+    import xsm_fixed_qty_audit as xfqa
+    close, qvol = panel(seed=13)
+    kl = to_kl(close, qvol)
+    checked, counts = 0, {"tp": 0, "stop": 0, "time": 0, "delist": 0}
+    # Include C07USDT (delists at index 100 -> covers delist mid-leg) alongside normal coins
+    for s in list(close.columns[:10]):
+        k = kl[s]
+        ks = pd.DataFrame({t: dict(zip(("open", "high", "low", "close"), v[:4])) for t, v in k.items()}).T
+        ks.index = pd.to_datetime(ks.index.astype("int64") * DAYMS, unit="ms", utc=True)
+        fd = {t: 0.0001 * ((t % 5) - 2) for t in k}
+        fds = pd.Series({pd.Timestamp(t * DAYMS, unit="ms", tz="UTC"): v for t, v in fd.items()})
+        day_list = list(k)[35:100:6]
+        for d0 in day_list:
+            sig = xp.sigma30(k, d0)
+            if sig is None:
+                continue
+            for side in (1.0, -1.0):
+                for tp_cost in (xp.MAKER_TP, xp.TAKER):
+                    a, how_a, _ = xp.leg_spike_fq(k, fd, d0, side, sig, tp_cost=tp_cost)
+                    b, meta_b = xfqa.simulate_leg_fixed_qty(
+                        ks, fds, pd.Timestamp(d0 * DAYMS, unit="ms", tz="UTC"),
+                        side, sig, tp_mult=3.0, tp_cost=tp_cost, intraday_fund_frac=0.5,
+                    )
+                    assert how_a == meta_b["how"]
+                    assert len(a) == len(b)
+                    if a:
+                        err = max(abs(a[t] - b[pd.Timestamp(t * DAYMS, unit="ms", tz="UTC")]) for t in a)
+                        assert err < 1e-12
+                    checked += 1
+                    if tp_cost == xp.MAKER_TP and how_a in counts:
+                        counts[how_a] += 1
+    # Also verify exact < 1e-12 parity on an explicit mid-leg delist path (narrow range so neither stop nor TP triggers first)
+    delist_d0 = int(close.index[50].value // 10**6 // DAYMS)
+    k_del = {delist_d0 + i: [100.0 + i, 101.0 + i, 99.0 + i, 100.5 + i, 20e6] for i in range(4)}
+    ks_del = pd.DataFrame({t: dict(zip(("open", "high", "low", "close"), v[:4])) for t, v in k_del.items()}).T
+    ks_del.index = pd.to_datetime(ks_del.index.astype("int64") * DAYMS, unit="ms", utc=True)
+    fd_del = {delist_d0 + i: 0.0002 * (i + 1) for i in range(4)}
+    fds_del = pd.Series({pd.Timestamp(t * DAYMS, unit="ms", tz="UTC"): v for t, v in fd_del.items()})
+    for side in (1.0, -1.0):
+        a, how_a, _ = xp.leg_spike_fq(k_del, fd_del, delist_d0, side, 0.05)
+        b, meta_b = xfqa.simulate_leg_fixed_qty(
+            ks_del, fds_del, pd.Timestamp(delist_d0 * DAYMS, unit="ms", tz="UTC"),
+            side, 0.05, tp_mult=3.0, tp_cost=xp.MAKER_TP, intraday_fund_frac=0.5,
+        )
+        assert how_a == "delist" and meta_b["how"] == "delist"
+        assert len(a) == len(b)
+        assert max(abs(a[t] - b[pd.Timestamp(t * DAYMS, unit="ms", tz="UTC")]) for t in a) < 1e-12
+        counts["delist"] += 1
+
+    assert checked > 100
+    assert counts["tp"] > 0 and counts["stop"] > 0 and counts["time"] > 0 and counts["delist"] > 0
+
+
+def test_leg_spike_fq_minute_fill_and_last_final():
+    # Entry=100, day 0 closes at 120 -> locked q=0.01 (notional grows to 1.20), day 1 hits stop at 50 with minute fill 48
+    kl = {
+        10: [100.0, 122.0, 95.0, 120.0, 20e6],
+        11: [118.0, 119.0, 46.0, 52.0, 20e6],
+        12: [52.0, 54.0, 50.0, 53.0, 20e6],
+    }
+    fd = {10: 0.001, 11: 0.002}
+    # sig30=0.10 -> dist=0.30 -> day 0 TP=130 (not hit), day 1 TP=156 (not hit), stop=50 hit
+    rows, how, info = xp.leg_spike_fq(kl, fd, 10, 1.0, 0.10, fill=lambda t, lvl: 48.0 if t == 11 else None)
+    assert how == "stop" and info["minute_fill"] == 48.0
+    want_d0 = 0.01 * (120.0 - 100.0) - 1.0 * (100.0 / 100.0) * 0.001 - xp.TAKER
+    want_d1 = 0.01 * (48.0 - 120.0) - 1.0 * (120.0 / 100.0) * 0.002 * 0.5 - (48.0 / 100.0) * xp.TAKER
+    assert abs(rows[10] - want_d0) < 1e-12
+    assert abs(rows[11] - want_d1) < 1e-12
+
+    # last_final=10 stops early as open without horizon exit fee
+    rows_open, how_open, _ = xp.leg_spike_fq(kl, fd, 10, 1.0, 0.10, last_final=10)
+    assert how_open == "open" and len(rows_open) == 1 and abs(rows_open[10] - want_d0) < 1e-12
+
+
+def test_ledger_fq_books_parallel_and_preserve_existing_books(tmp_path):
+    close, qvol = panel(seed=19)
+    kl = to_kl(close, qvol)
+    st = xp.Store(tmp_path)
+    for s, k in kl.items():
+        st.save_kl(s, k)
+    last = max(max(k) for k in kl.values())
+    for D in range(last - 14, last + 1):
+        xp.decide(st, list(close.columns), D * DAYMS + 300_000, fetch=False)
+    rows = xp.read_jsonl(st.decisions)
+    for r in rows:
+        for s, x in r["legs"].items():
+            x["open"] = kl[s].get(r["day"], [None])[0]
+    st.decisions.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    out = xp.ledger(st, (last + 1) * DAYMS + 600_000, fetch=False)
+
+    # New FQ books present in both books and lots ($200 & $1000)
+    for book in ("XSM_7D_K4_SPK30_FQ", "XSM_ALL7_SPK30_FQ"):
+        assert book in out["books"] and out["books"][book]["days"] > 0
+        assert "200" in out["lots"][book] and "1000" in out["lots"][book]
+
+    # Existing books remain completely unchanged: recompute XSM_7D_K4_SPK30 and XSM_ALL7_SPK30 directly from leg_spike
+    last_final = (last + 1) - 1
+    for name, wds in (("XSM_7D_K4_SPK30", (6,)), ("XSM_ALL7_SPK30", tuple(range(7)))):
+        keys = [f"K4_W{wd}" for wd in wds]
+        sub_d = {kk: {} for kk in keys}
+        for r in rows:
+            if r["sub"] not in sub_d:
+                continue
+            for s, x in r["legs"].items():
+                side = 1.0 if x["w"] > 0 else -1.0
+                srows, _, _ = xp.leg_spike(kl[s], {}, r["day"], side, x.get("sig30"), None, last_final)
+                for t, v in srows.items():
+                    sub_d[r["sub"]][t] = sub_d[r["sub"]].get(t, 0.0) + abs(x["w"]) * v
+        days = sorted({t for kk in keys for t in sub_d[kk] if t <= last_final})
+        eq = 1.0
+        for t in days:
+            eq *= 1.0 + sum(sub_d[kk].get(t, 0.0) for kk in keys) / len(keys)
+        assert abs(out["books"][name]["equity"] - round(eq, 6)) == 0.0
+
+    # At huge equity, single-sub-book FQ lot book matches unlimited FQ book to rounding precision,
+    # and multi-weekday ALL7 FQ lot book has zero skipped symbol-days.
+    orig_sizes = xp.LOT_SIZES
+    try:
+        xp.LOT_SIZES = (1e9,)
+        out_big = xp.ledger(st, (last + 1) * DAYMS + 600_000, fetch=False)
+        un_k4_pct = (out_big["books"]["XSM_7D_K4_SPK30_FQ"]["equity"] - 1.0) * 100.0
+        assert abs(out_big["lots"]["XSM_7D_K4_SPK30_FQ"]["1000000000"]["total_pct"] - un_k4_pct) < 0.02
+        assert out_big["lots"]["XSM_7D_K4_SPK30_FQ"]["1000000000"]["skipped_sym_days"] == 0
+        assert out_big["lots"]["XSM_ALL7_SPK30_FQ"]["1000000000"]["skipped_sym_days"] == 0
+        assert out_big["lots"]["XSM_ALL7_SPK30_FQ"]["1000000000"]["total_sym_days"] > 0
+    finally:
+        xp.LOT_SIZES = orig_sizes

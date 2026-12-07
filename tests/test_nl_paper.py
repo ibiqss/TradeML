@@ -161,3 +161,120 @@ def test_nl_paper_no_160d_wipe_missing_last_final_not_delist_and_vt20_scale_for_
     net_map[20_011] = -0.10
     sc = npap.compute_vol20_scale(net_map, days + [20_012])
     assert sc[20_012] < sc[20_011]
+
+
+def test_fq_parity_with_nl_fixed_qty_audit_tp50_and_daily_vt20():
+    import nl_fixed_qty_audit as nfqa
+    idx, dfs, kls, fds, fdicts = _panel(n_days=70, n_coins=12, seed=21)
+    day_ints = [int(t.value // 10**6 // DAYMS) for t in idx]
+    entries = [(f"NEW{i:02d}USDT", idx[i * 2], day_ints[i * 2]) for i in range(12)]
+
+    for hedge_sym in ("BTCUSDT", "SOLUSDT"):
+        for tp_drop in (None, 0.50):
+            for stop_slip in (0.0, 0.0015):
+                pos_res, pos_pap = [], []
+                for sym, ts_e, d_e in entries:
+                    p_r = nfqa.simulate_nl_fixed_qty(
+                        dfs[sym], dfs[hedge_sym], fds[sym], fds[hedge_sym],
+                        ts_e, H=28, stop=1.50, tp_drop=tp_drop, stop_slip=stop_slip, intraday_fund_frac=0.5,
+                    )
+                    p_p = npap.simulate_position_fq(
+                        kls[sym], kls[hedge_sym], fdicts[sym], fdicts[hedge_sym],
+                        d_e, h_days=28, stop=1.50, tp_drop=tp_drop, stop_slip=stop_slip, intraday_fund_frac=0.5,
+                    )
+                    assert p_r["how"] == p_p["how"]
+                    assert abs(p_r["exit_c_notional"] - p_p["exit_c_notional"]) < 1e-12
+                    assert abs(p_r["exit_h_notional"] - p_p["exit_h_notional"]) < 1e-12
+                    pos_res.append(p_r)
+                    pos_pap.append(p_p)
+
+                net_r, _, _ = nfqa.build_fixed_qty_book(pos_res, idx, coin_tp_cost=npap.MAKER_TP)
+                net_p, _ = npap.build_book_fq(pos_pap, day_ints, coin_tp_cost=npap.MAKER_TP)
+                err = max(abs(float(net_r.iloc[k]) - net_p[d]) for k, d in enumerate(day_ints))
+                assert err < 1e-12
+
+                if tp_drop == 0.50 and stop_slip == 0.0015:
+                    vol20 = net_r.rolling(20, min_periods=10).std().shift(1) * np.sqrt(365.0)
+                    dscale_r = (0.20 / vol20).clip(0.25, 1.0).fillna(1.0)
+                    vt_r, _, _ = nfqa.build_fixed_qty_book(pos_res, idx, daily_scale=dscale_r, coin_tp_cost=npap.MAKER_TP, cost_mult=1.0)
+                    dscale_p = npap.compute_vol20_scale(net_p, day_ints, 0.20, 0.25)
+                    vt_p, _ = npap.build_book_fq(pos_pap, day_ints, daily_scale=dscale_p, coin_tp_cost=npap.MAKER_TP)
+                    err_vt = max(abs(float(vt_r.iloc[k]) - vt_p[d]) for k, d in enumerate(day_ints))
+                    assert err_vt < 1e-12
+
+                    # Stress checks: 2x costs and taker TP
+                    vt_r2, _, _ = nfqa.build_fixed_qty_book(pos_res, idx, daily_scale=dscale_r, coin_tp_cost=npap.COIN_SIDE, cost_mult=2.0)
+                    vt_p2, _ = npap.build_book_fq(pos_pap, day_ints, daily_scale=dscale_p, coin_tp_cost=npap.COIN_SIDE, cost_mult=2.0)
+                    err_s = max(abs(float(vt_r2.iloc[k]) - vt_p2[d]) for k, d in enumerate(day_ints))
+                    assert err_s < 1e-12
+
+
+def test_fq_last_final_open_handling_and_ledger_fq_books(tmp_path):
+    # Open trade at last_final must NOT pay exit fees or delist penalty
+    coin_kl = {
+        20_000: [10.0, 10.2, 9.6, 9.8, 20e6],
+        20_001: [9.8, 9.9, 9.1, 9.2, 20e6],
+        20_002: [9.2, 9.4, 8.9, 9.0, 20e6],
+    }
+    hedge_kl = {20_000 + i: [100.0, 101.0, 99.0, 100.0 + i, 50e6] for i in range(5)}
+    p_open = npap.simulate_position_fq(coin_kl, hedge_kl, {}, {}, 20_000, h_days=28, last_final=20_001)
+    assert p_open["how"] == "open" and sorted(p_open["pnl"]) == [20_000, 20_001]
+    days_open = [20_000, 20_001]
+    net_open, _ = npap.build_book_fq([p_open], days_open, last_final=20_001)
+    # Day 20_000: entry cost only; Day 20_001 (still open): zero exit cost!
+    assert abs(net_open[20_000] - (npap.SLOT * p_open["pnl"][20_000] - npap.SLOT * (npap.COIN_SIDE + npap.HEDGE_SIDE))) < 1e-12
+    assert abs(net_open[20_001] - (npap.SLOT * p_open["pnl"][20_001])) < 1e-12
+
+    # Missing bar on last_final itself stays open (fetch lag), moving last_final past it triggers delist + scaled penalty
+    p_lag = npap.simulate_position_fq(coin_kl, hedge_kl, {}, {}, 20_000, h_days=28, last_final=20_003)
+    assert p_lag["how"] == "open"
+    p_del = npap.simulate_position_fq(coin_kl, hedge_kl, {}, {}, 20_000, h_days=28, last_final=20_004)
+    assert p_del["how"] == "delist"
+    net_del, _ = npap.build_book_fq([p_del], [20_000, 20_001, 20_002, 20_003], last_final=20_004)
+    want_exit_d2 = npap.SLOT * ((9.0 / 10.0) * (npap.COIN_SIDE + npap.DELIST_PEN) + (102.0 / 100.0) * npap.HEDGE_SIDE)
+    assert abs(net_del[20_002] - (npap.SLOT * p_del["pnl"][20_002] - want_exit_d2)) < 1e-12
+
+    # End-to-end ledger includes NL_TP50_VT20_BTC_FQ & NL_TP50_VT20_SOL_FQ and keeps all 6 existing BOOKS unchanged
+    idx, dfs, kls, fds, fdicts = _panel(n_days=55, n_coins=5, seed=37)
+    day_ints = [int(t.value // 10**6 // DAYMS) for t in idx]
+    st = npap.Store(tmp_path)
+    st.save_filters({"BTCUSDT": [0.001, 0.001, 50.0], "ETHUSDT": [0.001, 0.001, 20.0], "SOLUSDT": [0.01, 0.01, 5.0]})
+    for sym, kl in kls.items():
+        st.save_kl(sym, kl)
+        raw_f = {str((t + 1) * DAYMS): v for t, v in fdicts[sym].items()}
+        (st.dir / "funding" / f"{sym}.json").write_text(json.dumps(raw_f), encoding="utf-8")
+    listings = {f"NEW{i:02d}USDT": dict(list_day=day_ints[i], trading=True, excluded=None) for i in range(4)}
+    for d in day_ints[10:15]:
+        npap.decide(st, listings, d * DAYMS + 300_000, fetch=False)
+    last_d = day_ints[-1]
+    lg = npap.ledger(st, (last_d + 1) * DAYMS + 600_000)
+
+    for book in ("NL_TP50_VT20_BTC_FQ", "NL_TP50_VT20_SOL_FQ"):
+        assert book in lg["books"] and lg["books"][book]["days"] > 20
+        assert "200" in lg["lots"][book] and "1000" in lg["lots"][book]
+    assert lg["lots"]["NL_TP50_VT20_BTC_FQ"]["200"]["skipped_leg_days"] > 0
+    assert lg["lots"]["NL_TP50_VT20_SOL_FQ"]["200"]["skipped_leg_days"] == 0
+
+    # Verify all 6 existing BOOKS match direct simulate_position + build_book exactly
+    decs = [r for r in npap.read_jsonl(st.decisions) if r.get("status") == "active"]
+    days_e2e = list(range(min(r["entry_day"] for r in decs), last_d + 1))
+    for name, h_sym, tp_drop, use_vt, tp_cost in npap.BOOKS:
+        ps_chk = [
+            npap.simulate_position(kls[r["symbol"]], kls[h_sym], fdicts[r["symbol"]], fdicts[h_sym],
+                                   r["entry_day"], npap.H_DAYS, npap.STOP, tp_drop, last_final=last_d)
+            for r in decs
+        ]
+        dscale_chk = None
+        if use_vt:
+            ps_tp = [
+                npap.simulate_position(kls[r["symbol"]], kls[h_sym], fdicts[r["symbol"]], fdicts[h_sym],
+                                       r["entry_day"], npap.H_DAYS, npap.STOP, npap.TP_DROP, last_final=last_d)
+                for r in decs
+            ]
+            bnet_chk, _ = npap.build_book(ps_tp, days_e2e, coin_tp_cost=npap.MAKER_TP, last_final=last_d)
+            dscale_chk = npap.compute_vol20_scale(bnet_chk, days_e2e + [last_d + 1])
+        net_chk, _ = npap.build_book(ps_chk, days_e2e, daily_scale=dscale_chk, coin_tp_cost=tp_cost, last_final=last_d)
+        eq = 1.0
+        for t in days_e2e:
+            eq *= 1.0 + net_chk[t]
+        assert abs(lg["books"][name]["equity"] - round(eq, 6)) == 0.0
